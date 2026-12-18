@@ -98,7 +98,8 @@ generator checks that ([Regenerating the tables](README.md#regenerating-the-tabl
 Identity and sign-in:
 
 - [TL-FND-004](foundations.md#tl-fnd-004-app-identity-app-id-product-name-and-url-scheme): Telement's own app ID
-  `dev.hloth.telement` (extensions take suffixes of it), name and URL scheme; never Element's.
+  `dev.hloth.telement` on every platform (iOS extensions take suffixes of it; open question 4, decided), name and URL
+  scheme; never Element's.
 - [TL-SEC-001](accounts-security.md#tl-sec-001-oauth-20-next-generation-auth-client-registration): register as the
   OAuth client "Telement" with `client_uri` `https://telement.hloth.dev` and a redirect on Telement's scheme or domain;
   without a valid registration, sign-in on matrix.org fails.
@@ -243,7 +244,7 @@ with a P1 entry.
    TL-NTF-014 (sounds).
 8. **P2 and the rest.** Every P2 entry and the P2 counterparts of Desktop-only entries (TL-FND-050, TL-SEC-012), in
    any order, and the Telegram account import (TL-TGM-001 to TL-TGM-005, TL-TGM-008, TL-TGM-010) only if the owner
-   wants it on phones (open question 10).
+   wants it on phones (open question 11).
 
 The strings that tell Desktop users to right-click (TL-ROM-004, TL-ROM-007 and others) need touch wording under new
 `telement|…` keys; add them as the screens come.
@@ -359,112 +360,115 @@ ports follow Desktop, or the entry's stated default.
 2. **Approach.** Recommendation: fork Element X Android and Element X iOS, as above.
 3. **Where the apps ship.** Recommendation: Google Play, plus a build without Firebase (UnifiedPush only) for F-Droid
    or Forgejo releases; the App Store once the AGPL question above has an answer, with TestFlight before it.
-4. **Version numbers on an Element X base.** Element X uses calendar versions (26.12.3), and the App Store accepts
+4. **Mobile app IDs.** Decided (2026-12-18): the Android `applicationId` and the iOS bundle ID are
+   `dev.hloth.telement`, Desktop's app ID and URL scheme, with iOS extensions taking suffixes of it. They can't change
+   once an app is in a store. (TL-FND-004, TL-SEC-001)
+5. **Version numbers on an Element X base.** Element X uses calendar versions (26.12.3), and the App Store accepts
    only up to three numbers in a version. Recommendation: keep "Element X's version, then Telement's release number"
    (26.12.3-1) in the app and in tags with a platform prefix (`telement-android-v26.12.3-1`,
    `telement-ios-v26.12.3-1`); in the App Store's version field write it as 26.12.301, and raise the build number with
    every upload. (TL-FND-012)
-5. **Store crash reports.** App Store Connect and Play Console receive crash reports from devices whose users allow
+6. **Store crash reports.** App Store Connect and Play Console receive crash reports from devices whose users allow
    sharing with developers. Recommendation: accept them: the system sends them with the user's consent and Telement
    adds no code; say so in the privacy text. (TL-FND-016)
-6. **Store signing keys.** Recommendation: Google Play App Signing with an upload key kept offline like the minisign
+7. **Store signing keys.** Recommendation: Google Play App Signing with an upload key kept offline like the minisign
    key, the Apple distribution certificate only on the owner's Mac, neither in CI. (TL-FND-014, TL-NTF-007)
-7. **Push design and gateway.** Confirm the design in [Push notifications](#push-notifications), and where the gateway
+8. **Push design and gateway.** Confirm the design in [Push notifications](#push-notifications), and where the gateway
    runs. Recommendation: as written there. (TL-NTF-016, TL-DAT-018)
-8. **Links to the apps.** Should `telement.hloth.dev` serve `apple-app-site-association` and `assetlinks.json`, so
+9. **Links to the apps.** Should `telement.hloth.dev` serve `apple-app-site-association` and `assetlinks.json`, so
    links on it, and the mobile guide's sign-in button, open the app? Recommendation: yes; iOS sign-in needs the
    `webcredentials` entry there anyway. Fix the site root's 404 first, as the consent page links to it. (TL-FND-007,
    TL-NTF-015, TL-SEC-001)
-9. **iOS icon variants.** Recommendation: the dark icon keeps the blue gradient; the tinted icon is the "T" alone.
-   (TL-FND-008)
-10. **Telegram account import on phones.** Recommendation: not in the first releases. Imports made on Desktop already
+10. **iOS icon variants.** Recommendation: the dark icon keeps the blue gradient; the tinted icon is the "T" alone.
+    (TL-FND-008)
+11. **Telegram account import on phones.** Recommendation: not in the first releases. Imports made on Desktop already
     reach the phones through sync. Revisit later, with its own questions: one Telegram API ID for every app, gifski and
     libimagequant licenses in an App Store build, and a session kept only in memory. (TL-TGM-001, TL-TGM-010)
 
 ### Look and platform
 
-11. **Font.** Telegram uses the system font (SF Pro, Roboto); Desktop uses Inter. Recommendation: the system font on
+12. **Font.** Telegram uses the system font (SF Pro, Roboto); Desktop uses Inter. Recommendation: the system font on
     phones, which follows Dynamic Type and the system font scale. (TL-FND-027)
-12. **Menus.** iOS's native menus put the check at the start and draw their own look; a custom menu can follow
+13. **Menus.** iOS's native menus put the check at the start and draw their own look; a custom menu can follow
     Desktop's trailing check. Recommendation: native menus on both platforms, accepting the leading check and the
     system's blurred material on iOS; Android's menu takes the trailing check. (TL-FND-035, TL-FND-025)
-13. **Emoji artwork on Android.** Recommendation: the system's Noto Color Emoji through EmojiCompat; bundling Twemoji
+14. **Emoji artwork on Android.** Recommendation: the system's Noto Color Emoji through EmojiCompat; bundling Twemoji
     makes Android match Desktop but costs app size, and iOS uses Apple's emoji anyway. (TL-FND-055)
-14. **Fields and search.** Recommendation: on iOS, grouped rows with labels as Telegram for iOS and Element X draw
+15. **Fields and search.** Recommendation: on iOS, grouped rows with labels as Telegram for iOS and Element X draw
     them; on Android, Desktop's field. Both put the search pill at the top of the chat list. (TL-FND-039, TL-FND-040)
-15. **Presence dot.** Recommendation: show the online-only dot if the SDK delivers presence; don't add polling for it.
+16. **Presence dot.** Recommendation: show the online-only dot if the SDK delivers presence; don't add polling for it.
     (TL-FND-045)
 
 ### Chat list and spaces
 
-16. **Spaces on phones.** Element X has a Spaces tab and a space filter; Telegram shows folders as tabs over the chat
+17. **Spaces on phones.** Element X has a Spaces tab and a space filter; Telegram shows folders as tabs over the chat
     list, and Telegram for Android has a bottom bar since 2026. Recommendation: a strip of space tabs over the chat
     list with "All chats" first and the selected tab in the selection color, keeping Element X's space screens behind
     it. (TL-LST-024, TL-ROM-008)
-17. **Filters.** Recommendation: keep the filter chips under the space tabs; Telegram's folder tabs don't fit fixed
+18. **Filters.** Recommendation: keep the filter chips under the space tabs; Telegram's folder tabs don't fit fixed
     filters. (TL-LST-002)
-18. **Rows.** Recommendation: a full-width pressed highlight on phones and the selection plate only for the open chat
+19. **Rows.** Recommendation: a full-width pressed highlight on phones and the selection plate only for the open chat
     on tablets; keep the 72 and 48 sizes, then compare with Telegram on a device. (TL-LST-004, TL-LST-005)
-19. **12 or 24 hours.** Recommendation: the account's `showTwelveHourTimestamps` when set, else the system's choice.
+20. **12 or 24 hours.** Recommendation: the account's `showTwelveHourTimestamps` when set, else the system's choice.
     (TL-LST-010)
-20. **Long press and swipes on a chat.** Recommendation: long press opens the room menu on both platforms (on iOS with
+21. **Long press and swipes on a chat.** Recommendation: long press opens the room menu on both platforms (on iOS with
     the chat's preview above it), without Android's selection mode, as Telement has no bulk actions. Swiping right
     offers Mark as read or unread and Pin, swiping left offers Mute, as in Telegram for iOS without Archive and Delete.
     (TL-LST-014)
-21. **Toasts while the list is hidden.** Recommendation: incoming calls ring through CallKit and Telecom; other toasts
+22. **Toasts while the list is hidden.** Recommendation: incoming calls ring through CallKit and Telecom; other toasts
     show only at the top of the chat list. (TL-LST-016)
-22. **Compose menu.** Recommendation: move the dial pad and Explore rooms into the compose menu on phones. (TL-LST-018)
-23. **Encrypted search notice.** Recommendation: "Encrypted messages are found from the time this device started
+23. **Compose menu.** Recommendation: move the dial pad and Explore rooms into the compose menu on phones. (TL-LST-018)
+24. **Encrypted search notice.** Recommendation: "Encrypted messages are found from the time this device started
     indexing them." (TL-LST-022)
 
 ### Composer and timeline
 
-24. **Slash commands.** Recommendation: none on phones, as in Element X. (TL-CMP-006)
-25. **Recording gestures.** Recommendation: the platform's touch slop instead of Desktop's 4px, and haptics on start,
+25. **Slash commands.** Recommendation: none on phones, as in Element X. (TL-CMP-006)
+26. **Recording gestures.** Recommendation: the platform's touch slop instead of Desktop's 4px, and haptics on start,
     lock and cancel, as in Telegram's apps. (TL-CMP-011)
-26. **Sender names.** Above the bubble (Desktop) or inside it (Telegram's mobile apps)? Recommendation: above, as on
+27. **Sender names.** Above the bubble (Desktop) or inside it (Telegram's mobile apps)? Recommendation: above, as on
     Desktop, until the owner moves it inside on every platform at once. (TL-TML-002)
-27. **Bubble width on phones.** Recommendation: compare with Telegram on a 360dp Android phone and a 390pt iPhone and
+28. **Bubble width on phones.** Recommendation: compare with Telegram on a 360dp Android phone and a 390pt iPhone and
     use Telegram's phone measure on phones; tablets keep Desktop's rule. (TL-TML-003)
-28. **Voice waveform.** Recommendation: fit the bars to the bubble's width on every platform, so the whole recording
+29. **Voice waveform.** Recommendation: fit the bars to the bubble's width on every platform, so the whole recording
     shows; Desktop clips it at 39 bars. (TL-TML-011)
-29. **Typing.** Recommendation: on phones, show it in the header's subtitle as Telegram's mobile apps do, instead of
+30. **Typing.** Recommendation: on phones, show it in the header's subtitle as Telegram's mobile apps do, instead of
     the timeline row; tablets keep the row. (TL-TML-017)
-30. **Selecting part of a message.** Recommendation: a "Select text" item in the message menu that opens the text where
+31. **Selecting part of a message.** Recommendation: a "Select text" item in the message menu that opens the text where
     it can be selected. (TL-TML-019)
-31. **Double tap.** Recommendation: double tap sends the first quick reaction. (TL-TML-020)
-32. **Reading while the chat is open.** Desktop counts a message as read only after the user touches the mouse or
+32. **Double tap.** Recommendation: double tap sends the first quick reaction. (TL-TML-020)
+33. **Reading while the chat is open.** Desktop counts a message as read only after the user touches the mouse or
     keyboard. Recommendation: on phones, an open chat in the foreground counts as read, since it fills the screen.
     (TL-TML-026)
-33. **Notification text.** Notifications still use Element's text for stickers and verification requests, while the
+34. **Notification text.** Notifications still use Element's text for stickers and verification requests, while the
     chat list says "😺 Sticker" and "Verification request". Recommendation: use the chat list's wording in
     notifications too, built by one function, starting on Desktop. (TL-NTF-001)
-34. **Upload a file shortcut.** Ctrl/Cmd+Shift+U does nothing, in Telement and in Element. Recommendation: fix it
+35. **Upload a file shortcut.** Ctrl/Cmd+Shift+U does nothing, in Telement and in Element. Recommendation: fix it
     upstream, as Telement's rule says; ports don't list it until then. (TL-CMP-018)
-35. **App badge color on Windows and the browser tab.** The overlay and favicon badges are still Element's red, not
+36. **App badge color on Windows and the browser tab.** The overlay and favicon badges are still Element's red, not
     restyled and not decided. Recommendation: keep red, like the system badges on macOS, iOS and Android, and record
     it. (TL-NTF-002)
 
 ### Media, stickers and GIFs
 
-36. **Tapping a GIF with autoplay off.** Recommendation: the first tap plays it in place, the next opens the viewer.
+37. **Tapping a GIF with autoplay off.** Recommendation: the first tap plays it in place, the next opens the viewer.
     (TL-MED-010)
-37. **Recording a video message on a phone.** Recommendation: start on the front camera, offer a flip button, and
+38. **Recording a video message on a phone.** Recommendation: start on the front camera, offer a flip button, and
     allow review of a locked recording, as Telegram's mobile apps do. (TL-MED-013)
-38. **A playing video message when the app goes to the background.** Recommendation: pause it. (TL-MED-023)
-39. **Stickers in reply quotes.** A quoted sticker follows "Autoplay GIFs" instead of the sticker looping modes.
+39. **A playing video message when the app goes to the background.** Recommendation: pause it. (TL-MED-023)
+40. **Stickers in reply quotes.** A quoted sticker follows "Autoplay GIFs" instead of the sticker looping modes.
     Recommendation: apply the sticker modes to quotes too, starting on Desktop. (TL-STK-010)
-40. **Emoticon-only room packs.** Room settings › Stickers shows such a pack as "0 stickers", and its "Delete pack"
+41. **Emoticon-only room packs.** Room settings › Stickers shows such a pack as "0 stickers", and its "Delete pack"
     deletes the emoticons for every client. Recommendation: leave packs without stickers out of that list, starting on
     Desktop. (TL-STK-021)
-41. **Room emoticons in reactions.** Element X iOS offers a room's custom emoticons in its reaction picker; Desktop and
+42. **Room emoticons in reactions.** Element X iOS offers a room's custom emoticons in its reaction picker; Desktop and
     Android don't. Recommendation: keep it on iOS as an upstream feature and add it nowhere else for now. (TL-STK-021)
-42. **Copied packs and Update.** A copy keeps its original's `imported_from`, so re-importing that Telegram set may
+43. **Copied packs and Update.** A copy keeps its original's `imported_from`, so re-importing that Telegram set may
     offer to update the copy. Recommendation: drop `imported_from` from copies, starting on Desktop. (TL-DAT-003)
 
 ### Rooms
 
-43. **Room header on phones.** Recommendation: the title and avatar open Room info; the bar shows the call button and
+44. **Room header on phones.** Recommendation: the title and avatar open Room info; the bar shows the call button and
     an overflow menu with Search, Threads and People. (TL-ROM-005)
-44. **New group order.** Telegram asks for members first. Recommendation: keep Element's order (name, topic, privacy,
+45. **New group order.** Telegram asks for members first. Recommendation: keep Element's order (name, topic, privacy,
     then invites). (TL-ROM-020)

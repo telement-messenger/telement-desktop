@@ -172,7 +172,8 @@ the browser through the scheme the desktop app registers"), [protocol.test.ts](.
 
 **Mobile notes:**
 
-- Android `applicationId` and the iOS bundle ID are `dev.hloth.telement`; iOS extensions take suffixes of it (for
+- The Android `applicationId` and the iOS bundle ID are `dev.hloth.telement`, Desktop's ID (the owner's decision of
+  2026-12-18, [open question 4](porting-guide.md#open-questions)), with iOS extensions taking suffixes of it (for
   example the notification service extension). Never use Element's IDs, such as `io.element.android.x`.
 - Element X's fork surface (research §1.3): on Android `APPLICATION_ID`, `APPLICATION_NAME` and the OAuth client URL
   path in `plugins/src/main/kotlin/config/BuildTimeConfig.kt`; on iOS `APP_DISPLAY_NAME`, `APP_GROUP_IDENTIFIER`,

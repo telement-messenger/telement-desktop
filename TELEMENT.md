@@ -2095,6 +2095,7 @@ Deferred work:
 | 2026-12-17 | The live location list and your own sharing status draw avatars at 32px; letter avatars there keep upstream's purple ring.                  | [Colors, type and components](#colors-type-and-components)                           |
 | 2026-12-18 | The repository moved to `telement/telement-desktop`; Caddy forwards `valegram/telement`, `hloth/telement` stays free.                       | [Remotes and branches](#remotes-and-branches)                                        |
 | 2026-12-18 | Releases after 1.12.37-1 go to the telement organization's apt repository; valegram's is deleted.                                           | [Updates](#updates)                                                                  |
+| 2026-12-18 | The Android and iOS apps use Desktop's app ID, `dev.hloth.telement`.                                                                        | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 
 ## Upstream merge log
 
