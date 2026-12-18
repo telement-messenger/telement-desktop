@@ -13,8 +13,7 @@ Related entries elsewhere: the Security & privacy tab with presence, read receip
 (TL-SET-009), email addresses, phone numbers and account deletion (TL-SET-010), action rows (TL-SET-005), no analytics
 or crash reporting (TL-FND-015), the default homeserver and identity server (TL-FND-009, TL-FND-010), app identity
 (TL-FND-004), mobile prompts and QR sign-in wording (TL-FND-007), dialogs (TL-FND-036, TL-FND-037), the room header's
-encryption status (TL-ROM-006), the right panel's panes (TL-ROM-001) and the English overrides (TL-FND-019). Links are
-relative to the `parity/` folder at the repository root.
+encryption status (TL-ROM-006), the right panel's panes (TL-ROM-001) and the English overrides (TL-FND-019).
 
 ### TL-SEC-001 OAuth 2.0 (next-generation auth) client registration
 
@@ -50,7 +49,7 @@ Element.
   against Element X on Apple silicon Macs claiming the callback. The OAuth `state` ends in
   `:element-desktop-ssoid:<session id>`, so the callback reaches the Desktop profile that started it (TL-SEC-002).
 - `https://telement.hloth.dev/logo.png` serves `apps/web/res/vector-icons/1024.png`; it must be uploaded again when the
-  icon changes. The site's root, which the consent screen links to, still returns 404.
+  icon changes. The site's root, which the consent screen links to, returns 404.
 - Unpackaged Desktop runs (`pnpm start` in `apps/desktop`) use Element's built-in scheme `io.element.desktop`, which
   doesn't match Telement's `client_uri`, so OAuth login can only be tested with a packaged build.
 - Differs from upstream: Element Desktop registers the name "Element", `client_uri` `https://element.io` (its default,
@@ -88,7 +87,7 @@ Element.
   carries `urn:ietf:params:oauth:grant-type:device_code`. A grant the server doesn't list fails the registration.
 
 - The server keeps Telement as a separate OAuth client named Telement, apart from Element's; how the account page lists
-  its sessions is the server's choice (not checked for this document).
+  its sessions is the server's choice (not checked).
 
 **Settings:** None. Config keys `oidc_metadata.client_uri`, `oidc_metadata.logo_uri` (and the unused `tos_uri`,
 `policy_uri`), `brand`.
@@ -101,8 +100,7 @@ Element.
   [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx) (`getOAuthClientMetadata`,
   `getOAuthClientState`, `getOAuthCallbackUrl`), [registerClient.ts](../apps/web/src/utils/oauth/registerClient.ts).
 - TELEMENT.md: [OAuth login](../TELEMENT.md#oauth-login),
-  [What makes it Telement](../TELEMENT.md#what-makes-it-telement); decision log 2026-11-11 ("OAuth client URI is
-  `https://telement.hloth.dev`").
+  [What makes it Telement](../TELEMENT.md#what-makes-it-telement).
 - Unit: [variant.test.ts](../apps/desktop/src/telement/variant.test.ts) "OAuth client metadata": "uses an https client
   URI", "uses a URL scheme prefixed with the client URI host in reverse-DNS notation", "hosts %s on the client URI's
   host or a subdomain", "does not fall back to Element's terms or privacy links"; "does not claim Element's identity or
@@ -122,10 +120,9 @@ Element.
 - iOS: run the flow in `ASWebAuthenticationSession`. Element X's fork guide (research, section 1.3) requires every host
   in `OIDCConfiguration` to be on one domain, and that domain to serve `apple-app-site-association` with the app under
   `webcredentials` and a matching entitlement. So `telement.hloth.dev` must serve
-  `/.well-known/apple-app-site-association` listing Telement's iOS app ID. Upstream's
-  `apps/web/res/apple-app-site-association` and `apps/web/res/.well-known/assetlinks.json` listed only Element's apps;
-  Telement deleted both on 2026-12-17 (commit "Name no Element app but Element X: drop Element Classic's and Element
-  Pro's store links, banners and app links", TL-FND-007), so write new ones rather than restoring upstream's.
+  `/.well-known/apple-app-site-association` listing Telement's iOS app ID. Telement deleted upstream's
+  `apps/web/res/apple-app-site-association` and `apps/web/res/.well-known/assetlinks.json`, which listed only Element's
+  apps (TL-FND-007); write new ones rather than restoring them.
 - Android: use Custom Tabs; an https redirect needs Android App Links (`/.well-known/assetlinks.json` on
   `telement.hloth.dev`), a custom scheme only an intent filter. Element X Android sets its OAuth client URL path in
   `BuildTimeConfig.kt` (research, section 1.3).
@@ -158,8 +155,7 @@ never claims Element's `element://` or `io.element.desktop`, so it installs and 
   (OAuth, in the query or the fragment, whichever `response_mode` the server used).
 - Legacy SSO and CAS (servers without next-generation auth) open the identity provider in the browser and show "Go to
   your browser to complete sign in" with a spinner until the browser returns.
-- The legacy SSO and CAS return comes back through the scheme Desktop reports, as OAuth does (2026-12-17, commit
-  "Return from single sign-on in the browser through Telement's own URL scheme, not Element's element://"):
+- The legacy SSO and CAS return comes back through the scheme Desktop reports, as OAuth does:
   `ElectronPlatform.getSSOCallbackUrl` swaps the page URL's scheme, keeping the double slash, so the `redirectUrl` is
   `dev.hloth.telement://vector/webapp/?element-desktop-ssoid=<id>#<fragment after login>`. Upstream hardcoded
   `element:`, which packaged Telement doesn't register, so the browser had no app to return to (or opened Element
@@ -186,8 +182,7 @@ never claims Element's `element://` or `io.element.desktop`, so it installs and 
   [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx) (`getSSOCallbackUrl`,
   `startSingleSignOn`), [telement-desktop.desktop](../apps/desktop/telement/release/telement-desktop.desktop).
 - TELEMENT.md: [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (the schemes, and single sign-on in the
-  browser returning through Telement's scheme), decision log 2026-11-10 ("Desktop app ID is dev.hloth.telement");
-  commit "Return from single sign-on in the browser through Telement's own URL scheme, not Element's element://".
+  browser returning through Telement's scheme).
 - Unit: [protocol.test.ts](../apps/desktop/src/protocol.test.ts) "should ignore legacy SSO URIs when there is no legacy
   protocol", "should handle legacy SSO URIs in the build's own scheme when it has no legacy scheme", "should handle
   legacy protocol deeplinks only when the build has a legacy protocol", "should not register a legacy protocol when the
@@ -207,7 +202,7 @@ never claims Element's `element://` or `io.element.desktop`, so it installs and 
   Element X's multi-account support is still in development (research, section 1.4).
 - Handle `dev.hloth.telement:/#/room/<id or alias>` deep links as Desktop does (P2); `matrix.to` links and `matrix:`
   URIs matter more on phones.
-- Return legacy SSO to Telement's own scheme, as Desktop now does; never to `element://`.
+- Return legacy SSO to Telement's own scheme, as Desktop does; never to `element://`.
 
 **Priority:** P0 (sign-in callbacks must return to Telement)
 
@@ -279,9 +274,7 @@ Strings `telement|auth_footer|source_code` ("Source code"), `telement|qr_code_lo
   [_CountryDropdown.pcss](../apps/web/res/css/views/auth/_CountryDropdown.pcss),
   [_ServerPickerDialog.pcss](../apps/web/res/css/views/dialogs/_ServerPickerDialog.pcss),
   [email-prompt.svg](../apps/web/res/img/element-icons/email-prompt.svg).
-- TELEMENT.md: [Branding](../TELEMENT.md#branding) (links, logos); commits 8dab6cccd2, "Mark the check-your-email
-  picture's dot in the accent", 1b08db9e62, "Name the login form's Sign in with menu for screen readers" and "Line up
-  the server picker's button, links, help and field with the dialog's edges".
+- TELEMENT.md: [Branding](../TELEMENT.md#branding) (links, logos).
 - Unit: [AuthFooter.test.tsx](../apps/web/src/components/views/auth/AuthFooter.test.tsx) and
   [AuthHeaderLogo.test.tsx](../apps/web/src/components/views/auth/AuthHeaderLogo.test.tsx) "should match snapshot";
   [LoginSplashView.test.tsx](../apps/web/src/components/structures/auth/LoginSplashView.test.tsx) "Calls
@@ -375,10 +368,7 @@ Signing out calls `/logout` as upstream.
   [UserProfileSettings.tsx](../apps/web/src/components/views/settings/UserProfileSettings.tsx) (`SignOutButton`),
   [SessionRestoreErrorDialog.tsx](../apps/web/src/components/views/dialogs/SessionRestoreErrorDialog.tsx),
   [_IconizedContextMenu.pcss](../apps/web/res/css/views/context_menus/_IconizedContextMenu.pcss).
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (English text); decision log 2026-11-24 ("Signing out
-  of this device is called Sign out"); upstream merge log `v1.12.36` (the sign out dialog's Check recovery key takes the
-  shared footer); commits 766e818f64, 1b08db9e62 and "Hover and press the sessions' Sign out items in red, and line the
-  read receipts popup's title with the menus' separator".
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (English text).
 - Unit: [englishOverrides.test.ts](../apps/web/src/telement/i18n/englishOverrides.test.ts) "says Sign out for signing
   out of this device, in what asks about it too";
   [DeviceDetails.test.tsx](../apps/web/src/components/views/settings/devices/DeviceDetails.test.tsx) "signs out of this
@@ -396,15 +386,13 @@ Signing out calls `/logout` as upstream.
 
 **Mobile notes:**
 
-- Telegram's phone apps put Log Out at the end of the settings or profile screen as red text; do the same with "Sign
-  out", and present the confirmation as an alert (iOS `.alert`, Android `AlertDialog`) with Cancel before the red
-  action.
+- Telegram's phone apps put Log Out at the end of the settings or profile screen as red text, and confirm with an alert
+  (general knowledge, not from the research). Do the same with "Sign out" (iOS `.alert`, Android `AlertDialog`), Cancel
+  before the red action.
 - The recovery steps (create or check a key) are full screens or sheets on a phone; keep the button order: the other
   choices first, signing out last and red.
 - Element X has recovery key flows (research, section 1.4); whether it warns before signing out without recovery, as
   this dialog does, is not covered by the research. Port the three cases above and use "Sign out" in its strings.
-- The Telegram phone conventions above (red Log Out at the end, alert confirmation) are general knowledge, not from the
-  research.
 
 **Priority:** P1
 
@@ -428,8 +416,7 @@ settings cards; Settings › Devices lists the sessions on cards and ends with t
     - "Not available" when the homeserver doesn't support offline devices;
     - nothing, and no card, while that is being found out or when the server supports them but the account has none.
 - Upstream put the offline device's status in the heading as an annotation and kept a commented-out "Recommended" tag.
-  The section moved to this tab with Element in `v1.12.37-rc.1` (decision log 2026-12-10); TELEMENT.md's line in
-  "Behavior changes" saying Devices gained it is outdated.
+  Element moved the section to this tab in `v1.12.37-rc.1` (TL-SET-001).
 - Advanced: the encryption details (Session ID, Session key) are a table of rows drawn as menu rows: each row reaches
   4px from the card's edge with the row radius, pads its text back to the card's 16px content edge with 8px above and
   below, and every other row is filled with `--cpd-color-bg-subtle-secondary` (upstream gray 200). Labels inside the
@@ -484,9 +471,7 @@ Config `default_device_display_name` (upstream).
   `apps/web/res/css/components/views/settings/devices/` (`_DeviceDetails.pcss`, `_DeviceSecurityCard.pcss`,
   `_FilteredDeviceListHeader.pcss`), [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx)
   (`getDefaultDeviceDisplayName`).
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (settings tabs); decision log 2026-12-10 ("The
-  offline device is in Settings › Encryption"); upstream merge log `v1.12.37-rc.1`; commits c3ac1017a5, dbbd2d378d,
-  f1fb1276fe, e98671dcc8 and "Make Reset digital identity a red settings row on the card's content edge".
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (settings tabs).
 - Unit:
   [EncryptionUserSettingsTab.test.tsx](../apps/web/src/components/views/settings/tabs/user/EncryptionUserSettingsTab.test.tsx)
   "should show the offline device with %s" (four cases);
@@ -605,17 +590,7 @@ passphrase-encrypted megolm export format.
   [SetupEncryptionToast.tsx](../apps/web/src/toasts/SetupEncryptionToast.tsx),
   [_CompoundOverrides.pcss](../apps/web/res/css/telement/_CompoundOverrides.pcss) (the 36px field),
   [DialogFooterView.tsx](../packages/shared-components/src/telement/core/DialogFooterView/DialogFooterView.tsx).
-- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) (dialogs, footer); decision log
-  2026-11-12 ("Export and Import room keys put Cancel before the primary button"), 2026-11-21 ("Destructive
-  confirmations act in red; password steps get the dialog footer"), 2026-11-23 ("One shared dialog footer,
-  `DialogFooterView`, also for the encryption cards"); upstream merge log
-  `v1.12.36` (#35404, #35553) and `v1.12.37-rc.1` (#35931); commits d62177e312, "Center every line of an encryption
-  card's title", "Draw the recovery key prompt's field as every 36px field, with its help in secondary text", "Draw the
-  recovery key confirmation field as every 36px field, with the accent focus border", "Open the reset identity dialog
-  at its title, not scrolled down to Go back", "Put the delete key storage dialog's buttons at its bottom right",
-  "Don't say the buttons that fix the key storage are below their description, which is under them" and "Round the
-  encryption setup dialog after login, draw session details in the dialog's separator and drop Element's green from
-  the manifest".
+- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) (dialogs, footer).
 - Unit: [ResetIdentityDialog.test.tsx](../apps/web/src/components/views/dialogs/ResetIdentityDialog.test.tsx) "draws the
   card as the dialog's body, so its footer sits on the dialog's edges", "opens on the card's title rather than Go back,
   so a card taller than the window shows its top";
@@ -703,9 +678,7 @@ TL-SEC-013) and to-device requests, SAS (`m.sas.v1`), QR (`m.qr_code.show.v1`, `
   `onDocumentKeyDown`), [UserInfo.tsx](../apps/web/src/components/views/right_panel/UserInfo.tsx),
   [panes.ts](../apps/web/src/telement/right-panel/panes.ts) (`PEOPLE_PANE`).
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (side panes: "Escape in a pending verification
-  cancels it too"); [Colors, type and components](../TELEMENT.md#colors-type-and-components) (640px lists); decision log
-  2026-11-24; commit "Widen choosing how to verify to a 640px dialog when it offers both ways, and center its option
-  titles".
+  cancels it too"); [Colors, type and components](../TELEMENT.md#colors-type-and-components) (640px lists).
 - Unit: [RightPanel.test.tsx](../apps/web/src/components/structures/RightPanel.test.tsx) "cancel a verification on
   Escape inside it, and leave it alone on Escape elsewhere";
   [VerificationPanel.test.tsx](../apps/web/src/components/views/right_panel/VerificationPanel.test.tsx) "'Confirm the
@@ -747,10 +720,10 @@ explanation, because nothing proves who wrote a backup entry.
 - The reason: backup entries are encrypted to the backup's public key, which needs no secret, so anyone who can write to
   the backup (the homeserver, or a stolen access token) could add a key claiming to be someone's and forge their
   history. Emoji verification proves who the devices are, not who wrote each entry.
-- Decided 2026-11-17: keep the shield and its wording. Implementing MSC4048 (a MAC on each backup entry, keyed from the
-  backup secret only verified devices hold) is on the backlog. It would need forks of matrix-rust-sdk (crypto crate,
-  probably Ruma) and `matrix-sdk-crypto-wasm` built in Telement's pipeline, would only cover keys Telement devices
-  upload after the change, and the MSC may still change. matrix-rust-sdk's implementation (#2659) was shelved in 2024.
+- Telement keeps the shield and its wording. MSC4048 (a MAC on each backup entry, keyed from the backup secret only
+  verified devices hold) is on the backlog: it needs forks of matrix-rust-sdk (crypto crate, probably Ruma) and
+  `matrix-sdk-crypto-wasm` built in Telement's pipeline, covers only keys Telement devices upload after the change, and
+  the MSC may still change. matrix-rust-sdk's implementation (#2659) was shelved in 2024.
 
 **Data and interop:** Upstream key backup (`m.megolm_backup.v1.curve25519-aes-sha2`), unchanged; no MSC4048 MAC is
 written or read.
@@ -760,7 +733,7 @@ written or read.
 **Desktop reference:**
 
 - TELEMENT.md: [Authenticated key backup (MSC4048)](../TELEMENT.md#authenticated-key-backup-msc4048),
-  [Open questions](../TELEMENT.md#open-questions) (deferred work); decision log 2026-11-17.
+  [Open questions](../TELEMENT.md#open-questions) (deferred work).
 - No Telement code or tests: the shield is upstream's.
 
 **Mobile notes:**
@@ -786,11 +759,11 @@ Devices tab.
 - The toggle reads "Record the client name, version, and url to recognise devices more easily in devices manager"
   (upstream text). It is the last subsection of Settings › Devices, under the sessions.
 - Upstream showed it under Security & privacy, and only when PostHog analytics were enabled in the build; Telement has
-  no analytics (TL-FND-015), so it would never have shown. Decision 2026-11-11: it stays visible.
+  no analytics (TL-FND-015), so that condition would hide it; Telement drops the condition and always shows it.
 - While on, each session writes its own record when it starts and when the toggle turns on; while off, it deletes its
-  own record (if one has content) at start and when the toggle turns off. Opening
-  the Devices tab deletes the records of devices that no longer exist, whatever the setting. The name written is the
-  brand, "Telement"; Desktop writes no URL; a browser build writes the host and path without query or fragment.
+  own record (if one has content) at start and when the toggle turns off. Opening the Devices tab deletes the records of
+  devices that no longer exist, whatever the setting. The name written is the brand, "Telement"; Desktop writes no URL;
+  a browser build writes the host and path without query or fragment.
 - The device manager shows a session's recorded name and version in its details (upstream).
 - Not in settings search.
 
@@ -817,9 +790,7 @@ Devices tab.
   [clientInformation.ts](../apps/web/src/utils/device/clientInformation.ts) (upstream),
   [DeviceListener.ts](../apps/web/src/device-listener/DeviceListener.ts) (upstream, records on start),
   [Settings.tsx](../apps/web/src/settings/Settings.tsx) (`deviceClientInformationOptIn`).
-- TELEMENT.md: [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) ("Kept"; its "under Privacy" is
-  outdated, the toggle is on Devices since 2026-11-23); decision log 2026-11-11 ("The Security tab's Sessions toggle
-  stays visible").
+- TELEMENT.md: [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) ("Kept").
 - Unit: [SessionManagerTab.test.tsx](../apps/web/src/components/views/settings/tabs/user/SessionManagerTab.test.tsx)
   "ends with the setting to record each device's client information, moved here from Security & privacy".
 
@@ -866,7 +837,6 @@ identity server's terms. Strings `telement|identity_server|description_connected
 
 - Code: [SetIdServer.tsx](../apps/web/src/components/views/settings/SetIdServer.tsx),
   [ActionRowView.tsx](../packages/shared-components/src/telement/settings/ActionRowView/ActionRowView.tsx).
-- Commits 835ed9ac6c, e173556aa3.
 - Unit: [SetIdServer.test.tsx](../apps/web/src/components/views/settings/SetIdServer.test.tsx) "points its help, which
   is under the server's field, up to the field", "with an identity server": "offers to disconnect as a red row under the
   field, what that means in the help under it".
@@ -926,8 +896,7 @@ controller forces it off on a server that doesn't advertise MSC4429).
   [SetStatusViewModel.ts](../apps/web/src/viewmodels/status/SetStatusViewModel.ts) (upstream `recordRecentEmoji`),
   [userStatus.ts](../apps/web/src/utils/userStatus.ts) (upstream), [recent.ts](../apps/web/src/emojipicker/recent.ts).
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (message menu: the history "also records emoji
-  inserted in the composer and status emoji"); commits 892bb459c5 (the picker's `autoFocus`), 15f8f2b19e (the border
-  token).
+  inserted in the composer and status emoji").
 - Unit: [CustomStatusView.test.tsx](../packages/shared-components/src/status/CustomStatusView.test.tsx) "lets the user
   pick an emoji with the keyboard", "outlines the emoji button in Compound's hovered border color while the picker is
   open" (Telement's); "offers the recently used emoji in the picker", "records the chosen emoji as recently used",
@@ -972,8 +941,7 @@ quit or start over, instead of upstream's repeating prompt.
 - Without the item, or for data the user chose to keep in plaintext, upstream's dialogs apply. Upstream's fallback to
   the synchronous safeStorage API on Linux (`v1.12.35`, #35804) is separate from this check.
 - Differs from upstream: upstream's prompt repeats, its keyring dialog offers only "Use no encryption", and its "Clear
-  data and reload?" keeps the unreadable item, which prompts on every launch (element-web#35886, fix proposed in
-  element-web#35995).
+  data and reload?" keeps the unreadable item, which prompts on every launch (element-web#35886).
 
 **Data and interop:** Keychain generic password, service `<app name> Safe Storage`, account `<app name> Key`
 (`Telement Safe Storage`, `Telement Key`). Strings `telement|store|keychain_unreadable_title`,
@@ -987,8 +955,7 @@ quit or start over, instead of upstream's repeating prompt.
 - Code: [safeStorageKeychain.ts](../apps/desktop/src/telement/safeStorageKeychain.ts),
   [store.ts](../apps/desktop/src/store.ts) (`consultUserKeychainItemUnreadable`),
   [en_EN.json](../apps/desktop/src/i18n/strings/en_EN.json) (`telement|store`).
-- TELEMENT.md: [Keychain on macOS](../TELEMENT.md#keychain-on-macos); decision log 2026-11-17; upstream merge log
-  `v1.12.35`; commit 56e1340b7b.
+- TELEMENT.md: [Keychain on macOS](../TELEMENT.md#keychain-on-macos).
 - Unit: [safeStorageKeychain.test.ts](../apps/desktop/src/telement/safeStorageKeychain.test.ts) "looks the item up by
   its attributes only, which never asks for access", "reports a missing item", "deletes the item and reports whether it
   worked"; [store.test.ts](../apps/desktop/src/store.test.ts) "macOS keychain item that can't be read": "quits with the
@@ -1052,8 +1019,7 @@ String `telement|room_list|verification_request_preview` ("Verification request"
   [splitMessagePreview.ts](../apps/web/src/telement/room-list/splitMessagePreview.ts),
   [Notifier.ts](../apps/web/src/Notifier.ts) (`msgTypeHandlers`, upstream).
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (room list rows: "A verification request reads
-  "Verification request", not its fallback text"); commit "Show a verification request as "Verification request" in
-  the chat list, not its fallback text" (2026-12-17).
+  "Verification request", not its fallback text").
 - Unit: [MessageEventPreview.test.ts](../apps/web/src/stores/message-preview/previews/MessageEventPreview.test.ts)
   "names a verification request instead of showing its fallback text".
 
@@ -1085,10 +1051,9 @@ device or the recovery key before using the app, in a card whose best choice is 
 - A way that isn't available stays in the footer, `aria-disabled`, with a tooltip saying why: "This option is not
   available because you do not have any other devices" or "…because you have not set up a recovery key". Upstream made
   "Can't confirm?" the primary button when it was the only way; Telement draws all four the same.
-- "Can't confirm?" opens the reset identity dialog (TL-SEC-006). While another device or the recovery key could still
-  be used it reads "Can't confirm? You'll need to reset your digital identity." with "Go back" and a red Continue. When
-  neither can (no other device and no recovery key) it reads "You need to reset your digital identity" with "Sign out"
-  and a Continue that isn't red; without encrypted chats its text says that resetting is safe.
+- "Can't confirm?" opens the reset identity dialog, with the buttons TL-SEC-006 describes. It reads "Can't confirm?
+  You'll need to reset your digital identity." while another device or the recovery key could still be used, and "You
+  need to reset your digital identity" when neither can; without encrypted chats its text says that resetting is safe.
 - Done step: the verified shield, the message and a footer with "Done". Skip warning ("Without verifying, you won't have
   access to all your messages and may appear as untrusted to others."): "Go back", then a red "I'll verify later"
   (upstream: an outlined red button first, then a primary Go back).
@@ -1109,7 +1074,6 @@ device or the recovery key before using the app, in a card whose best choice is 
   [_CompleteSecurityBody.pcss](../apps/web/res/css/views/auth/_CompleteSecurityBody.pcss),
   [_CompleteSecurity.pcss](../apps/web/res/css/structures/auth/_CompleteSecurity.pcss),
   [_common.pcss](../apps/web/res/css/_common.pcss) (`.mx_AuthPage_modalContent > &`).
-- Commits d62177e312, 118d408b08.
 - Unit: [CompleteSecurity.test.tsx](../apps/web/src/components/structures/auth/CompleteSecurity.test.tsx) "ends in text
   buttons with the best way to confirm last, and says why one can't be used", "Renders a warning if user hits Reset",
   "Renders without a cancel button if forceVerification true".

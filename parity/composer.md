@@ -2,13 +2,13 @@
 
 This area covers everything below a chat's timeline and above the keyboard: the composer's layout and text field, the
 reply bar, the attachment menu, the emoji, stickers and GIFs drawer and its pickers, the autocomplete, voice and video
-message recording from the record button, stickers suggested while typing emoji, the upload dialog's compression
-choice, formatting, and the composer's keys. The main reference is Telegram for macOS: paperclip at the start, the
-emoji button at the field's end, a record button that becomes Send, and a drawer with its tabs at the bottom. Telegram
+recording from the record button, stickers suggested while typing emoji, the upload dialog's compression choice,
+formatting, and the composer's keys. The main reference is Telegram for macOS: paperclip at the start, the emoji
+button at the field's end, a record button that becomes Send, and a drawer with its tabs at the bottom. Telegram
 Desktop supplies Ctrl+Up and Ctrl+Down for choosing a reply and the sidebar toggle for the docked drawer; Telegram's
 mobile apps supply slide to cancel. What the drawer's tabs hold (sticker packs, GIF search) and what a recording turns
-into (the camera stage, encoding, the sent event) are specified in the stickers-gifs, media and data-protocol areas;
-this file links to them by ID. Links are relative to the `parity/` folder at the repository root.
+into (the camera stage, encoding, the sent event) are in the stickers-gifs, media and data-protocol areas, linked by
+ID.
 
 ### TL-CMP-001 Telegram composer layout
 
@@ -25,10 +25,9 @@ composer shows no encryption indicators.
     - the record button while a recording runs, as it holds the pointer;
     - Send while there is text, or a stopped voice recording under review;
     - the record button (TL-CMP-010) while the field is empty, the user may post and the room isn't replaced, unless
-      the composer is narrow. That is Element's `narrow` flag, kept as Element had it for its voice button: the room
-      body is 500px wide or less, or, for a thread's composer, the thread's card is 400px wide or less. The right
-      panel opens 320px wide by default, so a thread's composer has no record button until the panel is widened past
-      400px;
+      the composer is narrow (Element's `narrow` flag, as it had it for its voice button): the room body is 500px
+      wide or less, or a thread's card is 400px wide or less. The right panel opens 320px wide by default, so a
+      thread's composer has no record button until the panel is widened past 400px;
     - nothing otherwise.
 - Every button is 36px with a 20px glyph and a round gray hover fill, one gray step darker while pressed. The buttons
   stay beside the last line of text as the text wraps: the row aligns to its bottom and each button is centered on
@@ -65,7 +64,7 @@ composer shows no encryption indicators.
   [ThreadView.tsx](../apps/web/src/components/structures/ThreadView.tsx) (`breakpoint={400}`),
   [MainSplit.tsx](../apps/web/src/components/structures/MainSplit.tsx) (320px default panel)
 - [TELEMENT.md, One drawer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer);
-  decision log 2026-11-11 and 2026-11-18; upstream merge log `v1.12.37-rc.1` ("Stays deleted")
+  [upstream merge log](../TELEMENT.md#upstream-merge-log) `v1.12.37-rc.1` ("Stays deleted")
 - Tests:
     - [TelegramComposerLayout.test.tsx](../apps/web/src/telement/composer/TelegramComposerLayout.test.tsx): "puts the
       paperclip before the text field and drops Element's overflow menu", "leaves the unencrypted lock to the room
@@ -120,8 +119,8 @@ a poll and a location.
 - Files picked from the menu go through the same upload path as pasted and dropped ones: Element's upload confirmation
   dialog (with TL-CMP-015's compression choice on Desktop), the upload bar, encryption in encrypted rooms.
 - When the user can't send messages, the menu offers nothing (the paperclip isn't shown then).
-- Ctrl+click on the paperclip skips the menu and runs its first item, as Element's upload button does. In Telement
-  that item is "Photo or video", where in Element it was the file upload.
+- Ctrl+click on the paperclip skips the menu and runs its first item, "Photo or video", as Ctrl+click on Element's
+  upload button ran its file upload.
 - Location maps need a tile server advertised by the homeserver, as Telement's builds carry no map key.
 - Differs from upstream: Element's "+" overflow menu with its Attachment, Poll, Location and Sticker items is gone;
   "Photo or video" is new; "Attachment" is renamed "File".
@@ -142,7 +141,7 @@ video"), `telement|composer|file` ("File"); Element's `composer|poll_button` ("P
   [UploadButton.tsx](../packages/shared-components/src/room/composer/UploadButton/UploadButton.tsx) (`menuAlign`,
   `menuClassName`), [_TelegramComposer.pcss](../apps/web/res/css/telement/_TelegramComposer.pcss) (`.mx_AttachMenu`)
 - [TELEMENT.md, One drawer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer);
-  [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (no map tile key); decision log 2026-11-11
+  [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (no map tile key)
 - Tests:
     - [AttachButton.test.tsx](../apps/web/src/telement/composer/AttachButton.test.tsx): "opens its menu from the
       paperclip's start…", "shares a location as a reply to the message the composer replies to", "uploads the photos
@@ -164,8 +163,7 @@ video"), `telement|composer|file` ("File"); Element's `composer|poll_button` ("P
 - Location is a native feature on mobile (Core Location, Android's fused location provider), so a port shows it,
   unlike Telement Desktop. Element X has location sharing and live location; both apps block live location sharing
   inside threads (research §1.4). Element X builds take their own MapTiler key (research §1.3), which Telement's
-  builds don't carry; whether Element X falls back to the homeserver's tile server isn't in the research, so check
-  before relying on it.
+  builds don't carry; whether Element X falls back to the homeserver's tile server is not in the research; check.
 - Element X has polls. Element X iOS has a Sticker item in its attachment menu (#6565, research §1.4); Telement sends
   stickers from the drawer instead and has no such item.
 
@@ -210,7 +208,7 @@ the message sent. Strings `telement|composer|reply_to` ("Reply to %(name)s", the
   [_ReplyPreview.pcss](../apps/web/res/css/views/rooms/_ReplyPreview.pcss),
   [ReplyTileViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ReplyTileViewModel.ts)
   (`VideoNoteQuoteFactory`)
-- [TELEMENT.md, Behavior changes](../TELEMENT.md#behavior-changes) ("Reply preview"); decision log 2026-11-12
+- [TELEMENT.md, Behavior changes](../TELEMENT.md#behavior-changes) ("Reply preview")
 - Tests:
     - [ReplyPreview.test.tsx](../apps/web/src/components/views/rooms/ReplyPreview.test.tsx): "titles the preview with
       the sender's name, coloured like the quote's sender", "tells apart a member who shares their name with another by
@@ -289,8 +287,7 @@ TL-DAT-009.
   [sendGif.ts](../apps/web/src/telement/gifs/sendGif.ts) (`threadRelation`),
   [sendVideoNote.ts](../apps/web/src/telement/video-notes/sendVideoNote.ts),
   [messages.ts](../apps/web/src/utils/messages.ts) (`attachMentions`, Element's)
-- [TELEMENT.md, Stickers pane](../TELEMENT.md#stickers-pane) ("Sending"); decision log 2026-11-30 ("A sticker sent
-  from a pack's preview replies to the message the chat's composer is replying to")
+- [TELEMENT.md, Stickers pane](../TELEMENT.md#stickers-pane) ("Sending")
 - Tests: [composerReplies.test.ts](../apps/web/src/telement/composer/composerReplies.test.ts);
   [sendSticker.test.ts](../apps/web/src/telement/stickers/sendSticker.test.ts) ("replies to a message, mentioning its
   sender, and clears the reply being written", "replies within a thread as a real reply, not the thread's fallback",
@@ -356,7 +353,7 @@ reply target through the timeline's messages without leaving the keyboard.
   `replyWalkEventId`), [SendMessageComposer.tsx](../apps/web/src/components/views/rooms/SendMessageComposer.tsx)
   (`canWalkReplyTargets`), [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`walkReplyTarget`,
   `keyboardTargetEventId`), [KeyboardShortcuts.ts](../apps/web/src/accessibility/KeyboardShortcuts.ts)
-- [TELEMENT.md, Behavior changes](../TELEMENT.md#behavior-changes) ("Replying"); decision log 2026-11-23
+- [TELEMENT.md, Behavior changes](../TELEMENT.md#behavior-changes) ("Replying")
 - Tests: [replyWalk.test.ts](../apps/web/src/telement/room/replyWalk.test.ts) ("starts from the newest message when
   nothing is replied to", "skips edits and poll ends, which the timeline doesn't show", "walks forward, and stops
   replying past the newest message");
@@ -418,8 +415,7 @@ dense rows, instead of Element's panel attached to the composer.
   [RoomProvider.tsx](../apps/web/src/autocomplete/RoomProvider.tsx) (`getRooms`),
   [BasicMessageComposer.tsx](../apps/web/src/components/views/rooms/BasicMessageComposer.tsx) (Tab)
 - [TELEMENT.md, Colors, type and components](../TELEMENT.md#colors-type-and-components) ("Menus": one dense list spec);
-  [Behavior changes](../TELEMENT.md#behavior-changes) ("Keyboard", "Stickers"); commits `c9d35d180a`, `049a75438a`,
-  `c01c3cadc7`
+  [Behavior changes](../TELEMENT.md#behavior-changes) ("Keyboard", "Stickers")
 - Tests: [Autocomplete.test.browser.ts](../apps/web/src/telement/Autocomplete.test.browser.ts) ("floats 8px above the
   composer's top border…", "lists completions in 32px rows inset 4px…", "ends a user's ID 16px from the menu's edge…",
   "fills the row chosen with the arrow keys darker than a hovered one");
@@ -474,10 +470,9 @@ bottom, as in Telegram for macOS.
 - Screen readers: the emoji button ("Emoji") says it opens a popup and whether it is expanded; tabs are a tablist with
   a tabpanel labelled by the selected tab.
 
-**Data and interop:** Emoji picked in the drawer go into Element's emoji history, account data `m.recent_emoji`
-(`{"recent_emoji": [{"emoji": "😂", "total": 12}]}`, newest first, at most 100; the legacy `io.element.recent_emoji`
-`[["😂", 12]]` is read and merged). The picker's "Frequently used" shows the 24 with the highest `total`, newer first
-among equals. The history feeds the message menu's quick reactions (TL-TML-020). Config
+**Data and interop:** Emoji picked in the drawer go into Element's emoji history, account data `m.recent_emoji`, which
+also feeds the message menu's quick reactions; its format and the legacy `io.element.recent_emoji` merge are in
+TL-TML-020. The picker's "Frequently used" shows the 24 with the highest `total`, newer first among equals. Config
 `giphy.api_key` (TL-DAT-014). Strings `common|emoji` ("Emoji"), `telement|composer|stickers` ("Stickers"),
 `telement|composer|gifs` ("GIFs").
 
@@ -496,8 +491,7 @@ among equals. The history feeds the message menu's quick reactions (TL-TML-020).
   [EmojiPickerWithRecents.tsx](../apps/web/src/emojipicker/EmojiPickerWithRecents.tsx),
   [recent.ts](../apps/web/src/emojipicker/recent.ts)
 - [TELEMENT.md, One drawer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer)
-  ("Focus"); decision log 2026-11-11, 2026-11-29 ("The composer drawer always has its Stickers tab and reopens on the
-  tab used last"), 2026-11-30
+  ("Focus")
 - Tests:
     - [ComposerDrawerButton.test.tsx](../apps/web/src/telement/composer/ComposerDrawerButton.test.tsx): "tells
       assistive technologies that it opens the drawer, and whether it is open", "leaves the focus in a menu opened from
@@ -516,18 +510,16 @@ among equals. The history feeds the message menu's quick reactions (TL-TML-020).
 
 **Mobile notes:**
 
-- Telegram's mobile panel opens from the smiley next to the field, with Emoji, Stickers and GIFs tabs (research §4).
-  That it takes the keyboard's place is from Telegram's apps, not the research; check against current builds. Build
-  it as the text view's alternate input: `inputView` on iOS; on Android a
-  panel sized to the last keyboard height with `WindowInsetsAnimationCompat`, so switching between keyboard and panel
-  doesn't move the composer.
+- Telegram's mobile panel opens from the smiley next to the field, with Emoji, Stickers and GIFs tabs (research §4),
+  and takes the keyboard's place (not in the research; check). Build it as the text view's alternate input:
+  `inputView` on iOS; on Android a panel sized to the last keyboard height with `WindowInsetsAnimationCompat`, so
+  switching between keyboard and panel doesn't move the composer.
 - Telegram for macOS switches the panel's tabs with a sideways swipe (research §4); on touch, a horizontal pager
   between the three tabs fits.
 - Element X has an emoji picker for reactions; Element X iOS offers the room's custom emoticons there and sends stickers
   from its attachment menu (#6561, #6565). Neither app has GIF search (research §1.4).
-- Recent emoji: matrix-rust-sdk's `add_recent_emoji` / `get_recent_emojis` use `io.element.recent_emoji`, while
-  Telement writes `m.recent_emoji` (research §2). A port writes `m.recent_emoji` through `set_account_data`, reading
-  the legacy type only to merge.
+- Recent emoji: matrix-rust-sdk's recent emoji API uses the legacy `io.element.recent_emoji` (research §2); write
+  `m.recent_emoji` as TL-TML-020 says.
 
 **Priority:** P1
 
@@ -593,8 +585,7 @@ in Settings, set by the notice's ×).
   [Search.tsx](../packages/shared-components/src/core/EmojiPicker/Search.tsx),
   [Tabs.tsx](../packages/shared-components/src/core/EmojiPicker/Tabs.tsx),
   [EmojiPicker.module.css](../packages/shared-components/src/core/EmojiPicker/EmojiPicker.module.css)
-- [TELEMENT.md, Behavior changes](../TELEMENT.md#behavior-changes) ("Search fields"); decision log 2026-11-12
-  ("Pickers don't focus their search on open"), 2026-11-23
+- [TELEMENT.md, Behavior changes](../TELEMENT.md#behavior-changes) ("Search fields")
 - Tests: [EmojiPicker.test.tsx](../packages/shared-components/src/core/EmojiPicker/EmojiPicker.test.tsx) ("leaves the
   search field at rest", "takes the up arrow from the category bar to the search field…", "types into the search field
   from the category that has focus…", "takes Backspace to the search field only while it has a query", "keeps the
@@ -653,7 +644,7 @@ side", shared components) and `telement|composer|undock_drawer` ("Show above the
   [RightPanelStore.ts](../apps/web/src/stores/right-panel/RightPanelStore.ts) (`handleViewedRoomChange`, `isChat`,
   `isComposerDrawerOpen`), [RightPanelStorePhases.ts](../apps/web/src/stores/right-panel/RightPanelStorePhases.ts)
 - [TELEMENT.md, One drawer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer)
-  ("Docked"); decision log 2026-12-13
+  ("Docked")
 - Tests: [ComposerDrawerCard.test.tsx](../apps/web/src/telement/composer/ComposerDrawerCard.test.tsx);
   [ComposerDrawerButton.test.tsx](../apps/web/src/telement/composer/ComposerDrawerButton.test.tsx) ("docked in the
   side pane"); [RightPanelStore.test.ts](../apps/web/src/stores/right-panel/RightPanelStore.test.ts) ("Telement: the
@@ -718,8 +709,7 @@ listed in Settings › Keyboard under Room.
   [KeyboardShortcuts.ts](../apps/web/src/accessibility/KeyboardShortcuts.ts),
   [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) and
   [ThreadView.tsx](../apps/web/src/components/structures/ThreadView.tsx) (`KeyBindingAction.SwitchRecordMode`)
-- [TELEMENT.md, Video messages](../TELEMENT.md#video-messages-round-video-notes) ("The record button"); decision log
-  2026-12-02, 2026-12-11
+- [TELEMENT.md, Video messages](../TELEMENT.md#video-messages-round-video-notes) ("The record button")
 - Tests:
     - [ComposerRecorderViewModel.test.ts](../apps/web/src/viewmodels/telement/composer/ComposerRecorderViewModel.test.ts):
       "a click" ("switches between video and voice and explains how to record for 3 seconds"), "the arrow keys on the
@@ -812,8 +802,7 @@ Constants: `HOLD_MS` 350, `HOLD_SLOP_PX` 4, `CANCEL_DRAG_PX` 120, `LOCK_DRAG_PX`
   and [RecordButtonView.module.css](../packages/shared-components/src/telement/room/composer/RecordButtonView/RecordButtonView.module.css),
   [holdLongerToast.ts](../apps/web/src/telement/video-notes/holdLongerToast.ts),
   [VideoNoteRecorder.ts](../apps/web/src/telement/video-notes/VideoNoteRecorder.ts) (`MIN_RECORDING_SECONDS`)
-- [TELEMENT.md, Video messages](../TELEMENT.md#video-messages-round-video-notes) ("The record button"); decision log
-  2026-12-02 ("Dragging left cancels a recording, dragging up locks it…"), 2026-12-11
+- [TELEMENT.md, Video messages](../TELEMENT.md#video-messages-round-video-notes) ("The record button")
 - Tests:
     - [ComposerRecorderViewModel.test.ts](../apps/web/src/viewmodels/telement/composer/ComposerRecorderViewModel.test.ts):
       "holding in video mode" ("follows the pointer left and cancels once dragged far enough", "locks when dragged far
@@ -882,7 +871,7 @@ how to cancel.
   and [RecordingRowView.module.css](../packages/shared-components/src/telement/room/composer/RecordingRowView/RecordingRowView.module.css),
   [ComposerRecorderViewModel.ts](../apps/web/src/viewmodels/telement/composer/ComposerRecorderViewModel.ts)
   (`formatRecordingTime`, `announcement`, `lockedLabels`)
-- [TELEMENT.md, Video messages](../TELEMENT.md#video-messages-round-video-notes); decision log 2026-12-02
+- [TELEMENT.md, Video messages](../TELEMENT.md#video-messages-round-video-notes)
 - Tests: [RecordingRowView.test.tsx](../packages/shared-components/src/telement/room/composer/RecordingRowView/RecordingRowView.test.tsx)
   ("shows Telegram's accent dot, the length and the hint in the middle of the row", "moves the slide to cancel with
   the pointer, fading it", "tells screen readers what it records");
@@ -893,7 +882,7 @@ how to cancel.
 **Mobile notes:**
 
 - The same row fits phones. "Click outside of circle to cancel" needs a touch wording; Telegram's mobile apps put a
-  Cancel button in the row once locked (not in the research; check against current Telegram builds before choosing).
+  Cancel button in the row once locked (not in the research; check).
 - Announce with `UIAccessibility.post(notification: .announcement, …)` on iOS and a polite live region
   (`LiveRegionMode.Polite`) on Android, every 10 seconds.
 
@@ -939,8 +928,7 @@ sends them. The file is Ogg Opus (`audio/ogg`) at 48 kHz, from Element's `opus-r
   (`startVoice`, `onStop`, `onVoiceEnded`), [VoiceRecording.ts](../apps/web/src/audio/VoiceRecording.ts)
   (`TARGET_MAX_LENGTH`, Element's); deleted `LiveRecordingWaveform.tsx` and `LiveRecordingClock.tsx`
 - [TELEMENT.md, Behavior changes](../TELEMENT.md#behavior-changes) ("Voice messages"); [Video
-  messages](../TELEMENT.md#video-messages-round-video-notes) ("Voice messages"); decision log 2026-11-29 ("The composer
-  keeps its height while a voice message is recorded, played back and sent"), 2026-12-02
+  messages](../TELEMENT.md#video-messages-round-video-notes) ("Voice messages")
 - Tests: [VoiceRecordComposerTile.test.tsx](../apps/web/src/components/views/rooms/VoiceRecordComposerTile.test.tsx)
   ("recordings started by the record button");
   [TelegramComposerLayout.test.tsx](../apps/web/src/telement/composer/TelegramComposerLayout.test.tsx) ("starts
@@ -1033,8 +1021,7 @@ you type emoji." One switch, unlike Telegram's three values, as Telement has no 
   `clearComposer`), [SendMessageComposer.tsx](../apps/web/src/components/views/rooms/SendMessageComposer.tsx)
   (`ClearAndFocusSendMessageComposer`)
 - [TELEMENT.md, Stickers pane](../TELEMENT.md#stickers-pane) ("Suggestions while typing");
-  [One drawer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer);
-  decision log 2026-11-30 (two entries)
+  [One drawer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer)
 - Tests:
     - [StickerSuggestionsViewModel.test.ts](../apps/web/src/viewmodels/telement/stickers/StickerSuggestionsViewModel.test.ts):
       "suggests the stickers carrying an emoji typed alone: favorites, recent, this room's packs, then the user's",
@@ -1104,7 +1091,7 @@ as `Screenshot.png` to `Screenshot.jpg`) or a re-encoded GIF, sent as an ordinar
   (`setCompressedSize`), [ContentMessages.ts](../apps/web/src/ContentMessages.ts),
   [Settings.tsx](../apps/web/src/settings/Settings.tsx) (`Media.compress`)
 - [TELEMENT.md, Media helper](../TELEMENT.md#media-helper) ("Compress images"); [Behavior
-  changes](../TELEMENT.md#behavior-changes) ("Compressed pictures and GIFs"); decision log 2026-12-07
+  changes](../TELEMENT.md#behavior-changes) ("Compressed pictures and GIFs")
 - Tests: [UploadConfirmDialog.test.tsx](../apps/web/src/components/views/dialogs/UploadConfirmDialog.test.tsx)
   ("Compress images": "shows the original size while the helper compresses, then what the upload will weigh",
   "uploads the compressed copy without compressing it again", "remembers unticking for the next uploads…", "isn't
@@ -1126,7 +1113,7 @@ as `Screenshot.png` to `Screenshot.jpg`) or a re-encoded GIF, sent as an ordinar
 ### TL-CMP-016 Text field and Send button
 
 **What:** The text field grows with Telegram's even spacing and fades long text at its edges, and Send is a bare
-accent paper plane. Split from TL-CMP-001.
+accent paper plane.
 
 **Behavior:**
 
@@ -1253,7 +1240,7 @@ formatting").
 ### TL-CMP-018 Composer keys and their order
 
 **What:** Which key goes where while typing, with recording, the autocomplete and sticker suggestions all wanting
-Escape, Enter and the arrows. Added to collect the composer's keys in one place.
+Escape, Enter and the arrows.
 
 **Behavior:**
 
@@ -1273,10 +1260,9 @@ Escape, Enter and the arrows. Added to collect the composer's keys in one place.
 - Settings › Keyboard, Composer category, gains "Reply to the previous message" and "Reply to the next message" after
   "Cancel replying to a message"; the Room category gains "Switch between voice and video messages" after "Upload a
   file". Preferences › Keyboard shortcuts holds "Use Ctrl + Enter to send a message" ("Command + Enter" on macOS).
-- Element's Ctrl/Cmd+Shift+U "Upload a file" is still listed under Room, but it does nothing: the room and the thread
-  dispatch an `upload_file` action that nothing handles, in Telement and in upstream `v1.12.37-rc.1` alike (an
-  Element bug). There is no behavior for a port to match; whether to drop the row or make it open "File" is the
-  owner's call.
+- Element's Ctrl/Cmd+Shift+U "Upload a file" is still listed under Room but does nothing: the room and the thread
+  dispatch an `upload_file` action that nothing handles (an Element bug, also in upstream `v1.12.37-rc.1`). A port has
+  no behavior to match; whether to drop the row or make it open "File" is the owner's call.
 
 **Data and interop:** None (local presentation only). Key binding IDs as in TL-FND-049.
 

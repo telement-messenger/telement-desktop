@@ -1,21 +1,20 @@
 # Foundations
 
-This area covers what every other area builds on: the product rule and the fork's principles, Telement's identity
-(name, app ID, URL scheme, icon, links, version, license and build-time keys), what Telement removed from Element
-(analytics, crash and bug reporting), its English wording and translation keys, and the design system: the Telegram blue
-accent laid over Compound's tokens, color roles, floating surfaces, type, radii, spacing, icons, shadows and motion, the
-shared controls (menus, dialogs, fields, search fields, buttons, switches, letter avatars, empty states and toasts),
-themes, focus, keyboard, cursors, text selection, reduced motion, right to left and emoji artwork. The main Telegram
-reference is Telegram for macOS: its Day and Night themes, the accent #2481cc and #2ea6ff, 28px menu rows, flat text
-buttons in dialogs, filled switches, gradient letter avatars and the centered search field. Telegram for iOS and Android
-are the references for touch.
+What every other area builds on: the product rule and fork principles; Telement's identity (name, app ID, URL scheme,
+icon, links, version, license, build-time keys); what Telement removed from Element (analytics, crash and bug
+reporting); its English wording and translation keys; and the design system: the Telegram blue accent over Compound's
+tokens, color roles, floating surfaces, type, radii, spacing, icons, shadows, motion, the shared controls (menus,
+dialogs, fields, search fields, buttons, switches, letter avatars, empty states, toasts), themes, focus, keyboard,
+cursors, text selection, reduced motion, right to left and emoji artwork. The main reference is Telegram for macOS (Day
+and Night themes, accents #2481cc and #2ea6ff, 28px menu rows, flat text buttons in dialogs, filled switches, gradient
+letter avatars, the centered search field); Telegram for iOS and Android are the references for touch.
 
-Values are CSS custom properties. `--cpd-*` names are Compound's (compound-design-tokens 11.3.0 and compound-web 10.8.0
-in this tree) and `--tl-*` names are Telement's, all in
-[tokens.css](../packages/shared-components/src/telement/tokens.css). Element X builds on Compound too: `compound-ios` is
-a local package of element-x-ios and `libraries/compound` a module of element-x-android (both read 2026-12-17), so a
-port can keep Compound's role names and repoint them as described here. A value applies to all four themes (light, dark,
-light high contrast, dark high contrast) unless an entry says otherwise.
+Values are CSS custom properties: `--cpd-*` names are Compound's (compound-design-tokens 11.3.0 and compound-web 10.8.0
+in this tree), `--tl-*` names are Telement's, all in
+[tokens.css](../packages/shared-components/src/telement/tokens.css). Element X builds on Compound too (`compound-ios` in
+element-x-ios, `libraries/compound` in element-x-android), so a port can keep Compound's role names and repoint them as
+described here. A value applies to all four themes (light, dark, light high contrast, dark high contrast) unless an
+entry says otherwise.
 
 ### TL-FND-001 Product goal and parity rule
 
@@ -28,25 +27,23 @@ upstream Element plus every Telement change in these documents, and nothing else
   Telegram Web are used where they fit better.
 - Telement adds to Element without rewriting it and keeps every Element feature. It changes, hides or removes one only
   when it conflicts with something Telement builds, and records each case in TELEMENT.md's decision log.
-- The baseline is the upstream release Telement last merged: Element Web `v1.12.37-rc.1`, merged on 2026-12-10, shipped
-  as Telement 1.12.37-1. Anything these documents don't describe behaves as in that Element release.
-- Upstream bugs Telement didn't cause are fixed upstream, not in Telement (2026-11-16). Example: the map in a reply's
-  quote has no attribution, in Element and in Telement.
+- The baseline is the upstream release Telement last merged: Element Web `v1.12.37-rc.1`, shipped as Telement 1.12.37-1.
+  Anything these documents don't describe behaves as in that Element release.
+- Upstream bugs Telement didn't cause are fixed upstream, not in Telement. Example: the map in a reply's quote has no
+  attribution, in Element and in Telement.
 - The pointer gestures in these documents (right-click, double-click, hover, open as the button goes down) need touch
   equivalents; each entry's mobile notes name them.
 
 **Settings:** None.
 
-**Desktop reference:** [TELEMENT.md › Telement](../TELEMENT.md#telement) (lines 1-13);
-[TELEMENT.md › Open questions](../TELEMENT.md#open-questions); decision log 2026-11-10 "Keep all Element features",
-2026-11-16 "Upstream bugs Telement didn't cause are fixed upstream".
+**Desktop reference:** [TELEMENT.md › Telement](../TELEMENT.md#telement),
+[Open questions](../TELEMENT.md#open-questions), [Decision log](../TELEMENT.md#decision-log).
 
 **Mobile notes:**
 
-- Element X (Android: Jetpack Compose; iOS: SwiftUI; both on matrix-rust-sdk) is the natural base. "Keeps every Element
-  feature" needs a decision per platform: Element X lacks some of Element Web's features (widgets, slash commands,
-  multi-account; threads are off by default in Labs), so the owner should say whether the mobile baseline is Element X's
-  feature set or Element Web's.
+- Element X (Android: Jetpack Compose; iOS: SwiftUI; both on matrix-rust-sdk) is the natural base. It lacks some of
+  Element Web's features (widgets, slash commands, multi-account; threads are off by default in Labs). Open decision:
+  whether "keeps every Element feature" means Element X's feature set or Element Web's on mobile.
 - Telegram for Android and iOS are the UX references on touch. Where they differ from Telegram for macOS (for example,
   double-click replies on macOS but double tap reacts on mobile, and swipe left replies), the entry says so.
 
@@ -69,12 +66,11 @@ upstream Element plus every Telement change in these documents, and nothing else
 - Touch no more than the change needs: no reformatting, reordering or renaming of upstream code around a change.
 - Telement's own code lives in `telement` folders; its strings use `telement|…` keys; its English for upstream strings
   lives in an overrides file, never in upstream's English file (TL-FND-019, TL-FND-020).
-- Every upstream merge is reviewed by hand, so unused code isn't kept to make merges easier (decision 2026-11-11).
+- Every upstream merge is reviewed by hand, so unused code isn't kept to make merges easier.
 
 **Settings:** None.
 
-**Desktop reference:** [TELEMENT.md › Changing upstream code](../TELEMENT.md#changing-upstream-code) rules 1-6; decision
-log 2026-11-11 "Unused upstream code is deleted, not isolated; Telement's choices are hardcoded".
+**Desktop reference:** [TELEMENT.md › Changing upstream code](../TELEMENT.md#changing-upstream-code).
 
 **Mobile notes:**
 
@@ -92,8 +88,8 @@ log 2026-11-11 "Unused upstream code is deleted, not isolated; Telement's choice
 
 ### TL-FND-003 Design rules carried over from the Matrogram review
 
-**What:** Lessons from Matrogram, an earlier Telegram-style fork (15 commits on Element 1.11.102), that keep Telement
-usable with a keyboard, a screen reader and touch.
+**What:** Lessons from Matrogram, an earlier Telegram-style fork of Element 1.11.102, that keep Telement usable with a
+keyboard, a screen reader and touch.
 
 **Behavior:**
 
@@ -130,12 +126,11 @@ would go on: [Emoji.tsx](../packages/shared-components/src/core/EmojiPicker/Emoj
 
 - App ID `dev.hloth.telement`, product name Telement, Linux package `telement-desktop`, description "Telement: a
   Telegram-style Matrix client based on Element".
-- One URL scheme, `dev.hloth.telement`, for OAuth callbacks and deep links. Upstream Desktop always registered
-  `element://` too, whatever the build variant said; Telement registers only the variant's schemes, and a second scheme
-  in a variant would count as the legacy `scheme://` form, which Telement doesn't have.
+- One URL scheme, `dev.hloth.telement`, for OAuth callbacks and deep links. Telement registers only the build variant's
+  schemes (upstream Desktop always added `element://`); a second scheme in a variant would count as the legacy
+  `scheme://` form, which Telement doesn't have.
 - Single sign-on in the browser (SSO or CAS, on a homeserver without OAuth login) returns to the app through the scheme
-  Desktop reports, as OAuth login does (2026-12-17). Upstream's web app hardcoded `element://`, which Telement doesn't
-  register, so the browser had no app to return to.
+  Desktop reports, as OAuth login does; upstream hardcoded `element://`, which Telement doesn't register.
 - Unpackaged runs (`pnpm start` in `apps/desktop`) still use Element's built-in scheme `io.element.desktop`, which
   doesn't match Telement's `client_uri`, so OAuth login is tested with a packaged build.
 - Electron derives the data folder from the product name: `~/Library/Application Support/Telement` on macOS,
@@ -162,19 +157,18 @@ would go on: [Emoji.tsx](../packages/shared-components/src/core/EmojiPicker/Emoj
 [package.json](../apps/desktop/package.json), [protocol.ts](../apps/desktop/src/protocol.ts),
 [packaging.ts](../apps/desktop/telement/packaging.ts),
 [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx) (SSO return scheme); tests in
-[variant.test.ts](../apps/desktop/src/telement/variant.test.ts)
-("does not claim Element's identity or URL schemes", "OAuth client metadata"),
-[ElectronPlatform.test.ts](../apps/web/src/vector/platform/ElectronPlatform.test.ts) ("returns from single sign-on in
-the browser through the scheme the desktop app registers"), [protocol.test.ts](../apps/desktop/src/protocol.test.ts)
-("should handle legacy SSO URIs in the build's own scheme when it has no legacy scheme");
-[TELEMENT.md › What makes it Telement](../TELEMENT.md#what-makes-it-telement),
-[Known gaps](../TELEMENT.md#known-gaps); decision log 2026-11-10 "Desktop app ID is `dev.hloth.telement`".
+[variant.test.ts](../apps/desktop/src/telement/variant.test.ts) ("does not claim Element's identity or URL schemes",
+"OAuth client metadata"), [ElectronPlatform.test.ts](../apps/web/src/vector/platform/ElectronPlatform.test.ts) ("returns
+from single sign-on in the browser through the scheme the desktop app registers"),
+[protocol.test.ts](../apps/desktop/src/protocol.test.ts) ("should handle legacy SSO URIs in the build's own scheme when
+it has no legacy scheme"); [TELEMENT.md › What makes it Telement](../TELEMENT.md#what-makes-it-telement),
+[Known gaps](../TELEMENT.md#known-gaps).
 
 **Mobile notes:**
 
-- The Android `applicationId` and the iOS bundle ID are `dev.hloth.telement`, Desktop's ID (the owner's decision of
-  2026-12-18, [open question 4](porting-guide.md#open-questions)), with iOS extensions taking suffixes of it (for
-  example the notification service extension). Never use Element's IDs, such as `io.element.android.x`.
+- The Android `applicationId` and the iOS bundle ID are `dev.hloth.telement`, as on Desktop
+  ([open question 4](porting-guide.md#open-questions)), with iOS extensions taking suffixes of it (for example the
+  notification service extension). Never use Element's IDs, such as `io.element.android.x`.
 - Element X's fork surface (research §1.3): on Android `APPLICATION_ID`, `APPLICATION_NAME` and the OAuth client URL
   path in `plugins/src/main/kotlin/config/BuildTimeConfig.kt`; on iOS `APP_DISPLAY_NAME`, `APP_GROUP_IDENTIFIER`,
   `BASE_BUNDLE_IDENTIFIER` and `DEVELOPMENT_TEAM` in `app.yml`, then `xcodegen`.
@@ -210,8 +204,7 @@ pointer, and then the text says any Matrix client works.
   Telement has translations.
 - Kept as Element's: "Element Call" (a product name), Element X in the mobile prompts (TL-FND-007) and Element's help
   pages (TL-FND-006).
-- The name stays Telement although Element's trademark policy discourages names that incorporate its marks (decision
-  2026-11-11).
+- The name stays Telement although Element's trademark policy discourages names that incorporate its marks.
 
 **Data and interop:** config `brand: "Telement"` (SdkConfig defaults and Desktop's config). Strings
 `telement|error|misconfigured`, `telement|error|invalid_json`, `telement|console_dev_note`. Other clients see nothing.
@@ -224,7 +217,7 @@ pointer, and then the text says any Matrix client works.
 [incompatible-browser.html](../apps/web/src/vector/static/incompatible-browser.html),
 [MatrixChat.tsx](../apps/web/src/components/structures/MatrixChat.tsx) (console note),
 [manifest.json](../apps/web/res/manifest.json); [TELEMENT.md › Branding](../TELEMENT.md#branding),
-[Element trademarks](../TELEMENT.md#element-trademarks); decision log 2026-11-11.
+[Element trademarks](../TELEMENT.md#element-trademarks).
 
 **Mobile notes:**
 
@@ -246,20 +239,18 @@ pointer, and then the text says any Matrix client works.
 - The logo links to https://telement.hloth.dev.
 - The login footer has a "Source code" link to https://git.hloth.dev/telement/telement-desktop, which the console note
   names too.
-- "Use Telement Desktop" and download prompts link to https://git.hloth.dev/telement/telement-desktop/releases (since
-  2026-12-15), with `vector-icons/1024.png` as their logo.
+- "Use Telement Desktop" and download prompts link to https://git.hloth.dev/telement/telement-desktop/releases, with
+  `vector-icons/1024.png` as their logo.
 - Link previews of the web app (`og:image`) use https://telement.hloth.dev/logo.png; Element's `opengraph.png` is
-  deleted. The OAuth logo is the same URL, which serves `apps/web/res/vector-icons/1024.png`; the site root still
-  returns 404.
+  deleted. The OAuth logo is the same URL, which serves `apps/web/res/vector-icons/1024.png`; the site root returns 404.
 - Help links still go to Element's help pages, which describe the same features: `help_url` https://element.io/help,
   `help_encryption_url` https://element.io/help#encryption, `help_key_storage_url`
   https://element.io/help#encryption5.
 - `web_base_url` keeps Element's default (app.element.io) until Telement hosts its own; it is used for Jitsi widget
   links and links copied from inside the app.
-- Nothing links to Element's issue tracker (since 2026-12-17). The last such link was the "submit a bug report" link
-  under a room or space that can't be opened, which went to `feedback.new_issue_url`
-  (https://github.com/vector-im/element-web/issues/new/choose). That message now only names the error code, and no
-  link replaces it until Telement has its own issue tracker (TL-FND-017).
+- Nothing links to Element's issue tracker, and nothing replaces such links until Telement has its own issue tracker.
+  The room preview's "submit a bug report" link (`feedback.new_issue_url`,
+  https://github.com/vector-im/element-web/issues/new/choose) is gone (TL-FND-017).
 
 **Data and interop:** config `branding.logo_link_url`, `help_url`, `help_encryption_url`, `help_key_storage_url`,
 `desktop_builds`; constants `TELEMENT_SOURCE_URL` and `TELEMENT_RELEASES_URL`; string
@@ -308,14 +299,14 @@ and desktop download prompts point to Telement's releases.
 - The incompatible browser page says "Use a Matrix client on your phone instead" (or "Or use a Matrix client on your
   phone" after the desktop option).
 - Login with a QR code says "Open your Matrix client on your mobile device" (or "…on your other device").
-- Element X is the only Element app Telement names (2026-12-17). Removed from upstream: the mobile guide's
-  `mobile_guide_app_variant` config (Element Classic or Element Pro) and its `mobile-apps.ts`; the Element Classic App
-  Store banner (`apple-itunes-app app-id=id1083446067`) on the static error pages; the web manifest's
-  `related_applications` (Element Classic on Play, F-Droid and the App Store); and the files that tied the web app's
-  domain to Element's apps, `apple-app-site-association` and `.well-known/assetlinks.json`, which Desktop no longer
-  packs either, not even the copies that earlier web builds left in their build folder (TL-NTF-008). Only the mobile
-  guide keeps an App Store banner, Element X's (`app-id=id1631335820`). A test fails if a file the web app ships names
-  Element Classic or Element Pro (`id1083446067`, `im.vector.app`, `id6502951615`, `io.element.enterprise`).
+- Element X is the only Element app Telement names. Removed from upstream: the mobile guide's `mobile_guide_app_variant`
+  config (Element Classic or Element Pro) and its `mobile-apps.ts`; the Element Classic App Store banner
+  (`apple-itunes-app app-id=id1083446067`) on the static error pages; the web manifest's `related_applications` (Element
+  Classic on Play, F-Droid and the App Store); and `apple-app-site-association` and `.well-known/assetlinks.json`, which
+  tied the web app's domain to Element's apps. Desktop doesn't pack them, even stale copies left in the web build folder
+  (TL-NTF-008). Only the mobile guide keeps an App Store banner, Element X's (`app-id=id1631335820`). A test fails if a
+  file the web app ships names Element Classic or Element Pro (`id1083446067`, `im.vector.app`, `id6502951615`,
+  `io.element.enterprise`).
 
 **Data and interop:**
 
@@ -341,11 +332,9 @@ and desktop download prompts point to Telement's releases.
 the configured server"),
 [mobile_guide/index.test.browser.ts](../apps/web/src/vector/mobile_guide/index.test.browser.ts),
 [elementApps.test.ts](../apps/web/src/telement/elementApps.test.ts) ("are named only as Element X, which Telement
-recommends, in the files the web app ships"), [webapp.test.ts](../apps/desktop/src/telement/webapp.test.ts) ("takes
-only the bundle that index.html loads of the bundles of earlier builds"), Playwright `mobile-guide/mobile-guide.spec.ts`
-(one screenshot, Element X's guide);
-[TELEMENT.md › Branding](../TELEMENT.md#branding) (Downloads, 2026-12-17); decision log 2026-11-11; commit "Name no
-Element app but Element X: drop Element Classic's and Element Pro's store links, banners and app links".
+recommends, in the files the web app ships"), [webapp.test.ts](../apps/desktop/src/telement/webapp.test.ts) ("takes only
+the bundle that index.html loads of the bundles of earlier builds"), Playwright `mobile-guide/mobile-guide.spec.ts` (one
+screenshot, Element X's guide); [TELEMENT.md › Branding](../TELEMENT.md#branding) (Downloads).
 
 **Mobile notes:**
 
@@ -391,7 +380,7 @@ https://telement.hloth.dev/logo.png serves the 1024px icon and must be uploaded 
 [generate-icons.sh](../telement/branding/generate-icons.sh), [icon.json](../apps/desktop/build/icon.icon/icon.json),
 [manifest.json](../apps/web/res/manifest.json); test [favicon.test.browser.ts](../apps/web/src/favicon.test.browser.ts);
 [TELEMENT.md › Icons](../TELEMENT.md#icons), [Element trademarks](../TELEMENT.md#element-trademarks),
-[Branding](../TELEMENT.md#branding); decision log 2026-11-11 "The app icon is the white "T" on a blue gradient".
+[Branding](../TELEMENT.md#branding).
 
 **Mobile notes:**
 
@@ -466,10 +455,10 @@ The full list of config keys Telement added, changed and removed is TL-DAT-014.
 **Desktop reference:** [release/config.json](../apps/desktop/telement/release/config.json) against
 [element.io/release/config.json](../apps/desktop/element.io/release/config.json),
 [SdkConfig.ts](../apps/web/src/SdkConfig.ts); tests in [variant.test.ts](../apps/desktop/src/telement/variant.test.ts)
-("does not fall back to Element's terms or privacy links", "does not use Element's map_style_url", "names the
-homeserver matrix.org even when an offline start can't look it up, like Element's config"); [TELEMENT.md › What makes it
-Telement](../TELEMENT.md#what-makes-it-telement), [Open questions](../TELEMENT.md#open-questions); decision log
-2026-11-11, 2026-11-16.
+("does not fall back to Element's terms or privacy links", "does not use Element's map_style_url", "names the homeserver
+matrix.org even when an offline start can't look it up, like Element's config");
+[TELEMENT.md › What makes it Telement](../TELEMENT.md#what-makes-it-telement),
+[Open questions](../TELEMENT.md#open-questions).
 
 **Mobile notes:**
 
@@ -507,11 +496,9 @@ Telement](../TELEMENT.md#what-makes-it-telement), [Open questions](../TELEMENT.m
 **Settings:** None (deployment config only).
 
 **Desktop reference:** [SdkConfig.ts](../apps/web/src/SdkConfig.ts),
-[release/config.json](../apps/desktop/telement/release/config.json);
-[TELEMENT.md › Branding](../TELEMENT.md#branding) (Unchanged on purpose),
-[Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home),
-[Open questions](../TELEMENT.md#open-questions);
-decision log 2026-11-16 "Element's identity server, integration manager and Jitsi stay the defaults for now".
+[release/config.json](../apps/desktop/telement/release/config.json); [TELEMENT.md › Branding](../TELEMENT.md#branding)
+(Unchanged on purpose), [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home),
+[Open questions](../TELEMENT.md#open-questions).
 
 **Mobile notes:**
 
@@ -564,8 +551,8 @@ without them still works with those features off.
 [giphyConfig.ts](../apps/web/src/telement/gifs/giphyConfig.ts); tests
 [webapp.test.ts](../apps/desktop/src/telement/webapp.test.ts),
 [telegramCredentials.test.ts](../apps/desktop/src/telement/telegramCredentials.test.ts),
-[variant.test.ts](../apps/desktop/src/telement/variant.test.ts) ("GIPHY key"); [TELEMENT.md ›
-Building](../TELEMENT.md#building) (GIPHY key), [GIFs](../TELEMENT.md#gifs); decision log 2026-11-30.
+[variant.test.ts](../apps/desktop/src/telement/variant.test.ts) ("GIPHY key");
+[TELEMENT.md › Building](../TELEMENT.md#building) (GIPHY key), [GIFs](../TELEMENT.md#gifs).
 
 **Mobile notes:**
 
@@ -609,9 +596,9 @@ newer Telement release higher.
 [release.ts](../apps/desktop/telement/release.ts), [packaging.ts](../apps/desktop/telement/packaging.ts); tests
 [release.test.ts](../apps/desktop/src/telement/release.test.ts),
 [forgejoUpdater.test.ts](../apps/desktop/src/telement/forgejoUpdater.test.ts),
-[variant.test.ts](../apps/desktop/src/telement/variant.test.ts) ("version of the deb"); [TELEMENT.md › Versions and
-release tags](../TELEMENT.md#versions-and-release-tags), [Remotes and branches](../TELEMENT.md#remotes-and-branches);
-decision log 2026-11-10, 2026-12-07, 2026-12-10, 2026-12-11.
+[variant.test.ts](../apps/desktop/src/telement/variant.test.ts) ("version of the deb");
+[TELEMENT.md › Versions and release tags](../TELEMENT.md#versions-and-release-tags),
+[Remotes and branches](../TELEMENT.md#remotes-and-branches).
 
 **Mobile notes:**
 
@@ -620,9 +607,9 @@ decision log 2026-11-10, 2026-12-07, 2026-12-10, 2026-12-11.
 - Android `versionName` can be "1.12.37-1"; `versionCode` must grow, for example
   major·10⁷ + minor·10⁵ + patch·10² + release (1.12.37-1 → 11203701), valid while minor < 100, patch < 1000 and
   release < 100.
-- Open decision: on an Element X base, "Element's version" is Element X's calendar version (26.12.3 as of 2026-12-17),
-  which gives 26.12.3-1, not Element Web's. Keep the `telement-v` tag prefix and a platform suffix or separate
-  repositories so tags don't collide.
+- Open decision: on an Element X base, "Element's version" is Element X's calendar version (such as 26.12.3), which
+  gives 26.12.3-1, not Element Web's. Keep the `telement-v` tag prefix and a platform suffix or separate repositories so
+  tags don't collide.
 
 **Priority:** P1
 
@@ -634,8 +621,8 @@ decision log 2026-11-10, 2026-12-07, 2026-12-10, 2026-12-11.
 
 **Behavior:**
 
-- The app is AGPL-3.0-only (2026-11-24): many upstream files are "AGPL-3.0-only OR LicenseRef-Element-Commercial", so
-  the GPL-3.0 option of other files isn't available for the whole.
+- The app is AGPL-3.0-only: many upstream files are "AGPL-3.0-only OR LicenseRef-Element-Commercial", so the GPL-3.0
+  option of other files isn't available for the whole.
 - Telement's own files carry the author as holder and `SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only`, without
   Element's commercial option, which covers only agreements with Element.
 - Packages ship `LICENSE-AGPL-3.0`, `COPYRIGHT`, `THIRD-PARTY-NOTICES.txt` and `THIRD-PARTY-LICENSES` (the LGPL-3.0 and
@@ -673,7 +660,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 [variant.test.ts](../apps/desktop/src/telement/variant.test.ts) ("license", "notices of third parties");
 [TELEMENT.md › Commits, tags and upstream contributions](../TELEMENT.md#commits-tags-and-upstream-contributions),
 [What makes it Telement](../TELEMENT.md#what-makes-it-telement), [Building](../TELEMENT.md#building),
-[Media helper](../TELEMENT.md#media-helper); decision log 2026-11-11, 2026-11-24, 2026-12-02.
+[Media helper](../TELEMENT.md#media-helper).
 
 **Mobile notes:**
 
@@ -691,13 +678,11 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 ### TL-FND-014 CI on Forgejo
 
-**What:** Telement's CI runs on rented single-use machines that cost money per job, so checks run locally first and
-upstream's GitHub workflows never run.
+**What:** Telement's CI runs on Forgejo Actions; upstream's GitHub workflows never run.
 
 **Behavior:**
 
-- Since 2026-12-12 a Forgejo Actions orchestrator rents a single-use cloud machine per job. Each run costs money, so
-  lint and tests run locally before pushing.
+- Each CI job costs money, so lint and tests run locally before pushing.
 - Forgejo Actions uses the first of `.forgejo/workflows/`, `.gitea/workflows/` and `.github/workflows/` that exists,
   even an empty one. `.forgejo/workflows/.gitkeep` keeps that folder present, so upstream's ~45 GitHub workflows never
   run.
@@ -707,14 +692,13 @@ upstream's GitHub workflows never run.
 **Settings:** None.
 
 **Desktop reference:** [TELEMENT.md › CI](../TELEMENT.md#ci), [Updates](../TELEMENT.md#updates);
-[apt.yml](../.forgejo/workflows/apt.yml); decision log 2026-11-10 "Upstream's GitHub workflows are disabled",
-2026-12-12.
+[apt.yml](../.forgejo/workflows/apt.yml).
 
 **Mobile notes:**
 
 - Port repositories need the same `.forgejo/workflows/` guard against Element X's GitHub workflows.
-- Android builds run on Linux machines like the orchestrator's; iOS builds and signing need macOS, which the
-  orchestrator's Hetzner machines don't offer, so iOS releases are built on the Mac or on rented macOS runners.
+- Android builds run on Telement's Linux CI machines; iOS builds and signing need macOS, which they don't offer, so iOS
+  releases are built on a Mac or on rented macOS runners.
 - Decide where store signing keys live; Telement's update signing key is never in CI.
 
 **Priority:** P2
@@ -738,7 +722,7 @@ upstream's GitHub workflows never run.
 - The embedded Element Call build (`@element-hq/element-call-embedded`) still contains PostHog and Sentry code (the
   third-party notices list `posthog-js` and `@sentry/browser` for it), but Telement passes it no analytics, Sentry or
   rageshake settings, so it sends nothing.
-- Upstream merges keep these deleted, including new tracking calls (see the upstream merge log).
+- Upstream merges keep these deleted, new tracking calls included.
 
 **Data and interop:**
 
@@ -754,15 +738,14 @@ upstream's GitHub workflows never run.
 `toasts/AnalyticsToast.tsx`, `components/views/dialogs/AnalyticsLearnMoreDialog.tsx`,
 `settings/controllers/AnalyticsController.ts`;
 [AccountSettingsHandler.ts](../apps/web/src/settings/handlers/AccountSettingsHandler.ts);
-[TELEMENT.md › Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home), [Upstream merge
-log](../TELEMENT.md#upstream-merge-log); decision log 2026-11-11 "No analytics, crash reporting or bug reporting, not
-even as an option".
+[TELEMENT.md › Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home),
+[Upstream merge log](../TELEMENT.md#upstream-merge-log).
 
 **Mobile notes:**
 
-- Element X iOS depends on PostHog (`posthog-ios` 3.98.2) and `matrix-analytics-events` 0.39.0 (`project.yml`, read
-  2026-12-17); Element X Android keeps its PostHog key in `BuildTimeConfig.kt` (research §1.3). Remove the packages,
-  every tracking call, the analytics opt-in screen and its settings.
+- Element X iOS depends on PostHog (`posthog-ios` 3.98.2) and `matrix-analytics-events` 0.39.0 (`project.yml`); Element
+  X Android keeps its PostHog key in `BuildTimeConfig.kt` (research §1.3). Remove the packages, every tracking call, the
+  analytics opt-in screen and its settings.
 - Element X embeds Element Call too (research §1.2): pass it no analytics, Sentry or rageshake parameters, as Desktop
   doesn't.
 - Never write `im.vector.analytics`.
@@ -794,9 +777,8 @@ even as an option".
 
 - Element X iOS depends on Sentry (`sentry-apple-binaries` 9.36.1 in `project.yml`); Element X Android keeps a Sentry
   key in `BuildTimeConfig.kt`. Remove both.
-- Open decision: the stores' own crash reports (App Store Connect, Play Console) reach the developer when the user's
-  device shares them. They are not Element's, but the rule says no crash reporting at all; the owner should say whether
-  store reports are acceptable.
+- Open decision: whether the stores' own crash reports (App Store Connect, Play Console), which reach the developer when
+  the user's device shares them, are acceptable under the no crash reporting rule.
 
 **Priority:** P1
 
@@ -814,20 +796,19 @@ even as an option".
   without asking the user).
 - Removed: requests to report a bug in messages that stay.
     - A room or space that can't be opened: when looking up its address fails with any error but `M_NOT_FOUND` (which
-      has its own "not found" message), the room preview keeps upstream's title ("%(roomName)s is not accessible at
-      this time.", or "This room or space is not accessible at this time." without a name) and first line ("Try again
-      later, or ask a room or space admin to check if you have access."). Since 2026-12-17 the second line is only
-      "%(errcode)s was returned while trying to access the room or space." with the server's error code. Upstream's
-      line went on "If you think you're seeing this message in error, please submit a bug report", linking to
-      Element's GitHub issues. The message has no link, and none replaces it until Telement has its own issue tracker.
+      has its own "not found" message), the room preview keeps upstream's title ("%(roomName)s is not accessible at this
+      time.", or "This room or space is not accessible at this time." without a name) and first line ("Try again later,
+      or ask a room or space admin to check if you have access."). The second line is only "%(errcode)s was returned
+      while trying to access the room or space." with the server's error code, and no link; upstream's went on "If you
+      think you're seeing this message in error, please submit a bug report", linking to Element's GitHub issues.
     - The room upgrade warning dialog (opened by `/upgraderoom`, and by a join rule change that needs a newer room
       version) no longer ends its explanation with "If you're having problems with your %(brand)s, please report a
       bug." In English the paragraph is only "This usually only affects how the room is processed on the server." The
       variant that linked "report a bug" to the bug report dialog, shown when `bug_report_endpoint_url` was set, is
       deleted.
-- The two differ in other languages. The room preview's line is a Telement string, so it shows in English until it is
-  translated. The upgrade dialog's line is an English override (TL-FND-019), so other languages keep their full
-  translation, which still asks for a bug report, with no link.
+- In other languages, the room preview's line, a Telement string, shows in English until it is translated; the upgrade
+  dialog's line, an English override (TL-FND-019), keeps its full translation, which still asks for a bug report, with
+  no link.
 - Desktop: removed the `getMainProcessLogs` IPC and `MainProcessLog.read()`, which read the log into a report. Desktop
   keeps its own main process log (`main.log` and the one before it, 5 MB each at most) in the app's data folder for
   attaching to an issue by hand (TL-NTF-012).
@@ -887,11 +868,11 @@ Element code knows what to drop.
   tab (`PollHistoryTab`), custom and legacy themes (`CustomThemesView`), `ChangelogDialog`,
   `GenericElementContextMenu`.
 - Right panel: `DocumentViewerCard` and `PdfViewerView` (documents open in a full-window viewer instead).
-- Element's other apps (2026-12-17): the mobile guide's `mobile-apps.ts` with its Element Classic and Element Pro
-  variants, the static pages' App Store banner, the web manifest's `related_applications`, and
-  `apple-app-site-association` and `.well-known/assetlinks.json` (TL-FND-007).
+- Element's other apps: the mobile guide's `mobile-apps.ts` with its Element Classic and Element Pro variants, the
+  static pages' App Store banner, the web manifest's `related_applications`, and `apple-app-site-association` and
+  `.well-known/assetlinks.json` (TL-FND-007).
 - All analytics, crash and bug report code (TL-FND-015 to TL-FND-017), and the room preview's link to Element's issue
-  tracker with the `feedback` config (2026-12-17).
+  tracker with the `feedback` config.
 
 **Data and interop:** Stored values of removed settings are ignored (TL-DAT-012). A persisted room list filter Telement
 lacks, such as Element's Favourites, is ignored.
@@ -937,9 +918,7 @@ file applied at startup, so upstream's English file merges untouched.
     - "Autoplay videos" → "Autoplay video messages"; "Set timezone" → "Time zone";
     - "Leave '%(roomName)s'?" → "Leave %(roomName)s?"; "%(displayName)s is typing …" → "%(displayName)s is typing…";
     - `Use "%(query)s" to search` → `Use “%(query)s” to search`;
-    - the room upgrade warning dialog no longer asks for a bug report:
-      `room_settings|advanced|upgrade_warning_dialog_report_bug_prompt` keeps only "This usually only affects how the
-      room is processed on the server." (TL-FND-017).
+    - `room_settings|advanced|upgrade_warning_dialog_report_bug_prompt` drops its bug report request (TL-FND-017).
 - `englishOverrides.test.ts` fails when upstream's English for an overridden key changes, or when an override adds
   placeholders or tags, changes plural forms, names a string upstream dropped or repeats upstream's text.
 - The file must not be named like its module (`englishOverrides.json`): webpack resolves `.json` before `.ts`, which
@@ -961,13 +940,13 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 **Desktop reference:** [englishOverrides.ts](../apps/web/src/telement/i18n/englishOverrides.ts),
 [overrides.en.json](../apps/web/src/telement/i18n/overrides.en.json),
 [i18n/settings.ts](../apps/web/src/i18n/settings.ts); tests
-[englishOverrides.test.ts](../apps/web/src/telement/i18n/englishOverrides.test.ts) ("keeps every override valid
-against upstream's English", "changes wording and punctuation in English", "says Sign out for signing out of this
-device, in what asks about it too", "lets the custom translations of a deployment win"),
+[englishOverrides.test.ts](../apps/web/src/telement/i18n/englishOverrides.test.ts) ("keeps every override valid against
+upstream's English", "changes wording and punctuation in English", "says Sign out for signing out of this device, in
+what asks about it too", "lets the custom translations of a deployment win"),
 [mediaTerms.test.ts](../apps/web/src/telement/i18n/mediaTerms.test.ts) ("calls them microphone, speaker and camera
 everywhere"), [webpackResolution.test.ts](../apps/web/src/telement/webpackResolution.test.ts);
-[TELEMENT.md › Changing upstream code](../TELEMENT.md#changing-upstream-code) rule 6, [Behavior
-changes](../TELEMENT.md#behavior-changes) (English text); decision log 2026-11-19, 2026-11-23, 2026-11-24.
+[TELEMENT.md › Changing upstream code](../TELEMENT.md#changing-upstream-code) (Strings),
+[Behavior changes](../TELEMENT.md#behavior-changes) (English text).
 
 **Mobile notes:**
 
@@ -992,9 +971,8 @@ translated and shared as a set.
 
 - apps/web: 29 groups, 239 keys (250 strings counting plural forms; 11 plural keys). shared-components: 16 groups, 170
   keys (181 strings; 11 plural keys).
-- Other languages show these strings in English until Telement has translations. That includes a Telement key that
-  replaces a translated upstream string: `telement|room|inaccessible_errcode` replaced `room|inaccessible_subtitle_2`
-  (TL-FND-017), so its sentence, translated upstream, shows in English in every language.
+- Other languages show these strings in English until Telement has translations, also where a Telement key replaces a
+  translated upstream string (`telement|room|inaccessible_errcode` replaces `room|inaccessible_subtitle_2`, TL-FND-017).
 - After removing code, `pnpm i18n` in both packages drops unused strings.
 
 **Data and interop:**
@@ -1007,17 +985,17 @@ translated and shared as a set.
 - shared-components groups (keys): `chat_search` (9), `composer` (1), `gifs` (11), `media` (3), `message_status` (5),
   `player` (10), `profile_header` (1), `room_list` (8), `search_field` (1), `settings_search` (3), `space_menu` (1),
   `stickers` (37), `telegram_import` (60), `timeline` (2), `video_lightbox` (11), `wallpaper` (7).
-- Examples: `telement|room_list|verification_request_preview` "Verification request";
-  `telement|timeline|jump_back` "Back to where you were"; `telement|settings|off_for_reduced_motion` "Off while your
-  system is set to reduce motion."; `telement|search_field|clear` "Clear search"; `telement|room|inaccessible_errcode`
-  "%(errcode)s was returned while trying to access the room or space." (2026-12-17).
+- Examples: `telement|room_list|verification_request_preview` "Verification request"; `telement|timeline|jump_back`
+  "Back to where you were"; `telement|settings|off_for_reduced_motion` "Off while your system is set to reduce motion.";
+  `telement|search_field|clear` "Clear search"; `telement|room|inaccessible_errcode` "%(errcode)s was returned while
+  trying to access the room or space."
 - Placeholders use `%(name)s`; tags such as `<b>` wrap rich text; plurals are objects with `one` and `other`.
 
 **Settings:** None.
 
 **Desktop reference:** [apps/web en_EN.json](../apps/web/src/i18n/strings/en_EN.json) and
 [shared-components en_EN.json](../packages/shared-components/src/i18n/strings/en_EN.json) (the `telement` blocks);
-[TELEMENT.md › Changing upstream code](../TELEMENT.md#changing-upstream-code) rule 6,
+[TELEMENT.md › Changing upstream code](../TELEMENT.md#changing-upstream-code) (Strings),
 [Branding](../TELEMENT.md#branding).
 
 **Mobile notes:**
@@ -1079,8 +1057,7 @@ translated and shared as a set.
 **Desktop reference:** [tokens.css](../packages/shared-components/src/telement/tokens.css),
 [`_light.pcss`](../apps/web/res/themes/light/css/_light.pcss); test
 [ChromeColors.test.browser.ts](../apps/web/src/telement/ChromeColors.test.browser.ts);
-[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Accent); decision log
-2026-11-17, 2026-11-18.
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Accent).
 
 **Mobile notes:**
 
@@ -1146,8 +1123,8 @@ is the only blue", "rings focus in the accent, a step deeper in light themes so 
 [AppAccents.test.browser.ts](../apps/web/src/telement/AppAccents.test.browser.ts),
 [OpenControls.test.browser.ts](../apps/web/src/telement/OpenControls.test.browser.ts),
 [SearchHighlight.test.browser.ts](../apps/web/src/telement/SearchHighlight.test.browser.ts),
-[MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts); [TELEMENT.md › Colors, type
-and components](../TELEMENT.md#colors-type-and-components) (Accent); decision log 2026-11-17, 2026-11-18, 2026-11-19.
+[MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts);
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Accent).
 
 **Mobile notes:**
 
@@ -1172,10 +1149,10 @@ readable.
 
 - In light themes, accent text on a gray fill is `#1470b5` (step 1000): 4.7:1 on `#f0f2f5` and 4.2:1 on `#e1e6ec`, where
   `#2481cc` would be 3.7:1 and 3.3:1. On white the accent stays `#2481cc`.
-- The darker gray `#e1e6ec` (code and hidden media in other people's bubbles, the new notification settings' banner,
-  the hover fill of text buttons and the pressed fill of rows) keeps `#1470b5` too, though it stays under 4.5:1 there.
-  The owner chose it over `#045f9f` (step 1100, 5.3:1) on that gray alone, which would set those spots a shade darker
-  than the accent text around them (decision log 2026-12-17).
+- The darker gray `#e1e6ec` (code and hidden media in other people's bubbles, the new notification settings' banner, the
+  hover fill of text buttons and the pressed fill of rows) keeps `#1470b5` too, though it stays under 4.5:1 there.
+  `#045f9f` (step 1100, 5.3:1) on that gray alone was rejected: it would set those spots a shade darker than the accent
+  text around them.
 - Dark and high contrast themes keep their accent, which is 4.5:1 or more on their own grays (dark at least 4.7:1,
   light high contrast 5:1, dark high contrast 6.4:1).
 - The gray fills: other people's bubbles, notices, hidden media placeholders, link previews (in messages and in the
@@ -1200,9 +1177,8 @@ light high contrast and dark high contrast. None sent (local presentation only).
 `RoomListItemView.module.css`, `ThreadSummary.module.css`,
 [DialogFooterView.module.css](../packages/shared-components/src/telement/core/DialogFooterView/DialogFooterView.module.css);
 test [ControlFills.test.browser.ts](../apps/web/src/telement/ControlFills.test.browser.ts) ("writes the pinned message
-banner's title in the accent's step for gray on the banner's fills"); [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (Accent on gray); decision log 2026-12-17 ("Accent text on gray
-fills is a step deeper in light themes" and "Accent text on the darker gray #e1e6ec stays #1470b5").
+banner's title in the accent's step for gray on the banner's fills");
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Accent on gray).
 
 **Mobile notes:**
 
@@ -1227,8 +1203,8 @@ every row and control.
 - Rows, menu items and tabs hover and press as strongly as chat list rows: about 1.12:1 and 1.3:1 against the page.
   Every control is a step deeper pressed than hovered; icon buttons and chips press a step deeper still
   (`bg-subtle-primary` hovered, gray-500 pressed).
-- Web only, nothing to port: the dark theme's legacy muted text reads the dark header panel gray (`#b9bec6`), not the
-  light theme's, a Sass ordering fix that is also upstream since element-web#35991.
+- Web only, nothing to port: the dark theme's legacy muted text is the dark header panel gray (`#b9bec6`), not the
+  light theme's, a Sass ordering fix upstream also has.
 - Unread counters and mentions look like the chat list's everywhere, the jump to bottom count included: accent counter,
   gray when muted, accent @. Red is left for messages that failed to send and for destructive actions.
 - Secondary text on a settings row's hover or pressed fill darkens to stay 4.5:1 or more in every theme.
@@ -1278,9 +1254,8 @@ files `apps/web/res/themes/{light,dark,light-high-contrast}/css/`; tests
 [ControlFills.test.browser.ts](../apps/web/src/telement/ControlFills.test.browser.ts),
 [ChromeColors.test.browser.ts](../apps/web/src/telement/ChromeColors.test.browser.ts) ("draws icon buttons in the
 secondary icon gray"), [DarkTheme.test.browser.ts](../apps/web/src/telement/DarkTheme.test.browser.ts),
-[SettingsRows.test.browser.ts](../apps/web/src/telement/SettingsRows.test.browser.ts); [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (Color roles); decision log 2026-11-17, 2026-11-21, 2026-11-23,
-2026-11-24.
+[SettingsRows.test.browser.ts](../apps/web/src/telement/SettingsRows.test.browser.ts);
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Color roles).
 
 **Mobile notes:**
 
@@ -1332,8 +1307,7 @@ sit one gray step above the page, with their fills and separators one step furth
 [`_CompoundOverrides.pcss`](../apps/web/res/css/telement/_CompoundOverrides.pcss); test
 [ChromeColors.test.browser.ts](../apps/web/src/telement/ChromeColors.test.browser.ts) ("raises menus, the autocomplete,
 dropdowns and dialogs above a dark page", "keeps a dialog's Glass frame apart from the dialog's body");
-[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Floating surfaces); decision log
-2026-11-18.
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Floating surfaces).
 
 **Mobile notes:**
 
@@ -1341,7 +1315,7 @@ dropdowns and dialogs above a dark page", "keeps a dialog's Glass frame apart fr
   `#26282d` in dark high contrast), instead of Material 3's tonal elevation or iOS's default materials, which would
   introduce other grays.
 - Telegram for iOS draws its context menus on blurred materials; Telement's surfaces are opaque. Opaque surfaces keep
-  contrast predictable; the owner may choose blur on iOS.
+  contrast predictable; blur on iOS is an open choice.
 
 **Priority:** P2
 
@@ -1358,10 +1332,10 @@ dropdowns and dialogs above a dark page", "keeps a dialog's Glass frame apart fr
   check expect 4.1 for normal text.
 - Exception 2: secondary text in the user's own bubble is Telegram's 80% white on the accent, 3.06:1; the own-bubble
   stories turn axe's color-contrast rule off.
-- Examples of fixes made to reach 3:1: a keyboard-focused panel separator is drawn in the focus color, as its hover
-  gray was under 3:1; high contrast themes fill an off switch's track with Compound's outline color; unselected theme,
-  layout and image size choices use Compound's darker outline gray; dark high contrast rings a checked radio in the
-  accent's border color; settings row secondary text darkens on hover and press to stay 4.5:1.
+- Fixes that reach these targets: a keyboard-focused panel separator is drawn in the focus color, as its hover gray was
+  under 3:1; high contrast themes fill an off switch's track with Compound's outline color, unselected theme, layout and
+  image size choices use Compound's darker outline gray, and dark high contrast rings a checked radio in the accent's
+  border color (TL-FND-043); settings row secondary text darkens on hover and press (TL-FND-024).
 
 **Data and interop:** None (local presentation only).
 
@@ -1373,7 +1347,7 @@ dropdowns and dialogs above a dark page", "keeps a dialog's Glass frame apart fr
 (`ownBubbleContrast`),
 [SeparatorView.module.css](../packages/shared-components/src/resize/separator/SeparatorView.module.css); test
 [AppAccents.test.browser.ts](../apps/web/src/telement/AppAccents.test.browser.ts) ("… 3:1 or more against the card");
-[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components); decision log 2026-11-18.
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components).
 
 **Mobile notes:**
 
@@ -1417,7 +1391,7 @@ semibold 600; letter spacing body-xs 0.0048em, body-sm −0.0031em, body-md −0
 [SettingsContent.test.browser.ts](../apps/web/src/telement/SettingsContent.test.browser.ts),
 [RightPanel.test.browser.ts](../apps/web/src/telement/RightPanel.test.browser.ts),
 [Dialogs.test.browser.ts](../apps/web/src/telement/Dialogs.test.browser.ts) ("writes the title in Compound's
-heading-sm"); decision log 2026-11-17, 2026-11-21, 2026-11-29.
+heading-sm").
 
 **Mobile notes:**
 
@@ -1442,7 +1416,7 @@ isn't drawn as a multiplication sign.
   code.
 - Kerning and ligatures stay on; body text keeps the alternates. `font-variant-ligatures` can't do this, as the body's
   `font-feature-settings` would override it.
-- Fixes element-web#25538 (upstream fix proposed in element-web#35996).
+- Fixes element-web#25538.
 
 **Data and interop:** None (local presentation only). Token `--tl-font-feature-settings-identifier:
 "kern" 1, "liga" 1, "calt" 0`.
@@ -1454,7 +1428,7 @@ isn't drawn as a multiplication sign.
 [SettingsRow.module.css](../packages/shared-components/src/telement/settings/SettingsRow.module.css),
 [`_common.pcss`](../apps/web/res/css/_common.pcss) (code); tests
 [Identifiers.test.browser.ts](../apps/web/src/telement/Identifiers.test.browser.ts) ("draws an x between digits as an
-x"), [Identifiers.test.tsx](../packages/shared-components/src/telement/Identifiers.test.tsx); decision log 2026-11-19.
+x"), [Identifiers.test.tsx](../packages/shared-components/src/telement/Identifiers.test.tsx).
 
 **Mobile notes:**
 
@@ -1508,8 +1482,7 @@ concentric.
 [TimelineCards.test.browser.ts](../apps/web/src/telement/TimelineCards.test.browser.ts),
 [Dialogs.test.browser.ts](../apps/web/src/telement/Dialogs.test.browser.ts),
 [SearchHighlight.test.browser.ts](../apps/web/src/telement/SearchHighlight.test.browser.ts) ("takes its radius from
---tl-radius-inline"); [TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing); decision log 2026-11-12,
-2026-11-13, 2026-11-21.
+--tl-radius-inline"); [TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing).
 
 **Mobile notes:**
 
@@ -1564,9 +1537,9 @@ in `_common.pcss`; `controlIconButtonProps` (size `var(--tl-control-size)`, padd
 [`_common.pcss`](../apps/web/res/css/_common.pcss) (`filterChip`); tests
 [AppControls.test.browser.ts](../apps/web/src/telement/AppControls.test.browser.ts),
 [Headers.test.browser.ts](../apps/web/src/telement/Headers.test.browser.ts),
-[RightPanel.test.browser.ts](../apps/web/src/telement/RightPanel.test.browser.ts); [TELEMENT.md › Radius and
-spacing](../TELEMENT.md#radius-and-spacing) (Controls are 36px, Equal insets, One content edge, Fields stack); decision
-log 2026-11-12, 2026-11-13, 2026-11-23.
+[RightPanel.test.browser.ts](../apps/web/src/telement/RightPanel.test.browser.ts);
+[TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing) (Controls are 36px, Equal insets, One content
+edge, Fields stack).
 
 **Mobile notes:**
 
@@ -1590,7 +1563,7 @@ log 2026-11-12, 2026-11-13, 2026-11-23.
 - Text in a fixed-height pill (counters, chips) is trimmed to its cap height (`text-box: trim-both cap alphabetic`, or
   `line-height: 1cap` where that isn't supported).
 - Icons sit a whole number of pixels inside their box.
-- Reaction emoji, the date chevron and the arrow-key hints are centered by their painted pixels (2026-11-13).
+- Reaction emoji, the date chevron and the arrow-key hints are centered by their painted pixels.
 - Browser tests measure radii, sizes and painted pixels with the real stylesheets and the app's font, so a merge that
   undoes one fails.
 
@@ -1601,7 +1574,7 @@ log 2026-11-12, 2026-11-13, 2026-11-23.
 **Desktop reference:** [TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing) (Centering by painted
 pixels, Tests); browser tests in [apps/web/src/telement/](../apps/web/src/telement) (`*.test.browser.ts`, for example
 [TimelinePieces.test.browser.ts](../apps/web/src/telement/TimelinePieces.test.browser.ts) and
-[AppControls.test.browser.ts](../apps/web/src/telement/AppControls.test.browser.ts)); decision log 2026-11-13.
+[AppControls.test.browser.ts](../apps/web/src/telement/AppControls.test.browser.ts)).
 
 **Mobile notes:**
 
@@ -1649,8 +1622,7 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 
 **Desktop reference:** [DoubleCheckIcon.tsx](../packages/shared-components/src/telement/core/icons/DoubleCheckIcon.tsx),
 [TrendingIcon.tsx](../packages/shared-components/src/telement/core/icons/TrendingIcon.tsx);
-[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Icons); decision log
-2026-11-17.
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Icons).
 
 **Mobile notes:**
 
@@ -1690,8 +1662,8 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 **Desktop reference:** [tokens.css](../packages/shared-components/src/telement/tokens.css),
 [`_CompoundOverrides.pcss`](../apps/web/res/css/telement/_CompoundOverrides.pcss) (tooltip); test
 [CompoundOverrides.test.browser.ts](../apps/web/src/telement/CompoundOverrides.test.browser.ts) ("rounds a one-line
-tooltip into a pill", "keeps the arrow of Compound's release announcements"); [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (The rest); decision log 2026-11-12, 2026-11-23.
+tooltip into a pill", "keeps the arrow of Compound's release announcements");
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (The rest).
 
 **Mobile notes:**
 
@@ -1729,9 +1701,9 @@ Telegram's.
 **Settings:** None.
 
 **Desktop reference:** [showShortToast.tsx](../apps/web/src/telement/toast/showShortToast.tsx); test
-[showShortToast.test.tsx](../apps/web/src/telement/toast/showShortToast.test.tsx); [TELEMENT.md › Stickers
-pane](../TELEMENT.md#stickers-pane) (toasts for sticker actions stay Element's, at the bottom left); decision log
-2026-11-30.
+[showShortToast.test.tsx](../apps/web/src/telement/toast/showShortToast.test.tsx);
+[TELEMENT.md › Stickers pane](../TELEMENT.md#stickers-pane) (toasts for sticker actions stay Element's, at the bottom
+left).
 
 **Mobile notes:**
 
@@ -1761,9 +1733,9 @@ marked with a check at the row's end.
 - The chosen option has a check at the row's end (16px from the menu's edge), in Compound's menus, value rows, the
   chat list's notification and sort menus and every legacy dropdown. An option that runs an action shows an icon in the
   check's place.
-- Exception today: two legacy menus still mark the chosen option with Compound's 20px radio at the start: the legacy
-  call menu's device choice (`DeviceContextMenu`) and the room directory's server picker (`NetworkDropdown`).
-  TELEMENT.md says no menu has radios, so a port uses trailing checks there too.
+- Exception: two legacy menus still mark the chosen option with Compound's 20px radio at the start: the legacy call
+  menu's device choice (`DeviceContextMenu`) and the room directory's server picker (`NetworkDropdown`). A port uses
+  trailing checks there too.
 - Only submenus have chevrons; other items show none when hovered.
 - Destructive items are red, with a red hover as strong as the gray one (Compound's red-300 and red-400 in light
   themes, red-900 at 12% and 24% in dark ones).
@@ -1791,10 +1763,9 @@ check at its end, 16px from the menu's edge, as Telegram does", "draws no ring o
 the item under the mouse"), [ContextMenus.test.browser.ts](../apps/web/src/telement/ContextMenus.test.browser.ts),
 [ThreadsMenus.test.browser.ts](../apps/web/src/telement/ThreadsMenus.test.browser.ts),
 [EmojiPickerMenus.test.browser.ts](../apps/web/src/telement/EmojiPickerMenus.test.browser.ts),
-[Dropdown.test.tsx](../apps/web/src/components/views/elements/Dropdown.test.tsx); [TELEMENT.md › Radius and
-spacing](../TELEMENT.md#radius-and-spacing) (Menus share one geometry), [Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (Menus); decision log 2026-11-17, 2026-11-19, 2026-11-21; legacy
-dropdowns got the trailing check on 2026-12-16, which has no decision log row.
+[Dropdown.test.tsx](../apps/web/src/components/views/elements/Dropdown.test.tsx);
+[TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing) (Menus share one geometry),
+[Colors, type and components](../TELEMENT.md#colors-type-and-components) (Menus).
 
 **Mobile notes:**
 
@@ -1848,8 +1819,8 @@ dropdowns got the trailing check on 2026-12-16, which has no decision log row.
 [Dialogs.test.browser.ts](../apps/web/src/telement/Dialogs.test.browser.ts) ("puts the title, the content and the
 footer's labels on a 24px edge", "makes the unpin all dialog a 400px confirmation"),
 [SettingsDialog.test.browser.ts](../apps/web/src/telement/SettingsDialog.test.browser.ts),
-[ForwardDialog.test.browser.ts](../apps/web/src/telement/ForwardDialog.test.browser.ts); [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (Dialogs); decision log 2026-11-21, 2026-11-23, 2026-11-29.
+[ForwardDialog.test.browser.ts](../apps/web/src/telement/ForwardDialog.test.browser.ts);
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Dialogs).
 
 **Mobile notes:**
 
@@ -1884,9 +1855,9 @@ components](../TELEMENT.md#colors-type-and-components) (Dialogs); decision log 2
 - Buttons wrap and stack 8px apart. A spinner can sit 8px before a running action's label. Buttons are plain buttons,
   not form submits, unless `type` says otherwise.
 - Used by: the encryption cards, hero cards, Unpin all, Share, Create a space, Add existing room, the restricted join
-  rule dialog, export and import of room keys, the green shield confirmation (No before Yes), password steps, Delete
-  key storage, the widget permission prompt, alerts and upstream dialogs merged since (the sign out dialog's Check
-  recovery key, the recovery key's confirmation).
+  rule dialog, export and import of room keys, the green shield confirmation (No before Yes), password steps, Delete key
+  storage, the widget permission prompt, alerts, the sign out dialog's Check recovery key and the recovery key's
+  confirmation.
 
 **Data and interop:** None (local presentation only).
 
@@ -1899,8 +1870,7 @@ components](../TELEMENT.md#colors-type-and-components) (Dialogs); decision log 2
 [Dialogs.test.browser.ts](../apps/web/src/telement/Dialogs.test.browser.ts) ("draws the footer as text buttons in the
 accent, Cancel before the action, the last box concentric with the corner", "sizes footer buttons to their labels, 8px
 apart"), [LegacyDialogButton.test.browser.ts](../apps/web/src/telement/LegacyDialogButton.test.browser.ts);
-[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Dialogs); decision log
-2026-11-12, 2026-11-21, 2026-11-23.
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Dialogs).
 
 **Mobile notes:**
 
@@ -1944,8 +1914,8 @@ apart"), [LegacyDialogButton.test.browser.ts](../apps/web/src/telement/LegacyDia
 [AppAccents.test.browser.ts](../apps/web/src/telement/AppAccents.test.browser.ts) ("tints the right panel's empty state
 with the accent at the strength of Element's green"); right panel glow in
 [`_EmptyState.pcss`](../apps/web/res/css/views/right_panel/_EmptyState.pcss) and
-[EmptyState.tsx](../apps/web/src/components/views/right_panel/EmptyState.tsx); [TELEMENT.md › Radius and
-spacing](../TELEMENT.md#radius-and-spacing) (Visible results › Empty states); decision log 2026-11-23.
+[EmptyState.tsx](../apps/web/src/components/views/right_panel/EmptyState.tsx);
+[TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing) (Visible results › Empty states).
 
 **Mobile notes:**
 
@@ -1960,7 +1930,8 @@ spacing](../TELEMENT.md#radius-and-spacing) (Visible results › Empty states); 
 
 ### TL-FND-039 Form fields
 
-**What:** Legacy and Compound text fields share one spec: 36px, one border, a label that floats onto the border.
+**What:** Legacy and Compound text fields share one spec: 36px, one border, a label that floats onto the border. Legacy
+dropdowns match them.
 
 **Behavior:**
 
@@ -1984,9 +1955,8 @@ spacing](../TELEMENT.md#radius-and-spacing) (Visible results › Empty states); 
 [`_Field.pcss`](../apps/web/res/css/views/elements/_Field.pcss),
 [`_CompoundOverrides.pcss`](../apps/web/res/css/telement/_CompoundOverrides.pcss) (fields, password reveal, floating
 label); tests [AppControls.test.browser.ts](../apps/web/src/telement/AppControls.test.browser.ts) ("legacy text
-fields"), [ChromeColors.test.browser.ts](../apps/web/src/telement/ChromeColors.test.browser.ts); [TELEMENT.md › Colors,
-type and components](../TELEMENT.md#colors-type-and-components) (Fields); decision log 2026-11-13 (legacy dropdowns
-match the text fields), 2026-11-17 (one field spec).
+fields"), [ChromeColors.test.browser.ts](../apps/web/src/telement/ChromeColors.test.browser.ts);
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Fields).
 
 **Mobile notes:**
 
@@ -2028,7 +1998,7 @@ match the text fields), 2026-11-17 (one field spec).
 **Desktop reference:** [SearchFieldView](../packages/shared-components/src/telement/core/SearchFieldView)
 (`SearchFieldView.tsx`, `SearchFieldButtonView.tsx`, `.module.css`, stories); test
 [SearchFieldView.test.tsx](../packages/shared-components/src/telement/core/SearchFieldView/SearchFieldView.test.tsx);
-[TELEMENT.md › Behavior changes](../TELEMENT.md#behavior-changes) (Search fields); decision log 2026-11-24.
+[TELEMENT.md › Behavior changes](../TELEMENT.md#behavior-changes) (Search fields).
 
 **Mobile notes:**
 
@@ -2119,10 +2089,10 @@ links that keep it.
 `.module.css`), [`_CompoundOverrides.pcss`](../apps/web/res/css/telement/_CompoundOverrides.pcss) (Button lg, tertiary
 underline), [`_common.pcss`](../apps/web/res/css/_common.pcss) (legacy buttons); tests
 [ExternalLink.test.tsx](../packages/shared-components/src/telement/core/ExternalLink/ExternalLink.test.tsx),
-[InlineLinks.test.browser.ts](../apps/web/src/telement/InlineLinks.test.browser.ts) ("keeps a leaving link's icon on
-the line of its last word"), [AppControls.test.browser.ts](../apps/web/src/telement/AppControls.test.browser.ts)
-("gives a button without a size the 36px geometry of size md"); [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (Buttons); decision log 2026-11-12, 2026-11-19.
+[InlineLinks.test.browser.ts](../apps/web/src/telement/InlineLinks.test.browser.ts) ("keeps a leaving link's icon on the
+line of its last word"), [AppControls.test.browser.ts](../apps/web/src/telement/AppControls.test.browser.ts) ("gives a
+button without a size the 36px geometry of size md");
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Buttons).
 
 **Mobile notes:**
 
@@ -2166,9 +2136,8 @@ components](../TELEMENT.md#colors-type-and-components) (Buttons); decision log 2
 [ChromeColors.test.browser.ts](../apps/web/src/telement/ChromeColors.test.browser.ts) ("fills an off switch's track with
 the separator gray, Compound's outline gray in high contrast", "draws a white knob with a soft shadow on an enabled
 switch"), [AppAccents.test.browser.ts](../apps/web/src/telement/AppAccents.test.browser.ts) ("ring Compound's and the
-legacy radios 3:1 or more against the card"); [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (Switches, Choices in settings); decision log 2026-11-19,
-2026-11-21, 2026-11-23.
+legacy radios 3:1 or more against the card");
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Switches, Choices in settings).
 
 **Mobile notes:**
 
@@ -2225,10 +2194,8 @@ Telement client shows the same color for the same ID.
 [CompoundOverrides.test.browser.ts](../apps/web/src/telement/CompoundOverrides.test.browser.ts) ("draws letter avatars
 as Telegram's gradients with white initials, one for each of Compound's colors", "an avatar whose photo is loading"),
 [LiveLocationAvatars.test.browser.ts](../apps/web/src/components/views/beacon/LiveLocationAvatars.test.browser.ts) ("has
-the 2px ring that marks a live sharer"); [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (Letter avatars, The rest); decision log 2026-11-18,
-2026-11-23, 2026-12-17 ("The live location list and your own sharing status draw avatars at 32px; letter avatars there
-keep upstream's purple ring").
+the 2px ring that marks a live sharer");
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Letter avatars, The rest).
 
 **Mobile notes:**
 
@@ -2264,8 +2231,7 @@ false for matrix.org (TL-FND-009), matrix.org accounts show no presence.
 **Desktop reference:** [RoomAvatarViewModel.ts](../apps/web/src/components/viewmodels/avatars/RoomAvatarViewModel.ts),
 [DecoratedRoomAvatar.tsx](../apps/web/src/components/views/avatars/DecoratedRoomAvatar.tsx),
 [PresenceIconView.tsx](../apps/web/src/components/views/rooms/MemberList/tiles/common/PresenceIconView.tsx); Playwright
-`presence/presence.spec.ts`; [TELEMENT.md › Behavior changes](../TELEMENT.md#behavior-changes) (Presence); decision log
-2026-11-24.
+`presence/presence.spec.ts`; [TELEMENT.md › Behavior changes](../TELEMENT.md#behavior-changes) (Presence).
 
 **Mobile notes:**
 
@@ -2297,9 +2263,9 @@ which `transition: none !important` applies to every element and its `::before`,
 **Desktop reference:** [suspendTransitions.ts](../apps/web/src/telement/theme/suspendTransitions.ts),
 [theme.ts](../apps/web/src/theme.ts), [`_ThemeSwitch.pcss`](../apps/web/res/css/telement/_ThemeSwitch.pcss); tests
 [suspendTransitions.test.ts](../apps/web/src/telement/theme/suspendTransitions.test.ts),
-[ThemeSwitch.test.browser.ts](../apps/web/src/telement/ThemeSwitch.test.browser.ts) ("draws buttons, fields and
-switches in the new theme's colors in the frame the theme changes"); [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (A theme switch is instant); decision log 2026-11-29.
+[ThemeSwitch.test.browser.ts](../apps/web/src/telement/ThemeSwitch.test.browser.ts) ("draws buttons, fields and switches
+in the new theme's colors in the frame the theme changes");
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (A theme switch is instant).
 
 **Mobile notes:**
 
@@ -2340,13 +2306,11 @@ var(--cpd-color-border-focused); outline-offset: var(--cpd-border-width-1); }` i
 **Desktop reference:** [FocusRing.pcss](../apps/web/res/css/telement/FocusRing.pcss),
 [`_common.pcss`](../apps/web/res/css/_common.pcss) (`forcedColorsOutline`),
 [SeparatorView.module.css](../packages/shared-components/src/resize/separator/SeparatorView.module.css); tests
-[FocusRings.test.browser.ts](../apps/web/src/telement/FocusRings.test.browser.ts) ("rings what has no ring of its own
-in Compound's ring, 2px in the focus color and 1px outside", "in forced colors"),
-[TimelineNavigation.test.browser.ts](../apps/web/src/telement/TimelineNavigation.test.browser.ts); [TELEMENT.md ›
-Colors, type and components](../TELEMENT.md#colors-type-and-components) (Focus; the picture ring since 2026-12-17),
-[Behavior changes](../TELEMENT.md#behavior-changes) (Focus after a click); decision log 2026-11-21, 2026-12-01,
-2026-12-17 ("A video's poster and a picture ring keyboard focus inside themselves, in the page's focus color with a
-white line inside").
+[FocusRings.test.browser.ts](../apps/web/src/telement/FocusRings.test.browser.ts) ("rings what has no ring of its own in
+Compound's ring, 2px in the focus color and 1px outside", "in forced colors"),
+[TimelineNavigation.test.browser.ts](../apps/web/src/telement/TimelineNavigation.test.browser.ts);
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Focus),
+[Behavior changes](../TELEMENT.md#behavior-changes) (Focus after a click).
 
 **Mobile notes:**
 
@@ -2393,7 +2357,7 @@ handles them.
 tests [TimelineNavigation.test.browser.ts](../apps/web/src/telement/TimelineNavigation.test.browser.ts),
 [ForwardDialog.test.browser.ts](../apps/web/src/telement/ForwardDialog.test.browser.ts), Playwright
 `accessibility/keyboard-navigation.spec.ts`; [TELEMENT.md › Behavior changes](../TELEMENT.md#behavior-changes)
-(Keyboard, Dialogs with tabs); decision log 2026-11-21, 2026-11-23, 2026-11-24.
+(Keyboard, Dialogs with tabs).
 
 **Mobile notes:**
 
@@ -2449,9 +2413,9 @@ and video messages", `…|space_bar_collapse_space` "Collapse a space in the spa
 [KeyBindingsDefaults.ts](../apps/web/src/KeyBindingsDefaults.ts),
 [KeyBindingsManager.ts](../apps/web/src/KeyBindingsManager.ts) (`isOptionLetter`),
 [LoggedInView.tsx](../apps/web/src/components/structures/LoggedInView.tsx),
-[`_KeyboardShortcut.pcss`](../apps/web/res/css/views/settings/_KeyboardShortcut.pcss); [TELEMENT.md › Next
-version](../TELEMENT.md#next-version), [Behavior changes](../TELEMENT.md#behavior-changes) (Replying, Unread mentions,
-Chat list search); decision log 2026-11-23, 2026-12-02, 2026-12-11.
+[`_KeyboardShortcut.pcss`](../apps/web/res/css/views/settings/_KeyboardShortcut.pcss);
+[TELEMENT.md › Next version](../TELEMENT.md#next-version), [Behavior changes](../TELEMENT.md#behavior-changes)
+(Replying, Unread mentions, Chat list search).
 
 **Mobile notes:**
 
@@ -2485,8 +2449,8 @@ Chat list search); decision log 2026-11-23, 2026-12-02, 2026-12-11.
 **Settings:** None.
 
 **Desktop reference:** [`_Cursor.pcss`](../apps/web/res/css/telement/_Cursor.pcss); test
-[Cursor.test.browser.ts](../apps/web/src/telement/Cursor.test.browser.ts); [TELEMENT.md › Behavior
-changes](../TELEMENT.md#behavior-changes) (Cursors); decision log 2026-11-11.
+[Cursor.test.browser.ts](../apps/web/src/telement/Cursor.test.browser.ts);
+[TELEMENT.md › Behavior changes](../TELEMENT.md#behavior-changes) (Cursors).
 
 **Mobile notes:**
 
@@ -2515,8 +2479,8 @@ and pointer icons above, is P2 and is tracked here.
 **Settings:** None.
 
 **Desktop reference:** [`_UserSelect.pcss`](../apps/web/res/css/telement/_UserSelect.pcss); test
-[UserSelect.test.browser.ts](../apps/web/src/telement/UserSelect.test.browser.ts); [TELEMENT.md › Behavior
-changes](../TELEMENT.md#behavior-changes) (Text selection); decision log 2026-11-21.
+[UserSelect.test.browser.ts](../apps/web/src/telement/UserSelect.test.browser.ts);
+[TELEMENT.md › Behavior changes](../TELEMENT.md#behavior-changes) (Text selection).
 
 **Mobile notes:**
 
@@ -2597,8 +2561,8 @@ default true); all four use `ReducedMotionController`.
 [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css)
 (`jumpFlash`); tests
 [ReducedMotionController.test.ts](../apps/web/src/settings/controllers/ReducedMotionController.test.ts),
-[animationMode.test.ts](../apps/web/src/telement/media/animationMode.test.ts); [TELEMENT.md › Behavior
-changes](../TELEMENT.md#behavior-changes) (Defaults); decision log 2026-11-29, 2026-11-30.
+[animationMode.test.ts](../apps/web/src/telement/media/animationMode.test.ts);
+[TELEMENT.md › Behavior changes](../TELEMENT.md#behavior-changes) (Defaults).
 
 **Mobile notes:**
 
@@ -2638,9 +2602,7 @@ a page direction.
 Features.DirSelector`); [TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing) (Right to left),
 [Upstream pull requests](../TELEMENT.md#upstream-pull-requests); test
 [rightToLeftStyles.test.browser.tsx](../apps/web/src/telement/build/rightToLeftStyles.test.browser.tsx) ("mirror what
-sits in right-to-left text", "leave a left-to-right page in a right-to-left language unmirrored"); commits "Keep :dir()
-in the component library's build so right-to-left styles follow the text, not the interface language" (2026-12-17)
-and "Keep the time of an edited right-to-left message clear of its text" (2026-12-16).
+sits in right-to-left text", "leave a left-to-right page in a right-to-left language unmirrored").
 
 **Mobile notes:**
 
@@ -2678,8 +2640,7 @@ their own fonts.
 **Settings:** `useBundledEmojiFont` (device, default true).
 
 **Desktop reference:** [TELEMENT.md › Emoji artwork](../TELEMENT.md#emoji-artwork); notices entry "Twemoji Mozilla" in
-[overrides.ts](../apps/desktop/telement/notices/overrides.ts); decision log 2026-11-11 "No Apple emoji and no Telegram
-animated emoji; Noto Animated Emoji is the candidate".
+[overrides.ts](../apps/desktop/telement/notices/overrides.ts).
 
 **Mobile notes:**
 
@@ -2705,8 +2666,8 @@ tokens; Element's custom and legacy themes are gone.
 - Compound's high contrast class (`cpd-theme-light-hc` or `cpd-theme-dark-hc`) is set for the light high contrast theme
   and whenever the system asks for more contrast (`prefers-contrast: more`), so dark high contrast appears only through
   the system preference. This is upstream's behavior, kept.
-- Element's custom themes and the legacy-light and legacy-dark themes are deleted (2026-12-15); an account that chose
-  one gets the light theme (TL-SET-016).
+- Element's custom themes and the legacy-light and legacy-dark themes are deleted; an account that chose one gets the
+  light theme (TL-SET-016).
 - Every Telement token is defined per Compound theme class, with the light values at `:root` and the dark ones under
   `prefers-color-scheme: dark` for pages without a theme class.
 - High contrast themes differ beyond Compound's own colors: accent anchors moved as far as Compound moves its blue
@@ -2739,8 +2700,8 @@ contrast), Dark, Dark (high contrast)); tests
 [DarkTheme.test.browser.ts](../apps/web/src/telement/DarkTheme.test.browser.ts),
 [ChromeColors.test.browser.ts](../apps/web/src/telement/ChromeColors.test.browser.ts),
 [ThemeSwitch.test.browser.ts](../apps/web/src/telement/ThemeSwitch.test.browser.ts), Playwright
-`settings/appearance-user-settings-tab/theme-choice-panel.spec.ts`; [TELEMENT.md › Colors, type and
-components](../TELEMENT.md#colors-type-and-components) (Themes); decision log 2026-11-17, 2026-12-15.
+`settings/appearance-user-settings-tab/theme-choice-panel.spec.ts`;
+[TELEMENT.md › Colors, type and components](../TELEMENT.md#colors-type-and-components) (Themes).
 
 **Mobile notes:**
 

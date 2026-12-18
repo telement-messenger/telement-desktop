@@ -1,13 +1,12 @@
 # Timeline and messages
 
-This area covers the room and thread timelines: the message layouts (bubbles by default), bubble geometry and colors,
-runs, tails and avatars, times and read checks, date pills and informational rows, replies, edits, removed messages,
+This area covers the room and thread timelines: message layouts (bubbles by default), bubble geometry and colors, runs,
+tails and avatars, times and read checks, date pills and informational rows, replies, edits, removed messages,
 reactions, pins, link previews, polls, thread summaries, the message menu, the selection band, the jump buttons, the
-read marker, failed messages and the chat wallpaper behind it all. The look and the desktop gestures follow Telegram for
-macOS in its Day and Night themes with the "Bubbles" chat view; the touch counterparts under each entry's mobile notes
-follow Telegram for iOS and Android. The baseline is Element Web `v1.12.37-rc.1`, the last upstream release merged into
-`main`. Sizes are CSS pixels at the default 15px font size; use them 1:1 as dp (Android) or pt (iOS), and let the
-values the desktop sets in rem grow with the user's text size.
+read marker, failed messages and the chat wallpaper. The look and desktop gestures follow Telegram for macOS (Day and
+Night themes, "Bubbles" chat view); the touch counterparts in the mobile notes follow Telegram for iOS and Android. The
+baseline is Element Web `v1.12.37-rc.1`. Sizes are CSS pixels at the default 15px font size; use them 1:1 as dp
+(Android) or pt (iOS), and let values the desktop sets in rem grow with the user's text size.
 
 ### TL-TML-001 Bubble layout is the default
 
@@ -18,16 +17,16 @@ selectable on Desktop.
 
 - The `layout` setting defaults to `bubble`; upstream's default is `group` (shown as "Modern").
 - Settings > Appearance > Message layout offers the three cards. Their previews show the user's own name and photo from
-  the first render (upstream fetched the profile after opening, so the previews changed once it arrived).
+  the first render (upstream's changed once the profile loaded).
 - Only the bubble layout has: the chat wallpaper, reactions inside the bubble, reactors' avatars on chips, read checks
   and "Seen by", the pin before the time, and no add-reaction button.
 - The modern and IRC layouts keep Element's read receipt avatars, the "Pinned message" badge, outlined reaction chips
   and the add-reaction button. Everything else in this area that isn't bubble geometry applies to them too: times always
   shown, the selection band, no hover toolbar, the message menu, date pills, code blocks and the jump buttons.
 - "Show compact text and messages" (`useCompactLayout`) works only in the modern layout; in the others its switch stays,
-  disabled. Its hint, "Modern layout must be selected to use this feature.", now shows only while another layout is
-  chosen, in secondary text (5.2:1 on the light settings card, 4.65:1 on the dark one) rather than Compound's disabled
-  gray, which is under 4.5:1; upstream showed it always (TL-SET-013).
+  disabled. Its hint, "Modern layout must be selected to use this feature.", shows only while another layout is chosen
+  (upstream: always), in secondary text (5.2:1 on the light settings card, 4.65:1 on the dark one), not Compound's
+  disabled gray, which is under 4.5:1 (TL-SET-013).
 - The bubble layout keeps upstream's limit of 1200px for the width of the timeline, the status area and the composer,
   centered in the room.
 
@@ -43,8 +42,7 @@ layout. `useCompactLayout` (device, default `false`), under the layout cards.
     - [Settings.tsx](../apps/web/src/settings/Settings.tsx) (`layout`)
     - [LayoutSwitcher.tsx](../apps/web/src/components/views/settings/LayoutSwitcher.tsx)
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (Defaults); [Colors, type and
-  components](../TELEMENT.md#colors-type-and-components) (the compact layout's switch); decision log 2026-11-11,
-  2026-12-17 ("The compact layout's switch stays, disabled, with its hint in the secondary text").
+  components](../TELEMENT.md#colors-type-and-components) (the compact layout's switch).
 - Tests: [LayoutSwitcher.test.tsx](../apps/web/src/components/views/settings/LayoutSwitcher.test.tsx);
   Playwright `settings/appearance-user-settings-tab/message-layout-panel.spec.ts`; stories `EventTileView`
   `RoomBubbleDefault`, `RoomGroupDefault`, `RoomIrcDefault`.
@@ -108,8 +106,7 @@ bubble ends in Telegram's tail, with the sender's avatar beside it.
       (`getEventTileSenderProfileState`)
     - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`shouldFormContinuation`,
       `lastInSection`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble runs; decision log
-  2026-11-12 and 2026-11-18.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble runs.
 - Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("puts 12px between
   sections and 2px between the bubbles of one", "insets the timeline's content 12px from its sides"),
   [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts),
@@ -123,10 +120,10 @@ bubble ends in Telegram's tail, with the sender's avatar beside it.
   Compose, and `UnevenRoundedRectangle` (iOS 16 and later; Element X targets iOS 18) joined with a `Path` in SwiftUI.
 - Telegram for iOS draws the tail the same way: only on a message alone or the last of a group
   (`messageBubbleArguments`), with smaller corners between grouped messages on the sender's side.
-- Telegram's mobile apps put the sender's name inside the first bubble. Telement Desktop puts it above the bubble, and
-  TELEMENT.md lists moving it inside as later work; follow Desktop unless the owner decides otherwise.
-- Element X groups messages too, but the research didn't check its rules; make them match the ones above so that a run
-  breaks in the same places on every Telement client.
+- Telegram's mobile apps put the sender's name inside the first bubble. Telement Desktop puts it above the bubble
+  (TELEMENT.md lists moving it inside as later work); follow Desktop unless the owner decides otherwise.
+- Element X groups messages too (its rules not in the research); match the rules above so that a run breaks in the
+  same places on every Telement client.
 
 **Priority:** P1
 
@@ -146,8 +143,8 @@ the avatar column free on the far side.
   text bubble's text is `min(content width - 40px - 52px - 24px, 480px)` for other people and
   `min(content width - 6px - 52px - 24px, 480px)` for the user's own, whose bubble ends 6px before the content edge and
   whose tail fills those 6px. A narrow timeline (a thread, or the room beside the right panel) fills to that limit.
-- An audio or voice bubble is never wider than a text bubble of the same sender at its widest, its padding and the
-  time's column included. File bubbles have a limit of their own. Both are in TL-TML-011.
+- An audio or voice bubble is never wider than the same sender's widest text bubble, padding and time column included;
+  file bubbles have a limit of their own (TL-TML-011).
 - Bubble text and quotes are 15px on a 20px line (upstream 18px); code keeps its 22px line.
 
 **Data and interop:** None (local presentation only).
@@ -161,8 +158,7 @@ the avatar column free on the far side.
       (`--event-tile-bubble-*`, `--event-tile-bubble-line-max-width`)
     - [\_EventBubbleTile.pcss](../apps/web/res/css/views/rooms/_EventBubbleTile.pcss) (the message list is the size
       container)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble size and contents;
-  decision log 2026-11-23 and 2026-12-17.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble size and contents.
 - Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("the width of a
   bubble"); [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("end an audio player with a
   long name and a whole voice message where a text bubble of the same sender ends in a 320px timeline, inside it and
@@ -171,7 +167,7 @@ the avatar column free on the far side.
 **Mobile notes:**
 
 - On a phone the far-side gap decides the width: on a 390pt screen a text bubble's text gets about 250pt. Telegram's
-  phone bubbles are wider; compare on a 360dp Android phone and a 390pt iPhone and ask the owner before changing the
+  phone bubbles are wider; compare on a 360dp Android phone and a 390pt iPhone, and ask the owner before changing the
   rule.
 - Set the line height explicitly: `lineHeight = 20.sp` in Compose; a paragraph style with `minimumLineHeight` and
   `maximumLineHeight` of 20 on iOS, scaled with Dynamic Type.
@@ -226,8 +222,7 @@ for that fill.
     - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css)
       ("Own-event modifiers" and the block that repoints Compound's colors)
 - TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Your own bubbles;
-  [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent; decision log 2026-11-18,
-  2026-11-19, 2026-11-21, 2026-12-17 (the focus ring of pictures and video posters).
+  [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent.
 - Tests: [OwnBubbles.test.browser.ts](../apps/web/src/telement/OwnBubbles.test.browser.ts),
   [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts),
   [AppAccents.test.browser.ts](../apps/web/src/telement/AppAccents.test.browser.ts).
@@ -253,8 +248,8 @@ for that fill.
 
 - The time shows at the end of the last line in the modern layout, in the bubble's bottom end corner (see TL-TML-006),
   and as a badge over a picture, video or sticker without a caption (see TL-TML-011).
-- Upstream showed times only on hover, on focus, with the menu open or on the last message, unless "Always show message
-  timestamps" was on. That setting is removed, and so is the banner with the file name and size over a hovered picture.
+- The "Always show message timestamps" setting is removed (upstream showed times only on hover, on focus, with the menu
+  open or on the last message), and so is the file name and size banner over a hovered picture.
 - Times use Element's format: 24-hour (`14:05`) by default, or 12-hour with "Show timestamps in 12 hour format"
   (`showTwelveHourTimestamps`). Hovering a time shows the full date (upstream). The time is a link to the message's
   permalink: clicking it jumps to the message in its room and highlights it, and right-clicking it opens the message
@@ -274,8 +269,8 @@ for that fill.
       (`getShouldShowTimestamp`)
     - [TimelinePanel.tsx](../apps/web/src/components/structures/TimelinePanel.tsx)
     - [Settings.tsx](../apps/web/src/settings/Settings.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Timestamps; decision log 2026-11-11; upstream merge
-  log `v1.12.34`.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Timestamps; [upstream merge
+  log](../TELEMENT.md#upstream-merge-log) `v1.12.34`.
 - Tests: [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts),
   [EventTile.test.tsx](../apps/web/src/components/views/rooms/EventTile.test.tsx).
 
@@ -382,8 +377,7 @@ Preferences > Timeline.
     - [seenBy.ts](../apps/web/src/telement/timeline/seenBy.ts) (`getSeenByOwnEvents`)
     - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`getReadReceiptsAfter`)
     - [MessageStatusView.tsx](../packages/shared-components/src/telement/room/timeline/MessageStatusView/MessageStatusView.tsx)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status; decision log
-  2026-11-19.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status.
 - Tests: [messageStatus.test.ts](../apps/web/src/telement/timeline/messageStatus.test.ts),
   [seenBy.test.ts](../apps/web/src/telement/timeline/seenBy.test.ts),
   [MessagePanel.test.tsx](../apps/web/src/components/structures/MessagePanel.test.tsx),
@@ -435,8 +429,7 @@ and when they read it.
     - [getSeenBySubmenuPosition.ts](../apps/web/src/telement/message-context-menu/getSeenBySubmenuPosition.ts)
     - [\_SeenByMenu.pcss](../apps/web/res/css/telement/_SeenByMenu.pcss)
     - [MessageContextMenu.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.tsx)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status; decision log
-  2026-11-19.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status.
 - Tests: [SeenByMenuItem.test.tsx](../apps/web/src/telement/message-context-menu/SeenByMenuItem.test.tsx),
   [SeenByMenu.test.browser.ts](../apps/web/src/telement/message-context-menu/SeenByMenu.test.browser.ts),
   [getSeenBySubmenuPosition.test.ts](../apps/web/src/telement/message-context-menu/getSeenBySubmenuPosition.test.ts),
@@ -484,8 +477,7 @@ and when they read it.
     - [pendingEvents.ts](../apps/web/src/telement/timeline/pendingEvents.ts) (`resendFailed`, `cancelPending`)
     - [FailedMessageMarkViewModel.ts](../apps/web/src/viewmodels/telement/timeline/FailedMessageMarkViewModel.ts)
     - [FailedMessageMarkView.tsx](../packages/shared-components/src/telement/room/timeline/FailedMessageMarkView/FailedMessageMarkView.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Failed messages; decision log 2026-11-21 and
-  2026-11-23.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Failed messages.
 - Tests: [pendingEvents.test.ts](../apps/web/src/telement/timeline/pendingEvents.test.ts),
   [FailedMessageMarkViewModel.test.ts](../apps/web/src/viewmodels/telement/timeline/FailedMessageMarkViewModel.test.ts),
   [FailedMessageMarkView.test.tsx](../packages/shared-components/src/telement/room/timeline/FailedMessageMarkView/FailedMessageMarkView.test.tsx);
@@ -530,8 +522,7 @@ rewrite that list.
     - [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts)
       (`getFooterDisplayState`, `showPinBeforeTimestamp`)
     - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`onRoomStateEvents`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status; decision log
-  2026-11-19.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status.
 - Tests: [PinnedMarkView.test.tsx](../packages/shared-components/src/telement/room/timeline/PinnedMarkView/PinnedMarkView.test.tsx),
   [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("Telegram's pin on pinned
   messages"), [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts);
@@ -565,24 +556,24 @@ or in the bubble's corner.
 - Files, audio and voice messages are bubbles with or without a caption; their card drops its own frame, so the bubble
   is the card, and sits as far from the bubble's start as from its top and bottom.
 - An audio or voice bubble (`m.audio`, voice messages included, with or without a caption) is no wider than a text
-  bubble of the same sender at its widest (TL-TML-003): the text limit plus 12px of padding on each side. In a narrow
-  timeline (a thread, or the room beside the right panel) a long name or a whole waveform fills it, so the bubble
-  starts and ends where that text bubble would. The limit includes all of the bubble's padding: 8px before the player,
-  and after it the time's column (an 8px gap, the time with its pin and checks, then 12px), or 12px when a caption or
-  reactions below carry the time. When the player doesn't fit, the player shrinks and the bubble keeps its width: an
-  audio file's name is cut short with an ellipsis and its seek bar shortens, and a voice message's waveform is clipped
-  at its end. The play button and the voice message's duration keep their size. The player never runs under the time,
-  and the bubble never runs past the timeline's end. Upstream keeps the player itself at most 243px wide (`MediaBody`),
-  so the limit changes nothing in a wide room.
+  bubble of the same sender at its widest (TL-TML-003): the text limit plus 12px of padding on each side. The limit
+  includes all the bubble's padding: 8px before the player, and after it the time's column (an 8px gap, the time with
+  its pin and checks, then 12px), or 12px when a caption or reactions below carry the time. In a narrow timeline (a
+  thread, or the room beside the right panel) a long name or a whole waveform fills it, so the bubble starts and ends
+  where that text bubble would. When the player doesn't fit, it shrinks and the bubble keeps its width: an audio
+  file's name is cut short with an ellipsis and its seek bar shortens, and a voice message's waveform is clipped at its
+  end; the play button and the voice message's duration keep their size. The player never runs under the time, and the
+  bubble never runs past the timeline's end. Upstream caps the player at 243px (`MediaBody`), so the limit changes
+  nothing in a wide room.
 - A file bubble is as wide as the file's name needs, at least Telegram's 268px minimum (`msgFileMinWidth`) and at most
   a text bubble's widest text plus 8px before the card and the time's column after it, where the name is cut short.
   That is the time's width plus 4px wider than the audio and voice limit, so a file bubble at its widest reaches into
   the far-side gap of TL-TML-003. It keeps no column for the time: its end padding is 12px, and the time ends the
   file's size line or the caption. A file's buttons are 36px.
-- Known gap, deferred on 2026-12-17: with audio and voice bubbles capped at a text bubble's width, a file bubble can
-  be the wider one. Someone else's file bubble with a long name ends 34px past their text and audio bubbles, and the
-  user's own file bubble runs past the end of a timeline narrower than 317px: by 7px at 310px and by 25px at 280px.
-  How wide a file bubble may be is still to decide; it will then fit the timeline as audio does.
+- Known gap: with audio and voice bubbles capped at a text bubble's width, a file bubble can be the wider one. Someone
+  else's file bubble with a long name ends 34px past their text and audio bubbles, and the user's own file bubble runs
+  past the end of a timeline narrower than 317px: by 7px at 310px and by 25px at 280px. How wide a file bubble may be
+  is still open; once decided, it will fit the timeline as audio does.
 - Link previews sit inside the bubble's padding with 4px corners (TL-TML-035). Polls are drawn in bubbles (TL-TML-037).
 - Legacy 1:1 call cards are as wide as their content, always in their stacked layout, with the time in their bottom end
   corner.
@@ -609,9 +600,8 @@ with `org.matrix.msc3245.voice` (TL-DAT-010) and takes the audio bubble's width 
       (upstream's 243px player)
     - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`isProbablyMedia`)
 - TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Cards and media, and Bubble
-  size and contents; [Open questions](../TELEMENT.md#open-questions) > Deferred work (file bubbles in a narrow
-  timeline); decision log 2026-11-12, 2026-11-13 and 2026-12-17 ("An audio or voice bubble is no wider than a text
-  bubble, its time column included"); [upstream merge log](../TELEMENT.md#upstream-merge-log) `v1.12.34`.
+  size and contents; [Open questions](../TELEMENT.md#open-questions) (file bubbles in a narrow timeline); [upstream
+  merge log](../TELEMENT.md#upstream-merge-log) `v1.12.34`.
 - Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("a captioned picture or video",
   "audio, voice messages and files", "end an audio player with a long name and a whole voice message where a text
   bubble of the same sender ends in a 320px timeline, inside it and clear of the time", "a file bubble": "is as wide
@@ -632,8 +622,8 @@ with `org.matrix.msc3245.voice` (TL-DAT-010) and takes the audio bubble's width 
   player what remains.
 - Desktop clips the waveform's end because upstream's player draws a fixed 39 bars. Ask the owner before fitting the
   bars to the width instead, which would keep the whole recording visible.
-- Don't copy the file bubble's overrun: a file bubble on a phone must end inside the screen. Ask the owner how wide it
-  may be, the open point in the known gap above.
+- Don't copy the file bubble's overrun: a file bubble on a phone must end inside the screen. How wide it may be is the
+  known gap above; ask the owner.
 
 **Priority:** P1
 
@@ -670,8 +660,7 @@ Preferences > Timeline.
     - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css)
       ("A message of only emoji")
     - [HtmlUtils.tsx](../apps/web/src/HtmlUtils.tsx) (upstream's big emoji rule)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble size and contents;
-  decision log 2026-11-18 and 2026-11-21.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble size and contents.
 - Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("keeps %s large emoji
   2px from the bubbles of their run, as bubbles are", "puts reactions 8px under large emoji, as under a bubble's text,
   with the badge centered on their row");
@@ -729,8 +718,7 @@ own reaction event. Custom image reactions use an `mxc://` key and render only w
     - [ReactionsRowButtonTooltipViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonTooltipViewModel.ts)
     - [ReactionsRowViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowViewModel.ts)
       (`hasAddReactionButton`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Timeline pieces; decision log
-  2026-11-18, 2026-11-19 and 2026-11-23.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Timeline pieces.
 - Tests: [ReactionsRowButtonViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonViewModel.test.ts),
   [ReactionsRowButtonTooltipViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonTooltipViewModel.test.ts),
   [ReactionsRowShape.test.tsx](../packages/shared-components/src/room/timeline/event-tile/reactions/ReactionsRow/ReactionsRowShape.test.tsx);
@@ -778,8 +766,7 @@ off).
     - [DateSeparatorView.module.css](../packages/shared-components/src/room/timeline/DateSeparatorView/DateSeparatorView.module.css)
     - [DateSeparatorViewModel.tsx](../apps/web/src/viewmodels/room/timeline/DateSeparatorViewModel.tsx)
       (`computeLabel`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Timeline pieces; decision log
-  2026-11-12 and 2026-11-13.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Timeline pieces.
 - Tests: [TimelineSeparatorPill.test.tsx](../packages/shared-components/src/room/timeline/TimelineSeparator/TimelineSeparatorPill.test.tsx),
   [DateSeparatorPill.test.tsx](../packages/shared-components/src/room/timeline/DateSeparatorView/DateSeparatorPill.test.tsx),
   [DateSeparatorViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/DateSeparatorViewModel.test.ts),
@@ -825,7 +812,7 @@ off).
     - [FloatingDateViewModel.ts](../apps/web/src/viewmodels/telement/room/FloatingDateViewModel.ts)
       (`FLOATING_DATE_IDLE_MS = 1000`)
     - [FloatingDateView.tsx](../packages/shared-components/src/telement/room/timeline/FloatingDateView/FloatingDateView.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Floating date; decision log 2026-11-23.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Floating date.
 - Tests: [FloatingDateViewModel.test.ts](../apps/web/src/viewmodels/telement/room/FloatingDateViewModel.test.ts),
   [TimelineFloatingDate.test.tsx](../apps/web/src/telement/room/TimelineFloatingDate.test.tsx),
   [measureTimelinePosition.test.browser.ts](../apps/web/src/telement/room/measureTimelinePosition.test.browser.ts),
@@ -880,7 +867,7 @@ Timeline), unchanged.
     - [GenericEventListSummary.tsx](../apps/web/src/components/views/elements/GenericEventListSummary.tsx)
     - [RoomAvatarEventView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/RoomAvatarEventView/RoomAvatarEventView.module.css)
     - [\_NewRoomIntro.pcss](../apps/web/res/css/views/rooms/_NewRoomIntro.pcss)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results; decision log 2026-11-24.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results.
 - Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("informational rows",
   "an informational row"), [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("informational
   rows"); Playwright `timeline/event-list-summary.spec.ts`; stories `EventTileView` `InformationalBubble`,
@@ -923,7 +910,7 @@ Settings > Preferences), unchanged.
     - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`onTypingShownOrHidden`)
     - [overrides.en.json](../apps/web/src/telement/i18n/overrides.en.json) (`timeline|typing_indicator|*`)
 - TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Typing notice;
-  [Open questions](../TELEMENT.md#open-questions); decision log 2026-11-16.
+  [Open questions](../TELEMENT.md#open-questions).
 - Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("the start of a room
   and the typing notice").
 
@@ -968,8 +955,7 @@ recommends. Nothing new is sent.
     - [useCollapsible.ts](../apps/web/src/telement/code-block/useCollapsible.ts) (`COLLAPSED_HEIGHT_SHARE = 0.3`)
     - [useScrollEdges.ts](../apps/web/src/telement/code-block/useScrollEdges.ts)
     - [\_EventTile.pcss](../apps/web/res/css/views/rooms/_EventTile.pcss) (`.mx_EventTile_codeBlockHeader`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Code; decision log
-  2026-11-23 and 2026-11-24.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Code.
 - Tests: [CodeBlock.test.tsx](../apps/web/src/components/views/messages/CodeBlock.test.tsx),
   [getCodeBlockLanguage.test.ts](../apps/web/src/telement/code-block/getCodeBlockLanguage.test.ts),
   [useCollapsible.test.browser.tsx](../apps/web/src/telement/code-block/useCollapsible.test.browser.tsx),
@@ -1043,7 +1029,7 @@ items in a fixed order.
     - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`showContextMenu`,
       `loadContextMenuImage`)
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Message menu, Saving files;
-  [Floating toolbar](../TELEMENT.md#floating-toolbar); decision log 2026-11-11 and 2026-11-18.
+  [Floating toolbar](../TELEMENT.md#floating-toolbar).
 - Tests: [MessageContextMenu.test.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.test.tsx),
   [getMessageContextMenuTarget.test.ts](../apps/web/src/telement/message-context-menu/getMessageContextMenuTarget.test.ts),
   [getMessageText.test.ts](../apps/web/src/telement/message-context-menu/getMessageText.test.ts),
@@ -1059,10 +1045,9 @@ items in a fixed order.
 - Copy image: `UIPasteboard.general.image` on iOS; a `ClipData` with a `FileProvider` content URI on Android.
 - Save as…: `UIDocumentPickerViewController(forExporting:)` on iOS, the Storage Access Framework's
   `ACTION_CREATE_DOCUMENT` on Android.
-- Touch can't drag-select text inside a list row easily. Telegram's mobile "Select" menu item selects whole messages
-  for bulk actions, not text; Telegram lets the user select part of a message's text in the long-press preview instead
-  (not in the research; check). How Telement's mobile apps offer partial text selection, if at all, is an owner
-  decision; "Copy text" covers copying the whole message.
+- Touch can't easily drag-select text inside a list row. Telegram's mobile "Select" item selects whole messages for
+  bulk actions; partial text is selected in the long-press preview instead (not in the research; check). Whether and
+  how Telement's mobile apps offer partial selection is an owner decision; "Copy text" copies the whole message.
 
 **Priority:** P1
 
@@ -1110,8 +1095,7 @@ defaults, and a chevron that opens the full picker.
     - [\_MessageQuickReactions.pcss](../apps/web/res/css/telement/_MessageQuickReactions.pcss)
     - [recent.ts](../apps/web/src/emojipicker/recent.ts) (upstream history, `STORAGE_LIMIT = 100`)
     - [AccountSettingsHandler.ts](../apps/web/src/settings/handlers/AccountSettingsHandler.ts)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Message menu; decision log 2026-11-18 and
-  2026-11-19.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Message menu.
 - Tests: [getQuickReactions.test.ts](../apps/web/src/telement/message-context-menu/getQuickReactions.test.ts),
   [MessageQuickReactions.test.tsx](../apps/web/src/telement/message-context-menu/MessageQuickReactions.test.tsx),
   [MessageQuickReactions.test.browser.ts](../apps/web/src/telement/message-context-menu/MessageQuickReactions.test.browser.ts).
@@ -1152,7 +1136,7 @@ defaults, and a chevron that opens the full picker.
     - [EventTileActionBarViewModel.ts](../apps/web/src/viewmodels/room/EventTileActionBarViewModel.ts)
     - [ThreadListTileContextMenu.tsx](../apps/web/src/telement/message-context-menu/ThreadListTileContextMenu.tsx)
     - [ThreadPanel.tsx](../apps/web/src/components/structures/ThreadPanel.tsx)
-- TELEMENT.md: [Floating toolbar](../TELEMENT.md#floating-toolbar); decision log 2026-11-16.
+- TELEMENT.md: [Floating toolbar](../TELEMENT.md#floating-toolbar).
 - Tests: [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts),
   [ThreadListTileContextMenu.test.tsx](../apps/web/src/telement/message-context-menu/ThreadListTileContextMenu.test.tsx),
   [ThreadsMenus.test.browser.ts](../apps/web/src/telement/ThreadsMenus.test.browser.ts); Playwright
@@ -1192,7 +1176,7 @@ defaults, and a chevron that opens the full picker.
       `isOverText`)
     - [canReplyOnDoubleClick.ts](../apps/web/src/telement/timeline/canReplyOnDoubleClick.ts)
     - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`onMouseDown`, `onDoubleClick`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Replying; decision log 2026-11-23.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Replying.
 - Tests: [isReplyDoubleClick.test.browser.ts](../apps/web/src/telement/timeline/isReplyDoubleClick.test.browser.ts),
   [canReplyOnDoubleClick.test.ts](../apps/web/src/telement/timeline/canReplyOnDoubleClick.test.ts),
   [EventTile.test.tsx](../apps/web/src/components/views/rooms/EventTile.test.tsx).
@@ -1241,8 +1225,7 @@ defaults, and a chevron that opens the full picker.
       (`jumpFlash`, `.stateSelected`, `.stateKeyboardTarget`)
     - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`isKeyboardTarget`)
 - TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Selected band;
-  [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Focus; decision log 2026-11-23 and
-  2026-11-24.
+  [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Focus.
 - Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("the band behind a selected or
   highlighted message"), [TimelineNavigation.test.browser.ts](../apps/web/src/telement/TimelineNavigation.test.browser.ts)
   ("the message the keyboard is on", "a message being edited"),
@@ -1292,8 +1275,7 @@ message the jump started from.
     - [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`recordTimelineJump`, `onJumpToBottomClick`)
     - [ReplyTileViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ReplyTileViewModel.ts)
       (`telement_jump_origin`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Jumping back, Unread mentions; decision log
-  2026-11-23.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Jumping back, Unread mentions.
 - Tests: [JumpToBottomButton.test.tsx](../apps/web/src/components/views/rooms/JumpToBottomButton.test.tsx),
   [TimelineReturns.test.ts](../apps/web/src/telement/room/TimelineReturns.test.ts),
   [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx).
@@ -1343,7 +1325,7 @@ message the jump started from.
     - [UnreadMentionsButtonViewModel.ts](../apps/web/src/viewmodels/telement/room/UnreadMentionsButtonViewModel.ts)
     - [UnreadMentionsButtonView.tsx](../packages/shared-components/src/telement/room/timeline/UnreadMentionsButtonView/UnreadMentionsButtonView.tsx)
     - [\_UnreadMentionsButton.pcss](../apps/web/res/css/telement/_UnreadMentionsButton.pcss)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Unread mentions; decision log 2026-11-23.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Unread mentions.
 - Tests: [findUnreadMentions.test.ts](../apps/web/src/telement/room/findUnreadMentions.test.ts),
   [UnreadMentionsButtonViewModel.test.ts](../apps/web/src/viewmodels/telement/room/UnreadMentionsButtonViewModel.test.ts),
   [UnreadMentionsButtonView.test.tsx](../packages/shared-components/src/telement/room/timeline/UnreadMentionsButtonView/UnreadMentionsButtonView.test.tsx),
@@ -1393,7 +1375,7 @@ receipts and have no fully read marker.
       `updateReadMarkerWhileAppFocused`, `rememberWatchedReadMarker`, `updateReadMarker`)
     - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`getSnapshotBeforeUpdate`, ghost
       markers)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Unread line; decision log 2026-11-24.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Unread line.
 - Tests: [AppFocusTimer.test.ts](../apps/web/src/telement/timeline/AppFocusTimer.test.ts),
   [TimelinePanel.test.tsx](../apps/web/src/components/structures/TimelinePanel.test.tsx),
   [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("the read marker");
@@ -1452,8 +1434,8 @@ Telegram's in-chat search does.
 
 - The room header's "Search messages" button opens and closes the bar; Ctrl+F (Cmd+F on macOS) always opens and focuses
   it, with no setting, and in a browser no longer opens the browser's find. Room info has no search field.
-- Typing searches this room only, 300ms after the last key. The "Search all rooms / Search this room" switch was removed
-  on 2026-12-12; the chat list's search covers all chats (TL-LST-020).
+- Typing searches this room only, 300ms after the last key. There is no "Search all rooms / Search this room" switch;
+  the chat list's search covers all chats (TL-LST-020).
 - Results show as a list in the timeline's place. Opening one shows it in the timeline under the bar, highlighted, with
   the term marked. "Older result" and "Newer result" (up and down chevrons) step through the results, loading more as
   needed, with "N of M" beside them; "Show results" returns to the list.
@@ -1484,7 +1466,7 @@ Telement Desktop, the local Seshat index for encrypted rooms, as upstream. Strin
     - [Searching.ts](../apps/web/src/Searching.ts)
     - [\_EventTile.pcss](../apps/web/res/css/views/rooms/_EventTile.pcss) (`.mx_EventTile_searchHighlight`)
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Search in a room;
-  [Next version](../TELEMENT.md#next-version) (S1 a); decision log 2026-11-23, 2026-11-24, 2026-11-26 and 2026-12-12.
+  [Next version](../TELEMENT.md#next-version).
 - Tests: [RoomSearchAuxPanel.test.tsx](../apps/web/src/components/views/rooms/RoomSearchAuxPanel.test.tsx),
   [searchHits.test.ts](../apps/web/src/telement/room/searchHits.test.ts),
   [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx),
@@ -1529,7 +1511,7 @@ marked beside the conversation.
     - [ThreadSummary.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ThreadSummary/ThreadSummary.module.css)
     - [ThreadSummaryViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ThreadSummaryViewModel.ts)
       (`computeIsOpen`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results; decision log 2026-11-23.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results.
 - Tests: [ThreadSummaryViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ThreadSummaryViewModel.test.ts),
   [ThreadSummaryInsets.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ThreadSummary/ThreadSummaryInsets.test.tsx);
   story `ThreadSummary` `Open`.
@@ -1649,7 +1631,7 @@ unmodified, with its `NOTICE.md`. The timeline root carries `data-tl-wallpaper` 
     - [ChatWallpaperViewModel.ts](../apps/web/src/viewmodels/telement/wallpaper/ChatWallpaperViewModel.ts)
     - [\_ChatWallpaper.pcss](../apps/web/res/css/telement/_ChatWallpaper.pcss)
 - TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers) (Where, Drawing, Motion, Accessibility, Image and
-  license); decision log 2026-11-10 and 2026-12-02.
+  license).
 - Tests: [gradient.test.ts](../packages/shared-components/src/telement/wallpaper/gradient.test.ts),
   [ChatWallpaperViewModel.test.ts](../apps/web/src/viewmodels/telement/wallpaper/ChatWallpaperViewModel.test.ts),
   [ChatWallpaperView.test.tsx](../packages/shared-components/src/telement/wallpaper/ChatWallpaperView/ChatWallpaperView.test.tsx),
@@ -1659,8 +1641,8 @@ unmodified, with its `NOTICE.md`. The timeline root carries `data-tl-wallpaper` 
 **Mobile notes:**
 
 - Element X has no wallpaper code (research). Telegram's mobile apps draw the same moving gradient, but their code is
-  GPL (research: GPL-2.0); rather than settle whether and how it may combine with Telement's AGPL-3.0, port
-  `gradient.ts`, which is Telement's own, with the formula above.
+  GPL-2.0 (research); rather than settle whether it may combine with Telement's AGPL-3.0, port Telement's own
+  `gradient.ts` with the formula above.
 - Paint the gradient into a 64x64 bitmap (`Bitmap` on Android, `CGContext` or a Core Image kernel on iOS) and scale it
   with filtering. Draw the pattern from the SVG, converted to a vector drawable or a PDF asset, with a soft light blend:
   `BlendMode.SOFT_LIGHT` needs Android 10 (API 29) while Element X supports Android 7, so older devices need a fallback
@@ -1707,8 +1689,7 @@ bubbles turn white in light themes.
     - [VideoNoteBodyView.module.css](../packages/shared-components/src/telement/room/timeline/VideoNoteBodyView/VideoNoteBodyView.module.css)
     - [\_ChatWallpaper.pcss](../apps/web/res/css/telement/_ChatWallpaper.pcss) (`wallpaperPill`: event summaries,
       Expand and Collapse, white bubbles)
-- TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers) > Readability, Accessibility, Later; decision log
-  2026-12-02.
+- TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers) > Readability, Accessibility, Later.
 - Tests: [ChatWallpaper.test.browser.ts](../apps/web/src/telement/ChatWallpaper.test.browser.ts) ("Chat wallpapers in
   the timeline", "without a wallpaper").
 
@@ -1755,8 +1736,7 @@ bubbles turn white in light themes.
     - [EventTileBubble.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileBubble/EventTileBubble.module.css)
     - [MediaPreviewGroupView.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewGroupView.module.css)
     - [MediaPreviewTile.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.module.css)
-- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent on gray; decision log
-  2026-12-17.
+- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent on gray.
 - Tests: [DisambiguatedProfile.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/DisambiguatedProfile/DisambiguatedProfile.test.tsx),
   [EventTileBubbleInsets.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileBubble/EventTileBubbleInsets.test.tsx),
   [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts),
@@ -1820,8 +1800,7 @@ the quote jumps to the original.
     - [MImageReplyBody.tsx](../apps/web/src/components/views/messages/MImageReplyBody.tsx)
     - [Reply.ts](../apps/web/src/utils/Reply.ts), [messages.ts](../apps/web/src/utils/messages.ts)
       (`attachMentions`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Keyboard, Jumping back; decision log 2026-11-12
-  and 2026-11-24.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Keyboard, Jumping back.
 - Tests: [ReplyChain.test.browser.ts](../apps/web/src/components/views/elements/ReplyChain.test.browser.ts),
   [ReplyChain.test.tsx](../apps/web/src/components/views/elements/ReplyChain.test.tsx),
   [ReplyTileViewModel.test.tsx](../apps/web/src/viewmodels/room/timeline/event-tile/ReplyTileViewModel.test.tsx),
@@ -1890,8 +1869,7 @@ Preferences > Link previews (TL-SET-019). The encrypted-room toggles are indente
     - [icons.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/icons.tsx)
     - [UrlPreviewGroupViewModel.ts](../apps/web/src/viewmodels/message-body/UrlPreviewGroupViewModel.ts)
 - TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) (bubbles push inward);
-  [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent on gray; decision log 2026-11-13 and
-  2026-12-17.
+  [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent on gray.
 - Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("link previews", "links"),
   [MediaPreviewIcon.test.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewComponents/MediaPreviewIcon.test.tsx),
   [MediaPreviewTile.test.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.test.tsx).
@@ -1993,8 +1971,7 @@ composer's Poll item, not how polls are drawn.
     - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css)
       (`mx_MPollBody` rules)
     - [EventRenderingUtils.ts](../apps/web/src/utils/EventRenderingUtils.ts) (a poll is drawn in a bubble)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Cards and media; decision log
-  2026-11-13, 2026-11-19 and 2026-11-23.
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Cards and media.
 - Tests: [TimelinePieces.test.browser.ts](../apps/web/src/telement/TimelinePieces.test.browser.ts) ("A poll in the
   bubble layout"), [TimelineCards.test.browser.ts](../apps/web/src/telement/TimelineCards.test.browser.ts) ("a poll
   option"), [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts); Playwright

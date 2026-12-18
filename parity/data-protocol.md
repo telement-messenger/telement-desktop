@@ -1,17 +1,16 @@
 # Data and protocol contract
 
 This area is the wire contract a port must keep exactly: every event type, msgtype, content field, MSC and
-unstable prefix, account data key, room state, setting key, config key and external service that Telement reads or
-writes beyond upstream Element; the upstream formats Telement depends on; and the upstream data flows Telement removed
-(analytics, crash and bug reports, timing metrics) that ports must not bring back. The Telegram references are the
-cloud-synced parts of Telegram: sticker sets, recent and favorite stickers and saved GIFs follow the user to every
-device, `t.me/addstickers/<set>` links open a set, and round video messages are a message type of their own. Telement
-maps them onto Matrix room state (MSC2545 image packs, spec v1.19), account data, `matrix.to` links and MSC4546
-circles. Its limits follow Telegram's: 120 stickers a pack, 1 to 20 emoji a sticker, 20 recent stickers (Telegram's
-panel) and 200 saved GIFs (Telegram's count with Premium). Favorites are kept to 20, which is Telement's own number:
-Telegram keeps 5 without Premium. The user-facing side of these formats is in other areas: stickers and GIFs
-(TL-STK-001 to TL-STK-021), video and voice messages (TL-MED-013 to TL-MED-025), settings (TL-SET-001 to TL-SET-026),
-Telegram import (TL-TGM-001 to TL-TGM-010) and the removed analytics (TL-FND-015 to TL-FND-017).
+unstable prefix, account data key, room state, setting key, config key and external service Telement reads or writes
+beyond upstream Element; the upstream formats it depends on; and the upstream data flows it removed (analytics, crash
+and bug reports, timing metrics), which ports must not bring back. Telegram's cloud-synced sticker sets, recent and
+favorite stickers and saved GIFs, its `t.me/addstickers/<set>` links and its round video messages map onto Matrix room
+state (MSC2545 image packs, spec v1.19), account data, `matrix.to` links and MSC4546 circles. Limits follow Telegram's:
+120 stickers a pack, 1 to 20 emoji a sticker, 20 recent stickers and 200 saved GIFs (Telegram's count with Premium).
+Telement keeps 20 favorites, its own number (Telegram keeps 5 without Premium). The user-facing side is in other areas:
+stickers and GIFs (TL-STK-001 to TL-STK-021), video and voice messages (TL-MED-013 to TL-MED-025), settings
+(TL-SET-001 to TL-SET-026), Telegram import (TL-TGM-001 to TL-TGM-010) and the removed analytics (TL-FND-015 to
+TL-FND-017).
 
 Conventions: "both names" means a type's stable and unstable names, written with the same content. Examples use
 `example.org`. Lengths are UTF-8 bytes of compact JSON unless stated.
@@ -131,7 +130,7 @@ made in Telement show in Cinny, FluffyChat and Nheko, and theirs show in Telemen
   [uploadStickerImage.ts](../apps/web/src/telement/stickers/uploadStickerImage.ts),
   [RolesRoomSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/room/RolesRoomSettingsTab.tsx).
 - TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Spec and other clients", "Data formats", "Limits",
-  "Reading packs", "Writing packs"), decision log 2026-11-11, 2026-11-30.
+  "Reading packs", "Writing packs").
 - Unit tests: [parseImagePack.test.ts](../apps/web/src/telement/stickers/parseImagePack.test.ts) ("reads a stable pack
   as the spec shows it", "lets an unstable copy's per-image usage override the pack's", "keeps keys it doesn't know in
   the pack, its images and their info", `pickPackCopy`),
@@ -221,8 +220,7 @@ only one name see the same packs. Clients without MSC4377 ignore the order.
   [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`enablePack`, `disablePack`,
   `reorderEnabledPacks`, `writeEnabledRooms`),
   [ImagePackStore.ts](../apps/web/src/telement/stickers/ImagePackStore.ts) (`compareEnabledPacks`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Reading packs", "Writing packs"),
-  decision log 2026-11-30 ("the order is MSC4377's, in both account data lists").
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Reading packs", "Writing packs").
 - Unit tests: [enabledPacks.test.ts](../apps/web/src/telement/stickers/enabledPacks.test.ts) ("merges both names'
   lists, the stable entry's keys winning", "lists each pack with its order, skipping rooms listed without packs"),
   [ImagePackWriter.test.ts](../apps/web/src/telement/stickers/ImagePackWriter.test.ts) ("enabled packs": "keeps a pack
@@ -274,10 +272,10 @@ stickers sent from a copy can name the original, and importing a Telegram set ag
     - Updating an import writes over its packs and keeps their state keys; afterwards it deletes that import's parts
       the set no longer fills (TL-TGM-006).
 - A copy keeps the original's other `pack` fields, so it keeps an `imported_from` the original had.
-    - Known gap (untested, owner to decide): finding an earlier import of a set (`findImportedPacks`) searches all the
+    - Known gap (untested, undecided): finding an earlier import of a set (`findImportedPacks`) searches all the
       user's own packs, and copies live in the user's pack room too. So when the user imports a Telegram set they
       earlier added as a copy of someone else's import, Telement may offer "Update" over that copy and write over it.
-      A port should match Desktop until the owner decides; dropping `imported_from` from copies is the likely fix.
+      A port matches Desktop until this is decided; dropping `imported_from` from copies is the likely fix.
 - Other clients don't read these fields, but must keep them when they rewrite a pack (MSC2545 and the spec ask clients
   to keep unknown keys).
 
@@ -317,8 +315,7 @@ A shared pack's own `pack` part instead has
   [parseImagePack.ts](../apps/web/src/telement/stickers/parseImagePack.ts) (`readCopiedFrom`, `readSnapshot`),
   [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`copyPack`, `sharedOrigin`),
   [importStickerPack.ts](../apps/web/src/telement/stickers/importStickerPack.ts) (`newImportId`, `findImportedPacks`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Telegram import"), decision log
-  2026-12-01.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Telegram import").
 - Unit tests: [parseImagePack.test.ts](../apps/web/src/telement/stickers/parseImagePack.test.ts) ("reads the pack a
   copy was made from, ignoring a malformed source", "reads where a copy of a shared pack says to join its original and
   its snapshot"), [ImagePackWriter.test.ts](../apps/web/src/telement/stickers/ImagePackWriter.test.ts) ("copies a
@@ -396,8 +393,7 @@ Other clients never fetch it; they see an ordinary public room and its pack stat
   `serializePackSnapshot`, `parsePackSnapshot`, `uploadPackSnapshot`, `loadPackSnapshot`, `MAX_SNAPSHOT_BYTES`),
   [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`withSnapshot`),
   [ImagePackStore.ts](../apps/web/src/telement/stickers/ImagePackStore.ts) (`packFromSnapshot`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Sharing packs", picks K1 a and K2 a),
-  decision log 2026-12-13.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Sharing packs").
 - Unit tests: [packSnapshot.test.ts](../apps/web/src/telement/stickers/packSnapshot.test.ts) ("writes a pack's place
   and content, without the snapshot it names", "loads a snapshot once, as it never changes", "loads a snapshot again
   after it failed to load", "stops downloading a snapshot that doesn't say its size once it is too large"),
@@ -648,8 +644,7 @@ Every client shows the image and the body; clients with MSC4459 (Beeper's) can o
   (`readPackReference`, `findPackForSticker`, `readPackLink`),
   [validateMediaMimetype.ts](../apps/web/src/telement/media/validateMediaMimetype.ts) (`validateStickerMimetype`),
   [stickerSize.ts](../apps/web/src/telement/stickers/stickerSize.ts) (`stickerDisplaySize`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Sending", "Sharing packs", "Video stickers"), decision
-  log 2026-11-30, 2026-12-02.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Sending", "Sharing packs", "Video stickers").
 - Unit tests: [sendSticker.test.ts](../apps/web/src/telement/stickers/sendSticker.test.ts) ("sends the sticker's body
   and info, its own image as thumbnail, and no mentions", "fills in a missing size from the image as loaded", "sends
   both animated flags", "sends a video sticker as an m.sticker of its WebM", "replies within a thread as a real reply,
@@ -750,10 +745,10 @@ client can play it and Telement draws it as a circle.
   `video/*` and the thumbnail's when it is `image/*`, skipping Element's check that the body's file extension matches
   (other clients may send "Video message" as the body).
 - Ignored: mautrix-telegram's `info["fi.mau.telegram.round_message"]: true`, so bridged round videos stay ordinary
-  videos (decided 2026-11-11).
-- No other shipping client reads or sends either key (checked 2026-12-02): Element X, Cinny, FluffyChat and gomuks
-  show a note as an ordinary video, and the Telegram bridge sends it to Telegram as one. Playback in Element X and
-  FluffyChat hasn't been checked by hand.
+  videos.
+- No other shipping client reads or sends either key: Element X, Cinny, FluffyChat and gomuks show a note as an
+  ordinary video, and the Telegram bridge sends it to Telegram as one. Playback in Element X and FluffyChat hasn't been
+  checked by hand.
 
 **Data and interop:**
 
@@ -788,8 +783,7 @@ client can play it and Telement draws it as a circle.
   (`VIDEO_NOTE_SIZE`, `MIME_TYPES`), [flattenMp4.ts](../apps/web/src/telement/video-notes/flattenMp4.ts),
   [validateMediaMimetype.ts](../apps/web/src/telement/media/validateMediaMimetype.ts) (`validateVideoNoteMimetype`),
   [MediaEventHelper.ts](../apps/web/src/utils/MediaEventHelper.ts).
-- TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes) ("Format", "The file", "Sending"),
-  decision log 2026-11-11, 2026-12-02, 2026-12-12.
+- TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes) ("Format", "The file", "Sending").
 - Unit tests: [isVideoNote.test.ts](../apps/web/src/telement/video-notes/isVideoNote.test.ts) (both keys, a
   non-boolean key, mautrix-telegram's flag, a non-video message),
   [createVideoNoteContent.test.ts](../apps/web/src/telement/video-notes/createVideoNoteContent.test.ts) ("builds an
@@ -1013,7 +1007,7 @@ the `Stickers.*` and `Gifs.*` keys and applies its own defaults to keys never wr
   `git diff v1.12.37-rc.1 main -- apps/web/src/settings/Settings.tsx` shows every change.
 - TELEMENT.md: [Changing upstream code](../TELEMENT.md#changing-upstream-code) (rule 2, "Hardcode Telement's
   choices"), [Behavior changes](../TELEMENT.md#behavior-changes) ("Defaults", "Playback speed", "Room list"),
-  [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats": account settings), decision log 2026-11-11.
+  [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats": account settings).
 - Unit tests: [ReducedMotionController.test.ts](../apps/web/src/settings/controllers/ReducedMotionController.test.ts),
   [playbackSpeed.test.ts](../apps/web/src/telement/media/playbackSpeed.test.ts).
 - Playwright: [voice-messages.spec.ts](../apps/web/playwright/e2e/voice-messages/voice-messages.spec.ts) "play faster
@@ -1109,29 +1103,23 @@ gone, and Telement's names and links as defaults.
       hour on a new key). GIPHY wants a separate key on each platform. Telement's key stays out of git: Desktop
       release builds add it from the ignored `apps/desktop/telement/release/config.local.json` or
       `TELEMENT_GIPHY_API_KEY` (TL-FND-011).
-    - Desktop only, read by the main process: `telegram_api_id` (a positive integer, possibly written as a string) and
-      `telegram_api_hash` (32 hex characters), from my.telegram.org, added the same way or from
-      `TELEMENT_TELEGRAM_API_ID` and `TELEMENT_TELEGRAM_API_HASH`. Without them the Telegram account import says so
-      (TL-TGM-001).
-- Removed, and ignored if a deployment still sets them: `posthog` (`project_api_key`, `api_host`), `analytics_owner`,
-  `sentry` (`dsn`, `environment`), `bug_report_endpoint_url` (and its `local` value), `UIFeature.feedback`, and the
-  config setting `Performance.addSendMessageTimingMetadata`. `uisi_autorageshake_app` is gone from Telement Desktop's
-  config too, but Element Web had stopped reading it before Telement forked (upstream removed automatic rageshakes on
-  decryption failures in #32778, 2026-03-13); only Element Desktop's shipped config still names it.
-- Removed on 2026-12-17 (commit "Name no Element app but Element X: drop Element Classic's and Element Pro's store
-  links, banners and app links"): `mobile_guide_app_variant` (`element`, `element-classic` or `element-pro`, which
-  picked the app the mobile guide offers). It is gone from the `WebConfigJson` type and docs/config.md, and nothing
-  reads it if a deployment still sets it: the mobile guide always offers Element X and signs in through
-  `https://mobile.element.io/element`, with `?account_provider=<server name>` when the server is known (TL-FND-007).
-- Removed on 2026-12-17 (commit "Drop the link to Element's issue tracker under a room that can't be opened, and the
-  feedback config that pointed there"): `feedback`, whose `existing_issues_url` and `new_issue_url` defaulted to
-  Element's GitHub issues (`https://github.com/vector-im/element-web/issues/new/choose` for a new one). It is gone from
-  `DEFAULTS`, from the `WebConfigJson` type and from docs/config.md, and nothing reads it if a deployment still sets
-  it. Its last reader was the room preview's error for a room or space that can't be opened (any error but
-  `M_NOT_FOUND`), whose "submit a bug report" link went to `new_issue_url`. That error now keeps only the sentence
-  naming the server's error code, `telement|room|inaccessible_errcode` ("%(errcode)s was returned while trying to
-  access the room or space.", in English in every language until it is translated), with no link. No issue tracker
-  link comes back until TELEMENT.md names Telement's own (TL-DAT-019).
+    - Desktop only, read by the main process: `telegram_api_id` and `telegram_api_hash`, Telement's credentials from
+      my.telegram.org, added the same way or from `TELEMENT_TELEGRAM_API_ID` and `TELEMENT_TELEGRAM_API_HASH`
+      (formats in TL-TGM-010). Without them the Telegram account import says so (TL-TGM-001).
+- Removed, and ignored if a deployment still sets them:
+    - `posthog` (`project_api_key`, `api_host`), `analytics_owner`, `sentry` (`dsn`, `environment`),
+      `bug_report_endpoint_url` (and its `local` value), `UIFeature.feedback`, and the config setting
+      `Performance.addSendMessageTimingMetadata`;
+    - `mobile_guide_app_variant` (`element`, `element-classic` or `element-pro`), gone from `WebConfigJson` and
+      docs/config.md: the mobile guide always offers Element X and signs in through `https://mobile.element.io/element`,
+      with `?account_provider=<server name>` when the server is known (TL-FND-007);
+    - `feedback` (`existing_issues_url`, `new_issue_url`, which defaulted to Element's GitHub issues), gone from
+      `DEFAULTS`, `WebConfigJson` and docs/config.md. Its last reader, the room preview's error for a room or space
+      that can't be opened (any error but `M_NOT_FOUND`), now shows only `telement|room|inaccessible_errcode`
+      ("%(errcode)s was returned while trying to access the room or space.", in English until translated), with no
+      link. No issue tracker link comes back until TELEMENT.md names Telement's own (TL-DAT-019).
+- `uisi_autorageshake_app` is gone from Desktop's shipped config; Element Web had stopped reading it before the fork
+  (upstream #32778).
 - Changed defaults (`SdkConfig` `DEFAULTS`):
     - `brand`: `Telement`; `branding.logo_link_url`: `https://telement.hloth.dev`. `branding.auth_header_logo_url`
       keeps Element's default; Desktop's shipped config overrides it (below).
@@ -1187,7 +1175,7 @@ The type is `WebConfigJson` in `packages/shared-types/lib/config.json.d.ts`. Des
   deleted).
 - TELEMENT.md: [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) ("Config keys"),
   [What makes it Telement](../TELEMENT.md#what-makes-it-telement), [GIFs](../TELEMENT.md#gifs) ("The key"),
-  [Branding](../TELEMENT.md#branding), decision log 2026-11-11, 2026-11-30.
+  [Branding](../TELEMENT.md#branding).
 - Unit tests: [giphyConfig.test.ts](../apps/web/src/telement/gifs/giphyConfig.test.ts),
   [telegramCredentials.test.ts](../apps/desktop/src/telement/telegramCredentials.test.ts),
   [variant.test.ts](../apps/desktop/src/telement/variant.test.ts) ("Telement desktop variant": "does not fall back to
@@ -1201,7 +1189,7 @@ The type is `WebConfigJson` in `packages/shared-types/lib/config.json.d.ts`. Des
 **Mobile notes:**
 
 - Put these in the fork's build config: `BuildTimeConfig.kt` and `appconfig/` on Android, `app.yml` and
-  `AppSettings.swift` on iOS (the research's fork surfaces). Keep keys out of git with Gradle properties or an
+  `AppSettings.swift` on iOS (the fork surfaces in research.md). Keep keys out of git with Gradle properties or an
   ignored xcconfig, filled from CI secrets.
 - One GIPHY key per platform, so Android, iOS and Desktop each have their own rate limit. Telegram's `api_id` and
   `api_hash` belong to an app registered at my.telegram.org; Telegram-iOS's README asks third-party apps to use their
@@ -1209,8 +1197,7 @@ The type is `WebConfigJson` in `packages/shared-types/lib/config.json.d.ts`. Des
 - Element X Android's `BuildTimeConfig.kt` holds MapTiler, PostHog and Sentry keys and the bug report URL, and
   Element X iOS takes its MapTiler key from `Secrets.pkl`. A Telement port drops PostHog, Sentry and the bug report
   URL (TL-DAT-019) and uses its own map key or the homeserver's tile server.
-- Nothing takes the place of `feedback`: a port's build config has no issue tracker URL, and its error screens link to
-  none, until TELEMENT.md names Telement's own tracker.
+- Nothing takes the place of `feedback`: a port's build config has no issue tracker URL (TL-DAT-019).
 
 **Priority:** P1
 
@@ -1305,9 +1292,7 @@ handles each one. The entries named give the details.
 - Config: `giphy.api_key`; Desktop's `telegram_api_id` and `telegram_api_hash` (TL-DAT-014).
 - OAuth client registration: `client_name` `Telement`, `client_uri` and `logo_uri` on `telement.hloth.dev`, and
   Desktop's redirect URI on the custom scheme `dev.hloth.telement`, which is also its app ID (TL-SEC-001, TL-DAT-018).
-  Since 2026-12-17 (commit "Return from single sign-on in the browser through Telement's own URL scheme, not
-  Element's element://") single sign-on in the browser (SSO or CAS) also returns through that scheme, where Element
-  used `element://` (TL-SEC-002).
+  Single sign-on in the browser (SSO or CAS) returns through that scheme too, not Element's `element://` (TL-SEC-002).
 - Never sent: `io.element.performance_metric` and the `io.element.performance_metrics` content key (TL-DAT-015);
   `im.vector.analytics` (TL-DAT-019).
 - `dev.hloth.telement.*` is Telement's namespace, the reverse of `telement.hloth.dev`. A port uses exactly these
@@ -1475,12 +1460,10 @@ and no others.
   (`posthog.element.io`), Sentry, and Element's MapTiler key, so location maps render only where the homeserver's
   `.well-known` names a tile server (`m.tile_server`, else the unstable `org.matrix.msc3488.tile_server`; its
   `map_style_url` wins over the config's) or a deployment's own config sets `map_style_url`. See TL-DAT-019.
-- Removed on 2026-12-17 (commit "Name no Element app but Element X: drop Element Classic's and Element Pro's store
-  links, banners and app links"): the web app no longer serves `apple-app-site-association` or
-  `.well-known/assetlinks.json`, which tied its domain to Element's mobile apps, and its web manifest no longer lists
-  Element's apps (TL-FND-007). Desktop packs neither, nor a copy that an earlier web build left in its build folder
-  (TL-NTF-008). A Telement mobile app that wants verified links or OAuth on `telement.hloth.dev` needs its own files
-  there (TL-SEC-001).
+- Also removed: the web app's `apple-app-site-association` and `.well-known/assetlinks.json`, which tied its domain to
+  Element's mobile apps, and Element's apps in its web manifest (TL-FND-007). Desktop packs neither, nor a copy an
+  earlier web build left in its build folder (TL-NTF-008). A Telement mobile app that wants verified links or OAuth on
+  `telement.hloth.dev` needs its own files there (TL-SEC-001).
 
 **Data and interop:** A GIPHY search as sent:
 
@@ -1488,7 +1471,7 @@ and no others.
 GET https://api.giphy.com/v1/gifs/search?api_key=<key>&q=cat&lang=en&limit=50&offset=0&rating=r&fields=id,title,alt_text,images.<renditions>
 ```
 
-**Settings:** None. GIF search is always on where the build has a key (decided 2026-11-11).
+**Settings:** None. GIF search is always on where the build has a key.
 
 **Desktop reference:**
 
@@ -1502,7 +1485,7 @@ GET https://api.giphy.com/v1/gifs/search?api_key=<key>&q=cat&lang=en&limit=50&of
 - TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Why GIPHY", "GIPHY's limits", "Requests to GIPHY"),
   [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) ("Still contacting Element by design"),
   [Branding](../TELEMENT.md#branding), [What makes it Telement](../TELEMENT.md#what-makes-it-telement),
-  [Open questions](../TELEMENT.md#open-questions), decision log 2026-11-11, 2026-11-16.
+  [Open questions](../TELEMENT.md#open-questions).
 - Unit tests: [GiphyClient.test.ts](../apps/web/src/telement/gifs/GiphyClient.test.ts),
   [parseGiphyResponse.test.ts](../apps/web/src/telement/gifs/parseGiphyResponse.test.ts),
   [variant.test.ts](../apps/desktop/src/telement/variant.test.ts),
@@ -1546,14 +1529,13 @@ forked from Element X, removes the same.
 - Rageshake bug reports (TL-FND-017): log capture into IndexedDB, uploads to `bug_report_endpoint_url` (Element's
   `https://rageshakes.element.io/api/submit`) carrying the user and device IDs, homeserver, crypto status, device keys,
   settings and logs; `/rageshake`; Jitsi's logs fed into reports; Desktop's main-process logs added to reports;
-  `window.mxSendRageshake`. Automatic reports on decryption failures (`uisi_autorageshake_app`) were already gone
-  from Element Web before Telement forked (upstream #32778); Telement only dropped the key from Desktop's config.
+  `window.mxSendRageshake`. Automatic reports on decryption failures (`uisi_autorageshake_app`) were gone upstream
+  before the fork (TL-DAT-014).
 - Links to Element's issue tracker: Element linked its GitHub issues from the feedback dialog (the `feedback`
   config's `existing_issues_url` and `new_issue_url`) and, through `new_issue_url` alone, from the bug report dialog,
-  the crash screen's bug report section and the room preview's error for a room that can't be opened. The dialogs
-  and the crash screen's section went with rageshake on 2026-11-11. The room preview's "submit a bug report"
-  link stayed by oversight until 2026-12-17, when it and the `feedback` key were removed (TL-DAT-014). Nothing in the
-  app links to an issue tracker now; a link comes back only once TELEMENT.md names Telement's own.
+  the crash screen's bug report section and the room preview's error for a room that can't be opened. All are gone,
+  with the `feedback` key (TL-DAT-014). Nothing in the app links to an issue tracker; a link comes back only once
+  TELEMENT.md names Telement's own.
 - Element Call (TL-ROM-018): no `posthogUserId`, `posthogApiHost`, `posthogApiKey`, `sentryDsn`, `sentryEnvironment`
   or `rageshakeSubmitUrl` URL parameters, and no `posthog`, `sentry` or `rageshake` options for the embedded
   component. Element Call still asks for the widget capabilities
@@ -1583,9 +1565,8 @@ requests, Sentry envelopes, Element Call's analytics parameters, timing events. 
   `im.vector.analytics`), [matrix-js-sdk.d.ts](../apps/web/src/@types/matrix-js-sdk.d.ts),
   [ErrorBoundary.tsx](../apps/web/src/components/views/elements/ErrorBoundary.tsx) (no bug report section),
   [RoomPreviewBar.tsx](../apps/web/src/components/views/rooms/RoomPreviewBar.tsx) (no issue link).
-- TELEMENT.md: [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) ("Bug reports and feedback"
-  and "Config keys" date the issue link's removal 2026-12-17; the decision log has no row for it),
-  [Changing upstream code](../TELEMENT.md#changing-upstream-code) (rule 1), decision log 2026-11-11.
+- TELEMENT.md: [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) ("Bug reports and feedback",
+  "Config keys"), [Changing upstream code](../TELEMENT.md#changing-upstream-code) (rule 1).
 - Unit tests: [ElementWidgetDriver.test.ts](../apps/web/src/stores/widgets/ElementWidgetDriver.test.ts) ("refuses to
   exchange bug report requests without asking the user"), [Call.test.ts](../apps/web/src/models/Call.test.ts),
   [variant.test.ts](../apps/desktop/src/telement/variant.test.ts),

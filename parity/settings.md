@@ -1,21 +1,19 @@
 # Settings
 
-This area covers Telement's settings: the user settings dialog and every tab Telement changed, the room and space
-settings dialogs, the rows all of them are built from (grouped cards, value rows, action rows, info rows, the slider row
-and the profile header), settings search, the defaults Telement changed and the settings it removed. The main reference
-is Telegram for macOS's Settings: a search field above the sections, rows grouped on rounded cards on a gray pane, a
-"label … value" row for each choice, Log Out as a red text row, Text Size as a slider, Chat Wallpaper, Stickers and
-Emoji, and the notification Exceptions list. Telegram for iOS and Android guide the touch versions; what the mobile
-notes say of their settings screens comes from general knowledge, not from the research, unless it cites the research
-by section. Element Web's
-settings are the baseline: any setting not named here keeps Element's behavior and storage. Account-level settings roam
-in the `im.vector.web.settings` account data event, which Element Web shares; device-level settings stay in local
-storage (`mx_local_settings`); see TL-DAT-012 and TL-DAT-013. Related entries elsewhere: Encryption and Devices tabs
-(TL-SEC-005, TL-SEC-006), the client information toggle (TL-SEC-009), identity server rows (TL-SEC-010), sign-out
-wording (TL-SEC-004), the Keyboard tab and shortcuts (TL-FND-049), switches and radios (TL-FND-043), the search field
-(TL-FND-040), search normalization (TL-FND-041), reduced motion (TL-FND-053), the instant theme switch (TL-FND-046),
-how wallpapers are drawn (TL-TML-031, TL-TML-032), a room's own sticker packs (TL-STK-015) and the enabled packs account
-data (TL-DAT-002).
+This area covers the user, room and space settings dialogs and every tab Telement changed, the rows they are built from
+(grouped cards, value, action, info and slider rows, the profile header), settings search, and the settings Telement
+removed or whose defaults it changed. The main reference is Telegram for macOS's Settings: a search field above the
+sections, rows on rounded cards on a gray pane, a "label … value" row per choice, Log Out as a red text row, a Text Size
+slider, Chat Wallpaper, Stickers and Emoji, and the notification Exceptions list. Telegram for iOS and Android guide the
+touch versions; what the mobile notes say about their settings screens is general knowledge unless it cites a research
+section. Element Web's settings are the baseline: a setting not named here keeps Element's behavior and storage.
+Account-level settings roam in the `im.vector.web.settings` account data event, shared with Element Web; device-level
+settings stay in local storage (`mx_local_settings`) (TL-DAT-012, TL-DAT-013). Related entries elsewhere: Encryption and
+Devices tabs (TL-SEC-005, TL-SEC-006), the client information toggle (TL-SEC-009), identity server rows (TL-SEC-010),
+sign-out wording (TL-SEC-004), the Keyboard tab and shortcuts (TL-FND-049), switches and radios (TL-FND-043), the search
+field (TL-FND-040), search normalization (TL-FND-041), reduced motion (TL-FND-053), the instant theme switch
+(TL-FND-046), how wallpapers are drawn (TL-TML-031, TL-TML-032), a room's own sticker packs (TL-STK-015) and the enabled
+packs account data (TL-DAT-002).
 
 ### TL-SET-001 User settings tab order
 
@@ -41,12 +39,10 @@ first, and gain a Stickers tab after Appearance.
     - Help & about (`USER_HELP_TAB`).
 - Upstream's order was Account, Devices, Appearance, Notifications, Preferences, Keyboard, Sidebar, Voice & video,
   Security & privacy, Encryption, Labs, Ignored users, Help & about.
-- Groups that moved with the new order (2026-11-23): the privacy settings (Presence, Moderation and safety, media
-  previews) from Preferences to Security & privacy (TL-SET-021); the client information toggle from Security & privacy
-  to Devices (TL-SEC-009); the desktop app's toggles into one Preferences group (TL-SET-019).
-- The offline device (dehydrated device) status is on the Encryption tab, where Element moved it (decision log
-  2026-12-10). The "Settings tabs" bullet of TELEMENT.md's Behavior changes still says Devices; that line is outdated
-  and the code wins.
+- Groups that moved: the privacy settings (Presence, Moderation and safety, media previews) from Preferences to Security
+  & privacy (TL-SET-021); the client information toggle from Security & privacy to Devices (TL-SEC-009); the desktop
+  app's toggles into one Preferences group (TL-SET-019).
+- The offline device (dehydrated device) status is on the Encryption tab, where Element moved it.
 - The Encryption tab keeps Element's red dot while recovery isn't set up (no `m.secret_storage.default_key`); the dot is
   white on the selected tab (TL-SET-002).
 - Tab names are sentence case through the English overrides: "Voice & video", "Security & privacy", "Help & about".
@@ -62,22 +58,21 @@ screen opens Settings on Notifications or Keyboard.
 - Code: [UserSettingsDialog.tsx](../apps/web/src/components/views/dialogs/UserSettingsDialog.tsx),
   [UserTab.ts](../apps/web/src/components/views/dialogs/UserTab.ts),
   [EncryptionUserSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/user/EncryptionUserSettingsTab.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs; decision log 2026-11-23,
-  2026-12-10.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs.
 - Unit: [UserSettingsDialog.test.tsx](../apps/web/src/components/views/dialogs/UserSettingsDialog.test.tsx) "orders the
   tabs: account, notifications, look and behavior, calls, privacy, encryption and devices, then the shortcuts, labs and
   help", "displays an indicator when user needs to set up recovery".
 
 **Mobile notes:**
 
-- Phones: the tabs become the rows of the root Settings screen, under the profile header (TL-SET-009), in this order;
+- Phones: the tabs become the rows of the root Settings screen, in this order under the profile header (TL-SET-009);
   each row pushes a screen titled with the tab's name (SwiftUI `NavigationStack`, Compose Navigation). Tablets and
   unfolded foldables: list beside detail (SwiftUI `NavigationSplitView`, Material 3 `ListDetailPaneScaffold`), the
   closest match to the desktop dialog.
-- Leave out or fold away on phones: Keyboard, shown only while a hardware keyboard is attached (TL-FND-049); Sidebar,
-  as there is no space bar (TL-SET-018); most of Voice & video, which the system manages (TL-SET-020).
-- Telegram for iOS and Android order their Settings root their own way (account, notifications, privacy, data,
-  appearance, language, stickers). Keep Telement's order so that desktop and mobile match.
+- Leave out or fold away on phones: Keyboard, shown only while a hardware keyboard is attached (TL-FND-049); Sidebar, as
+  there is no space bar (TL-SET-018); most of Voice & video, which the system manages (TL-SET-020).
+- Telegram for iOS and Android order their Settings root differently (account, notifications, privacy, data, appearance,
+  language, stickers). Keep Telement's order so desktop and mobile match.
 - The research didn't survey Element X's settings screens. A port built on Element X reorders its root Settings screen
   into this order and adds the rows Element X lacks.
 
@@ -113,7 +108,7 @@ with keyboard focus on its selected tab, which is drawn as the room list's selec
   in dark high contrast, a step deeper hovered and pressed, with a white label and icon and a 2px white focus ring
   inset 4px from the plate's edge, so the plate shows on both sides of it.
 - In windows up to 1024px wide the tabs are 36px circles holding only their icons, and only then does a tab show its
-  name as a tooltip (upstream showed tooltips below 1024px, one pixel off the stylesheet).
+  name as a tooltip (upstream: below 1024px, one pixel off the stylesheet).
 - The Encryption tab's alert dot is white on the selected plate and red elsewhere.
 
 **Data and interop:** None (local presentation only).
@@ -127,7 +122,7 @@ with keyboard focus on its selected tab, which is drawn as the room list's selec
   [RoomSettingsDialog.tsx](../apps/web/src/components/views/dialogs/RoomSettingsDialog.tsx),
   [SpaceSettingsDialog.tsx](../apps/web/src/components/views/dialogs/SpaceSettingsDialog.tsx)
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Dialogs with tabs, Room list rows (selection
-  plate); decision log 2026-11-19, 2026-11-21.
+  plate).
 - Unit: [RoomSettingsDialog.test.tsx](../apps/web/src/components/views/dialogs/RoomSettingsDialog.test.tsx) "titles
   itself like the user settings dialog: the room's name in the strong part, then the tab's name", "titles itself with
   the room's name alone when it opens on a tab the room doesn't have";
@@ -177,8 +172,8 @@ help under the card, all on a gray pane, with no separator lines.
 - Accent text and links in help on the pane take the accent's step for gray (`--tl-color-text-accent-on-gray`): #1470b5
   in the light theme, 4.7:1 on #f0f2f5, where #2481cc is 3.7:1; inside a card they keep #2481cc. Dark and both high
   contrast themes keep their own accent on the pane (TL-FND-023).
-- Spacing: groups 24px apart, and sections too (upstream 32px; the 32px Telement first used on 2026-11-18 became 24px
-  the next day). Items on a card are 16px apart; rows in a row list touch (TL-SET-004).
+- Spacing: groups and sections 24px apart (upstream 32px). Items on a card are 16px apart; rows in a row list touch
+  (TL-SET-004).
 - No separators between groups and no lines under headings or profiles.
 - One label per group: a section's heading is hidden when its first group has its own label, and still names the
   section for assistive technologies (`role="group"` with `aria-labelledby` pointing at the hidden heading). A
@@ -208,7 +203,7 @@ help under the card, all on a gray pane, with no separator lines.
   [\_SettingsTab.pcss](../apps/web/res/css/views/settings/tabs/_SettingsTab.pcss),
   [SettingsSection.tsx](../apps/web/src/components/views/settings/shared/SettingsSection.tsx)
 - TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › Settings;
-  [Radius and spacing](../TELEMENT.md#radius-and-spacing); decision log 2026-11-19, 2026-11-21, 2026-11-23.
+  [Radius and spacing](../TELEMENT.md#radius-and-spacing).
 - Unit: [SettingsSection.test.tsx](../apps/web/src/components/views/settings/shared/SettingsSection.test.tsx).
 - Browser: [SettingsGroups.test.browser.ts](../apps/web/src/telement/SettingsGroups.test.browser.ts) "puts the tab on a
   gray pane from the tabs' top, its first corner rounded like the cards, 16px around them", "draws a subsection as a
@@ -293,7 +288,7 @@ time zone, media devices, push rules, power levels).
   [SettingsInfoRow.tsx](../apps/web/src/telement/settings/SettingsInfoRow.tsx),
   [PowerLevelRow.tsx](../apps/web/src/telement/settings/PowerLevelRow.tsx)
 - TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › Single-choice settings are
-  value rows; decision log 2026-11-23, 2026-11-24.
+  value rows.
 - Unit: [ValueRowView.test.tsx](../packages/shared-components/src/telement/settings/ValueRowView/ValueRowView.test.tsx),
   [filterChoices.test.ts](../packages/shared-components/src/telement/settings/ValueRowView/filterChoices.test.ts),
   [ValueRowViewModel.test.ts](../apps/web/src/viewmodels/telement/settings/ValueRowViewModel.test.ts),
@@ -349,7 +344,7 @@ own actions, such as Remove, are text buttons at its end.
   the other themes keep their accent), so it stays at 4.5:1 hovered and 4.1:1 pressed; a value darkens as on value
   rows. Disabled rows are in the disabled text color without a fill. The keyboard ring sits inside the fill and shows
   only while the keyboard is in use.
-- No settings card has a filled or outlined red button (2026-11-29).
+- No settings card has a filled or outlined red button.
 - A row's own buttons are Telegram text buttons at its end (`DialogFooterView` with `DialogFooterButton`), red when
   destructive. Their labels end on the card's 16px content edge, and hovered or pressed their 36px pill is 8px from the
   card's side. Each is described by its row's text (`aria-describedby`), so a screen reader says what it acts on.
@@ -368,7 +363,7 @@ own actions, such as Remove, are text buttons at its end.
   [SettingsRow.module.css](../packages/shared-components/src/telement/settings/SettingsRow.module.css),
   [\_common.pcss](../apps/web/res/css/_common.pcss) (`settingsRow`, `settingsRowText`, `settingsRowActions`)
 - TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › One-off and destructive
-  buttons are text rows, A row's own buttons; decision log 2026-11-23, 2026-11-24, 2026-11-29.
+  buttons are text rows, A row's own buttons.
 - Unit: [ActionRowView.test.tsx](../packages/shared-components/src/telement/settings/ActionRowView/ActionRowView.test.tsx).
 - Browser: [SettingsRows.test.browser.ts](../apps/web/src/telement/SettingsRows.test.browser.ts) "an accent row" ("keeps
   its label at 4.5:1 on the hover fill", "keeps its label at 4.1:1 on the pressed fill");
@@ -406,11 +401,11 @@ language and opens the one chosen, scrolled into view and flashed, as Telegram's
   button again on Escape in the empty field, after a choice, or when focus leaves.
 - What it finds: every tab the dialog shows, by name, then the entries of `SETTINGS_SEARCH_INDEX` on those tabs. Each
   entry is `{tab, group?, label?, setting?}`: a group's label, a setting's label, or a setting key whose display name is
-  the label, all read through translations at the time of the search. Search finds only what the index declares
-  besides the tab names. Today the index has 88 entries, covering Account (Profile, Display name, Sign out, Account,
-  Email addresses, Phone numbers, Deactivate account), Notifications, Appearance, Stickers, Sidebar, Preferences,
-  Voice & video, Security & privacy, Encryption, Devices and Help & about; Keyboard, Labs and Ignored users are found
-  only by their tab names. A unit test renders the tabs and fails when an indexed label no longer shows.
+  the label, all read through translations at the time of the search. Search finds only what the index declares besides
+  the tab names. The index has 88 entries, covering Account (Profile, Display name, Sign out, Account, Email addresses,
+  Phone numbers, Deactivate account), Notifications, Appearance, Stickers, Sidebar, Preferences, Voice & video, Security
+  & privacy, Encryption, Devices and Help & about; Keyboard, Labs and Ignored users are found only by their tab names. A
+  unit test renders the tabs and fails when an indexed label no longer shows.
 - Matching: the query is normalized and split into words (TL-FND-041); a target matches when every query word starts a
   word of its path (Tab › Group › Setting). Rank 0: the target's own label starts with the whole query; rank 1: every
   word starts a word of its own label; rank 2: the rest. Ties keep index order (tabs first). At most 50 results
@@ -424,17 +419,16 @@ language and opens the one chosen, scrolled into view and flashed, as Telegram's
   match, "No results" shows in the menu's place as a `role="status"`, not as an empty list.
 - Escape empties the field; in an empty field it is left to the dialog, which closes (in the narrow button mode it
   first turns the field back into the button and returns focus to it).
-- Choosing a tab's name only opens the tab. Choosing a group or a setting opens its tab, then waits up to 3s
-  (`WAIT_MS`, polling every 100ms) for the setting to render, as some tabs load first. It scrolls the setting's row to
-  the middle of the tab (smoothly, or at once under reduced motion), fills it with an accent tint for 2s
-  (`FOUND_DURATION_MS`; the accent's step 500: #c1dbf4 in light, #a6cdf4 in light high contrast, #013f69 in dark,
-  #034979 in dark high contrast, with the row's secondary, accent and red text a step deeper to stay readable on it)
-  reaching 4px from the card's sides with an 8px radius, or the whole card for a group found by its label, and focuses
-  its control
-  (for Display name, the pencil after the hidden label). The tint flashes twice and then fades; under reduced motion it
-  holds without animating and goes after 2s. Finding the same row again restarts the flash; finding another takes the
-  first one's tint off. In forced colors the row is outlined in Highlight instead.
-- The tint is the accent's, not the gray hover fill, because that gray is the pane's own color in light themes.
+- Choosing a tab's name only opens the tab. Choosing a group or a setting opens its tab, then waits up to 3s (`WAIT_MS`,
+  polling every 100ms) for the setting to render, as some tabs load first. It scrolls the setting's row to the middle of
+  the tab (smoothly, or at once under reduced motion), fills it with an accent tint for 2s (`FOUND_DURATION_MS`; the
+  accent's step 500: #c1dbf4 in light, #a6cdf4 in light high contrast, #013f69 in dark, #034979 in dark high contrast,
+  with the row's secondary, accent and red text a step deeper to stay readable on it) reaching 4px from the card's sides
+  with an 8px radius, or the whole card for a group found by its label, and focuses its control (for Display name, the
+  pencil after the hidden label). The tint flashes twice and then fades; under reduced motion it holds without animating
+  and goes after 2s. Finding the same row again restarts the flash; finding another takes the first one's tint off. In
+  forced colors the row is outlined in Highlight instead.
+- The tint is the accent's, not the gray hover fill, which is the pane's own color in light themes.
 - Upstream Element has no settings search.
 
 **Data and interop:** None (local presentation only).
@@ -450,8 +444,7 @@ language and opens the one chosen, scrolled into view and flashed, as Telegram's
   [SettingsSearchViewModel.ts](../apps/web/src/viewmodels/telement/settings/SettingsSearchViewModel.ts),
   [SettingsSearchView.tsx](../packages/shared-components/src/telement/settings/SettingsSearchView/SettingsSearchView.tsx),
   [\_SettingsSearch.pcss](../apps/web/res/css/telement/_SettingsSearch.pcss)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings search and exceptions; decision log
-  2026-11-23, 2026-11-24.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings search and exceptions.
 - Unit: [settingsSearchIndex.test.tsx](../apps/web/src/telement/settings/settingsSearchIndex.test.tsx) ("names only
   strings and settings that exist", "on the tabs it names");
   [revealSetting.test.ts](../apps/web/src/telement/settings/revealSetting.test.ts) ("waits for the tab to show the
@@ -518,7 +511,7 @@ the auth metadata's `account_management_uri`, `GET /capabilities`), only made at
   [PreferencesUserSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/user/PreferencesUserSettingsTab.tsx),
   [mediaDevices.ts](../apps/web/src/telement/media/mediaDevices.ts)
 - TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › Nothing moves once the server
-  answers; decision log 2026-11-24.
+  answers.
 - Unit: [OwnAccount.test.ts](../apps/web/src/telement/settings/OwnAccount.test.ts);
   [AccountUserSettingsTab.test.tsx](../apps/web/src/components/views/settings/tabs/user/AccountUserSettingsTab.test.tsx)
   "opens with the account management link the app already has, and without what it replaces", "opens with the profile
@@ -560,14 +553,14 @@ theme switcher are gone.
 
 - Code: [QuickSettingsButton.tsx](../apps/web/src/components/views/spaces/QuickSettingsButton.tsx); deleted
   `QuickThemeSwitcher.tsx`, `_QuickThemeSwitcher.pcss`, `DeveloperToolsOption.tsx`.
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings button; decision log 2026-11-11.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings button.
 - Unit: [QuickSettingsButton.test.tsx](../apps/web/src/components/views/spaces/QuickSettingsButton.test.tsx).
 
 **Mobile notes:**
 
-- Reach Settings in one step from the app's root. Telegram for Android moved to a bottom bar with settings on
-  2026-02-09 (research, section 4). Telegram for iOS has long had a Settings tab in its bottom bar, but the research
-  couldn't confirm that bar's current tabs (research, section 5).
+- Reach Settings in one step from the app's root. Telegram for Android has a bottom bar with Settings (research, section
+  4); Telegram for iOS has long had a Settings tab in its bottom bar, but the research couldn't confirm that bar's
+  current tabs (section 5).
 - Don't add a quick settings sheet or a theme switcher outside Appearance.
 
 **Priority:** P2
@@ -625,8 +618,7 @@ clients see a normal profile change.
   [ProfileHeaderViewModel.ts](../apps/web/src/viewmodels/telement/settings/ProfileHeaderViewModel.ts),
   [UserProfileSettings.tsx](../apps/web/src/components/views/settings/UserProfileSettings.tsx),
   [AvatarSetting.tsx](../apps/web/src/components/views/settings/AvatarSetting.tsx)
-- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › The account's profile;
-  decision log 2026-11-24, 2026-11-29.
+- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › The account's profile.
 - Unit: [ProfileHeaderView.test.tsx](../packages/shared-components/src/telement/settings/ProfileHeaderView/ProfileHeaderView.test.tsx),
   [ProfileHeaderViewModel.test.ts](../apps/web/src/viewmodels/telement/settings/ProfileHeaderViewModel.test.ts),
   [UserProfileSettings.test.tsx](../apps/web/src/components/views/settings/UserProfileSettings.test.tsx),
@@ -695,8 +687,7 @@ Strings `telement|settings|remove_email_description`, `telement|settings|remove_
 - Code: [AddRemoveThreepids.tsx](../apps/web/src/components/views/settings/AddRemoveThreepids.tsx),
   [UserPersonalInfoSettings.tsx](../apps/web/src/components/views/settings/UserPersonalInfoSettings.tsx),
   [AccountUserSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/user/AccountUserSettingsTab.tsx)
-- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › A row's own buttons; decision
-  log 2026-11-26, 2026-11-29; commits f83eb2b87e, cad5404c2c, 37a407634e, be528c5357, 156009cca1.
+- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › A row's own buttons.
 - Unit: [AddRemoveThreepids.test.tsx](../apps/web/src/components/views/settings/AddRemoveThreepids.test.tsx) "should
   open the form from its row, with the focus in its field, and give the focus back to the row", "should ask in the app's
   confirmation dialog, with Cancel and a red Remove";
@@ -728,9 +719,9 @@ actions are settings cards and rows.
 
 **Behavior:**
 
-- Column names: Off, Silent, On (2026-11-24). They are Element's push rule states relabeled: Off is `VectorState.Off`,
-  Silent is `VectorState.On` (notify, no sound), On is `VectorState.Loud` (notify with sound). Upstream named them Off,
-  On and Noisy.
+- Column names: Off, Silent, On. They are Element's push rule states relabeled: Off is `VectorState.Off`, Silent is
+  `VectorState.On` (notify, no sound), On is `VectorState.Loud` (notify with sound). Upstream named them Off, On and
+  Noisy.
 - The grid's categories are group labels above their cards: "Global", "Mentions and keywords", "Other"; the column names
   are the card's first row, and each radio is named by its column. The keyword field sits 16px under the table, and
   the card ends 16px under the field or under the keyword chips.
@@ -793,8 +784,7 @@ Device-level settings stay local: `deviceNotificationsEnabled`, `notificationsEn
   [NotificationTargets.tsx](../apps/web/src/telement/settings/NotificationTargets.tsx),
   [NotificationControllers.ts](../apps/web/src/settings/controllers/NotificationControllers.ts),
   [StandardActions.ts](../apps/web/src/notifications/StandardActions.ts) (upstream)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs; decision log 2026-11-23,
-  2026-11-24.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs.
 - Unit: [Notifications.test.tsx](../apps/web/src/components/views/settings/Notifications.test.tsx) "names the columns
   Off, Silent and On, as each radio", "disables Show message in desktop notification, indented under desktop
   notifications, while they are off", "notification targets", "offers to mark everything read as an accent text row
@@ -852,8 +842,7 @@ removes them. Other clients see the same per-room settings.
 - Code: [RoomNotificationExceptionsRow.tsx](../apps/web/src/telement/settings/RoomNotificationExceptionsRow.tsx),
   [RoomNotificationExceptionsDialog.tsx](../apps/web/src/telement/settings/RoomNotificationExceptionsDialog.tsx),
   [RoomNotifs.ts](../apps/web/src/RoomNotifs.ts) (upstream)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings search and exceptions; decision log
-  2026-11-23.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings search and exceptions.
 - Unit: [RoomNotificationExceptions.test.tsx](../apps/web/src/telement/settings/RoomNotificationExceptions.test.tsx)
   "lists the joined rooms whose level isn't the default, by name", "shows how many there are on a row that opens their
   list", "counts again when the push rules change, and goes when no room has a level of its own", "lists each room with
@@ -892,9 +881,9 @@ image size, with every choice a card or pill that is clickable all over.
   bubbles (bubble) and IRC (experimental). Each card has a 44px header (radio 12px from its top and start, then the
   name, a 1px line under it) over a preview message ("Hey you. You're the best!") drawn with the user's own name and
   photo from the first render, the user's own bubble at the end in the bubble layout. "Show compact text and messages"
-  follows, disabled while another layout is chosen; its hint "Modern layout must be selected to use this feature."
-  shows only then, in secondary text, 5.2:1 on the light card and 4.65:1 on the dark one (upstream always showed it,
-  in Compound's disabled gray, under 4.5:1; decision log 2026-12-17).
+  follows, disabled while another layout is chosen; its hint "Modern layout must be selected to use this feature." shows
+  only then, in secondary text, 5.2:1 on the light card and 4.65:1 on the dark one (upstream always showed it, in
+  Compound's disabled gray, under 4.5:1).
 - Image size in the timeline: two equal cards side by side (Default and Large), drawn like the layouts' cards: a 44px
   header over a drawing of the size (upstream: two radios under drawings).
 - Theme pills, layout cards and image size cards are clickable all over and take the rows' hover and pressed fills over
@@ -919,9 +908,7 @@ from the account if another client set them there), `use_system_theme` and `useC
   [ImageSizePanel.tsx](../apps/web/src/components/views/settings/ImageSizePanel.tsx),
   [\_common.pcss](../apps/web/res/css/_common.pcss) (`choiceCard`, `selectedChoiceRing`)
 - TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › Choices in settings;
-  [Radius and spacing](../TELEMENT.md#radius-and-spacing); decision log 2026-11-20, 2026-11-24, 2026-12-17 ("The
-  compact layout's switch stays, disabled, with its hint in the secondary text"); commits 81e039b43c,
-  55aa0ad417, 23bff87e7f, 2995125f15.
+  [Radius and spacing](../TELEMENT.md#radius-and-spacing).
 - Unit: [ThemeChoicePanel.test.tsx](../apps/web/src/components/views/settings/ThemeChoicePanel.test.tsx),
   [LayoutSwitcher.test.tsx](../apps/web/src/components/views/settings/LayoutSwitcher.test.tsx),
   [ImageSizePanel.test.tsx](../apps/web/src/components/views/settings/ImageSizePanel.test.tsx).
@@ -987,8 +974,7 @@ size; never synced.
   [SliderRowView.tsx](../packages/shared-components/src/telement/settings/SliderRowView/SliderRowView.tsx),
   [FontScalingPanel.tsx](../apps/web/src/components/views/settings/FontScalingPanel.tsx),
   [FontWatcher.ts](../apps/web/src/settings/watchers/FontWatcher.ts)
-- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › The font size; decision log
-  2026-11-24.
+- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › The font size.
 - Unit: [FontSizeViewModel.test.ts](../apps/web/src/viewmodels/telement/settings/FontSizeViewModel.test.ts) ("has a
   step for every size the dropdown had", "shows a size that has no step, such as one an older version set, at the
   nearest one", "applies the size it is let go at, and drops the preview's scale once the app's text has it");
@@ -1060,7 +1046,7 @@ The pattern is Telegram Web A's `pattern.svg` under GPL-3.0-or-later with a noti
   [ChatWallpaperPanel.tsx](../apps/web/src/telement/settings/ChatWallpaperPanel.tsx),
   [ChatWallpaperPickerViewModel.ts](../apps/web/src/viewmodels/telement/settings/ChatWallpaperPickerViewModel.ts),
   [Settings.tsx](../apps/web/src/settings/Settings.tsx) (`ChatWallpaper.preset`)
-- TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers); decision log 2026-12-02.
+- TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers).
 - Unit: [ChatWallpaperPickerView.test.tsx](../packages/shared-components/src/telement/wallpaper/ChatWallpaperPickerView/ChatWallpaperPickerView.test.tsx),
   [presets.test.ts](../packages/shared-components/src/telement/wallpaper/presets.test.ts),
   [ChatWallpaperPickerViewModel.test.ts](../apps/web/src/viewmodels/telement/settings/ChatWallpaperPickerViewModel.test.ts).
@@ -1093,8 +1079,8 @@ themes and its legacy light and dark themes are gone.
 - Themes offered: Light (`light`), Dark (`dark`), High contrast (`light-high-contrast`), plus "Match system theme".
   With the system asking for more contrast, light becomes light high contrast and dark uses Compound's dark high
   contrast class, as upstream.
-- Removed on 2026-12-15: custom themes from config (`setting_defaults.custom_themes`) and the developer tools' Custom
-  themes page, and the `legacy-light` and `legacy-dark` themes they were built on.
+- Removed: custom themes from config (`setting_defaults.custom_themes`) and the developer tools' Custom themes page, and
+  the `legacy-light` and `legacy-dark` themes they were built on.
 - An account or device whose `theme` names a theme that no longer exists (`custom-<name>`, `legacy-light`,
   `legacy-dark`) gets the light theme (`DEFAULT_THEME`); nothing is rewritten.
 
@@ -1111,8 +1097,7 @@ values.
   [ThemeWatcher.ts](../apps/web/src/settings/watchers/ThemeWatcher.ts); deleted `res/themes/legacy-*`, `light-custom`,
   `dark-custom`, `components/views/dialogs/devtools/CustomThemes.tsx`, `viewmodels/devtools/CustomThemesViewModel.ts`,
   shared-components `devtools/CustomThemesView`.
-- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › Themes; decision log
-  2026-11-17, 2026-12-15.
+- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › Themes.
 - Unit: [ThemeController.test.ts](../apps/web/src/settings/controllers/ThemeController.test.ts),
   [theme.test.ts](../apps/web/src/theme.test.ts) "should return the themes without the high contrast one".
 
@@ -1169,8 +1154,7 @@ off under reduced motion).
 - Code: [StickersUserSettingsTab.tsx](../apps/web/src/telement/settings/StickersUserSettingsTab.tsx),
   [StickerPacksSettingsViewModel.ts](../apps/web/src/viewmodels/telement/stickers/StickerPacksSettingsViewModel.ts),
   [StickerPackListView.tsx](../packages/shared-components/src/telement/stickers/StickerPackListView/StickerPackListView.tsx)
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) › Settings › Stickers; decision log 2026-11-30,
-  2026-12-01, 2026-12-07.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) › Settings › Stickers.
 - Unit: [StickerPacksSettingsViewModel.test.ts](../apps/web/src/viewmodels/telement/stickers/StickerPacksSettingsViewModel.test.ts),
   [StickerPackListView.test.tsx](../packages/shared-components/src/telement/stickers/StickerPackListView/StickerPackListView.test.tsx).
 - Playwright: [stickers.spec.ts](../apps/web/playwright/e2e/stickers/stickers.spec.ts) "imports the Telegram bot's zip
@@ -1226,7 +1210,7 @@ only here, indented under Home.
 
 - Code: [SidebarUserSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/user/SidebarUserSettingsTab.tsx),
   [\_SidebarUserSettingsTab.pcss](../apps/web/res/css/views/settings/tabs/user/_SidebarUserSettingsTab.pcss)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Sidebar, Preferences; decision log 2026-11-19.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Sidebar, Preferences.
 - Unit: [SidebarUserSettingsTab.test.tsx](../apps/web/src/components/views/settings/tabs/user/SidebarUserSettingsTab.test.tsx)
   "shows every space as a switch, described by what it shows, like every other on/off setting", "starts the label of
   each space's switch with the space's icon, as the space bar draws it".
@@ -1290,7 +1274,7 @@ desktop toggles at the platform level (stored by Telement Desktop, not in the we
   (`DESKTOP_SETTINGS`, `ROOM_LIST_SETTINGS`, `KEYBINDINGS_SETTINGS`),
   [SpellCheckSettings.tsx](../apps/web/src/components/views/settings/SpellCheckSettings.tsx),
   [settings.ts](../apps/desktop/src/settings.ts)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Preferences; decision log 2026-11-19, 2026-11-23.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Preferences.
 - Unit: [PreferencesUserSettingsTab.test.tsx](../apps/web/src/components/views/settings/tabs/user/PreferencesUserSettingsTab.test.tsx)
   "shows the language and the time zone as value rows, the label at the start and the value at the end", "finds a
   language by its own name and by its name in the user's language", "groups" ("puts the desktop app's toggles under
@@ -1326,7 +1310,7 @@ the first frame, in plainer words than Element's.
 
 **Behavior:**
 
-- Groups in order (2026-11-24):
+- Groups in order:
     - Microphone: the "Device" value row, "Automatically adjust the microphone volume", "Noise suppression", "Echo
       cancellation"; help under the card: "The microphone chosen here is used for voice messages and legacy calls."
     - Speaker: the "Device" value row; help "The speaker chosen here is used for legacy calls."
@@ -1354,8 +1338,7 @@ overrides for the device wording.
   [mediaDevices.ts](../apps/web/src/telement/media/mediaDevices.ts),
   [UserSettingsDialog.tsx](../apps/web/src/components/views/dialogs/UserSettingsDialog.tsx) (`refreshMediaDevices` on
   open)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs, English text; decision log
-  2026-11-24.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs, English text.
 - Unit: [VoiceUserSettingsTab.test.tsx](../apps/web/src/components/views/settings/tabs/user/VoiceUserSettingsTab.test.tsx)
   "groups" ("are the microphone, the speaker, the camera and the calls, each with what belongs to it", "keep what only
   legacy calls use in place, disabled, while those are off"), "opens with the devices the app already knows", "offers
@@ -1403,11 +1386,11 @@ users and invites as rows, and the integration manager last.
   Remove, lists with "View rules" in the accent and a red Unsubscribe.
 
 **Data and interop:** Element's, unchanged: read receipts and typing (`sendReadReceipts`, `sendTypingNotifications`,
-account), time zone publishing (`userTimezonePublish`, device; while on, the app writes the time zone to the profile
-fields `m.tz` and `us.cloke.msc4175.tz` (the chosen time zone, or the system's), and deletes both when it is turned
-off), media previews and invite avatars
-(`mediaPreviewConfig`, account data `io.element.msc4278.media_preview_config`), invite rules (`inviteRules`, account
-data `org.matrix.msc4155.invite_permission_config`), ignored users (`m.ignored_user_list` account data).
+account); time zone publishing (`userTimezonePublish`, device; while on, the app writes the chosen or the system's time
+zone to the profile fields `m.tz` and `us.cloke.msc4175.tz`, and deletes both when turned off); media previews and
+invite avatars (`mediaPreviewConfig`, account data `io.element.msc4278.media_preview_config`); invite rules
+(`inviteRules`, account data `org.matrix.msc4155.invite_permission_config`); ignored users (`m.ignored_user_list`
+account data).
 
 **Desktop reference:**
 
@@ -1416,8 +1399,7 @@ data `org.matrix.msc4155.invite_permission_config`), ignored users (`m.ignored_u
   (`InviteAvatarsAccountSetting`), [EventIndexPanel.tsx](../apps/web/src/components/views/settings/EventIndexPanel.tsx),
   [MjolnirUserSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/user/MjolnirUserSettingsTab.tsx),
   [SetIntegrationManager.tsx](../apps/web/src/components/views/settings/SetIntegrationManager.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs; decision log 2026-11-23; commits
-  e13c3e8eca, 2c45263f66.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs.
 - Unit: [SecurityUserSettingsTab.test.tsx](../apps/web/src/components/views/settings/tabs/user/SecurityUserSettingsTab.test.tsx)
   "gathers what you share and what others can show you under Privacy, moved here from Preferences", "puts Privacy first,
   then message search, the ignored users and the integration manager last", "lists each ignored user as a row on the
@@ -1474,7 +1456,7 @@ diff-dom as its license requires, and ends with the access token and Clear cache
 - Code: [HelpUserSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/user/HelpUserSettingsTab.tsx),
   [UpdateCheckButton.tsx](../apps/web/src/components/views/settings/UpdateCheckButton.tsx)
 - TELEMENT.md: [Versions and release tags](../TELEMENT.md#versions-and-release-tags);
-  [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home); commits 8f734073c8, b87852dba8.
+  [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home).
 - Unit: [HelpUserSettingsTab.test.tsx](../apps/web/src/components/views/settings/tabs/user/HelpUserSettingsTab.test.tsx)
   "Telement" ("credits diff-dom, as its license requires, and tells where the texts of third parties' licenses are",
   "shows the access token under its row, with its warning and a copy button, while the row is expanded", "ends the
@@ -1547,8 +1529,7 @@ packs' power level set under both event names in one `m.room.power_levels` chang
   [PowerLevelRow.tsx](../apps/web/src/telement/settings/PowerLevelRow.tsx),
   [SettingsInfoRow.tsx](../apps/web/src/telement/settings/SettingsInfoRow.tsx); deleted `PollHistoryTab.tsx`.
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs;
-  [Colors, type and components](../TELEMENT.md#colors-type-and-components) › People; decision log 2026-11-23,
-  2026-11-29.
+  [Colors, type and components](../TELEMENT.md#colors-type-and-components) › People.
 - Unit: [RoomSettingsDialog.test.tsx](../apps/web/src/components/views/dialogs/RoomSettingsDialog.test.tsx) "puts a
   member's own settings first, then the room's setup, with no Polls tab", "has no Stickers tab in a direct message";
   [RolesRoomSettingsTab.test.tsx](../apps/web/src/components/views/settings/tabs/room/RolesRoomSettingsTab.test.tsx)
@@ -1570,10 +1551,9 @@ packs' power level set under both event names in one `m.room.power_levels` chang
 
 **Mobile notes:**
 
-- Room details on mobile (Element X has room details and member screens, though the research didn't survey them) gain
-  the same sections in the same order:
-  the member's own Notifications and Show media first, then Security & privacy, Roles & permissions, Stickers and
-  Advanced, each a pushed screen; Leave room as a red row at the end of the details.
+- Room details on mobile (Element X has room details and member screens; the research didn't survey them) gain the same
+  sections in the same order: the member's own Notifications and Show media first, then Security & privacy, Roles &
+  permissions, Stickers and Advanced, each a pushed screen; Leave room as a red row at the end of the details.
 - Roles: person rows with the role as a menu value (iOS `Picker` in `.menu` style; Android a dropdown), the same
   warnings before demoting oneself or promoting to one's own level, applied at once.
 - Advanced: the room ID with copy (button and long-press), the version, and the upgrade as an accent row.
@@ -1615,9 +1595,7 @@ listing through `PUT /directory/list/room/{roomId}`. Strings `telement|settings|
   [AliasSettings.tsx](../apps/web/src/components/views/room_settings/AliasSettings.tsx),
   [EditableItemList.tsx](../apps/web/src/components/views/elements/EditableItemList.tsx),
   [RoomPublishSetting.tsx](../apps/web/src/components/views/room_settings/RoomPublishSetting.tsx)
-- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › A row's own buttons; decision
-  log 2026-11-24, 2026-11-29; commits 257ccd1569 and "Let a room be published as soon as it stops being invite-only,
-  without reopening its settings".
+- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) › A row's own buttons.
 - Unit: [AliasSettings.test.tsx](../apps/web/src/components/views/room_settings/AliasSettings.test.tsx) "asks in the
   app's confirmation dialog before unpublishing an address, not in its row", "asks before deleting a local address,
   saying it is deleted from the server, and deletes it".
@@ -1651,10 +1629,9 @@ the profile with its photo first, Leave space as a red row, and a lock on the Vi
   and off again once the change arrives by sync; a new avatar shows once it arrives. Then "Leave space" as a red row
   alone on its card.
 - Visibility: Access (who can join) with, for a public space, "Show advanced" as an accent row revealing "Enable guest
-  access", then a
-  "Preview" group (Telement's label) with "Preview space", as preview is about history rather than who can join; its
-  recommendation is part of the switch's description (upstream: a bold paragraph under it). Then, while the space is
-  public, the "Address" group (TL-SET-024).
+  access"; then a "Preview" group (Telement's label) with "Preview space", as preview is about history rather than who
+  can join, its recommendation part of the switch's description (upstream: a bold paragraph under it); then, while the
+  space is public, the "Address" group (TL-SET-024).
 - Roles & permissions: as rooms', without the "Change sticker packs" row.
 - Radios: the label 12px after the radio, rows 12px apart.
 
@@ -1666,9 +1643,6 @@ the profile with its photo first, Leave space as a red row, and a lock on the Vi
 - Code: [SpaceSettingsDialog.tsx](../apps/web/src/components/views/dialogs/SpaceSettingsDialog.tsx),
   [SpaceSettingsGeneralTab.tsx](../apps/web/src/components/views/spaces/SpaceSettingsGeneralTab.tsx),
   [SpaceSettingsVisibilityTab.tsx](../apps/web/src/components/views/spaces/SpaceSettingsVisibilityTab.tsx)
-- TELEMENT.md: decision log 2026-11-21 ("space settings match rooms'"); commits 1663480e99 and "Turn off space
-  settings' Save once a change is saved, open them on the General tab, and switch thread tabs only on plain arrow
-  keys".
 - Unit: [SpaceSettingsDialog.test.tsx](../apps/web/src/components/views/dialogs/SpaceSettingsDialog.test.tsx) "General
   tab" ("doesn't repeat the tab's name as a heading, nor open with an intro that says nothing");
   [SpaceSettingsGeneralTab.test.tsx](../apps/web/src/components/views/spaces/SpaceSettingsGeneralTab.test.tsx) "turns

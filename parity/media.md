@@ -1,14 +1,13 @@
 # Media
 
-This area covers how Telement shows, opens, saves and sends media: pictures and video posters in the timeline, the
-picture, video and document viewers, Save as…, the download ring, compression before sending, round video messages from
-the camera to the timeline, the voice and audio players, the shared playback speed, the player pane and the system's
-media controls. Telegram for macOS is the main reference: its media viewer, its download ring, its player pane under the
-chat header and its round video messages. Telement follows Telegram's mobile apps where the owner chose them: dragging
-left to cancel a recording, and a round video message that grows while it plays with sound (Telegram for iOS). Chat
-wallpapers are drawn behind the timeline and are specified in TL-TML-031 (drawing and placement), TL-TML-032
-(readability) and TL-SET-015 (the picker); this file only covers media drawn on a wallpaper, such as a video message's
-length pill (TL-MED-018).
+How Telement shows, opens, saves and sends media: pictures and video posters in the timeline, the picture, video and
+document viewers, Save as…, the download ring, compression before sending, round video messages from the camera to the
+timeline, the voice and audio players, the shared playback speed, the player pane and the system's media controls. The
+main reference is Telegram for macOS: its media viewer, download ring, player pane under the chat header and round video
+messages. Two things follow Telegram's mobile apps instead: dragging left to cancel a recording, and a round video
+message that grows while it plays with sound (Telegram for iOS). Chat wallpapers are drawn behind the timeline and
+specified in TL-TML-031 (drawing and placement), TL-TML-032 (readability) and TL-SET-015 (the picker); this file covers
+only media drawn on a wallpaper, such as a video message's length pill (TL-MED-018).
 
 Related entries in other areas: TL-DAT-008 (animated flags), TL-DAT-009 (round video message format, MSC4546),
 TL-DAT-010 (voice message format), TL-CMP-010, TL-CMP-011 and TL-CMP-013 (record button, gestures, voice messages),
@@ -61,8 +60,7 @@ shows as a file tile when its file name (`filename`, else `body`) has no picture
   [VideoBodyView.module.css](../packages/shared-components/src/room/timeline/event-tile/body/MVideoBodyView/VideoBodyView.module.css),
   [MBodyFactory.tsx](../apps/web/src/components/views/messages/MBodyFactory.tsx) (`VideoBodyFactory`,
   `ReplyVideoBodyFactory`), [formatVideoTime.ts](../apps/web/src/telement/media/formatVideoTime.ts)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Videos; decision log 2026-11-12, 2026-12-17 (the
-  focus ring inside the poster)
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Videos
 - Tests: `VideoBodyView.test.tsx`, `VideoBodyViewDurationBadge.test.tsx` ("is 20px tall, on the grid, with its text
   centered"), `VideoBodyViewModel.test.ts`, `formatVideoTime.test.ts`; stories `VideoBodyView` Ready, WithoutPoster,
   WithoutDuration, Hidden, ErrorState; Playwright `timeline/timeline.spec.ts` "should play a video in the video viewer,
@@ -76,7 +74,7 @@ shows as a file tile when its file name (`filename`, else `body`) has no picture
   browser). Check whether its timeline video item already opens the viewer rather than playing, and restyle it.
 - Decode the blurhash at the poster's size while the thumbnail loads; reserve the poster's box from `info.w` and `h`.
 - Telegram for iOS and Android can autoplay videos muted in the chat (Data and Storage › Autoplay media; not confirmed
-  by the research). Telement chose posters only (decision of 2026-11-12), so leave that out.
+  by the research). Telement shows posters only, so leave that out.
 - A long press opens the message menu (TL-TML-019), not the viewer.
 
 **Priority:** P1
@@ -143,8 +141,8 @@ Close, and Telement's own floating control bar with seeking, volume, speed and f
   it closes and any load in progress has settled.
 - Differs from upstream: Element has no video viewer; videos play inline.
 
-**Data and interop:** None (local presentation only). `info.duration` is read as the fallback length and the poster is
-the message's thumbnail.
+**Data and interop:** None (local presentation only). `info.duration` is the fallback length and the poster is the
+message's thumbnail.
 
 **Settings:** None. The speed is per video and isn't kept.
 
@@ -159,8 +157,7 @@ the message's thumbnail.
   [lightboxMessage.ts](../apps/web/src/telement/media/lightboxMessage.ts),
   [getInfoDurationSeconds.ts](../apps/web/src/telement/media/getInfoDurationSeconds.ts),
   [isHighContrast.ts](../apps/web/src/telement/media/isHighContrast.ts)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Videos; decision log 2026-11-12 and 2026-11-16 (the
-  video viewer gets the picture viewer's `…` menu)
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Videos
 - Tests: `VideoLightboxView.test.tsx`, `VideoLightboxViewModel.test.ts`, `VideoLightboxDialog.test.tsx` ("shows the
   video viewer with focus on play, and closes on Escape", "opens the message's options menu from its options button"),
   `VideoLightbox.test.browser.tsx`; stories Paused, Playing, ControlsHidden, Buffering, Muted, SpeedMenuOpen, Loading,
@@ -229,7 +226,7 @@ in place of Download, and the sender header that the video and document viewers 
   [ViewerSender.tsx](../packages/shared-components/src/telement/media/ViewerSender/ViewerSender.tsx) and its
   [CSS](../packages/shared-components/src/telement/media/ViewerSender/ViewerSender.module.css),
   [lightboxMessage.ts](../apps/web/src/telement/media/lightboxMessage.ts) (`getLightboxSender`, a 64px avatar thumbnail)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Saving files; decision log 2026-11-12, 2026-11-16
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Saving files
 - Tests: `ImageView.test.tsx`, `ViewerSender.test.tsx`, `ViewerSender.test.browser.ts` ("looks the same in the image and
   the video viewer: a semibold name over a regular, secondary date"); Playwright `timeline/lightbox-navigation.spec.ts`
   (upstream), `modules/custom-component.spec.ts` (Save as… hidden or shown by the module hint)
@@ -270,8 +267,8 @@ viewer. Element's document page in the right panel is gone.
   is a whole number from 1 to the page count, else the field returns to the current page. Escape in the field abandons
   the typed page and doesn't close the viewer.
 - PDF: rendered by pdf.js in Element's sandboxed iframe (upstream: opaque origin, files up to 256 MiB, a `%PDF` header
-  check). It opens fitted to the window (`page-fit`), which is Telement's change: Element restored the saved zoom.
-  Reopening a PDF restores the reader's page and scroll position, fitted.
+  check). It opens fitted to the window (`page-fit`); Element restored the saved zoom. Reopening a PDF restores
+  the reader's page and scroll position, fitted.
 - Markdown: a centered column up to 720px wide with 24px padding above and below and at least 16px at the sides,
   scrolling at the window's edge.
 - Dark: the viewer, the PDF's frame and the frame's page all use `color-scheme: dark`; browsers paint an iframe whose
@@ -284,9 +281,10 @@ viewer. Element's document page in the right panel is gone.
 - Removed from upstream: the right panel's `DocumentViewerCard`, the `OpenDocumentViewerPayload` action and the shared
   `PdfViewerView`; the page field and zoom buttons moved into this top bar.
 
-**Data and interop:** Device setting `pdfViewerState` (upstream) in local storage: `{ [mxcUri]: { page, scale, left,
-top, updatedAt } }` for at most 100 PDFs, saved after 1s of quiet (at most every 5s). Telement ignores the saved `scale`
-when opening. Module API `DocumentPreviewApi` (alpha) in `packages/module-api`. Nothing on the wire.
+**Data and interop:** Device setting `pdfViewerState` (upstream) in local storage:
+`{ [mxcUri]: { page, scale, left, top, updatedAt } }` for at most 100 PDFs, saved after 1s of quiet (at most every 5s).
+Telement ignores the saved `scale` when opening. Module API `DocumentPreviewApi` (alpha) in `packages/module-api`.
+Nothing on the wire.
 
 **Settings:** None.
 
@@ -302,7 +300,7 @@ when opening. Module API `DocumentPreviewApi` (alpha) in `packages/module-api`. 
   [pdfUsercontent.ts](../apps/web/src/usercontent/pdf/pdfUsercontent.ts) (`FIT_TO_PAGE`),
   [MarkdownViewerView.module.css](../packages/shared-components/src/room/right-panel/MarkdownViewerView/MarkdownViewerView.module.css),
   [document-preview.ts](../packages/module-api/src/api/document-preview.ts)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Documents; decision log 2026-11-27, 2026-11-29
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Documents
 - Tests: `DocumentLightboxView.test.tsx`, `DocumentLightboxViewModel.test.ts`, `DocumentLightboxDialog.test.tsx` ("moves
   focus to its first control, the date when the sender's profile can't be shown", "closes on Escape pressed in the PDF,
   which its frame passes on", "shows an error when the file is redacted while it is open", "for a file a module
@@ -348,8 +346,7 @@ viewer, so Escape and the viewer's other keys keep working.
   [DocumentLightboxView.module.css](../packages/shared-components/src/telement/media/DocumentLightboxView/DocumentLightboxView.module.css),
   [\_ImageView.pcss](../apps/web/res/css/views/elements/_ImageView.pcss),
   [AutoHideScrollbar.module.css](../packages/shared-components/src/core/utils/Scrollbar/AutoHideScrollbar.module.css)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Focus after a click; decision log 2026-11-29,
-  2026-12-01
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Focus after a click
 - Tests: `VideoLightbox.test.browser.tsx` ("draws no focus ring around itself in the app's styles when a key is pressed
   after a click on the video"), `DocumentLightbox.test.browser.ts` ("draws no focus ring around itself in the app's
   styles when a key is pressed after a click on the sender's name"), `AutoHideScrollbar.test.tsx`,
@@ -407,7 +404,7 @@ allows it. Element's download buttons are gone.
   [MBodyTileViewModel.tsx](../apps/web/src/viewmodels/message-body/MBodyTileViewModel.tsx),
   [EventTileActionBarViewModel.ts](../apps/web/src/viewmodels/room/EventTileActionBarViewModel.ts),
   [ActionBarView.tsx](../packages/shared-components/src/room/timeline/event-tile/actions/ActionBarView/ActionBarView.tsx)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Saving files; decision log 2026-11-12, 2026-11-23
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Saving files
 - Tests: `saveFileAs.test.ts`, `saveMediaAs.test.ts` ("names a voice message after its type"),
   `MessageContextMenu.test.tsx`, `FileBodyViewModel.test.ts`, `EventTileActionBarViewModel.test.ts`; Playwright
   `right-panel/file-panel.spec.ts` "should save an image from the panel with the message menu's Save as…",
@@ -477,7 +474,7 @@ the download and an arrow that starts it again.
   [Media.ts](../apps/web/src/customisations/Media.ts),
   [ImageBodyViewModel.ts](../apps/web/src/viewmodels/message-body/ImageBodyViewModel.ts) (`cancelDownload`,
   `restartDownload`), [MAudioBody.tsx](../apps/web/src/components/views/messages/MAudioBody.tsx)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Media downloads; decision log 2026-11-23
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Media downloads
 - Tests: `MediaDownloadProgressView.test.tsx`, `MediaDownloadProgressViewModel.test.ts`, `mediaDownloads.test.ts`,
   `getMediaDownloadParts.test.ts`, `AudioPlaceholderViewModel.test.ts`, `ImageBodyViewPlaceholder.test.tsx`,
   `MAudioBody.test.tsx`; stories Downloading, SizeUnknown, Cancelled, InPlayer, InPlayerCancelled
@@ -542,8 +539,8 @@ bubbles, white discs in the user's own bubbles, and fixed dark badges over pictu
   [\_PlaybackContainer.pcss](../apps/web/res/css/views/audio_messages/_PlaybackContainer.pcss),
   [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css)
   (own bubbles), [MediaBadge.module.css](../packages/shared-components/src/telement/media/MediaBadge.module.css)
-- TELEMENT.md [Colors, type and components](../TELEMENT.md#colors-type-and-components), [Radius and
-  spacing](../TELEMENT.md#radius-and-spacing) › Timeline pieces; decision log 2026-11-19
+- TELEMENT.md [Colors, type and components](../TELEMENT.md#colors-type-and-components),
+  [Radius and spacing](../TELEMENT.md#radius-and-spacing) › Timeline pieces
 - Tests: `PlayPauseButton.test.tsx`, `ImageBodyViewGifBadge.test.tsx`, `VideoBodyViewDurationBadge.test.tsx`,
   `OwnBubbles.test.browser.ts`, `Bubbles.test.browser.ts`; Playwright `audio-player/audio-player.spec.ts` screenshots in
   the light, dark and high contrast themes
@@ -555,8 +552,8 @@ bubbles, white discs in the user's own bubbles, and fixed dark badges over pictu
 - Element X's voice message item (Android `voicemessages`, iOS `VoiceMessage`) needs its play button, waveform and
   colors restyled.
 - Keep a 44pt or 48dp touch target around the 32px button. Telegram's mobile apps also draw an accent disc, but their
-  outgoing bubbles follow the chat theme (not confirmed by the research); follow Telement's roles above, a white disc
-  in the user's own blue bubbles.
+  outgoing bubbles follow the chat theme (not confirmed by the research); follow Telement's roles above, a white disc in
+  the user's own blue bubbles.
 
 **Priority:** P1
 
@@ -583,9 +580,9 @@ adds Hide to the message menu, restyles the placeholder, and makes its own featu
 - Message menu: `Hide` (eye with a slash) on a message whose media shows and can be hidden; it stores a hidden choice
   for that message on this device.
 - Placeholder: fills the media's box in `bg-subtle-secondary`, with a 13px medium label in the accent's step for gray
-  (`--tl-color-text-accent-on-gray`, TL-FND-023) and its icon 8px before it. Hover and keyboard focus switch the fill
-  to the page color (`bg-canvas-default`, as upstream) and the label to the page's accent. The focus ring is drawn
-  inside, following the card's corners.
+  (`--tl-color-text-accent-on-gray`, TL-FND-023) and its icon 8px before it. Hover and keyboard focus switch the fill to
+  the page color (`bg-canvas-default`, as upstream) and the label to the page's accent. The focus ring is drawn inside,
+  following the card's corners.
 - Telement's features obey it: the player skips round video messages whose media is hidden (TL-MED-023); a hidden round
   video message neither loops nor plays with sound, and one hidden while it plays stops; its reply quote is a plain
   circle (TL-MED-019); the user's own note shows while it uploads; clicking a sticker opens its pack only once its media
@@ -600,8 +597,8 @@ adds Hide to the message menu, restyles the placeholder, and makes its own featu
     { "media_previews": "private", "invite_avatars": "off" }
     ```
 
-    `media_previews` is `on`, `private` or `off`; `invite_avatars` is `on` or `off`. A room's account data lacking a
-    key takes it from the global one, then from the default. The room setting writes only `on` or `off` for
+    `media_previews` is `on`, `private` or `off`; `invite_avatars` is `on` or `off`. A room's account data lacking a key
+    takes it from the global one, then from the default. The room setting writes only `on` or `off` for
     `media_previews`, and writes the whole object, so `invite_avatars` is copied in from the effective value.
 
 - Device setting `showMediaEventIds` (upstream) in local storage: `{ [eventId]: boolean }`, the per-message choices.
@@ -671,7 +668,7 @@ sessions). Animated flags: TL-DAT-008.
   [MImageReplyBody.tsx](../apps/web/src/components/views/messages/MImageReplyBody.tsx) (`autoplaysAnimation`,
   `playsAnimationOnHover`, `labelsAnimation`), [animationMode.ts](../apps/web/src/telement/media/animationMode.ts),
   [ReducedMotionController.ts](../apps/web/src/settings/controllers/ReducedMotionController.ts)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Defaults; decision log 2026-11-11, 2026-11-30
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Defaults
 - Tests: `ImageBodyViewModel.test.ts`, `ImageBodyViewGifBadge.test.tsx`, `animationMode.test.ts`,
   `ReducedMotionController.test.ts`
 
@@ -679,8 +676,8 @@ sessions). Animated flags: TL-DAT-008.
 
 - Animated pictures: Coil's animated decoders or Glide on Android; an animated image view (such as SDWebImage) on iOS,
   or whatever Element X already uses for timeline media (check whether it animates GIFs).
-- Touch has no hover. With autoplay off, a tap could play the GIF in place and a second tap open the viewer, but that
-  changes what a tap does; ask the owner before building it (TL-FND-053 suggests tap or press to play).
+- Touch has no hover. Open question: with autoplay off, a tap could play the GIF in place and a second tap open the
+  viewer, but that changes what a tap does (TL-FND-053 suggests tap or press to play).
 - Reduced motion: iOS `UIAccessibility.isReduceMotionEnabled`; Android "Remove animations"
   (`ValueAnimator.areAnimatorsEnabled()`).
 - Telegram's mobile apps have Data and Storage › Autoplay media › GIFs, on by default (not confirmed by the research).
@@ -732,8 +729,8 @@ dialog's checkbox sets it.
   [compressForSending.ts](../apps/web/src/telement/media/compressForSending.ts) (`STILL_TYPES`, `compressedCopy`),
   [ContentMessages.ts](../apps/web/src/ContentMessages.ts), [BasePlatform.ts](../apps/web/src/BasePlatform.ts)
   (`supportsMediaCompression`, `compressMedia`), [ipc.ts](../apps/desktop/src/ipc.ts) (`compressMedia`)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Compressed pictures and GIFs, [Media
-  helper](../TELEMENT.md#media-helper); decision log 2026-12-07
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Compressed pictures and GIFs,
+  [Media helper](../TELEMENT.md#media-helper)
 - Tests: `still.rs` unit tests (`scales_an_opaque_image_to_the_longest_side_as_a_jpeg`,
   `sends_an_opaque_alpha_channel_as_a_jpeg`, `keeps_transparency_as_a_png`,
   `turns_an_image_as_its_exif_orientation_says`, `leaves_animations_and_gifs_to_others`), `compressForSending.test.ts`
@@ -845,8 +842,7 @@ fills over the one-minute limit.
   [ComposerRecorder.tsx](../apps/web/src/telement/composer/ComposerRecorder.tsx) (`useCameraPosition`),
   [ComposerRecorderViewModel.ts](../apps/web/src/viewmodels/telement/composer/ComposerRecorderViewModel.ts),
   [\_VideoNotes.pcss](../apps/web/res/css/telement/_VideoNotes.pcss)
-- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › The record button, While recording;
-  decision log 2026-12-02, 2026-12-11
+- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › The record button, While recording
 - Tests: `VideoNoteRecorder.test.ts`, `VideoNoteRecorder.test.browser.ts` ("records a square H.264 MP4 note that plays
   with its length and seeks", "throws away a recording shorter than half a second"), `VideoNoteCameraView.test.tsx`,
   `ComposerRecorderViewModel.test.ts`; stories Starting, Recording, Stopped; Playwright
@@ -861,7 +857,7 @@ fills over the one-minute limit.
   circular clip, plus frame access for encoding (TL-MED-014).
 - Telegram for iOS and Android show a locked recording for review before sending (TELEMENT.md), and start on the front
   camera with a flip button (not confirmed by the research). Telement Desktop uses the camera chosen in Settings › Voice
-  & video, has no flip button and no review. Ask the owner which to follow on mobile.
+  & video, has no flip button and no review. Open question: which to follow on mobile.
 - Keep the 60-second ring and the stop-and-wait at the limit.
 
 **Priority:** P1
@@ -892,9 +888,9 @@ outside the circle leaves the device.
   so the black corners don't darken it; 4 × 4 components.
 
 **Data and interop:** The file and thumbnail behind TL-DAT-009's content: `info.mimetype` `video/mp4` (no codecs
-parameter), `info.w` and `info.h` 512, `info.duration` in milliseconds, `info.size`, `info.thumbnail_info` `{ mimetype:
-"image/jpeg", size, w: 512, h: 512 }` and `info["xyz.amorgan.blurhash"]`. Clients without MSC4546 show an ordinary
-square video; the circle is in the pixels.
+parameter), `info.w` and `info.h` 512, `info.duration` in milliseconds, `info.size`, `info.thumbnail_info`
+`{ mimetype: "image/jpeg", size, w: 512, h: 512 }` and `info["xyz.amorgan.blurhash"]`. Clients without MSC4546 show an
+ordinary square video; the circle is in the pixels.
 
 **Settings:** None.
 
@@ -904,8 +900,7 @@ square video; the circle is in the pixels.
   `VIDEO_BITS_PER_SECOND` 1000000, `AUDIO_BITS_PER_SECOND` 64000, `FRAME_RATE` 30, `KEY_FRAME_INTERVAL_MS` 1000,
   `THUMBNAIL_QUALITY` 0.8, `BLURHASH_SIZE` 32, `MIME_TYPES`, `drawCircle`, `fillAroundCircle`),
   [flattenMp4.ts](../apps/web/src/telement/video-notes/flattenMp4.ts)
-- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › The file; decision log 2026-12-02,
-  2026-12-11
+- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › The file
 - Tests: `VideoNoteRecorder.test.ts`, `VideoNoteRecorder.test.browser.ts`, `flattenMp4.test.ts`,
   `flattenMp4.test.browser.ts`
 
@@ -981,7 +976,7 @@ needed, and explains a refusal with where to allow them, so the recording stage 
   `canOpenMediaPrivacySettings`), [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx),
   [ipc.ts](../apps/desktop/src/ipc.ts) (`MAC_MEDIA_PRIVACY_SETTINGS`)
 - TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › Permission first, Not yet checked by
-  hand; decision log 2026-12-02, 2026-12-11
+  hand
 - Tests: `recordingAccess.test.ts` ("needs every device, and doesn't open any to find out", "asks by opening the
   devices, and closes them again"), `showRecorderError.test.ts`, `ComposerRecorderViewModel.test.ts`, `ipc.test.ts`
 
@@ -1084,9 +1079,8 @@ electron-builder from `config.mac.extendInfo`.
 In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbnail_file` replaces `info.thumbnail_url`.
 Element's mention handling always adds `"m.mentions"`, which stays empty unless the note replies to someone else. A
 reply adds `"m.relates_to": { "m.in_reply_to": { "event_id": "$event" } }` and puts the replied-to author in
-`m.mentions.user_ids`.
-The body is a file name because Element shows a video only when its name's extension matches its mimetype; Telement
-itself shows `Video message`.
+`m.mentions.user_ids`. The body is a file name because Element shows a video only when its name's extension matches its
+mimetype; Telement itself shows `Video message`.
 
 **Settings:** None.
 
@@ -1097,7 +1091,7 @@ itself shows `Video message`.
   [createVideoNoteContent.ts](../apps/web/src/telement/video-notes/createVideoNoteContent.ts) (`VIDEO_NOTE_BODY`,
   `withUploadedFiles`), [Resend.ts](../apps/web/src/Resend.ts),
   [MediaEventHelper.ts](../apps/web/src/utils/MediaEventHelper.ts) (`isEligible`)
-- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › Sending; decision log 2026-12-02
+- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › Sending
 - Tests: `sendVideoNote.test.ts` ("shows the note at once as a queued echo playing the recording", "cancels the upload
   and removes the echo", "leaves the echo unsent when the upload fails, and Resend uploads it again", "drops an unsent
   note left from an earlier session, whose recording is gone", "uploads into a direct message once it exists, without an
@@ -1175,8 +1169,7 @@ reduced motion (`ReducedMotionController`). It affects only round video messages
   [MessageEvent.tsx](../apps/web/src/components/views/messages/MessageEvent.tsx),
   [videoNotePlayback.ts](../apps/web/src/telement/video-notes/videoNotePlayback.ts),
   [validateMediaMimetype.ts](../apps/web/src/telement/media/validateMediaMimetype.ts)
-- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › In the chat; decision log 2026-12-02,
-  2026-12-12 (a note is known by its flag and shown by its video mimetype)
+- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › In the chat
 - Tests: `VideoNoteBodyView.test.tsx`, `VideoNoteBodyViewModel.test.ts` ("is 280px and loops silently while on screen,
   showing its length", "stops looping off screen and in a hidden window", "grows to 360px and counts the time played,
   pausing other media", "stays within the size pictures are capped at, as in the pinned messages card"),
@@ -1233,7 +1226,7 @@ small round still.
   [Notifier.ts](../apps/web/src/Notifier.ts),
   [MessageEventPreview.ts](../apps/web/src/stores/message-preview/previews/MessageEventPreview.ts),
   [EventPreviewUtils.tsx](../apps/web/src/viewmodels/room/timeline/event-tile/EventPreviewUtils.tsx)
-- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › Elsewhere; decision log 2026-12-02
+- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › Elsewhere
 - Tests: `VideoNoteQuoteView.test.tsx`, `VideoNoteQuoteViewModel.test.ts`, `VideoNoteQuoteFactory.test.tsx`,
   `VideoNoteReplyQuote.test.tsx`, `Notifier.test.ts`, `MessagePreviewStore.test.ts`; stories Default, WithoutThumbnail,
   InReplyQuote, InComposerReplyPreview
@@ -1274,8 +1267,7 @@ small round still.
 
 - [Playback.ts](../apps/web/src/audio/Playback.ts) (`prepare`, `createElement`, `applyRate`),
   [PlaybackClock.ts](../apps/web/src/audio/PlaybackClock.ts)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Voice messages keep their pitch at any speed;
-  decision log 2026-12-02
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Voice messages keep their pitch at any speed
 - Tests: `Playback.test.ts`, `Playback.test.browser.ts` ("plays a voice message at 2× twice as fast, its clock, progress
   and seek bar too, keeping its pitch", "changes speed while it plays, from where it is", "seeks at 2× from where it was
   sought to, and ends stopped at the start")
@@ -1305,8 +1297,8 @@ one.
   the next message.
 - Element's per-room memory of where the user stopped in each voice message is kept, and a message resumes there. Its
   autoplay of the next message is replaced by the player (TL-MED-023).
-- Element's bug [element-web#22911](https://github.com/element-hq/element-web/issues/22911); Telement's fix is proposed
-  upstream as [element-web#36188](https://github.com/element-hq/element-web/pull/36188).
+- Fixes Element's bug [element-web#22911](https://github.com/element-hq/element-web/issues/22911), proposed upstream as
+  [element-web#36188](https://github.com/element-hq/element-web/pull/36188).
 
 **Data and interop:** Local storage `mx_voice_message_clocks_<roomId>` (upstream): a JSON array of `[eventId, seconds]`
 pairs, removed for a message that played to its end. Never synced.
@@ -1319,8 +1311,7 @@ pairs, removed for a message that played to its end. Never synced.
   `holdPlayback`, `releasePlayback`), [clipPlayback.ts](../apps/web/src/telement/player/clipPlayback.ts),
   [PlaybackQueue.ts](../apps/web/src/audio/PlaybackQueue.ts),
   [MAudioBody.tsx](../apps/web/src/components/views/messages/MAudioBody.tsx)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Replying doesn't interrupt a voice message; decision
-  log 2026-12-06
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Replying doesn't interrupt a voice message
 - Tests: `PlaybackManager.test.ts` ("shares an event's playback between its views and destroys it once the last share is
   given back"), `PlaybackQueue.test.ts`, `MAudioBody.test.tsx`; Playwright `voice-messages/voice-messages.spec.ts` "keep
   playing while you reply" ("when you reply to a message, to the one playing and send the reply", "when you reply in a
@@ -1342,10 +1333,10 @@ set in the player's speed menu.
 
 - Range: 0.2× to 2.5× in steps of 0.1. A stored value is clamped to the range and rounded to a tenth; anything that
   isn't a finite number reads as 1×.
-- Set from the player's speed menu (TL-MED-023). A change applies at once to what plays and to every voice message.
+- Set only from the player's speed menu (TL-MED-023); messages have no speed control of their own. A change applies at
+  once to what plays and to every voice message.
 - Not affected: audio files (`m.audio` without the voice flag) play at 1×; so do the composer's review of a recorded
   voice message and a note's silent loop. The video viewer has its own speeds (TL-MED-002).
-- History: until 2026-12-13 each voice message had a speed pill (1×, 1.5×, 2×, 3×); the player's menu replaced it.
 
 **Data and interop:** Device setting `VoiceMessages.playbackSpeed` (number, default 1) in local storage
 (`mx_local_settings`). Never synced.
@@ -1359,8 +1350,8 @@ set in the player's speed menu.
   (`PLAYER_SPEED_RANGE`, `formatPlayerSpeed`),
   [MVoiceMessageBody.tsx](../apps/web/src/components/views/messages/MVoiceMessageBody.tsx),
   [Settings.tsx](../apps/web/src/settings/Settings.tsx)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Playback speed, [Next
-  version](../TELEMENT.md#next-version) (P2 a); decision log 2026-12-02
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Playback speed,
+  [Next version](../TELEMENT.md#next-version)
 - Tests: `playbackSpeed.test.ts` ("reads a speed within the player's menu, 0.2× to 2.5× to a tenth, and anything else as
   1×"), `MVoiceMessageBody.test.tsx`; Playwright `voice-messages/voice-messages.spec.ts` "play faster at the speed of
   the player's menu, which the device remembers", `video-notes/video-notes.spec.ts` "plays a note at the speed voice
@@ -1368,7 +1359,7 @@ set in the player's speed menu.
 
 **Mobile notes:** Store it per device (`UserDefaults`, DataStore). Element X iOS has a voice playback speed setting
 (research) whose values would need widening to this range. Telegram's mobile apps may also have a speed button with a
-long-press menu holding a 0.2× to 2.5× slider; this is not confirmed.
+long-press menu holding a 0.2× to 2.5× slider (unconfirmed).
 
 **Priority:** P1
 
@@ -1389,8 +1380,8 @@ keeps playing in other chats, screens and spaces.
   home and so on), at the top of the main area. It stays while there is a track, and closes when Close is pressed, when
   the last message ends with nothing after it, and on logout.
 - Look: 64px tall including a 1px gray (`gray-400`) bottom border, 12px side padding, 8px gaps, the canvas color and the
-  pinned banner's shadow (`0 8px 24px -8px rgb(27 29 34 / 10%)`): the pinned messages banner's style (TL-ROM-007). It
-  is a region named `Player`.
+  pinned banner's shadow (`0 8px 24px -8px rgb(27 29 34 / 10%)`): the pinned messages banner's style (TL-ROM-007). It is
+  a region named `Player`.
 - From start to end:
     - Previous (`Previous message`), Play or Pause, Next (`Next message`): 36px buttons with 24px icons. Previous and
       Next are disabled when there is no voice or video message before or after the track.
@@ -1438,7 +1429,6 @@ keeps playing in other chats, screens and spaces.
   [LoggedInView.tsx](../apps/web/src/components/structures/LoggedInView.tsx),
   [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx)
 - TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) › Player, [Next version](../TELEMENT.md#next-version)
-  (P1 b, P3 a, P4 a); decision log 2026-12-02, 2026-12-11
 - Tests: `MessagePlayer.test.ts` ("plays the next voice message of the chat when one ends, skipping text, up to the
   newest, then closes", "steps through the voice messages of a thread, not its room's", "skips redacted and
   undecryptable messages"), `MessagePlayerViewModel.test.ts`, `MessagePlayerView.test.tsx`; stories Playing,
@@ -1451,7 +1441,7 @@ keeps playing in other chats, screens and spaces.
   the chat's top bar and at the top of the chat list and other tabs.
 - Playback must survive navigation and the app going to the background: iOS needs an `AVAudioSession` in `.playback` and
   the audio background mode; Android a Media3 `MediaSessionService` (a foreground service).
-- What a round video message does in the background (audio only, or pause) is a decision to ask the owner about.
+- Open question: what a round video message does in the background (audio only, or pause).
 - The research doesn't cover a player pane in Element X; build it in the app's shell, since it must outlive the chat
   screen.
 
@@ -1513,9 +1503,8 @@ scrolls out of view, or when the user opens another chat or screen.
   sliding there over 0.2s (no slide with reduced motion). The corner is kept until the app reloads, not saved. A press
   that doesn't move plays or pauses it.
 - Stop: a 28px `rgb(0 0 0 / 50%)` disc with a 16px white ×, named `Stop video message`, shown while the floating circle
-  is hovered or the × itself has keyboard focus. It sits 28px in from the top and right, so the circle, which clips
-  it, cuts neither the × nor its focus ring (2026-12-17). It stops the note (back to its silent loop) and closes the
-  player.
+  is hovered or the × itself has keyboard focus. It sits 28px in from the top and right, so the circle, which clips it,
+  cuts neither the × nor its focus ring. It stops the note (back to its silent loop) and closes the player.
 - A next note that no timeline shows plays floating from its start; the player disposes of it when it ends.
 
 **Data and interop:** None (local presentation only).
@@ -1533,22 +1522,21 @@ scrolls out of view, or when the user opens another chat or screen.
   (`floatingCorner`), [PlayingVideoNote.tsx](../apps/web/src/telement/player/PlayingVideoNote.tsx) (`floatingBounds`),
   [videoNoteAnchor.ts](../apps/web/src/telement/player/videoNoteAnchor.ts),
   [playDetachedVideoNote.ts](../apps/web/src/telement/player/playDetachedVideoNote.ts)
-- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › In the chat, [Behavior
-  changes](../TELEMENT.md#behavior-changes) › Player; decision log 2026-12-02, 2026-12-17 ("The floating video
-  message's × sits 28px in from its corner, so the circle cuts neither it nor its focus ring")
+- TELEMENT.md [Video messages](../TELEMENT.md#video-messages-round-video-notes) › In the chat,
+  [Behavior changes](../TELEMENT.md#behavior-changes) › Player
 - Tests: `VideoNoteBodyViewModel.test.ts` ("floats in the corner it was last dragged to while scrolled away, and stops
-  from there", "doesn't float when it isn't playing"), `VideoNoteBodyView.test.tsx` ("keeps its cross and the focus
-  ring around it inside its circle, which clips them", "stops from its cross"), `playDetachedVideoNote.test.ts`;
-  story Floating; Playwright `player/player.spec.ts` "plays a round video message on in another chat, floating, and back
-  in its place"
+  from there", "doesn't float when it isn't playing"), `VideoNoteBodyView.test.tsx` ("keeps its cross and the focus ring
+  around it inside its circle, which clips them", "stops from its cross"), `playDetachedVideoNote.test.ts`; story
+  Floating; Playwright `player/player.spec.ts` "plays a round video message on in another chat, floating, and back in
+  its place"
 
 **Mobile notes:**
 
 - Draw it in an overlay at the app's root (a view in the key window or a root SwiftUI overlay on iOS, a composable in
   the root scaffold on Android), so it survives navigation; keep clear of the safe areas, the top bar and the player
   pane.
-- Drag with a fling that snaps to the nearest corner. Telegram's mobile apps may float a playing round video this way;
-  this is not confirmed.
+- Drag with a fling that snaps to the nearest corner. Telegram's mobile apps may float a playing round video this way
+  (unconfirmed).
 - System picture in picture (`AVPictureInPictureController`, Android PiP) could extend it outside the app; not required.
 
 **Priority:** P2

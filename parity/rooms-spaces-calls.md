@@ -1,14 +1,14 @@
 # Rooms, spaces, threads and calls
 
-This area covers everything around a chat: the room header and the right-hand info pane (room info, people, threads,
-pinned messages, files), spaces and the space panel, the search, forward, invite and report dialogs, creating and
-leaving rooms and spaces, polls, location sharing, calls and widgets, and presence and custom status. Room and space
-settings are in the settings area (TL-SET-023 to TL-SET-025), the in-room message search bar in the timeline area
-(TL-TML-028), the attachment menu that starts polls and location shares in the composer area (TL-CMP-002) and the docked
-composer drawer pane in TL-CMP-009. The main Telegram references are Telegram for macOS's chat header and its info
-column beside the chat, its pinned message bar and pinned message list, its folder sidebar ("Tabs on the left") for
-spaces, its ⌘K quick switcher and its Forward picker. On phones the natural references are Telegram for iOS and Android:
-the chat info page opened by tapping the chat header, folder tabs over the chat list, and the same pinned message bar.
+Everything around a chat: the room header and the right-hand info pane (room info, people, threads, pinned messages,
+files), spaces and the space panel, the search, forward, invite and report dialogs, creating and leaving rooms and
+spaces, polls, location sharing, calls and widgets, and presence and custom status. Related entries: room and space
+settings (TL-SET-023 to TL-SET-025), the in-room message search bar (TL-TML-028), the attachment menu that starts polls
+and location shares (TL-CMP-002) and the docked composer drawer pane (TL-CMP-009). The Telegram references are Telegram
+for macOS's chat header and the info column beside the chat, its pinned message bar and pinned message list, its folder
+sidebar ("Tabs on the left") for spaces, its ⌘K quick switcher and its Forward picker. On phones they are Telegram for
+iOS and Android: the chat info page opened by tapping the chat header, folder tabs over the chat list, and the same
+pinned message bar.
 
 ### TL-ROM-001 Right panel shows one pane at a time
 
@@ -28,8 +28,8 @@ button.
     - Kept from upstream: the Notifications pane (`NOTIFICATIONS_PANE`, labs `feature_notifications`) and a video room's
       or a maximized call's chat (`CHAT_PANE`, phase `Timeline`). Telement adds the docked composer drawer
       (`RightPanelPhases.ComposerDrawer`, TL-CMP-009), which takes the panel's place like a fourth pane.
-    - Removed: upstream's document viewer page (`RightPanelPhases.DocumentViewer`, `DocumentViewerCard`); documents
-      open in the full-window viewer instead (TL-MED-004).
+    - Removed: upstream's document viewer page (`RightPanelPhases.DocumentViewer`, `DocumentViewerCard`); documents open
+      in the full-window viewer instead (TL-MED-004).
 - A pane's header button (`RightPanelStore.showOrHidePhase`):
     - while the pane itself shows, closes the panel;
     - while one of its pages shows, goes back to the pane;
@@ -62,8 +62,8 @@ button.
   only), then Pinned messages with its count, Files and Extensions (these three not in video rooms); Copy link, Polls
   and Export chat (these two not in video rooms) and Settings; Report room and Leave room in red.
 - The pane remembered per room is upstream's: each room reopens with the pane it last showed.
-- Differences from upstream: upstream stacked cards with back navigation (room info → people → profile) and every card
-  had a close button; the header buttons were marked only on their exact card.
+- Upstream stacked cards with back navigation (room info → people → profile), and its header buttons were marked
+  only on their exact card.
 
 **Data and interop:** None (local presentation only). The pane last shown is kept in upstream's device-level settings
 `RightPanel.phases` (per room) and `RightPanel.phasesGlobal`, in local storage, never synced.
@@ -86,8 +86,7 @@ button.
   [SpaceRoomView.tsx](../apps/web/src/components/structures/SpaceRoomView.tsx)
 - [RoomSummaryCardView.tsx](../apps/web/src/components/views/right_panel/RoomSummaryCardView.tsx),
   [RoomSummaryCardViewModel.ts](../apps/web/src/components/viewmodels/right_panel/RoomSummaryCardViewModel.ts)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Side panes, Keyboard);
-  [decision log](../TELEMENT.md#decision-log) 2026-11-24.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Side panes, Keyboard).
 - Tests: [RightPanel.test.tsx](../apps/web/src/components/structures/RightPanel.test.tsx) "panes (Telement)";
   [RoomHeader.test.tsx](../apps/web/src/components/views/rooms/RoomHeader/RoomHeader.test.tsx) "the right panel's
   panes"; [RoomSummaryCardView.test.tsx](../apps/web/src/components/views/right_panel/RoomSummaryCardView.test.tsx)
@@ -108,8 +107,8 @@ button.
   (`NavigationSplitView` on iOS, Compose's list-detail adaptive layout on Android) showing one pane at a time, toggled
   by the header buttons, with Escape on a hardware keyboard.
 - Element X has, behind Labs, a thread list (Android `threads/list`, iOS `RoomThreadListScreen`, both off by default;
-  see TL-ROM-004). It also has a room details screen and a member list (general knowledge, not covered by the
-  research; check them before building on them).
+  see TL-ROM-004). It also has a room details screen and a member list (not in the research; check them before building
+  on them).
 - Accessibility: expose the open state of each header button (Android `stateDescription` or `Role.Tab` selection, iOS
   `accessibilityAddTraits(.isSelected)`), and move accessibility focus to the new screen's title, as Desktop moves
   keyboard focus.
@@ -130,10 +129,10 @@ a second header for list controls, a 12px content edge and Telegram-like rows wi
   one line with an ellipsis, as the room's name in the room header (upstream: 15px medium in the secondary color).
 - Card header buttons (a thread's and a widget's "…" options) are 36px filled circles at rest (`bg-subtle-secondary`,
   pill radius) around 24px icons, filled `bg-subtle-primary` on hover and press, like Compound's secondary icon buttons.
-- Second header (`mx_BaseCard_controls`): a row under the card's header and over what scrolls, for the controls of a
-  list: the People pane's search field and Invite button (TL-ROM-003) and the Threads pane's filter chips and Mark all
-  as read (TL-ROM-004). At least 64px tall, growing only where chips wrap; 8px top and bottom and 12px side padding;
-  12px between controls; a full-width divider under it like the one under the title.
+- Second header (`mx_BaseCard_controls`): a row under the card's header and over what scrolls, for a list's controls:
+  the People pane's search field and Invite button (TL-ROM-003) and the Threads pane's filter chips and Mark all as read
+  (TL-ROM-004). At least 64px tall, growing only where chips wrap; 8px top and bottom and 12px side padding; 12px
+  between controls; a full-width divider under it like the one under the title.
 - Content edge: 12px for the room summary, topic, member profile, pinned messages, files and every row's content. Menu
   rows (room info, a member's profile) highlight 4px from the panel's edges with an 8px radius, their icons on the 12px
   edge; a row focused with the keyboard gets the hover fill and a focus ring inside it.
@@ -141,9 +140,9 @@ a second header for list controls, a 12px content edge and Telegram-like rows wi
   while pressed). The green "Encrypted" badge keeps its place but stays invisible until both the room's encryption state
   and its members' verification are known, taking the room view's answer when the card's own check hasn't finished, so
   it never shows "Not trusted" or "Not encrypted" for a moment first.
-- Files card: media has no download button under it (Save as… is in the message menu, TL-MED-006); voice message players
-  span the card instead of upstream's 243px; files sit on the 12px edge instead of the timelines' 18px; the empty state
-  is centered on the card.
+- Files card: media has no download button under it (Save as… is in the message menu, TL-MED-006); voice message
+  players span the card instead of upstream's 243px; files sit on the 12px edge instead of the timelines' 18px; the
+  empty state is centered on the card.
 - Pinned messages card: see TL-ROM-007.
 - Empty states (Files, Pinned messages, Threads, Extensions, Notifications) use the shared panel-size `EmptyStateView`
   (TL-FND-038) behind a radial glow in the accent at 12%.
@@ -153,7 +152,7 @@ a second header for list controls, a 12px content edge and Telegram-like rows wi
   accent text button.
 - Thread and notification lists: their rows 4px from the card's edges, without upstream's 6px scrollbar stretch. A
   thread in the bubble layout keeps the room's 12px inset and shows the chat wallpaper (TL-TML-031).
-- Upstream differences: dividers, 16px edges, outlined icon buttons and the secondary-colored 15px titles are gone.
+- Gone from upstream: dividers, 16px edges, outlined icon buttons and the secondary-colored 15px titles.
 
 **Data and interop:** None (local presentation only).
 
@@ -172,10 +171,9 @@ a second header for list controls, a 12px content edge and Telegram-like rows wi
   [_CompoundOverrides.pcss](../apps/web/res/css/telement/_CompoundOverrides.pcss)
 - [RoomSummaryCardView.tsx](../apps/web/src/components/views/right_panel/RoomSummaryCardView.tsx),
   [RoomSummaryCardViewModel.ts](../apps/web/src/components/viewmodels/right_panel/RoomSummaryCardViewModel.ts)
-- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Right panel, Headers and viewers),
-  [Colors, type and components](../TELEMENT.md#colors-type-and-components);
-  [Behavior changes](../TELEMENT.md#behavior-changes) (People); decision log 2026-11-13, 2026-11-19, 2026-11-23,
-  2026-11-24, 2026-11-29.
+- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Right panel, Headers and viewers), [Colors, type
+  and components](../TELEMENT.md#colors-type-and-components); [Behavior changes](../TELEMENT.md#behavior-changes)
+  (People).
 - Tests: [RightPanel.test.browser.ts](../apps/web/src/telement/RightPanel.test.browser.ts) ("room info", "member info",
   "files", "empty states and other cards"); [Headers.test.browser.ts](../apps/web/src/telement/Headers.test.browser.ts)
   "right panel card header" and "card's second header";
@@ -189,7 +187,7 @@ a second header for list controls, a 12px content edge and Telegram-like rows wi
 **Mobile notes:**
 
 - On phones these cards are full screens: use the platform's navigation bar for the title (iOS's inline title is already
-  17pt semibold; on Android use a `TopAppBar` with Telement's 17sp semibold title) and grouped lists (`List` with
+  17pt semibold; on Android a `TopAppBar` with Telement's 17sp semibold title) and grouped lists (`List` with
   `.insetGrouped` on iOS, Compose `LazyColumn` with `ListItem` rows on Android), as Telegram's mobile info pages do.
 - The second header becomes a pinned header in the list (iOS `.searchable` or a `safeAreaInset` bar, Compose
   `stickyHeader`).
@@ -210,17 +208,17 @@ search field and Invite button in a second header over the scrolling list.
 - Title: "People (%(total)s)" (`telement|right_panel|people_count`), with N formatted in full with the locale's grouping
   (`formatCountLong`, for example "People (1,204)"). N counts members who joined or are invited (`useRoomMemberCount`
   with `includeInvited`) plus pending email invites (`m.room.third_party_invite` without a member yet). It is known
-  before the list loads, so the title doesn't change once the members arrive, and it doesn't change while searching.
-- Upstream showed "People" as the title and a "N members" line, or "Loading…" with a spinner, or "No matches", above the
-  list.
+  before the list loads, so the title doesn't change once the members arrive, nor while searching.
+- Upstream showed "People" as the title and, above the list, a "N members" line, or "Loading…" with a spinner, or "No
+  matches".
 - Search field: the shared Telegram search field (TL-FND-040), placeholder "Search room members", shown when N is 20 or
   more (upstream counted only the members already loaded, so the field could appear late). Escape in the field with text
   empties it and keeps the panel open; Escape in the empty field closes the panel (TL-ROM-001).
 - Invite button: beside the search field in the second header, spanning it when there is no search field; disabled with
   a tooltip saying why when the user can't invite (upstream).
 - List: joined members, then a 2px line (`bg-subtle-primary`) drawn by the first invitee over the top of its own row,
-  then invited people and email invites. There are no group titles and no dividers between rows. Every item is a 56px
-  row, so the scrollbar doesn't jump.
+  then invited people and email invites. No group titles and no dividers between rows. Every item is a 56px row, so the
+  scrollbar doesn't jump.
 - Rows: 56px, inset 4px from the panel's edges, 8px radius, content 8px inside (on the card's 12px edge), avatar 12px
   from the top and bottom; hover and pressed fills as room info's rows; keyboard focus gets the hover fill with the ring
   inside.
@@ -228,7 +226,7 @@ search field and Invite button in a second header over the scrolling list.
 - Keyboard: the list is a `listbox` with one Tab stop. Member names are not Tab stops of their own (TL-FND-048).
   Pressing the list's scrollbar leaves the focus where it was, for example in the search field, and doesn't scroll the
   list back to its focused row; Tab still reaches the list's row scrolled out of view.
-- Presence: online, unavailable and busy members show their icon; offline and unknown show none (TL-FND-045 and
+- Presence: online, unavailable and busy members show their icon; offline and unknown show none (TL-FND-045,
   TL-ROM-019).
 - Room header: the People button is the face pile (TL-ROM-005).
 
@@ -248,8 +246,7 @@ search field and Invite button in a second header over the scrolling list.
 - [_MemberListView.pcss](../apps/web/res/css/views/rooms/_MemberListView.pcss),
   [_MemberListHeaderView.pcss](../apps/web/res/css/views/rooms/_MemberListHeaderView.pcss),
   [_MemberTileView.pcss](../apps/web/res/css/views/rooms/_MemberTileView.pcss)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (People, Keyboard); decision log 2026-11-19,
-  2026-11-24.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (People, Keyboard).
 - Tests: [MemberListHeaderView.test.ts](../apps/web/src/components/views/rooms/MemberList/MemberListHeaderView.test.ts)
   (count in the title, search field, Escape);
   [MemberListView.test.ts](../apps/web/src/components/views/rooms/MemberList/MemberListView.test.ts) "are set apart by a
@@ -261,9 +258,9 @@ search field and Invite button in a second header over the scrolling list.
 
 **Mobile notes:**
 
-- Element X has a room member list screen (general knowledge, not covered by the research); restyle it rather than
-  rebuild it. Use a lazy list (`LazyColumn`, SwiftUI `List`) with the joined members, then the invited ones under a
-  thin line rather than a section title.
+- Element X has a room member list screen (not in the research); restyle it rather than rebuild it. Use a lazy list
+  (`LazyColumn`, SwiftUI `List`) with the joined members, then the invited ones under a thin line rather than a section
+  title.
 - The search field becomes the screen's search bar (iOS `.searchable`, Android a `SearchBar` pinned under the top bar),
   shown from 20 people. Telegram's mobile group info shows members in the info page itself with "Add members" first; a
   port may put People inside the info screen on phones, keeping "People (N)" as its heading.
@@ -286,8 +283,8 @@ right-click menu on threads in the list, and help text that points to the messag
   (`MarkThreadsAsReadIcon`, 24px icon in a 36px button) at its end. Upstream used a "Show: All threads" dropdown menu.
   The controls show only when the room has threads.
 - Empty Threads pane: title "Threads help keep your conversations on-topic and easy to track.", description "Right-click
-  a message and choose “Reply in thread”." (`telement|threads|empty_description`; upstream said to use it "when hovering
-  over a message", as Telement has no hover toolbar, TL-TML-021).
+  a message and choose “Reply in thread”." (`telement|threads|empty_description`; upstream said to use it "when
+  hovering over a message", and Telement has no hover toolbar, TL-TML-021).
 - A thread in the list opens its own right-click menu (`ThreadListTileContextMenu`) with "View in room" and "Copy link
   to thread" (the latter only when the tile can make a link), what its hover toolbar offered; the toolbar still shows on
   keyboard focus.
@@ -324,8 +321,8 @@ right-click menu on threads in the list, and help text that points to the messag
 - [_ThreadPanel.pcss](../apps/web/res/css/views/right_panel/_ThreadPanel.pcss),
   [_ThreadsActivityCentre.pcss](../apps/web/res/css/structures/_ThreadsActivityCentre.pcss),
   [_FilterTabGroup.pcss](../apps/web/res/css/components/views/elements/_FilterTabGroup.pcss)
-- TELEMENT.md [Floating toolbar](../TELEMENT.md#floating-toolbar);
-  [Radius and spacing](../TELEMENT.md#radius-and-spacing); decision log 2026-11-16, 2026-11-24.
+- TELEMENT.md [Floating toolbar](../TELEMENT.md#floating-toolbar); [Radius and
+  spacing](../TELEMENT.md#radius-and-spacing).
 - Tests: [ThreadPanel.test.tsx](../apps/web/src/components/structures/ThreadPanel.test.tsx);
   [ThreadView.test.tsx](../apps/web/src/components/structures/ThreadView.test.tsx);
   [ThreadsActivityCentre.test.tsx](../apps/web/src/components/views/spaces/threads-activity-centre/ThreadsActivityCentre.test.tsx)
@@ -341,7 +338,7 @@ right-click menu on threads in the list, and help text that points to the messag
   `feature.thread_timeline`, iOS `threadsEnabled`). A Telement port must turn threads on for everyone, or users lose
   replies that other clients send in threads.
 - matrix-rust-sdk offers `TimelineFocus::Thread`, `ThreadListService` and MSC4306 thread subscriptions.
-- The empty-state text must change on touch screens: "Long-press a message and choose “Reply in thread”." (iOS may say
+- On touch screens the empty-state text becomes "Long-press a message and choose “Reply in thread”." (iOS may say
   "Touch and hold"). The same applies to TL-ROM-007.
 - The thread list's right-click menu becomes a long-press menu (Compose `DropdownMenu` or a bottom sheet; SwiftUI
   `contextMenu`).
@@ -365,8 +362,7 @@ right-click menu on threads in the list, and help text that points to the messag
 - Layout: 64px tall, 12px from both ends; the avatar 12px from the start, top and bottom; 12px between items; the last
   button ends 12px from the end. The room's name runs up to the 12px gap before the first button (upstream reserved 52px
   more).
-- The whole header no longer tints on hover (upstream used a hover background with a 0.2s transition); only its buttons
-  react.
+- The header no longer tints on hover (upstream used a hover background with a 0.2s transition); only its buttons react.
 - Order from the start of the buttons: module buttons; the call's guest link button while viewing a call; the call
   buttons, or Join while a call is on that the user hasn't joined; a video room's chat toggle; Search messages; Threads;
   Notifications (labs `feature_notifications` only); Room info; the People face pile (not in DMs).
@@ -383,12 +379,12 @@ right-click menu on threads in the list, and help text that points to the messag
   (`formatCount`, compact), labeled "N members"; while the People pane is open the count turns accent semibold with no
   fill.
 - Call buttons:
-    - Video call and Voice call, each named only by its tooltip, which labels it through `aria-labelledby` ("Video
-      call", "Voice call", or the reason the call can't start). The voice button shows its own disabled reason; Element
-      before v1.12.37 showed the video call's reason on both.
+    - Video call and Voice call are each named only by their tooltip, which labels the button through `aria-labelledby`
+      ("Video call", "Voice call", or the reason the call can't start). The voice button shows its own disabled reason;
+      Element before v1.12.37 showed the video call's reason on both.
     - Tooltips anchor on the button rather than its icon, so they keep clear of the hover circle.
-    - These three call button changes are Telement's, merged upstream as element-web#35984 and shipped in
-      v1.12.37-rc.1, so they are now upstream behavior that Telement depends on.
+    - These three call button changes are Telement's, merged upstream as element-web#35984; they are upstream
+      behavior since `v1.12.37-rc.1`.
     - With several ways to call (Element Call, Jitsi, a legacy call) each button opens a menu "Video call using" or
       "Voice call using" (upstream).
     - In a connected call the video button minimizes or maximizes the call (accent glyph while the call shows), or pops
@@ -407,8 +403,7 @@ right-click menu on threads in the list, and help text that points to the messag
   [VideoRoomChatButton.tsx](../apps/web/src/components/views/rooms/RoomHeader/VideoRoomChatButton.tsx),
   [ToggleableIcon.tsx](../apps/web/src/components/views/rooms/RoomHeader/toggle/ToggleableIcon.tsx),
   [_RoomHeader.pcss](../apps/web/res/css/views/rooms/_RoomHeader.pcss)
-- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Headers and viewers); decision log 2026-11-23;
-  commits 03efe68616, 8c81b3dcdc, 6d9bd0390c, 150004c37e, c005f0f2cc.
+- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Headers and viewers).
 - Tests: [RoomHeader.test.tsx](../apps/web/src/components/views/rooms/RoomHeader/RoomHeader.test.tsx) ("message search",
   "labels a disabled call button's tooltip with the reason it gives");
   [Headers.test.browser.ts](../apps/web/src/telement/Headers.test.browser.ts) "room header"; Playwright
@@ -418,8 +413,8 @@ right-click menu on threads in the list, and help text that points to the messag
 
 - A phone's navigation bar fits two or three actions. Telegram for iOS shows the avatar at the end and the name in the
   middle, with calls and search in the info page and the "…" menu; Telegram for Android shows call and "⋮" actions.
-  Proposal: the title and avatar open Room info; the bar shows the call button and an overflow menu with Search, Threads
-  and People. Confirm the order with the owner.
+  Proposal (open question): the title and avatar open Room info; the bar shows the call button and an overflow menu with
+  Search, Threads and People.
 - Use `toolbar` items on iOS and `TopAppBar` actions on Android, with 24dp/pt outline icons and the accent for an active
   state.
 - Name every icon button (`contentDescription`, `accessibilityLabel`), including the disabled reason, which Android can
@@ -452,8 +447,8 @@ unencrypted rooms and, in encrypted group rooms, whether the members are verifie
       tooltip "Verified"; with an unverified identity: a 16px solid error icon in the warning color with the tooltip
       "Untrusted".
     - Nothing while the encryption state is still unknown, and nothing for an encrypted group room in the normal state.
-- Status icons that aren't actions are gray (`icon-secondary`): upstream drew the globe and the two history icons in
-  the info blue.
+- Status icons that aren't actions are gray (`icon-secondary`); upstream drew the globe and the two history icons in the
+  info blue.
 - In an encrypted room, the user's own message that is queued, encrypting, sending, failed or cancelled is never marked
   as not encrypted: it is encrypted only when its turn to send comes, so until then it carries no encryption shield.
 - The composer's lock and Element's composer encryption hints are gone (TL-CMP-001).
@@ -467,9 +462,9 @@ unencrypted rooms and, in encrypted group rooms, whether the members are verifie
 - [RoomEncryptionStatusIcon.tsx](../apps/web/src/telement/room/RoomEncryptionStatusIcon.tsx),
   [RoomHeader.tsx](../apps/web/src/components/views/rooms/RoomHeader/RoomHeader.tsx),
   [EventTileE2eState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileE2eState.ts)
-- TELEMENT.md
-  [One emoji / stickers / GIF drawer and the composer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer)
-  (Layout); decision log 2026-11-11; [upstream merge log](../TELEMENT.md#upstream-merge-log) v1.12.36.
+- TELEMENT.md [One emoji / stickers / GIF drawer and the
+  composer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer) (Layout); [upstream merge
+  log](../TELEMENT.md#upstream-merge-log) `v1.12.36`.
 - Tests: [RoomEncryptionStatusIcon.test.tsx](../apps/web/src/telement/room/RoomEncryptionStatusIcon.test.tsx);
   [RoomHeader.test.tsx](../apps/web/src/components/views/rooms/RoomHeader/RoomHeader.test.tsx) "shows a globe in the
   secondary gray, as it is a status rather than an action".
@@ -478,8 +473,8 @@ unencrypted rooms and, in encrypted group rooms, whether the members are verifie
 
 - Put the icons after the title in the navigation bar (a custom `principal` toolbar item on iOS, the `TopAppBar` title
   slot on Android), 16pt/dp, with accessibility labels that read the tooltip text.
-- Element X shows encryption and verification in room details and on messages (general knowledge, not covered by the
-  research); a Telement port should add the header icons, since its composer shows none either.
+- Element X shows encryption and verification in room details and on messages (not in the research); a Telement port
+  should add the header icons, since its composer shows none either.
 - Long-pressing or tapping an icon can show the tooltip text as a short toast or popover, since touch has no hover.
 
 **Priority:** P1
@@ -497,8 +492,8 @@ on the header's edge with a tilted pin, and a list whose "Unpin all messages" is
   bubbles shows the tilted pin before its time (TL-TML-010).
 - Banner, under the room header (and under the message player pane when it shows, TL-MED-023):
     - 12px side padding, so its accent position line sits under the header's avatar.
-    - The pin is 16px (upstream 20px), tilted 45° (−45° right to left) like the room list's pinned mark, padded to the
-      20px box of the other icons.
+    - The pin is 16px (upstream 20px), tilted 45° (−45° right to left) like the room list's pinned mark, padded to
+      the 20px box of the other icons.
     - While the message it shows is hovered the banner fills with the rows' hover gray, and a step deeper while pressed;
       its accent title takes the accent's step for gray on those fills.
     - A click jumps to the pinned message, highlighted, and records the jump so jump to bottom first offers "Back to
@@ -538,8 +533,8 @@ needs the power level to send that state event. Unpin all writes an empty `pinne
   [_PinnedMessagesCard.pcss](../apps/web/res/css/views/right_panel/_PinnedMessagesCard.pcss),
   [_PinnedEventTile.pcss](../apps/web/res/css/views/rooms/_PinnedEventTile.pcss),
   [_UnpinAllDialog.pcss](../apps/web/res/css/views/dialogs/_UnpinAllDialog.pcss)
-- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Right panel),
-  [Video messages](../TELEMENT.md#video-messages-round-video-notes); decision log 2026-11-19, 2026-11-24, 2026-12-02.
+- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Right panel), [Video
+  messages](../TELEMENT.md#video-messages-round-video-notes).
 - Tests: [PinnedMessageBanner.test.tsx](../apps/web/src/components/views/rooms/PinnedMessageBanner.test.tsx) "draws the
   pin at 16px, as the room list does";
   [PinnedMessagesCard.test.tsx](../apps/web/src/components/views/right_panel/PinnedMessagesCard.test.tsx);
@@ -553,13 +548,12 @@ needs the power level to send that state event. Unpin all writes an empty `pinne
 
 **Mobile notes:**
 
-- Telegram for iOS and Android have the same model (general knowledge, not covered by the research): a pinned bar
-  under the chat header whose tap jumps to the pin and moves to the previous one, a list button that opens all pins,
-  and "Unpin All Messages" as a bar at the bottom of that list. Follow it closely.
-- Element X has a pinned messages banner and list (not covered by the research; check the current state before building
-  on it).
-- The empty-state text must say "Long-press a message and choose “Pin” to add it here." on touch screens.
-- The docked Unpin all row should match the height of the mobile composer bar beside it, and respect the bottom safe
+- Telegram for iOS and Android have the same model (not in the research): a pinned bar under the chat header whose tap
+  jumps to the pin and moves to the previous one, a list button that opens all pins, and "Unpin All Messages" as a bar
+  at the bottom of that list. Follow it closely.
+- Element X has a pinned messages banner and list (not in the research; check its current state).
+- On touch screens the empty-state text says "Long-press a message and choose “Pin” to add it here.".
+- The docked Unpin all row should match the height of the mobile composer bar beside it and respect the bottom safe
   area.
 - Map the confirmation to a native alert (`AlertDialog`, SwiftUI `.alert`/`confirmationDialog`) with Cancel and a
   destructive "Unpin all".
@@ -577,10 +571,9 @@ folder sidebar look, and a user menu that keeps clear of the space badges.
 
 - Hovering a space, or opening its "…" menu, fills it in the room list's hover gray (`bg-action-tertiary-hovered`);
   pressing fills it a step deeper (`bg-action-secondary-pressed`), and pressing its "…" presses only that.
-- The selected space is a solid plate in the selection color (`--tl-color-bg-selection`, `-hovered`, `-pressed` in
-  `tokens.css`: light #2481cc, #1470b5, #045f9f; light high contrast #015d9c, #05538a, #034474; dark #3d6a97, #46739f,
-  #4f7ca7; dark high contrast #2b5784, #33608c, #3b6994), with its name and icons white, as the selected chat
-  (TL-LST-005). Upstream used a gray background or a 3px border around the collapsed avatar.
+- The selected space is the selected chat's solid plate (TL-LST-005: `--tl-color-bg-selection`, `-hovered`, `-pressed`
+  in `tokens.css`), with its name and icons white. Upstream used a gray background or a 3px border around the collapsed
+  avatar.
 - The selected space's unread badge is inverted: white with the plate's color for its text, ringed in the plate's color
   in light themes and in the panel's color in dark themes, so it doesn't vanish on the plate.
 - Home, the other meta spaces and "+" (Create a space) draw 24px icons in 32px tiles (upstream about 18px). The "+" is
@@ -618,9 +611,7 @@ folder sidebar look, and a user menu that keeps clear of the space badges.
   [UserMenu.module.css](../packages/shared-components/src/menus/UserMenu/UserMenu.module.css),
   [tokens.css](../packages/shared-components/src/telement/tokens.css) (the selection colors)
 - TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Room list rows, Opening chats, Settings button);
-  [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Space panel); decision log 2026-11-13, 2026-11-18,
-  2026-11-23; commits ccd86bbb0e, e99a1eb88d, 6060d64885, 2b9e114311 and "End the space panel's Threads and Settings
-  rows where the spaces' highlights end".
+  [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Space panel).
 - Tests: [SpacePanel.test.browser.ts](../apps/web/src/components/views/spaces/SpacePanel.test.browser.ts);
   [SpacePanel.test.tsx](../apps/web/src/components/views/spaces/SpacePanel.test.tsx);
   [UserMenuInsets.test.tsx](../packages/shared-components/src/menus/UserMenu/UserMenuInsets.test.tsx); stories
@@ -630,11 +621,10 @@ folder sidebar look, and a user menu that keeps clear of the space badges.
 **Mobile notes:**
 
 - Element X shipped spaces: a Spaces tab with discovery, creating spaces, admin management and a space filter in the
-  chat list.
+  chat list (research §1.4).
 - Telegram's mobile apps show folders as tabs over the chat list (Telegram for Android moved its main navigation to a
-  bottom bar in February 2026); only desktop offers the sidebar. A phone port should show spaces as a horizontal tab
-  strip or filter over the chat list, with the selected one in the selection color, and keep the badges inverted on it.
-  This is a design choice to confirm with the owner.
+  bottom bar in February 2026); only desktop offers the sidebar. A phone port should show spaces as a horizontal tab strip or filter over
+  the chat list, with the selected one in the selection color and its badge inverted. Open question.
 - Tablets can keep a narrow space rail (Compose `NavigationRail`, iPad sidebar).
 - On touch, open a space on tap; the "…" menu becomes a long-press menu.
 - Counters on tabs should keep a fixed size, as here, even with large Dynamic Type or font scale, or the strip
@@ -653,16 +643,16 @@ space's home, from any room.
 
 - "Space info" (`telement|space_menu|space_info`, info icon) sits right under "Space home" in both of a space's menus:
   the space panel's context menu and the room list header's space menu.
-- Choosing it opens the space's home and opens Room info for the space in the right panel beside it (`showSpaceInfo`),
+- Choosing it opens the space's home and Room info for the space in the right panel beside it (`showSpaceInfo`),
   replacing the space's People pane if it was open, and keeping Room info open if it already was.
 - The pane, its header buttons and the name button's label are titled "Space info" (`telement|right_panel|space_info`)
   for a space, "Room info" otherwise (`getRoomInfoTitle`).
-- The room list header's space menu has no title row repeating the space's name it opens from; it is named only for
-  assistive technology. Order: Space home, Space info, Invite, Preferences, Space settings.
+- The room list header's space menu has no title row repeating the space's name; it is named only for assistive
+  technology. Order: Space home, Space info, Invite, Preferences, Space settings.
 - The space panel's context menu order: Space home, Space info, Invite, Explore rooms (or "Manage & explore rooms"),
-  Preferences, developer tools when enabled, Settings, Leave space; then a group titled "Add" under a separator, its
-  title a 32px row in 13px semibold secondary text, holding Room, Video room (where video rooms are on) and Space.
-  Upstream's menu had a compact layout and no Space info.
+  Preferences, developer tools when enabled, Settings, Leave space; then, under a separator, a group titled "Add" (its
+  title a 32px row in 13px semibold secondary text) holding Room, Video room (where video rooms are on) and Space. Upstream's
+  menu had a compact layout and no Space info.
 - Keyboard: Space info is reached from Space home with the down arrow and chosen with Enter.
 
 **Data and interop:** None (local presentation only). New strings `telement|space_menu|space_info`,
@@ -677,7 +667,7 @@ space's home, from any room.
   [SpaceMenuView.tsx](../packages/shared-components/src/room-list/RoomListHeaderView/menu/SpaceMenuView.tsx),
   [getRoomInfoTitle.ts](../apps/web/src/telement/right-panel/getRoomInfoTitle.ts),
   [_SpacePanel.pcss](../apps/web/res/css/structures/_SpacePanel.pcss) (the Add group's title)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Side panes); decision log 2026-11-19, 2026-11-26.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Side panes).
 - Tests: [SpaceContextMenu.test.tsx](../apps/web/src/components/views/context_menus/SpaceContextMenu.test.tsx) "Space
   info (Telement)";
   [SpaceMenuView.test.tsx](../packages/shared-components/src/room-list/RoomListHeaderView/menu/SpaceMenuView.test.tsx);
@@ -708,8 +698,8 @@ to people who may.
 - The panel-size empty state (TL-FND-038): the room icon in a 56px tile, the title "No rooms yet"
   (`telement|space_home|empty_title`), then:
     - for people who may add rooms: "Add an existing room or create a new one." with two secondary 36px buttons stacked
-      at the text's width, "Add existing room" (plus icon) and "New room" (room icon, only where creating rooms isn't
-      disabled by `UIComponent.CreateRooms`);
+      at the text's width, "Add existing room" (plus icon) and "New room" (room icon, only where
+      `UIComponent.CreateRooms` doesn't disable creating rooms);
     - for others: "Rooms added to this space will appear here." without buttons.
 - The hierarchy's bulk buttons (Remove, Mark as suggested) are hidden while the list has no rooms to select. A search
   that finds nothing keeps upstream's "No results" text, also without the bulk buttons.
@@ -726,7 +716,7 @@ to people who may.
 - [SpaceHomeEmptyState.tsx](../apps/web/src/telement/spaces/SpaceHomeEmptyState.tsx),
   [_SpaceHomeEmptyState.pcss](../apps/web/res/css/telement/_SpaceHomeEmptyState.pcss),
   [SpaceHierarchy.tsx](../apps/web/src/components/structures/SpaceHierarchy.tsx)
-- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Empty states); decision log 2026-11-23.
+- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Empty states).
 - Tests: [SpaceHierarchy.test.tsx](../apps/web/src/components/structures/SpaceHierarchy.test.tsx) "in a space without
   rooms"; [SpaceHome.test.browser.ts](../apps/web/src/telement/SpaceHome.test.browser.ts) "centers an empty space's
   empty state under the header, its tile 44px below the header's buttons"; story "Telement/Core/EmptyStateView"
@@ -736,8 +726,8 @@ to people who may.
 
 - Use the same empty state on the space's screen, with full-width buttons on phones. SwiftUI's `ContentUnavailableView`
   and a Compose column with an icon tile, title and buttons map directly.
-- Element X lets admins manage spaces (research: Element's 2026-03-30 spaces post); whether it has an "add existing
-  room" flow to reuse for the two buttons is not covered by the research.
+- Element X lets admins manage spaces (research §1.4); whether it has an "add existing room" flow to reuse for the two
+  buttons is not in the research.
 
 **Priority:** P2
 
@@ -778,7 +768,7 @@ chosen).
   [_SpaceCreateMenu.pcss](../apps/web/res/css/views/spaces/_SpaceCreateMenu.pcss),
   [_SpacePillButton.pcss](../apps/web/res/css/structures/_SpacePillButton.pcss),
   [SpacePanel.tsx](../apps/web/src/components/views/spaces/SpacePanel.tsx)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Create a space); decision log 2026-11-24.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Create a space).
 - Tests: [SpaceCreateMenu.test.tsx](../apps/web/src/components/views/spaces/SpaceCreateMenu.test.tsx) "closes on Escape
   or a click outside, as the other menus do, at either step" and "opens beside the button of the space panel that opened
   it, and follows it as the window resizes";
@@ -824,8 +814,7 @@ lists `matrix.org` and `gitter.im` (`room_directory.servers`).
   [SpotlightDialog.tsx](../apps/web/src/components/views/dialogs/spotlight/SpotlightDialog.tsx),
   [_SpotlightDialog.pcss](../apps/web/res/css/views/dialogs/_SpotlightDialog.pcss),
   [config.json](../apps/desktop/telement/release/config.json)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Explore rooms); decision log 2026-11-19; commits
-  4bca23bd78, 43009ef606.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Explore rooms).
 - Tests:
   [PublicRoomResultDetails.test.tsx](../apps/web/src/components/views/dialogs/spotlight/PublicRoomResultDetails.test.tsx);
   [SpotlightDialog.test.tsx](../apps/web/src/components/views/dialogs/spotlight/SpotlightDialog.test.tsx) "draws a
@@ -838,7 +827,7 @@ lists `matrix.org` and `gitter.im` (`room_directory.servers`).
 
 - On phones Explore rooms is a full-screen search (the chat list search's public rooms results, TL-LST-020). Use the
   same two-line rows with 36pt/dp avatars and the alias only when present.
-- Element X has room directory search (not covered by the research; check it); restyle its rows.
+- Element X has room directory search (not in the research; check it); restyle its rows.
 - Server choice can live in a menu in the navigation bar.
 
 **Priority:** P2
@@ -854,13 +843,13 @@ shared highlight for the pointer and the keyboard, and a recently viewed strip t
 
 - Ctrl+K (Cmd+K on macOS) opens it, as Telegram's ⌘K opens its quick switcher; the chat list's own search field is
   separate (TL-LST-019).
-- A room result's "…" button opens the room list's menu (TL-LST-014), Notifications submenu included, so the result has
-  no bell of its own. Clicking the "…" doesn't open the room. A space result keeps the space menu (TL-ROM-009).
+- A room result's "…" button opens the room list's menu (TL-LST-014), Notifications submenu included, so the result
+  has no bell of its own. Clicking the "…" doesn't open the room. A space result keeps the space menu (TL-ROM-009).
 - The pointer moves the selection: moving over an option selects it, so only the selected option is ever filled and
   Enter opens the option under the pointer; the arrow keys continue from there.
 - Public rooms are 52px two-line rows (TL-ROM-012).
 - Recently viewed: the rooms viewed lately other than the open one, as 58px tiles in one row that scrolls sideways with
-  a trackpad or a mouse wheel (the wheel's vertical movement scrolls it, until it reaches its end; Shift and Ctrl keep
+  a trackpad or a mouse wheel (the wheel's vertical movement scrolls it until it reaches its end; Shift and Ctrl keep
   their browser meaning) without a scrollbar; it isn't a Tab stop of its own, and the arrow keys move through it. The
   section is left out when it would be empty.
 - Avatars show no offline notch (TL-FND-045).
@@ -873,8 +862,7 @@ shared highlight for the pointer and the keyboard, and a recently viewed strip t
 - Recently viewed is upstream's breadcrumbs (`BreadcrumbsStore`, the `breadcrumb_rooms` setting): global account data
   `im.vector.setting.breadcrumbs` with `{"recent_rooms": ["!roomId", …]}`, read from the legacy
   `im.vector.riot.breadcrumb_rooms` (`{"rooms": […]}`) when the new type is missing.
-- Recent searches are upstream's `SpotlightSearch.recentSearches` (account level, room IDs, most recent first),
-  stored as that key inside the `im.vector.web.settings` account data.
+- Recent searches are upstream's `SpotlightSearch.recentSearches` (TL-LST-020).
 
 **Settings:** None.
 
@@ -886,8 +874,7 @@ shared highlight for the pointer and the keyboard, and a recently viewed strip t
   [RoomResultContextMenus.tsx](../apps/web/src/components/views/dialogs/spotlight/RoomResultContextMenus.tsx),
   [scrollSidewaysOnWheel.ts](../apps/web/src/telement/search-dialog/scrollSidewaysOnWheel.ts),
   [_SpotlightDialog.pcss](../apps/web/res/css/views/dialogs/_SpotlightDialog.pcss)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Chat list search, Keyboard); decision log 2026-11-16,
-  2026-11-23, 2026-11-24.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Chat list search, Keyboard).
 - Tests: [SpotlightDialog.test.tsx](../apps/web/src/components/views/dialogs/spotlight/SpotlightDialog.test.tsx)
   ("recently viewed rooms", "should select the option the pointer moves over, so the arrow keys and Enter go on from the
   one selection", "should not find rooms that hold sticker packs");
@@ -927,8 +914,8 @@ shared highlight for the pointer and the keyboard, and a recently viewed strip t
     - The message preview above the list is inert (no Tab stops, no action bar), drawn in the timeline's layout so a
       bubble preview looks as in the room.
     - Lists only joined rooms that aren't spaces or sticker pack rooms (TL-LST-023).
-- New message (Element's Start chat; the compose menu's item is also "New message", TL-LST-018):
-    - Titled "New message", the same text as the room list's item that opens it (upstream "Direct Messages").
+- New message (Element's Start chat; opened from the compose menu's "New message", TL-LST-018):
+    - Titled "New message", like the item that opens it (upstream "Direct Messages").
     - 640px wide; as tall as its content up to 600px, fixed at 600px while it lists suggestions or shows the invites'
       progress, so it doesn't jump.
     - Suggestions are 52px rows with 36px avatars (upstream 32px), 8px padding, no dividers, highlights 8px outside the
@@ -954,8 +941,7 @@ message creates a DM (`m.direct` account data) or reuses one; invites are `m.roo
   [AddExistingToSpaceDialog.tsx](../apps/web/src/components/views/dialogs/AddExistingToSpaceDialog.tsx),
   [_AddExistingToSpaceDialog.pcss](../apps/web/res/css/views/dialogs/_AddExistingToSpaceDialog.pcss),
   [RichItem.module.css](../packages/shared-components/src/core/rich-list/RichItem/RichItem.module.css)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Keyboard, English text); decision log 2026-11-19,
-  2026-11-21, 2026-11-23.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Keyboard, English text).
 - Tests: [ForwardDialog.test.tsx](../apps/web/src/components/views/dialogs/ForwardDialog.test.tsx);
   [ForwardDialog.test.browser.ts](../apps/web/src/telement/ForwardDialog.test.browser.ts);
   [InviteDialog.test.tsx](../apps/web/src/components/views/dialogs/InviteDialog.test.tsx) "should title a new chat like
@@ -971,7 +957,7 @@ message creates a DM (`m.direct` account data) or reuses one; invites are `m.roo
   appears, with multi-select. Map the Forward dialog to that sheet (`ModalBottomSheet`, SwiftUI `.sheet` with detents),
   tap to select and a paper-plane send button.
 - Element X can forward messages (the research confirms forwarding media from Android's viewer, #5622) and start chats
-  (general knowledge); restyle its pickers with 52pt/dp rows and 36pt/dp avatars.
+  (not in the research); restyle its pickers with 52pt/dp rows and 36pt/dp avatars.
 - The preview stays non-interactive.
 - "New message" should open from the chat list's compose button, as in Telegram ("New Message" on iOS).
 
@@ -1006,16 +992,14 @@ the reason (MSC4151) and, with the switch on, leaves the room.
 - [ReportEventDialog.tsx](../apps/web/src/components/views/dialogs/ReportEventDialog.tsx),
   [ReportRoomDialog.tsx](../apps/web/src/components/views/dialogs/ReportRoomDialog.tsx),
   [_ReportRoomDialog.pcss](../apps/web/res/css/views/dialogs/_ReportRoomDialog.pcss)
-- TELEMENT.md decision log 2026-11-23 ("report dialogs share one form").
 - Tests: [ReportEventDialog.test.tsx](../apps/web/src/components/views/dialogs/ReportEventDialog.test.tsx);
   [ReportRoomDialog.test.tsx](../apps/web/src/components/views/dialogs/ReportRoomDialog.test.tsx).
 
 **Mobile notes:**
 
-- Use a form screen or sheet with a multi-line text field and a `Toggle`/`Switch` row, as Telegram's report flow uses a
+- Use a form screen or sheet with a multi-line text field and a `Toggle`/`Switch` row; Telegram's report flow uses a
   reason list and a comment field.
-- Element X has report content and report room flows (general knowledge, not covered by the research); restyle them to
-  this order.
+- Element X has report content and report room flows (not in the research); restyle them to this order.
 
 **Priority:** P2
 
@@ -1050,8 +1034,7 @@ responses and ends from the room's timeline (TL-ROM-021).
   [_PollListItem.pcss](../apps/web/res/css/components/views/dialogs/polls/_PollListItem.pcss),
   [_PollHistory.pcss](../apps/web/res/css/views/polls/pollHistory/_PollHistory.pcss),
   [_common.pcss](../apps/web/res/css/_common.pcss) (640px list dialogs)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Settings tabs); decision log 2026-11-23; commits
-  b62ea39587, dd3d929099.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Settings tabs).
 - Tests: [PollHistory.test.tsx](../apps/web/src/components/views/polls/pollHistory/PollHistory.test.tsx);
   [Dialogs.test.browser.ts](../apps/web/src/telement/Dialogs.test.browser.ts) "polls"; Playwright
   [polls.spec.ts](../apps/web/playwright/e2e/polls/polls.spec.ts).
@@ -1095,8 +1078,7 @@ wherever they appear.
   [LeaveSpaceDialog.tsx](../apps/web/src/components/views/dialogs/LeaveSpaceDialog.tsx),
   [_LeaveSpaceDialog.pcss](../apps/web/res/css/views/dialogs/_LeaveSpaceDialog.pcss),
   [DialogButtons.tsx](../apps/web/src/components/views/elements/DialogButtons.tsx)
-- TELEMENT.md [Changing upstream code](../TELEMENT.md#changing-upstream-code) (Strings); decision log 2026-11-23;
-  commits c13a1e28f9, f01b7958d5.
+- TELEMENT.md [Changing upstream code](../TELEMENT.md#changing-upstream-code) (Strings).
 - Tests: [englishOverrides.test.ts](../apps/web/src/telement/i18n/englishOverrides.test.ts);
   [LeaveSpaceDialog.test.tsx](../apps/web/src/components/views/dialogs/LeaveSpaceDialog.test.tsx).
 
@@ -1120,9 +1102,9 @@ reporting or bug report settings reach Element Call, and its bug report capabili
 - Element Call (embedded package `@element-hq/element-call-embedded` 0.30.1, brand "Element Call"): its widget URL
   carries none of upstream's `posthogUserId`, `posthogApiHost`, `posthogApiKey`, `sentryDsn`, `sentryEnvironment` or
   `rageshakeSubmitUrl` parameters, and the in-app React component gets no `posthog`, `sentry` or `rageshake` options.
-- Element Call still asks for the capability to send and receive bug report requests. Upstream approved it for Element
-  Call; Telement took it off that list and its widget driver drops it from both what was approved and what is missing,
-  so it is refused without the permission prompt, which would otherwise hold up every call.
+- Element Call still asks for the capability to send and receive bug report requests. Telement removed it from
+  upstream's auto-approved list for Element Call, and its widget driver drops it from both the approved and the missing
+  capabilities, so it is refused without the permission prompt, which would otherwise hold up every call.
 - `io.element.performance_metric` events are not sent into rooms (TL-DAT-015).
 - Widget permission prompt: the "Remember my selection for this widget" switch on its own line, above the shared footer
   with "Decline all" and "Approve" (TL-FND-037); upstream put the switch and two filled buttons on one row.
@@ -1130,13 +1112,13 @@ reporting or bug report settings reach Element Call, and its bug report capabili
 - Element's integration-manager sticker picker widget (`m.stickerpicker`) is gone, with its automatic approvals and its
   "open the integration manager" action (TL-STK-001). Room widgets granted the capability to send `m.sticker` still send
   stickers through the widget API.
-- Jitsi: preferred domain `meet.element.io` (upstream's default, unchanged, to revisit). It is told only "light" or
-  "dark" as the theme, as upstream does (Telement dropped the custom theme lookup along with custom themes). Its logs
-  are no longer collected for bug reports.
+- Jitsi: preferred domain `meet.element.io` (upstream's default, kept for now). It is told only "light" or "dark" as the
+  theme, as upstream does (Telement dropped the custom theme lookup with custom themes). Its logs are no longer
+  collected for bug reports.
 - Video rooms and Element Call video rooms are enabled in Desktop's config (`feature_video_rooms`,
   `feature_element_call_video_rooms`), as in Element's.
-- The status "On a call" (`org.matrix.msc4426.call`) is set while connected to an Element Call or Jitsi call
-  (upstream `CallStatusListener`; TL-ROM-019).
+- The status "On a call" (`org.matrix.msc4426.call`) is set while connected to an Element Call or Jitsi call (upstream
+  `CallStatusListener`; TL-ROM-019).
 
 **Data and interop:** Refused capabilities: `org.matrix.msc2762.send.event:org.matrix.rageshake_request` and
 `org.matrix.msc2762.receive.event:org.matrix.rageshake_request`. Element Call itself is upstream MatrixRTC (call member
@@ -1154,8 +1136,7 @@ Desktop's `config.json` sets neither `jitsi` nor `element_call`, so the defaults
   [jitsi/index.ts](../apps/web/src/vector/jitsi/index.ts), [SdkConfig.ts](../apps/web/src/SdkConfig.ts),
   [config.json](../apps/desktop/telement/release/config.json), [_common.pcss](../apps/web/res/css/_common.pcss)
 - TELEMENT.md [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) (Element Call and timing metrics);
-  decision log 2026-11-11, 2026-11-16, 2026-11-23; [upstream merge log](../TELEMENT.md#upstream-merge-log) v1.12.37-rc.1
-  (#36147).
+  [upstream merge log](../TELEMENT.md#upstream-merge-log) `v1.12.37-rc.1` (#36147).
 - Tests: [ElementWidgetDriver.test.ts](../apps/web/src/stores/widgets/ElementWidgetDriver.test.ts) "refuses to exchange
   bug report requests without asking the user"; [Call.test.ts](../apps/web/src/models/Call.test.ts);
   [WidgetCapabilitiesPromptView.test.tsx](../packages/shared-components/src/widgets/WidgetCapabilitiesPromptView/WidgetCapabilitiesPromptView.test.tsx)
@@ -1166,12 +1147,12 @@ Desktop's `config.json` sets neither `jitsi` nor `element_call`, so the defaults
 
 **Mobile notes:**
 
-- Element X embeds Element Call: Android loads a copy from its app assets at
-  `https://appassets.androidplatform.net/element-call/index.html` (both apps updated it to 0.30.2 on 2026-12-17); native
-  MatrixRTC calls are experimental behind Labs. A port should keep the embedded Element Call and make sure it passes no
-  analytics, Sentry or rageshake settings: Element X Android's `BuildTimeConfig.kt` has PostHog and Sentry keys and a
-  bug report URL to blank out. Where iOS keeps its analytics and Sentry settings is not covered by the research (iOS's
-  fork guide skips them; its runtime settings are in `AppSettings.swift`), so check before forking.
+- Element X embeds Element Call (0.30.2 in both apps); Android loads it from its app assets at
+  `https://appassets.androidplatform.net/element-call/index.html`. Native MatrixRTC calls are experimental behind Labs.
+  A port should keep the embedded Element Call and make sure it passes no analytics, Sentry or rageshake settings:
+  Element X Android's `BuildTimeConfig.kt` has PostHog and Sentry keys and a bug report URL to blank out. Where iOS
+  keeps its analytics and Sentry settings is not in the research (its fork guide skips them; its runtime settings are in
+  `AppSettings.swift`); check before forking.
 - Refuse the `org.matrix.rageshake_request` capabilities in the port's widget driver for Element Call.
 - Element X has no general widgets; room widgets and the permission prompt are Desktop-only until a port adds them.
 - Element Call doesn't interoperate with Element Classic's Jitsi calls; Jitsi conferences stay Desktop-only.
@@ -1196,28 +1177,28 @@ presence mark; custom status is Element's MSC4426 status, which a port must read
   of throwing.
 - Custom status (upstream, labs `feature_user_status`, on by default where the server supports MSC4429):
     - An emoji and a text, both required (upstream). The form starts on 😄, trims the text and stops typing at 30
-      graphemes or 256 UTF-8 bytes, whichever comes first, keeping whole graphemes (`limitUserStatusInputText`).
-      Reading another client's status, one with an empty or missing emoji or text counts as no status, the emoji is
-      cut to its first grapheme, and text over 256 bytes is cut to its first 256 characters (UTF-16 code units, as
-      `String.slice` counts) followed by "…".
+      graphemes or 256 UTF-8 bytes, whichever comes first, keeping whole graphemes (`limitUserStatusInputText`). When
+      reading another client's status, an empty or missing emoji or text counts as no status, the emoji is cut to its
+      first grapheme, and text over 256 bytes is cut to its first 256 characters (UTF-16 code units, as `String.slice`
+      counts) followed by "…".
     - Shown after a DM's name in the room header (TL-ROM-006) and in the chat list; beside senders' names in the
       timeline and in reply quotes; as the emoji in user pills; in member tiles, a member's profile and room info; and
       in the user menu, where the name, status and Matrix ID sit 4px apart (TL-ROM-008). All of this is upstream.
     - While someone is in a call, their status shows "On a call" with 🎧 (from `org.matrix.msc4426.call` with a
       positive `call_joined_ts`), unless they set a custom status. The app sets and clears its own user's field as it
       connects to and leaves an Element Call or Jitsi call (`CallStatusListener`); legacy 1:1 calls don't set it.
-    - Set from the user menu. The emoji picker of the status form takes keyboard focus when it opens, on its selected
-      category rather than its search field (Telement; Compound's menu only focused itself), Up reaches the search
+    - Set from the user menu. The status form's emoji picker takes keyboard focus when it opens, on its selected
+      category rather than its search field (Telement; Compound's menu only focused itself); Up reaches the search
       field, and the emoji button keeps Compound's hovered border while the picker is open.
     - The emoji chosen for a status goes into the emoji history (upstream), which feeds Telement's quick reactions
       (TL-TML-020).
 - Presence is off for matrix.org in Desktop's config (`enable_presence_by_hs_url`), as in Element's.
 
-**Data and interop:** Extended profile fields (MSC4133): `org.matrix.msc4426.status` with
-`{"emoji": "🌴", "text": "On holiday"}`, and `org.matrix.msc4426.call` with `{"call_joined_ts": 1765900000000}` (cleared
-by deleting the field). Both are synced through MSC4429 (`unstableMSC4429SyncUserProfileFields`), which needs the server
-to advertise `org.matrix.msc4429` or `org.matrix.msc4429.stable` in `/versions`. Presence is upstream `m.presence`;
-busy is MSC3026's `org.matrix.msc3026.busy` (or `busy`).
+**Data and interop:** Extended profile fields (MSC4133): `org.matrix.msc4426.status` with `{"emoji": "🌴", "text": "On
+holiday"}`, and `org.matrix.msc4426.call` with `{"call_joined_ts": 1765900000000}` (cleared by deleting the field). Both
+are synced through MSC4429 (`unstableMSC4429SyncUserProfileFields`), which needs the server to advertise
+`org.matrix.msc4429` or `org.matrix.msc4429.stable` in `/versions`. Presence is upstream `m.presence`; busy is MSC3026's
+`org.matrix.msc3026.busy` (or `busy`).
 
 **Settings:** Labs "User status" (`feature_user_status`, device, default on, needs MSC4429).
 
@@ -1226,15 +1207,15 @@ busy is MSC3026's `org.matrix.msc3026.busy` (or `busy`).
 - [userStatus.ts](../apps/web/src/utils/userStatus.ts), [MatrixClientPeg.ts](../apps/web/src/MatrixClientPeg.ts),
   [Settings.tsx](../apps/web/src/settings/Settings.tsx) (`feature_user_status`),
   [SetStatusViewModel.ts](../apps/web/src/viewmodels/status/SetStatusViewModel.ts),
-  [CustomStatusView.tsx](../packages/shared-components/src/status/CustomStatusView.tsx),
-  [userStatus.ts (shared)](../packages/shared-components/src/core/userStatus.ts),
+  [CustomStatusView.tsx](../packages/shared-components/src/status/CustomStatusView.tsx), [userStatus.ts
+  (shared)](../packages/shared-components/src/core/userStatus.ts),
   [CallStatusListener.ts](../apps/web/src/CallStatusListener.ts)
 - [PresenceIconView.tsx](../apps/web/src/components/views/rooms/MemberList/tiles/common/PresenceIconView.tsx),
   [RoomAvatarViewModel.ts](../apps/web/src/components/viewmodels/avatars/RoomAvatarViewModel.ts),
   [DecoratedRoomAvatarView.tsx](../apps/web/src/components/views/avatars/DecoratedRoomAvatarView.tsx),
   [RoomHeader.tsx](../apps/web/src/components/views/rooms/RoomHeader/RoomHeader.tsx),
   [UserMenu.module.css](../packages/shared-components/src/menus/UserMenu/UserMenu.module.css)
-- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Presence, Message menu); decision log 2026-11-24.
+- TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Presence, Message menu).
 - Tests:
   [PresenceIconView.test.tsx](../apps/web/src/components/views/rooms/MemberList/tiles/common/PresenceIconView.test.tsx)
   "renders nothing for presence=%s";
@@ -1246,10 +1227,10 @@ busy is MSC3026's `org.matrix.msc3026.busy` (or `busy`).
 **Mobile notes:**
 
 - matrix-rust-sdk: check that the port can read and write the two extended profile fields and receive their MSC4429
-  updates; if the FFI lacks them, they need SDK work or raw requests. This was not covered by the research.
+  updates (not in the research); if the FFI lacks them, they need SDK work or raw requests.
 - Telegram's mobile apps show "online" or "last seen" under a chat's title and an emoji status next to the name (for
   Premium users); Telement shows the custom status after the name and no "last seen", as Desktop does.
-- The emoji picker for the status should be the same picker as the composer's (TL-CMP-007), so the history is shared.
+- The status's emoji picker should be the composer's (TL-CMP-007), so the history is shared.
 
 **Priority:** P1
 
@@ -1296,8 +1277,8 @@ space's `m.space.child`). Strings `telement|room|enable_encryption_prompt`, `tel
   [WaitingForThirdPartyRoomView.tsx](../apps/web/src/components/structures/WaitingForThirdPartyRoomView.tsx),
   [createRoom.ts](../apps/web/src/createRoom.ts),
   [DialogButtons.tsx](../apps/web/src/components/views/elements/DialogButtons.tsx)
-- TELEMENT.md [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Dialogs);
-  [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home); decision log 2026-11-21.
+- TELEMENT.md [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Dialogs); [Analytics and phoning
+  home](../TELEMENT.md#analytics-and-phoning-home).
 - Tests: [CreateSubspaceDialog.test.tsx](../apps/web/src/components/views/dialogs/CreateSubspaceDialog.test.tsx) "ends
   in the dialogs' shared footer, the prompt at its start, then Cancel and Add";
   [NewRoomIntro.test.tsx](../apps/web/src/components/views/rooms/NewRoomIntro.test.tsx) "should end the sentence after
@@ -1307,11 +1288,10 @@ space's `m.space.child`). Strings `telement|room|enable_encryption_prompt`, `tel
 
 **Mobile notes:**
 
-- Element X has create-room flows on both platforms (general knowledge, not covered by the research); restyle them as
-  a form screen with grouped sections and an "Advanced" disclosure (`DisclosureGroup` on iOS, an expandable row on
-  Android).
+- Element X has create-room flows on both platforms (not in the research); restyle them as a form screen with grouped
+  sections and an "Advanced" disclosure (`DisclosureGroup` on iOS, an expandable row on Android).
 - Telegram's mobile "New Group" asks for members first, then the name and photo. Keep Element's order (name, topic,
-  privacy, then invite) unless the owner chooses otherwise.
+  privacy, then invite).
 - The new room intro is a timeline header; keep it aligned with the bubble column.
 
 **Priority:** P1
@@ -1387,9 +1367,8 @@ A vote is an `org.matrix.msc3381.poll.response` event:
   [_PollCreateDialog.pcss](../apps/web/res/css/views/dialogs/_PollCreateDialog.pcss),
   [_MPollBody.pcss](../apps/web/res/css/views/messages/_MPollBody.pcss),
   [_PollOption.pcss](../apps/web/res/css/components/views/polls/_PollOption.pcss)
-- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Cards and media, Timeline pieces);
-  [Colors, type and components](../TELEMENT.md#colors-type-and-components); decision log 2026-11-13, 2026-11-19,
-  2026-11-21.
+- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (Cards and media, Timeline pieces); [Colors, type
+  and components](../TELEMENT.md#colors-type-and-components).
 - Tests: [AttachButton.test.tsx](../apps/web/src/telement/composer/AttachButton.test.tsx) "says so when polls can't be
   started in the room";
   [AttachMenuViewModel.test.ts](../apps/web/src/viewmodels/telement/composer/AttachMenuViewModel.test.ts);
@@ -1402,9 +1381,9 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 
 **Mobile notes:**
 
-- Both Element X apps have polls (Android fixed changing votes and added radio and checkbox answers in December 2026;
-  iOS has `CreatePollScreen` and `RoomPollsHistoryScreen`). Check which event names they write; a port must read both
-  the unstable and stable names and keep writing names Element Web reads.
+- Both Element X apps have polls (Android fixed changing votes and added radio and checkbox answers; iOS has
+  `CreatePollScreen` and `RoomPollsHistoryScreen`). Check which event names they write; a port must read both the
+  unstable and stable names and keep writing names Element Web reads.
 - Restyle Element X's poll bubble after this entry; Telegram's mobile polls are close (radio rows, then bars after
   voting).
 - Start polls from the attachment sheet, not in threads, as here.
@@ -1417,17 +1396,16 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 
 **What:** Location sharing is Element's: a static location or pin from the paperclip menu, and live location behind a
 Labs switch, drawn in bubbles, with Element's live location viewer (a map of every live share, the list of sharers and
-your own sharing status); Telement ships no map key, so maps need the homeserver's tile server.
+your own sharing status). Telement ships no map key, so maps need the homeserver's tile server.
 
 **Behavior:**
 
 - Sharing: "Location" in the paperclip menu (TL-CMP-002) opens Element's location menu: "My current location", "My live
   location" and "Drop a pin". The live option is left out in a thread's composer, the only composer with a relation, as
-  a live location can't have one; in the room it stays offered while replying, and the live share isn't sent as a
-  reply. A static location replies to what the composer replies to and goes into its thread. It shows only where
-  location sharing is available and the user is a member; like Element, the desktop app doesn't offer it (it is hidden
-  under Electron), so only Telement in a browser shares locations. Element's separate location button in the composer
-  is deleted.
+  a live location can't have one; in the room it stays offered while replying, and the live share isn't sent as a reply.
+  A static location replies to what the composer replies to and goes into its thread. It shows only where location
+  sharing is available and the user is a member; like Element, the desktop app hides it (under Electron), so only
+  Telement in a browser shares locations. Element's separate location button in the composer is deleted.
 - Live location is upstream's Labs feature "Live location sharing" (`feature_location_share_live`, off by default);
   without it, the live option offers to turn it on. A live share lasts 15 minutes (the default), 1 hour or 8 hours
   (upstream `LiveDurationDropdown`).
@@ -1442,27 +1420,27 @@ your own sharing status); Telement ships no map key, so maps need the homeserver
   way to "No live locations" and Close.
 - Live location list (upstream `DialogSidebar` with `BeaconListItem`): a 265px panel over the map's left edge, headed
   "View list", with a close button ("Close sidebar"). Each live share is a row: the sharer's avatar; the name in
-  semibold with "Live until <time>"; a link that opens the latest position in OpenStreetMap and a button that copies
-  it as `lat,lon`; then "Updated <relative time>" in 10px tertiary text. Clicking a row outside the two buttons centers
-  the map on that share. An empty list reads "No live locations". Rows use the arrow cursor (upstream a pointer).
+  semibold with "Live until <time>"; a link that opens the latest position in OpenStreetMap and a button that copies it
+  as `lat,lon`; then "Updated <relative time>" in 10px tertiary text. Clicking a row outside the two buttons centers the
+  map on that share. An empty list reads "No live locations". Rows use the arrow cursor (upstream a pointer).
 - Own sharing status (upstream `DialogOwnBeaconStatus`): a 300px card centered 32px above the dialog's bottom edge, with
   the user's avatar, "Live location enabled", the time left ("3h left", ticking every second in the last minute) and
   Stop. If publishing a position or stopping fails, the status turns to an error and offers Retry.
-- Avatars in the list and the own status (Telement change, 2026-12-17):
+- Avatars in the list and the own status (Telement):
     - A share of the sharer's own position (asset `m.self`) shows their avatar at 32px with a 2px ring in
       `$location-live-color`, the purple that marks a live sharer: #7a47f1 in light, #5c56f5 in dark and dark high
-      contrast, #571cc4 in light high contrast. A dropped pin (`m.pin`) shows the live location icon instead, a
-      32px purple circle with a white pin.
-    - Upstream gives the avatar and the icon `flex: 0 0`, a basis of 0; as Compound's avatar and an svg clip their
-      content, that squeezed the avatar to its 4px of border, a purple dot, and the icon to an 8px sliver of its border
-      and padding. Telement uses `flex: 0 0 auto`, so both keep their 32px: the avatar with a photo, a letter avatar,
-      or a letter avatar shown while the photo loads.
+      contrast, #571cc4 in light high contrast. A dropped pin (`m.pin`) shows the live location icon instead: a 32px
+      purple circle with a white pin.
+    - Both keep their 32px (`flex: 0 0 auto`), whether the avatar is a photo, a letter avatar, or a letter avatar shown
+      while the photo loads. Upstream's `flex: 0 0` (a basis of 0), with Compound's avatar and the svg clipping their
+      content, squeezed the avatar to its 4px of border (a purple dot) and the icon to an 8px sliver of its border and
+      padding.
     - A photo fills the inside of the ring: 28px, 2px in from the avatar's edge on every side. Compound draws the photo
-      as large as the whole avatar, so inside the ring it overran it by 4px and sat 2px off the ring's center.
-    - In the list the icon sits 8px from the sharer's name (`--cpd-space-2x`), as far as an avatar does; at its full
-      32px it would touch the name.
-    - Letter avatars (TL-FND-044) keep the purple ring here, as photos do. Elsewhere their border is transparent so
-      that the gradient runs to the edge.
+      as large as the whole avatar, which overran the ring by 4px and sat 2px off its center.
+    - In the list the icon sits 8px from the sharer's name (`--cpd-space-2x`), as an avatar does; at its full 32px it
+      would otherwise touch the name.
+    - Letter avatars (TL-FND-044) keep the purple ring here, as photos do. Elsewhere their border is transparent so that
+      the gradient runs to the edge.
 - Reply previews say "Reply to <name>" (TL-CMP-003) for locations too.
 
 **Data and interop:** Upstream, through matrix-js-sdk (writes the unstable names, reads both):
@@ -1470,15 +1448,15 @@ your own sharing status); Telement ships no map key, so maps need the homeserver
 - Static location: `m.room.message` with `msgtype: "m.location"`, `body` and `geo_uri` (`geo:51.5,-0.12;u=35`), plus
   `org.matrix.msc3488.location` `{"uri", "description"}`, `org.matrix.msc3488.asset` `{"type": "m.self"}` (or `m.pin`),
   `org.matrix.msc3488.ts` and `org.matrix.msc1767.text`.
-- Live location (MSC3672): a state event `org.matrix.msc3672.beacon_info` whose state key is the sharer's own Matrix
-  ID, with `{"description", "timeout", "live": true, "org.matrix.msc3488.ts", "org.matrix.msc3488.asset"}` (`timeout`
-  in milliseconds: 900000, 3600000 or 28800000), and position events `org.matrix.msc3672.beacon` with
+- Live location (MSC3672): a state event `org.matrix.msc3672.beacon_info` whose state key is the sharer's own Matrix ID,
+  with `{"description", "timeout", "live": true, "org.matrix.msc3488.ts", "org.matrix.msc3488.asset"}` (`timeout` in
+  milliseconds: 900000, 3600000 or 28800000), and position events `org.matrix.msc3672.beacon` with
   `org.matrix.msc3488.location`, `org.matrix.msc3488.ts` and an `m.reference` relation to the beacon info.
 - Stable names (`m.location`, `m.asset`, `m.ts`, `m.beacon_info`, `m.beacon`) must be read too.
-- The live location list and the own status read the beacon info: its asset type picks the avatar (`m.self`) or the
-  icon (`m.pin`); the name is the sharer's room member name, else the beacon info's `description`, else the owner's
-  Matrix ID; "Live until" and the time left are its `org.matrix.msc3488.ts` plus `timeout`. "Updated" is the latest
-  position's `org.matrix.msc3488.ts`. Stop sends a new `beacon_info` state event with `live: false`.
+- The live location list and the own status read the beacon info: its asset type picks the avatar (`m.self`) or the icon
+  (`m.pin`); the name is the sharer's room member name, else the beacon info's `description`, else the owner's Matrix
+  ID; "Live until" and the time left are its `org.matrix.msc3488.ts` plus `timeout`. "Updated" is the latest position's
+  `org.matrix.msc3488.ts`. Stop sends a new `beacon_info` state event with `live: false`.
 
 **Settings:** Labs `feature_location_share_live` (device, default off). `UIFeature.LocationSharing` (default on).
 
@@ -1500,28 +1478,26 @@ your own sharing status); Telement ships no map key, so maps need the homeserver
   [DialogOwnBeaconStatus.tsx](../apps/web/src/components/views/beacon/DialogOwnBeaconStatus.tsx),
   [OwnBeaconStatus.tsx](../apps/web/src/components/views/beacon/OwnBeaconStatus.tsx),
   [_BeaconListItem.pcss](../apps/web/res/css/components/views/beacon/_BeaconListItem.pcss) and
-  [_DialogOwnBeaconStatus.pcss](../apps/web/res/css/components/views/beacon/_DialogOwnBeaconStatus.pcss) (the
-  `flex: 0 0 auto` avatars and icons, the photo that fills the ring, the icon's margin in the list),
+  [_DialogOwnBeaconStatus.pcss](../apps/web/res/css/components/views/beacon/_DialogOwnBeaconStatus.pcss) (the `flex: 0 0
+  auto` avatars and icons, the photo that fills the ring, the icon's margin in the list),
   [_StyledLiveBeaconIcon.pcss](../apps/web/res/css/components/views/beacon/_StyledLiveBeaconIcon.pcss) (upstream, the
-  icon), [_CompoundOverrides.pcss](../apps/web/res/css/telement/_CompoundOverrides.pcss) (the ring around letter
-  avatars there)
-- TELEMENT.md [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (the dropped map key);
-  [Open questions](../TELEMENT.md#open-questions) (the map in reply quotes);
-  [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Letter avatars: the live location list
-  and your own sharing status); decision log 2026-11-11, 2026-11-16, 2026-12-17 ("The live location list and your own
-  sharing status draw avatars at 32px; letter avatars there keep upstream's purple ring").
+  icon), [_CompoundOverrides.pcss](../apps/web/res/css/telement/_CompoundOverrides.pcss) (the ring around letter avatars
+  there)
+- TELEMENT.md [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (the dropped map key); [Open
+  questions](../TELEMENT.md#open-questions) (the map in reply quotes); [Colors, type and
+  components](../TELEMENT.md#colors-type-and-components) (Letter avatars: the live location list and your own sharing
+  status).
 - Tests: [TelegramComposerLayout.test.tsx](../apps/web/src/telement/composer/TelegramComposerLayout.test.tsx) "lists
   photos and videos, files, polls and location in the paperclip menu";
   [AttachMenuViewModel.test.ts](../apps/web/src/viewmodels/telement/composer/AttachMenuViewModel.test.ts) "leaves out
   polls and location when they aren't available";
-  [LiveLocationAvatars.test.browser.ts](../apps/web/src/components/views/beacon/LiveLocationAvatars.test.browser.ts)
-  "A live sharer's avatar in the live location list" and "… in your own sharing status": "is as large as MemberAvatar
-  draws it, not squeezed to its border" and "has the 2px ring that marks a live sharer", each with a letter, a photo,
-  and a photo that is still loading, the ring in all four themes, and "fills the room inside the ring with a photo,
-  centered in the ring"; "The live location icon in the live location list" and "… in your own sharing status": "is
-  as large as the avatar it stands in for, not squeezed to its border and padding" and "leaves the text beside it as
-  far away as an avatar does"; upstream
-  [BeaconListItem.test.tsx](../apps/web/src/components/views/beacon/BeaconListItem.test.tsx) and
+  [LiveLocationAvatars.test.browser.ts](../apps/web/src/components/views/beacon/LiveLocationAvatars.test.browser.ts): "A
+  live sharer's avatar in the live location list" and "… in your own sharing status" ("is as large as MemberAvatar
+  draws it, not squeezed to its border" and "has the 2px ring that marks a live sharer", each with a letter, a photo and
+  a photo still loading, the ring in all four themes; "fills the room inside the ring with a photo, centered in the
+  ring"), "The live location icon in the live location list" and "… in your own sharing status" ("is as large as the
+  avatar it stands in for, not squeezed to its border and padding", "leaves the text beside it as far away as an avatar
+  does"); upstream [BeaconListItem.test.tsx](../apps/web/src/components/views/beacon/BeaconListItem.test.tsx) and
   [BeaconViewDialog.test.tsx](../apps/web/src/components/views/beacon/BeaconViewDialog.test.tsx); Playwright
   [location.spec.ts](../apps/web/playwright/e2e/location/location.spec.ts).
 
@@ -1534,12 +1510,12 @@ your own sharing status); Telement ships no map key, so maps need the homeserver
   threads, and uses MapLibre with a MapTiler key from its build config. A port needs its own tile key or must rely on
   the homeserver's tile server, as Desktop does.
 - Check which event names Element X writes for beacons; a port must read both unstable and stable names.
-- Element's three live share durations (15 minutes, 1 hour, 8 hours) are the ones Telegram's mobile apps have long
-  offered (general knowledge; check whether current Telegram also offers an open-ended share). Keep Element's three.
+- Keep Element's three live share durations (15 minutes, 1 hour, 8 hours), which Telegram's mobile apps have long
+  offered (not in the research; check whether current Telegram also offers an open-ended share).
 - The live location viewer needs the same pieces on a phone: one map with every live share in the room, a list of
   sharers, and the user's own status with Stop. A bottom sheet over a full-screen map fits the list, much as Telegram's
-  mobile apps list live sharers under the map with avatar, name and "updated … ago" (general knowledge). The research
-  doesn't say whether Element X shows a viewer for several sharers; check before reusing its screen.
+  mobile apps list live sharers under the map with avatar, name and "updated … ago" (not in the research). Whether
+  Element X shows a viewer for several sharers is not in the research; check before reusing its screen.
 - Draw sharer avatars and the live location icon at their full size, 32, with the 2px purple live ring, letter avatars
   included, and keep row layouts from shrinking them: the Desktop bug was a flex basis of 0 around an avatar or icon
   that clips its content (a Compose `weight` or a SwiftUI frame without a fixed size can do the same). Draw a photo
@@ -1583,8 +1559,7 @@ call controls use the 36px icon buttons, and the incoming call toast fits the ch
   [_LegacyCallViewButtons.pcss](../apps/web/res/css/views/voip/LegacyCallView/_LegacyCallViewButtons.pcss),
   [_IncomingCallToast.pcss](../apps/web/res/css/views/toasts/_IncomingCallToast.pcss),
   [overrides.en.json](../apps/web/src/telement/i18n/overrides.en.json)
-- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (legacy call buttons hold 20px icons); decision
-  log 2026-11-13 ("Legacy 1:1 call cards in bubbles are stacked", "20px legacy call icons"), 2026-11-24.
+- TELEMENT.md [Radius and spacing](../TELEMENT.md#radius-and-spacing) (legacy call buttons hold 20px icons).
 - Tests: [LegacyCallEvent.test.tsx](../apps/web/src/components/views/messages/LegacyCallEvent.test.tsx) "puts the
   call-back button in a row of its own after the call's state, which a stacked card lays out under it" and "puts the
   decline and accept buttons of a ringing call in one row";
@@ -1592,9 +1567,9 @@ call controls use the 36px icon buttons, and the incoming call toast fits the ch
 
 **Mobile notes:**
 
-- Element X has no legacy one-to-one VoIP (not covered by the research; Element's mobile calls are Element Call). A port
-  only needs to render legacy call events as cards in the timeline (read-only, with "Call back" starting an Element Call
-  or hidden).
+- Element X has no legacy one-to-one VoIP (not in the research; Element's mobile calls are Element Call). A port only
+  needs to render legacy call events as cards in the timeline (read-only, with "Call back" starting an Element Call or
+  hidden).
 - Ringing for Element Call on mobile goes through push and CallKit or Android's Telecom framework, not a toast.
 
 **Priority:** P2
@@ -1626,8 +1601,7 @@ end in the shared dialog footer.
 - [ShareDialog.tsx](../apps/web/src/components/views/dialogs/ShareDialog.tsx),
   [_ShareDialog.pcss](../apps/web/res/css/views/dialogs/_ShareDialog.pcss),
   [AskInviteAnywayDialog.tsx](../apps/web/src/components/views/dialogs/AskInviteAnywayDialog.tsx)
-- TELEMENT.md [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Dialogs); decision log
-  2026-11-23 ("One shared dialog footer … also for … Share").
+- TELEMENT.md [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Dialogs).
 - Tests: [ShareDialog.test.tsx](../apps/web/src/components/views/dialogs/ShareDialog.test.tsx) "ends in the dialog
   footer, copying the link being its action, after the social links"; Playwright
   [share-dialog.spec.ts](../apps/web/playwright/e2e/share-dialog/share-dialog.spec.ts).

@@ -1,37 +1,35 @@
 # Stickers, GIFs and custom emoji
 
-This area covers Telement's own sticker packs, which replace Element's integration-manager sticker widget: where packs
-come from (rooms, spaces, account data), the Stickers tab, the pack preview sheet, the pack editor, a room's own packs,
-sharing packs, recent and favorite stickers, sticker files (still, animated, WebM video and converted TGS) and stickers
-in the timeline. It also covers GIF search on GIPHY, sending GIFs, the user's saved GIFs, and what Telement does with
-custom emoji (emoticon) packs. The main Telegram references are Telegram for macOS's sticker panel, its sticker pack
-sheet and its GIF panel (three columns, Saved GIFs), with Telegram's limits: 120 stickers a pack, 20 emoji a sticker,
-200 saved GIFs (400 with Premium), 512px stickers, and video stickers of 3 seconds and 256 KB. Related entries in
-other areas: the drawer and its tabs (TL-CMP-007, TL-CMP-008, TL-CMP-009), sticker suggestions while typing
-(TL-CMP-014), Settings › Stickers (TL-SET-017), pack rooms kept out of the chat list (TL-LST-023), sticker text in the
-chat list and notifications (TL-LST-006, TL-NTF-001), the message menu (TL-TML-019), GIF autoplay and compression
-(TL-MED-010, TL-MED-012), the Telegram imports (TL-TGM-001 to TL-TGM-007) and the wire formats (TL-DAT-001 to
-TL-DAT-008, TL-DAT-011).
+Telement's own sticker packs, which replace Element's integration-manager sticker widget: where packs come from (rooms,
+spaces, account data), the Stickers tab, the pack preview sheet, the pack editor, a room's own packs, sharing packs,
+recent and favorite stickers, sticker files (still, animated, WebM video, converted TGS) and stickers in the timeline.
+Also GIF search on GIPHY, sending GIFs, the user's saved GIFs, and what Telement does with custom emoji (emoticon)
+packs. The main references are Telegram for macOS's sticker panel, sticker pack sheet and GIF panel (three columns,
+Saved GIFs), and Telegram's limits: 120 stickers a pack, 20 emoji a sticker, 200 saved GIFs (400 with Premium), 512px
+stickers, video stickers of 3 seconds and 256 KB. Related entries: the drawer and its tabs (TL-CMP-007, TL-CMP-008,
+TL-CMP-009), sticker suggestions while typing (TL-CMP-014), Settings › Stickers (TL-SET-017), pack rooms kept out of the
+chat list (TL-LST-023), sticker text in the chat list and notifications (TL-LST-006, TL-NTF-001), the message menu
+(TL-TML-019), GIF autoplay and compression (TL-MED-010, TL-MED-012), the Telegram imports (TL-TGM-001 to TL-TGM-007) and
+the wire formats (TL-DAT-001 to TL-DAT-008, TL-DAT-011).
 
 ### TL-STK-001 Integration-manager sticker picker removed
 
-**What:** Element's only way to send stickers, the integration manager's sticker widget, is gone. Telement's own packs
+**What:** Element's only way to send stickers, the integration manager's sticker widget, is gone; Telement's own packs
 replace it.
 
 **Behavior:**
 
-- Deleted for good on 2026-11-29, not hidden behind a setting:
+- Deleted, not hidden behind a setting, and to stay deleted:
     - `Stickerpicker.tsx`, its styles (`_Stickers.pcss`) and its placeholder;
     - the composer's state for it and the Ctrl/Cmd+; shortcut (`KeyBinding.showStickerPicker`);
     - `WidgetUtils`' sticker picker helpers and `WidgetType.STICKERPICKER`;
-    - the "Show stickers button" setting (`MessageComposerInput.showStickersButton`), which had already gone on
-      2026-11-13, when the button was made to show whenever widgets were enabled.
+    - the "Show stickers button" setting (`MessageComposerInput.showStickersButton`).
 - The `m.stickerpicker` account widget no longer gets its automatic grants (sending `m.sticker`, the legacy
   sticker-sending capability, `visibility`) or its "open integration manager" action.
 - Kept: the widget API's `SendSticker` action. A room widget the user granted sticker sending still sends stickers into
   its room and thread.
-- Differs from upstream: there is no sticker button, shortcut or integration-manager flow. The composer drawer's
-  Stickers tab (TL-STK-002) is the only picker.
+- Differs from upstream: no sticker button, shortcut or integration-manager flow. The drawer's Stickers tab (TL-STK-002)
+  is the only picker.
 
 **Data and interop:** An `m.stickerpicker` widget in the user's `m.widgets` account data is left as it is and never
 shown, so other clients that use it keep it. Stickers that room widgets send are ordinary `m.sticker` events.
@@ -47,7 +45,7 @@ shown, so other clients that use it keep it. Stickers that room widgets send are
   [KeyboardShortcuts.ts](../apps/web/src/accessibility/KeyboardShortcuts.ts),
   [Settings.tsx](../apps/web/src/settings/Settings.tsx).
 - TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Deleted from Element, to stay deleted"),
-  [Behavior changes](../TELEMENT.md#behavior-changes) ("Stickers"), decision log 2026-11-29.
+  [Behavior changes](../TELEMENT.md#behavior-changes) ("Stickers").
 - Tests: [WidgetMessaging.test.ts](../apps/web/src/stores/widgets/WidgetMessaging.test.ts) (the `SendSticker` action).
 
 **Mobile notes:** Element X has no widgets and no integration-manager sticker picker, so there is nothing to remove. A
@@ -59,35 +57,35 @@ port must not add one. If a port ever supports room widgets, keep `SendSticker` 
 
 ### TL-STK-002 Stickers tab in the drawer
 
-**What:** The composer drawer's Stickers tab: the user's favorite and recent stickers and every pack they can use in
-the chat, searchable, each sent with one click, as in Telegram for macOS.
+**What:** The composer drawer's Stickers tab, as in Telegram for macOS: the user's favorite and recent stickers and
+every pack they can use in the chat, searchable, each sent with one click.
 
 **Behavior:**
 
-- Layout, inside the drawer's 340px × min(450px, 80vh) panel (TL-CMP-007): the pack strip at the top (TL-CMP-008's
-  36px tabs), then an optional notice, the search pill (placeholder "Search") and the grid. The notice and the search
-  scroll away with the stickers.
+- Layout, in the drawer's 340px × min(450px, 80vh) panel (TL-CMP-007): the pack strip at the top (TL-CMP-008's 36px
+  tabs), then an optional notice, the search pill (placeholder "Search") and the grid. The notice and the search scroll
+  away with the stickers.
 - The strip, in order:
     - Favorites (star glyph) when there are favorites, Recent (clock glyph) when there are recent stickers;
     - this room's packs and its spaces' packs, then the user's own packs and the packs they enabled, then the legacy
       pack (TL-STK-006); within each group, the store's order (TL-STK-003);
-    - "+" ("Create a pack"), which stays in view at the strip's end and opens the pack editor (TL-STK-011) with no menu.
-- Pack tabs show the pack's icon at 28px, fitted without cropping; an icon that is the room's avatar is round and
-  fills its circle. A tab's tooltip and accessible name are the pack's name.
+    - "+" ("Create a pack"), always in view at the strip's end, which opens the pack editor (TL-STK-011) with no menu.
+- Pack tabs show the pack's icon at 28px, fitted without cropping; an icon that is the room's avatar is round and fills
+  its circle. A tab's tooltip and accessible name are the pack's name.
 - Picking a tab scrolls its section to the top and keeps that tab selected until the user scrolls; otherwise the
   selected tab follows the topmost section in view. Picking a tab during a search clears the search first.
 - The grid: sections with a 16px semibold header ("Favorites", "Recent", the pack's name), five 64px cells a row spread
   across the width so the first and last line up with the search's 8px inset, each sticker 60px and fitted without
   cropping. Hover fills the cell (8px radius); a pressed sticker shrinks to 95% (0.1s ease-out, none under reduced
   motion). The list is virtualized. A sticker can show three times: in Favorites, in Recent and in its pack.
-- Recent's header ends with an × (24px box, 16px glyph, tooltip and label "Clear recent stickers"). It clears the
-  recent stickers on every device without asking, with the toast "Recent stickers cleared" or "Couldn't clear your
-  recent stickers".
+- Recent's header ends with an × (24px box, 16px glyph, tooltip and label "Clear recent stickers"). It clears the recent
+  stickers on every device without asking, with the toast "Recent stickers cleared" or "Couldn't clear your recent
+  stickers".
 - Sending: a click, Enter or Space sends the sticker at once where the composer would send a message: its room, its
-  thread, replying to what the composer replies to (TL-DAT-007). Like sending a message, it clears the composer's reply
-  and, with upstream's "Jump to the bottom of the timeline when you send a message" on (the default), scrolls to the
-  bottom; the sticker goes first among the recent ones (TL-STK-007); a chat not created yet gets it once it exists. The
-  drawer then closes, unless it is docked (TL-CMP-009).
+  thread, replying to what the composer replies to (TL-DAT-007). As for a message, it clears the composer's reply and,
+  with upstream's "Jump to the bottom of the timeline when you send a message" on (the default), scrolls to the bottom;
+  the sticker goes first among the recent ones (TL-STK-007); a chat not created yet gets it once it exists. The drawer
+  then closes, unless docked (TL-CMP-009).
 - The sticker menu: right-click a sticker (or the context menu key; Shift+F10 too, except on macOS, a known gap) for
   "View pack", "Add to favorites" or "Remove from favorites", and in Recent "Remove from recent" (no toast).
   Right-clicking elsewhere in the grid opens nothing, not even the browser's menu.
@@ -139,8 +137,8 @@ the chat, searchable, each sent with one click, as in Telegram for macOS.
 - `m.mentions` is always there, as upstream's `attachMentions` sets it: empty, or naming the replied-to sender. A
   sticker from a pack that carries no animated flag (another client's) is sent without either flag, unless it is a
   video.
-- The dismissed notice is `Stickers.encryptionNoticeDismissed: true` in the `im.vector.web.settings` account data,
-  which Element Web shares (TL-DAT-013).
+- The dismissed notice is `Stickers.encryptionNoticeDismissed: true` in the `im.vector.web.settings` account data, which
+  Element Web shares (TL-DAT-013).
 
 **Settings:** `Stickers.encryptionNoticeDismissed` (account, default false, not shown in Settings).
 
@@ -153,9 +151,8 @@ the chat, searchable, each sent with one click, as in Telegram for macOS.
   [StickerPackStrip.tsx](../packages/shared-components/src/telement/stickers/StickerPickerView/StickerPackStrip.tsx),
   [StickerPickerView.module.css](../packages/shared-components/src/telement/stickers/StickerPickerView/StickerPickerView.module.css),
   [sendSticker.ts](../apps/web/src/telement/stickers/sendSticker.ts).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("The Stickers tab", picks D2 a, D11 a, D12 a, D13 a,
-  D18 a, page 2 3 a and 10 a), [GIFs](../TELEMENT.md#gifs) (the Shift+F10 gap), decision log 2026-11-29 and
-  2026-11-30.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("The Stickers tab"), [GIFs](../TELEMENT.md#gifs) (the
+  Shift+F10 gap).
 - Unit tests:
   [StickerPickerViewModel.test.ts](../apps/web/src/viewmodels/telement/stickers/StickerPickerViewModel.test.ts),
   [StickerPickerView.test.tsx](../packages/shared-components/src/telement/stickers/StickerPickerView/StickerPickerView.test.tsx),
@@ -169,17 +166,17 @@ the chat, searchable, each sent with one click, as in Telegram for macOS.
 **Mobile notes:**
 
 - Telegram's phone apps open emoji, stickers and GIFs in one panel from the smiley next to the field, in place of the
-  keyboard. On iOS the Stickers button turns into an Emoji button while typing; Android's sticker sections are named
+  keyboard. On iOS the Stickers button turns into an Emoji button while typing; Android names the sticker sections
   "Recently Used" and "Favorites". Telegram for macOS switches the panel's tabs by swiping sideways.
-- Android: a `LazyVerticalGrid(GridCells.Fixed(5))` with section headers and a `LazyRow` strip. iOS: a `LazyVGrid` of
-  five columns and a horizontal `ScrollView` strip. Use a long press for the sticker menu (Telegram's phone apps show
-  the sticker large on a long press, with its actions; not checked for this document).
+- Android: a `LazyVerticalGrid(GridCells.Fixed(5))` with section headers and a `LazyRow` strip. iOS: a five-column
+  `LazyVGrid` and a horizontal `ScrollView` strip. Use a long press for the sticker menu (Telegram's phone apps show the
+  sticker large on a long press, with its actions; unchecked).
 - Without hover, "plays while hovered" becomes "plays while pressed or shown large"; Enter and the arrow keys apply only
   with a hardware keyboard.
 - Element X iOS sends stickers from "the room's sticker packs" through a Sticker option in the attachment menu (PR
   #6565, 26.12.1) and lists the room's packs (#6567, 26.12.0), leaving out empty packs and packs disabled elsewhere.
-  Element X Android has no picker (issue #4162 is open). research.md found no pack creation in either app; it didn't
-  look for favorites, recent stickers or sticker search.
+  Element X Android has no picker (issue #4162 is open). research.md found no pack creation in either app and didn't
+  check favorites, recent stickers or sticker search.
 - matrix-rust-sdk's `Timeline::send_sticker` takes no extra content, so it can't carry the MSC4459 pack reference
   (TL-DAT-007) without an SDK change.
 
@@ -189,14 +186,14 @@ the chat, searchable, each sent with one click, as in Telegram for macOS.
 
 ### TL-STK-003 Reading image packs: sources and order
 
-**What:** Which packs Telement offers in a chat and in which order, and how it reads each pack, so that every device
-and every client that reads image packs shows the same packs.
+**What:** Which packs Telement offers in a chat, in which order, and how it reads each, so every device and every client
+that reads image packs shows the same packs.
 
 **Behavior:**
 
 - Sources, in the spec's order:
-    1. Packs enabled for every room under either account data name, merged, sorted by MSC4377's order (compared as
-       text, packs with an order first), then by name (locale compare), with packs Telement can't read last.
+    1. Packs enabled for every room under either account data name, merged, sorted by MSC4377's order (compared as text,
+       packs with an order first), then by name (locale compare), with packs Telement can't read last.
     2. The packs of the room being viewed, by name.
     3. The packs of the room's canonical space chain, by name within each space. A canonical parent is an
        `m.space.parent` event with `canonical: true` and a non-empty `via`; of several, the lowest room ID the user is
@@ -212,11 +209,11 @@ and every client that reads image packs shows the same packs.
   one on a tie; content without an `images` object, or a redacted event, is a deleted pack; images whose `url` isn't
   `mxc://` are skipped; malformed shortcodes are kept; images sort by `fi.mau.msc4389.order` (missing is 0), then by
   shortcode. Each image's emoji are read as TL-DAT-006 says.
-- Room state can't be read from outside, so packs in rooms the user isn't joined to are unreadable: an enabled one
-  gives no stickers and shows in Settings › Stickers as unreadable ("This pack is in a room you're not in.", named
-  after its room, else "Unavailable pack"). Rejoining the room brings its stickers back.
-- The user's own packs are the packs in image pack rooms (MSC4476, room type `m.image_pack` or
-  `com.beeper.image_pack`) that the user created and is joined to, oldest room first, shared packs' rooms included.
+- Room state can't be read from outside, so packs in rooms the user isn't joined to are unreadable: an enabled one gives
+  no stickers and shows in Settings › Stickers as unreadable ("This pack is in a room you're not in.", named after its
+  room, else "Unavailable pack"). Rejoining the room brings its stickers back.
+- The user's own packs are the packs in image pack rooms (MSC4476, room type `m.image_pack` or `com.beeper.image_pack`)
+  that the user created and is joined to, oldest room first, shared packs' rooms included.
 - Everything updates live: on either enabled-packs list, the legacy pack, the recent and favorite lists and
   `im.vector.web.settings`; on pack state events, `m.space.parent` and `m.room.create`; on a room's name or avatar in
   rooms holding packs; and on membership changes.
@@ -266,16 +263,16 @@ and every client that reads image packs shows the same packs.
 **Mobile notes:**
 
 - matrix-rust-sdk's `Room::image_packs()` (PR #7497) returns enabled packs, then the room's, then its spaces', but:
-    - it reads only the stable names, never `im.ponies.*`;
-    - it walks every joined ancestor space rather than the canonical chain, with no 3-level limit;
-    - it has no live updates;
+    - reads only the stable names, never `im.ponies.*`;
+    - walks every joined ancestor space rather than the canonical chain, with no 3-level limit;
+    - has no live updates;
     - its FFI `ImagePackImage` has only `shortcode`, `url`, `body` and a typed `info`, which, by research.md's reading
       of the struct, drops Telement's `dev.hloth.telement.emoji` list.
-- Raw state through `Room::state_events()` (`content_json`) works only for types in sliding sync's `required_state`:
-  the room list asks for `m.room.image_pack` but not `im.ponies.room_emotes`, and no FFI setting adds types. Ports need
-  an SDK change (or a `/state` request) to read the unstable copies.
+- Raw state through `Room::state_events()` (`content_json`) works only for types in sliding sync's `required_state`: the
+  room list asks for `m.room.image_pack` but not `im.ponies.room_emotes`, and no FFI setting adds types. Ports need an
+  SDK change (or a `/state` request) to read the unstable copies.
 - Write one pack reader with Telement's rules (a Rust module in the SDK fork, or ports of `parseImagePack.ts` and
-  `ImagePackStore.ts`) and test it against the same fixtures as the desktop tests.
+  `ImagePackStore.ts`) and test it against the desktop tests' fixtures.
 - Element X iOS lists the room's packs (#6567) but leaves out empty packs and packs disabled elsewhere "until the SDK
   exposes the full list". FluffyChat's matrix-dart-sdk reads `im.ponies.room_emotes` but not `m.image_pack.rooms`, by a
   code search research.md calls incomplete.
@@ -338,12 +335,11 @@ private room.
 
 **Desktop reference:**
 
-- Code: [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`PACK_ROOM_NAME`,
-  `PACK_ROOM_TOPIC`, `getOrCreatePackRoom`, `createPackRoom`, `createOwnRoom`),
+- Code: [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`PACK_ROOM_NAME`, `PACK_ROOM_TOPIC`,
+  `getOrCreatePackRoom`, `createPackRoom`, `createOwnRoom`),
   [imagePackRoom.ts](../apps/web/src/telement/stickers/imagePackRoom.ts) (`ImagePackRoomType`, `isSharedPackRoom`,
   `findOwnPackRooms`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Where the library lives", "The pack room", pick D1 c),
-  decision log 2026-11-11 and 2026-11-29.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Where the library lives", "The pack room").
 - Unit tests: [ImagePackWriter.test.ts](../apps/web/src/telement/stickers/ImagePackWriter.test.ts) ("the pack room":
   "creates a private pack room where only the user may send anything, its encryption left to the server", "makes the
   room low priority, and still creates it when that fails", "reuses the user's pack room, and creates only one when
@@ -356,9 +352,9 @@ private room.
   port needs an SDK change, or a raw `/createRoom` request, to create this room. `set_is_low_priority` covers the tag.
 - Of the room type, joined rooms' `RoomInfo` exposes only `is_space` (`RoomPreview` and space children do give
   `RoomType::Custom`), so finding the user's pack rooms also needs an SDK change. Whether `RoomInfo` gives the creator,
-  which Telement also checks, wasn't looked at. The room list has no room-type filter for hiding them (TL-LST-023).
-- A port must find and reuse the desktop's room: create one only after the first full sync shows none, as a second
-  room splits the user's packs across rooms until both are read.
+  which Telement also checks, is unchecked. The room list has no room-type filter for hiding them (TL-LST-023).
+- A port must find and reuse the desktop's room: create one only after the first full sync shows none, as a second room
+  splits the user's packs across rooms until both are read.
 
 **Priority:** P0
 
@@ -378,8 +374,8 @@ status calls for.
     - Enabled: a pack elsewhere enabled for every room, as other clients enable packs;
     - Available: a pack the user can read and hasn't added;
     - Legacy: the legacy personal pack (TL-STK-006).
-- Add (the sheet's "Add N stickers", Room settings › Stickers' "Add to my stickers") writes a copy into the user's
-  pack room (TL-STK-004) under a new state key, then enables it:
+- Add (the sheet's "Add N stickers", Room settings › Stickers' "Add to my stickers") writes a copy into the user's pack
+  room (TL-STK-004) under a new state key, then enables it:
     - its sticker images, without the per-image `usage` of unstable copies, renumbered 0 to n (MSC4389);
     - the original's other `pack` keys and its `attribution`, its name as `display_name`, `usage: ["sticker"]`, and
       `avatar_url` when the pack had its own icon or showed its room's avatar (not when its icon was only its first
@@ -423,12 +419,10 @@ Other clients see the copy as one of the user's packs in a room of theirs, and i
 **Desktop reference:**
 
 - Code: [stickerPackActions.ts](../apps/web/src/telement/stickers/stickerPackActions.ts),
-  [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`copyPack`, `deletePack`,
-  `enablePack`, `disablePack`), [ImagePackStore.ts](../apps/web/src/telement/stickers/ImagePackStore.ts)
-  (`StickerPackStatus`, `getPackStatus`, `findCopy`),
-  [confirmPackDeletion.ts](../apps/web/src/telement/stickers/confirmPackDeletion.ts).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Adding and removing packs", picks D8 c, D9 a, page 2
-  1 a, 2 a, 6 a), decision log 2026-11-29 and 2026-11-30.
+  [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`copyPack`, `deletePack`, `enablePack`,
+  `disablePack`), [ImagePackStore.ts](../apps/web/src/telement/stickers/ImagePackStore.ts) (`StickerPackStatus`,
+  `getPackStatus`, `findCopy`), [confirmPackDeletion.ts](../apps/web/src/telement/stickers/confirmPackDeletion.ts).
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Adding and removing packs").
 - Unit tests: [stickerPackActions.test.ts](../apps/web/src/telement/stickers/stickerPackActions.test.ts),
   [ImagePackWriter.test.ts](../apps/web/src/telement/stickers/ImagePackWriter.test.ts) ("copyPack", "enabled packs"),
   [ImagePackStore.test.ts](../apps/web/src/telement/stickers/ImagePackStore.test.ts) ("copies and what each pack is to
@@ -458,8 +452,8 @@ once, into Telement's packs.
 
 **Behavior:**
 
-- Read from the `im.ponies.user_emotes` account data, whose content has a pack event's shape. It is offered last among
-  the sources while it has stickers and `Stickers.legacyPackMoved` is off.
+- Read from the `im.ponies.user_emotes` account data, whose content has a pack event's shape. Offered last among the
+  sources while it has stickers and `Stickers.legacyPackMoved` is off.
 - Where it shows: in the Stickers tab as a section named after its `display_name`, else "From other apps", whose header
   has a "Move to Telement's packs" text button; in its sheet with an accent "Move to Telement's packs" pill; as the last
   row of Settings › Stickers, which can't be dragged, with a "Move to Telement's packs" button. Its icon is never round.
@@ -487,7 +481,7 @@ once, into Telement's packs.
   [stickerPackActions.ts](../apps/web/src/telement/stickers/stickerPackActions.ts) (`moveLegacyPack`),
   [StickerPacksSettingsViewModel.ts](../apps/web/src/viewmodels/telement/stickers/StickerPacksSettingsViewModel.ts)
   (`legacyRow`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Adding and removing packs"), decision log 2026-11-29.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Adding and removing packs").
 - Unit tests: [ImagePackStore.test.ts](../apps/web/src/telement/stickers/ImagePackStore.test.ts) ("the legacy personal
   pack"), [StickerPickerViewModel.test.ts](../apps/web/src/viewmodels/telement/stickers/StickerPickerViewModel.test.ts)
   ("offers to move the legacy personal pack into Telement's packs"),
@@ -524,11 +518,11 @@ after their pack is gone.
 - Sharing a pack points its recent and favorite stickers at its new room (TL-STK-016).
 - These lists stay out of `m.recent_emoji`, so other clients don't show stickers among recent emoji.
 - Writes follow TL-DAT-011: each starts from the newest synced list, keeps the event's other keys, and waits for the
-  previous write of the same type to sync back, so two quick changes never undo each other. Entries without an
-  `mxc://` URL are dropped when read.
+  previous write of the same type to sync back, so two quick changes never undo each other. Entries without an `mxc://`
+  URL are dropped when read.
 
-**Data and interop:** Account data `dev.hloth.telement.recent_stickers` and `dev.hloth.telement.favorite_stickers`,
-both `{"stickers": [...]}`, newest first:
+**Data and interop:** Account data `dev.hloth.telement.recent_stickers` and `dev.hloth.telement.favorite_stickers`, both
+`{"stickers": [...]}`, newest first:
 
 ```json
 {
@@ -560,8 +554,7 @@ Limits: `MAX_RECENT_STICKERS` 20, `MAX_FAVORITE_STICKERS` 20. Other clients don'
   [toggleFavoriteSticker.ts](../apps/web/src/telement/stickers/toggleFavoriteSticker.ts),
   [accountDataList.ts](../apps/web/src/telement/accountData/accountDataList.ts),
   [StickerMenuOptions.tsx](../apps/web/src/telement/message-context-menu/StickerMenuOptions.tsx).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Limits", pick D10 a), decision log
-  2026-11-30 and 2026-12-11.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Limits").
 - Unit tests: [stickerCollections.test.ts](../apps/web/src/telement/stickers/stickerCollections.test.ts),
   [toggleFavoriteSticker.test.ts](../apps/web/src/telement/stickers/toggleFavoriteSticker.test.ts),
   [StickerMenuOptions.test.tsx](../apps/web/src/telement/message-context-menu/StickerMenuOptions.test.tsx); the write
@@ -587,8 +580,8 @@ with why its pack can't be shown.
 **Behavior:**
 
 - Opens from a sticker in a chat, View pack (message menu, Stickers tab), Room settings › Stickers, Settings › Stickers
-  (packs the user didn't make; theirs open the editor) and pack links (TL-DAT-005). It is a dialog that keeps the focus
-  and closes on Escape, its × or a click beside it.
+  (packs the user didn't make; theirs open the editor) and pack links (TL-DAT-005). A dialog that keeps the focus and
+  closes on Escape, its × or a click beside it.
 - Geometry: 352px wide (at most the window), at most min(600px, 85vh) tall; corners concentric with its controls (26px
   at the top, 34px at the bottom); no frame or padding of its own.
 - Header (8px padding, a separator under it): a 36px × ("Close") at the start, the title centered (17px semibold, at
@@ -602,9 +595,9 @@ with why its pack can't be shown.
     - Copy, Added or Enabled: a red text button "Remove N stickers";
     - Legacy: an accent pill "Move to Telement's packs";
     - Created: an accent text button "Edit pack", which closes the sheet and opens the editor.
-- The "…" menu of a pack the user made: "Share pack" (not yet shared), "Copy link" (shared), "Stop sharing" (shared)
-  and a red "Delete pack" (asks first, TL-STK-005). Any shared pack with a snapshot, someone else's too, offers "Copy
-  link" (toast "Link copied").
+- The "…" menu of a pack the user made: "Share pack" (not yet shared), "Copy link" (shared), "Stop sharing" (shared) and
+  a red "Delete pack" (asks first, TL-STK-005). Any shared pack with a snapshot, someone else's too, offers "Copy link"
+  (toast "Link copied").
 - Results: Add, Remove and Move show a toast and close the sheet; Share and Stop sharing keep it open on the pack
   (TL-STK-016). While one runs, the main button is disabled and marked busy.
 - Clicking a sticker sends it to the chat and thread the sheet was opened from, replying to what that chat's composer
@@ -621,8 +614,8 @@ with why its pack can't be shown.
 - A pack link whose snapshot can't be loaded shows only "This pack couldn't be loaded." under the title "Sticker pack".
 - The sheet follows the pack as it changes (added elsewhere, it offers Remove); a pack deleted meanwhile keeps showing
   as it was until the sheet closes.
-- Because Element shows one dialog at a time, a question asked over the sheet hides it until answered; the sheet's view
-  model lives as long as the sheet is open, so it comes back as it was.
+- Element shows one dialog at a time, so a question asked over the sheet hides it until answered; the sheet's view model
+  lives as long as the sheet is open, so it comes back as it was.
 - Accessibility: the dialog is named by its title; sendable stickers are buttons, others images, each named like the
   Stickers tab's.
 
@@ -640,8 +633,7 @@ TL-STK-005 and TL-STK-016.
   [StickerPackSheetView.module.css](../packages/shared-components/src/telement/stickers/StickerPackSheetView/StickerPackSheetView.module.css),
   [_StickerPackSheet.pcss](../apps/web/res/css/telement/_StickerPackSheet.pcss),
   [tokens.css](../packages/shared-components/src/telement/tokens.css) (`--tl-radius-sheet`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("The pack preview", picks D16 a, page 2 4 a and 5 a),
-  decision log 2026-11-29 and 2026-11-30.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("The pack preview").
 - Unit tests:
   [StickerPackSheetViewModel.test.ts](../apps/web/src/viewmodels/telement/stickers/StickerPackSheetViewModel.test.ts),
   [StickerPackSheetView.test.tsx](../packages/shared-components/src/telement/stickers/StickerPackSheetView/StickerPackSheetView.test.tsx),
@@ -656,7 +648,7 @@ TL-STK-005 and TL-STK-016.
   scrolling and the main action pinned at the bottom. Keep × at the start and "…" at the end.
 - Telegram for iOS redesigned its sticker and emoji pack preview panels on 2026-02-09; compare against it rather than
   the macOS sheet for touch spacing.
-- research.md doesn't say whether Element X has a pack preview; it found no pack creation or editing.
+- research.md doesn't say whether Element X has a pack preview.
 
 **Priority:** P1
 
@@ -669,9 +661,9 @@ TL-STK-005 and TL-STK-016.
 **Behavior:**
 
 - Size: every sticker is fitted into Telegram's 208px box (its longest side 208px, scaled up or down from `info.w/h`,
-  else the loaded size), at least 40px on its shortest side, without stretching or cropping (`object-fit: contain`),
-  and without the rounded corners of bubble media. Element's 12px of padding above and below stay.
-- Upstream showed the sticker's body in a tooltip on hover; Telement shows none.
+  else the loaded size), at least 40px on its shortest side, without stretching or cropping (`object-fit: contain`), and
+  without the rounded corners of bubble media. Element's 12px of padding above and below stay.
+- No tooltip (upstream showed the body on hover).
 - Before it loads: its blurhash if it has one, else Element's 80px sticker placeholder.
 - Validation: upstream's `validateStickerMimetype` showed a file tile for anything but `image/*`. Telement accepts
   `image/*`, `video/*` or no mimetype, as long as a thumbnail, if any, is an image.
@@ -688,9 +680,9 @@ TL-STK-005 and TL-STK-016.
   (TL-TML-019); Copy image skips a video sticker's still.
 - Animation follows TL-STK-010. An animated sticker's still is the `thumbnail_url` it carries when that isn't the
   sticker itself. Video stickers play as TL-STK-013 says.
-- In a reply's quote a sticker shows as a small picture, 44px tall, through upstream's reply image body; a video
-  sticker plays there too. Its animation there follows "Autoplay GIFs", not the sticker setting (TL-STK-010). A sticker
-  that replies keeps the quote above it (pick D15 b).
+- In a reply's quote a sticker shows as a small picture, 44px tall, through upstream's reply image body; a video sticker
+  plays there too. Its animation there follows "Autoplay GIFs", not the sticker setting (TL-STK-010). A sticker that
+  replies keeps the quote above it.
 - On a chat wallpaper, the sticker's time sits on a frosted pill (TL-TML-032). The chat list and notifications show
   "<first emoji> Sticker" (TL-LST-006, TL-NTF-001).
 - Accessibility: the sticker is a button; the image's alt text is the body; a video sticker's button is named by its
@@ -726,13 +718,12 @@ TL-STK-005 and TL-STK-016.
   [MImageReplyBody.tsx](../apps/web/src/components/views/messages/MImageReplyBody.tsx),
   [stickerSize.ts](../apps/web/src/telement/stickers/stickerSize.ts) (`stickerTimelineSize`),
   [validateMediaMimetype.ts](../apps/web/src/telement/media/validateMediaMimetype.ts) (`validateStickerMimetype`),
-  [ImagePackStore.ts](../apps/web/src/telement/stickers/ImagePackStore.ts) (`findPackForSticker`,
-  `readPackReference`, `readPackLink`), [StickerPackSheet.tsx](../apps/web/src/telement/stickers/StickerPackSheet.tsx)
+  [ImagePackStore.ts](../apps/web/src/telement/stickers/ImagePackStore.ts) (`findPackForSticker`, `readPackReference`,
+  `readPackLink`), [StickerPackSheet.tsx](../apps/web/src/telement/stickers/StickerPackSheet.tsx)
   (`stickerSheetForEvent`),
   [StickerMenuOptions.tsx](../apps/web/src/telement/message-context-menu/StickerMenuOptions.tsx),
   [_MStickerBody.pcss](../apps/web/res/css/views/messages/_MStickerBody.pcss).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("In chats", picks D5 a, D15 b, D17 a), decision log
-  2026-11-29.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("In chats").
 - Unit tests: [MStickerBody.test.tsx](../apps/web/src/components/views/messages/MStickerBody.test.tsx) ("shows no
   tooltip, and opens the sticker's pack when clicked", "fits every sticker in Telegram's 208px box, whatever its info
   says"), [MImageReplyBody.test.tsx](../apps/web/src/components/views/messages/MImageReplyBody.test.tsx),
@@ -758,26 +749,25 @@ TL-STK-005 and TL-STK-016.
 
 ### TL-STK-010 Animated sticker looping
 
-**What:** Animated and video stickers loop while visible, or play only when the user points at them, or stay still
-under the system's reduced motion.
+**What:** Animated and video stickers loop while visible, or play only when the user points at them, or stay still under
+the system's reduced motion.
 
 **Behavior:**
 
 - Three modes, wherever Telement draws the sticker (chats, the Stickers tab, sheets, the editor, the suggestions):
     - loop: "Loop animated stickers" is on (the default) and the system doesn't ask for reduced motion;
-    - hover: the switch is off; stickers show their first frame and play while hovered, or while focused in the
-      pickers, sheets and editor;
+    - hover: the switch is off; stickers show their first frame and play while hovered, or while focused in the pickers,
+      sheets and editor;
     - still: the system asks for reduced motion (`prefers-reduced-motion: reduce`); first frame, hovered or not.
-- The first frame is the still a sticker carries as its thumbnail (when that isn't the sticker itself). Without one,
-  an animated image's first frame is the server's 128×128 thumbnail in the pickers and sheets, and a frame Element
-  draws from the image in chats (upstream); a video sticker shows its paused first frame. Telement's own animated and
-  video stickers always carry a still (TL-STK-012).
-- Animated stickers don't get the "GIF" label that still GIFs get (TL-MED-010), except in reply quotes.
-- Reply quotes are the exception: upstream's reply image body (`MImageReplyBody`) draws a quoted sticker and isn't
-  overridden for stickers, so there it follows "Autoplay GIFs" (TL-MED-010). With that on (Telement's default) the
-  sticker loops; with it off, or under reduced motion, which turns it off, the quote shows the still with Element's
-  "GIF" label and plays while hovered. This looks unintended next to the rest of this entry; the owner should say
-  whether ports copy it or apply the three modes to quotes too.
+- The first frame is the still a sticker carries as its thumbnail (when that isn't the sticker itself). Without one, an
+  animated image's first frame is the server's 128×128 thumbnail in the pickers and sheets, and a frame Element draws
+  from the image in chats (upstream); a video sticker shows its paused first frame. Telement's own animated and video
+  stickers always carry a still (TL-STK-012).
+- Animated stickers don't get the "GIF" label that still GIFs get (TL-MED-010), except in reply quotes. Upstream's reply
+  image body (`MImageReplyBody`) draws a quoted sticker and isn't overridden for stickers, so there it follows "Autoplay
+  GIFs" (TL-MED-010): with that on (Telement's default) the sticker loops; with it off, or under reduced motion, which
+  turns it off, the quote shows the still with Element's "GIF" label and plays while hovered. Open question: this looks
+  unintended; should ports copy it or apply the three modes to quotes too?
 - Video stickers pause while off screen and resume where they were; when they stop playing (the pointer leaves in the
   hover mode) they go back to their first frame (TL-STK-013).
 - Under reduced motion the switch is disabled and treated as off, with "Off while your system is set to reduce motion."
@@ -797,11 +787,9 @@ true, disabled under reduced motion (`ReducedMotionController`).
   [StickerImage.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerImage.tsx),
   [MStickerBody.tsx](../apps/web/src/components/views/messages/MStickerBody.tsx),
   [MImageReplyBody.tsx](../apps/web/src/components/views/messages/MImageReplyBody.tsx) (`autoplaysAnimation`,
-  `labelsAnimation`, which only MStickerBody overrides),
-  [Settings.tsx](../apps/web/src/settings/Settings.tsx),
+  `labelsAnimation`, which only MStickerBody overrides), [Settings.tsx](../apps/web/src/settings/Settings.tsx),
   [StickersUserSettingsTab.tsx](../apps/web/src/telement/settings/StickersUserSettingsTab.tsx).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("In chats", pick D14 a), [GIFs](../TELEMENT.md#gifs)
-  (reduced motion, D15 a), decision log 2026-11-29 and 2026-11-30.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("In chats"), [GIFs](../TELEMENT.md#gifs) (reduced motion).
 - Unit tests: [animationMode.test.ts](../apps/web/src/telement/media/animationMode.test.ts),
   [stickerAnimation.test.ts](../apps/web/src/telement/stickers/stickerAnimation.test.ts),
   [MStickerBody.test.tsx](../apps/web/src/components/views/messages/MStickerBody.test.tsx) ("size and animation", "a
@@ -815,8 +803,8 @@ true, disabled under reduced motion (`ReducedMotionController`).
 
 - Reduced motion: Android's "Remove animations" (`Settings.Global.ANIMATOR_DURATION_SCALE` is 0), iOS's
   `UIAccessibility.isReduceMotionEnabled` with its change notification.
-- There is no hover on touch screens: in the hover mode, play a sticker while it is pressed or shown large.
-- Telegram's phone apps put this choice under their power saving settings (not checked for this document).
+- No hover on touch screens: in the hover mode, play a sticker while it is pressed or shown large.
+- Telegram's phone apps put this choice under their power saving settings (unchecked).
 
 **Priority:** P2
 
@@ -846,8 +834,8 @@ order, and Done to save.
       are ignored;
     - then the stickers at 70% of the tile, their first emoji in a 24px badge at the corner, or a red mark and a red
       border while a sticker has none;
-    - a tile uploading shows the sticker at 50% opacity under a 32px progress ring (accent on a gray track); a TGS
-      file shows nothing under the ring until it is converted;
+    - a tile uploading shows the sticker at 50% opacity under a 32px progress ring (accent on a gray track); a TGS file
+      shows nothing under the ring until it is converted;
     - a failed tile shows the reason in red (such as "Unsupported file", whose tooltip gives the whole reason "Not a
       PNG, WebP, GIF, WebM or TGS file") and an × ("Remove"); failed tiles are left out of the pack.
 - Tiles move by dragging (a 2px accent line marks where it lands) or with Alt+arrows (TL-FND-052); arrows alone move the
@@ -879,11 +867,10 @@ order, and Done to save.
   The name and icon change only if the editor changed them. An unchanged pack closes without writing.
 - The editor shows only a pack's sticker images. A mixed pack's emoticon-only images (TL-STK-021) aren't shown, count
   toward the 60,000 bytes, and are kept on Done, numbered after the stickers.
-- Done's toasts: a new pack of the user's "<name> has been added to your stickers."; an import written over an older
-  one "<name> has been updated."; an edit or update that wrote only one copy "Saved, but some apps won't see the
-  change: you may change only one of the pack's two copies."; failures "The pack is too large to save. Remove some
-  stickers.", "You can't change this room's packs" or "Couldn't save the pack". An edit, or a room's new pack, gets no
-  toast of its own.
+- Done's toasts: a new pack of the user's "<name> has been added to your stickers."; an import written over an older one
+  "<name> has been updated."; an edit or update that wrote only one copy "Saved, but some apps won't see the change: you
+  may change only one of the pack's two copies."; failures "The pack is too large to save. Remove some stickers.", "You
+  can't change this room's packs" or "Couldn't save the pack". An edit, or a room's new pack, gets no toast of its own.
 - Closing with changes (×, Escape, a click beside) asks "Discard your changes?", "Your changes to this pack haven't been
   saved." with a red "Discard". Element shows one dialog at a time, so the editor's view model outlives questions shown
   over it, keeping its changes and uploads.
@@ -892,10 +879,9 @@ order, and Done to save.
 
 **Data and interop:** Writes the pack state event under both names (TL-DAT-001) with each sticker's emoji in
 `info.dev.hloth.telement.emoji` (TL-DAT-006), its first emoji as its `body`, and its order in `fi.mau.msc4389.order`. A
-new pack gets `usage:
-["sticker"]`, a state key from its name plus six random characters, and shortcodes from each sticker's first emoji
-(`smiley_cat`, `smiley_cat_2`). Limits: `MAX_STICKERS_PER_PACK` 120, `MAX_PACK_CONTENT_BYTES` 60,000,
-`MAX_STICKER_EMOJI` 20, `NEARLY_FULL` 0.9, `IMPORT_UPLOADS_AT_ONCE` 3, icon thumbnail 128px.
+new pack gets `usage: ["sticker"]`, a state key from its name plus six random characters, and shortcodes from each
+sticker's first emoji (`smiley_cat`, `smiley_cat_2`). Limits: `MAX_STICKERS_PER_PACK` 120, `MAX_PACK_CONTENT_BYTES`
+60,000, `MAX_STICKER_EMOJI` 20, `NEARLY_FULL` 0.9, `IMPORT_UPLOADS_AT_ONCE` 3, icon thumbnail 128px.
 
 **Settings:** None.
 
@@ -909,8 +895,7 @@ new pack gets `usage:
   [StickerEmojiPopover.tsx](../packages/shared-components/src/telement/stickers/StickerPackEditorView/StickerEmojiPopover.tsx),
   [StickerPackEditorView.module.css](../packages/shared-components/src/telement/stickers/StickerPackEditorView/StickerPackEditorView.module.css),
   [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`stickerShortcode`, `packStateKey`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("The pack editor", "Limits", picks D3 a, D4 a, page 2
-  7 a, 8 a, 9 a), decision log 2026-11-30 and 2026-12-15.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("The pack editor", "Limits").
 - Unit tests:
   [StickerPackEditorViewModel.test.ts](../apps/web/src/viewmodels/telement/stickers/StickerPackEditorViewModel.test.ts),
   [StickerPackEditorView.test.tsx](../packages/shared-components/src/telement/stickers/StickerPackEditorView/StickerPackEditorView.test.tsx),
@@ -937,20 +922,20 @@ new pack gets `usage:
 
 ### TL-STK-012 Sticker files: formats, scaling and upload
 
-**What:** How a picked file becomes a sticker: which formats are taken, how they are scaled and re-encoded, and how
-they are uploaded.
+**What:** How a picked file becomes a sticker: which formats are taken, how they are scaled and re-encoded, and how they
+are uploaded.
 
 **Behavior:**
 
-- Accepted: PNG (APNG too), WebP, GIF, WebM and TGS, told apart by their first bytes, whatever type the file claims:
-  PNG `89 50 4E 47`, GIF `GIF87a`/`GIF89a`, WebP `RIFF....WEBP`, WebM any EBML file (`1A 45 DF A3`, checked further in
+- Accepted: PNG (APNG too), WebP, GIF, WebM and TGS, told apart by their first bytes, whatever type the file claims: PNG
+  `89 50 4E 47`, GIF `GIF87a`/`GIF89a`, WebP `RIFF....WEBP`, WebM any EBML file (`1A 45 DF A3`, checked further in
   TL-STK-013), TGS any gzip (`1F 8B`, checked further in TL-STK-014). Anything else: "Not a PNG, WebP, GIF, WebM or TGS
   file".
 - A still image is scaled, up or down, to 512px on its longest side (the spec wants stickers of at least 512×512;
   Telegram's have one side of 512) and re-encoded as WebP at quality 0.9 where the platform can (Chromium, so Desktop),
   else PNG (Safari). A WebP already at that size is kept as it is. Unreadable: "This image can't be read".
-- An animated image (more than one frame, counted with the image decoder, as Chromium calls some still GIFs animated)
-  is kept as it is, as browsers can't encode animations: at most 1024px on its longest side ("Too big: animated stickers
+- An animated image (more than one frame, counted with the image decoder, as Chromium calls some still GIFs animated) is
+  kept as it is, as browsers can't encode animations: at most 1024px on its longest side ("Too big: animated stickers
   can be 1024px at most") and 1 MB ("Too large to upload"). Its first frame is kept as a still of at most 256px.
 - Imports never scale up, so a custom emoji set's 100px images stay 100px.
 - Pack icons: at most 128px on the longest side, WebP (else PNG), from the first frame. The editor's icon picker takes
@@ -958,8 +943,8 @@ they are uploaded.
 - Uploads: never encrypted, as pack images must show in every room; no file name; refused above the server's upload
   limit ("Too large to upload").
 - `info`: the display size `w`/`h` is half the file's, at most 256px on the longest side (a 512px sticker gets 256),
-  both animated flags, `mimetype`, `size`, and a thumbnail: the sticker itself when still, the uploaded first frame
-  when animated.
+  both animated flags, `mimetype`, `size`, and a thumbnail: the sticker itself when still, the uploaded first frame when
+  animated.
 
 **Data and interop:** Uploaded content types `image/webp`, `image/png`, `image/gif` and `video/webm`. A still sticker's
 image `info`:
@@ -997,7 +982,7 @@ Constants: `STICKER_FILE_SIDE` 512, `MAX_ANIMATED_SIDE` 1024, `MAX_ANIMATED_BYTE
 **Mobile notes:**
 
 - Android: decode with `ImageDecoder`, where an animated file decodes to an `AnimatedImageDrawable` (which gives no
-  frame count; whether a single-frame GIF counts as animated there wasn't checked), and encode with
+  frame count; whether a single-frame GIF counts as animated there is unchecked), and encode with
   `Bitmap.compress(WEBP_LOSSY, 90)` (API 30+, `WEBP` before).
 - iOS: decode with ImageIO (`CGImageSourceGetCount` counts frames). ImageIO isn't known to encode WebP (check
   `CGImageDestinationCopyTypeIdentifiers` on the target iOS), so send PNG as Safari does, or bundle libwebp to match
@@ -1019,18 +1004,18 @@ Constants: `STICKER_FILE_SIDE` 512, `MAX_ANIMATED_SIDE` 1024, `MAX_ANIMATED_BYTE
 - Refused above 512 KB (twice Telegram's 256 KB: "Too large: video stickers can be 512 KB at most"), above 512px on its
   longest side ("Too big: video stickers can be 512px at most"), longer than 3 seconds plus 0.05s of slack ("Too long:
   video stickers can be 3 seconds at most"), when its EBML header's DocType isn't `webm` (Matroska is refused), or when
-  it doesn't play within 10 seconds ("This video can't be played"). A file without a duration in its header is sought
-  to its end to find one.
+  it doesn't play within 10 seconds ("This video can't be played"). A file without a duration in its header is sought to
+  its end to find one.
 - Its first frame is kept as a WebP still of at most 256px and uploaded as its thumbnail.
 - Sent as `m.sticker` with `info.mimetype` `video/webm`, `w`/`h` as for every sticker, both animated flags, and the
   still as `thumbnail_url` and `thumbnail_info`. A video sticker flagged as still is sent as animated.
 - Played in a muted, looping, inline video without controls, picture-in-picture or remote playback, hidden from
-  assistive technologies (its holder names it), wherever a sticker shows (chats, reply quotes, pickers, sheets,
-  editor, suggestions). It pauses while off screen (an intersection observer) and resumes where it was; when it stops
-  playing (looping off and the pointer leaving), it goes back to its first frame. Without a still it shows its paused
-  first frame, as the server can't make a thumbnail of a video.
+  assistive technologies (its holder names it), wherever a sticker shows (chats, reply quotes, pickers, sheets, editor,
+  suggestions). It pauses while off screen (an intersection observer) and resumes where it was; when it stops playing
+  (looping off and the pointer leaving), it goes back to its first frame. Without a still it shows its paused first
+  frame, as the server can't make a thumbnail of a video.
 - A pack's icon is never a video: a pack without one takes its first sticker's still.
-- Accepted cost: Element Web shows a file tile to download, and other apps (Cinny, FluffyChat, Nheko, not checked) may
+- Accepted cost: Element Web shows a file tile to download, and other apps (Cinny, FluffyChat, Nheko, unchecked) may
   show a broken or empty image.
 
 **Data and interop:**
@@ -1066,10 +1051,10 @@ Constants: `MAX_VIDEO_BYTES` 524,288, `MAX_VIDEO_SIDE` 512, `MAX_VIDEO_SECONDS` 
   [StickerImage.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerImage.tsx),
   [stickerAnimation.ts](../apps/web/src/telement/stickers/stickerAnimation.ts) (`isVideoSticker`),
   [sendSticker.ts](../apps/web/src/telement/stickers/sendSticker.ts).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Video stickers"), decision log 2026-12-02.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Video stickers").
 - Tests: [loadStickerVideo.test.ts](../apps/web/src/telement/stickers/loadStickerVideo.test.ts),
-  [prepareStickerImage.test.browser.ts](../apps/web/src/telement/stickers/prepareStickerImage.test.browser.ts) ("keeps
-  a WebM video as it is…", "takes a WebM video of 3 seconds"),
+  [prepareStickerImage.test.browser.ts](../apps/web/src/telement/stickers/prepareStickerImage.test.browser.ts) ("keeps a
+  WebM video as it is…", "takes a WebM video of 3 seconds"),
   [sendSticker.test.ts](../apps/web/src/telement/stickers/sendSticker.test.ts) ("sends a video sticker as an m.sticker
   of its WebM…"), [MStickerBody.test.tsx](../apps/web/src/components/views/messages/MStickerBody.test.tsx) ("a video
   sticker"), fixture [ball.webm](../apps/web/test/unit-tests/stickers/ball.webm).
@@ -1107,8 +1092,8 @@ then treated exactly like video stickers.
   page, at 512px on the longest side (its own size when smaller and not scaled up, as in imports), even sides.
 - Encoding (WebCodecs, VP9 profile 0 level 3.1, `vp09.00.31.08`): at most 30 frames a second (half of Telegram's usual
   60), as long as the animation, 3 seconds at most. Chromium refuses `alpha: "keep"`, so the picture (alpha left out)
-  and the alpha (as luma, tuned as screen content) go to two encoders, and the alpha is written as a second VP9 frame
-  in each block's `BlockAdditional` (`AlphaMode` 1, `BlockAddID` 1), as libvpx and FFmpeg do.
+  and the alpha (as luma, tuned as screen content) go to two encoders, and the alpha is written as a second VP9 frame in
+  each block's `BlockAdditional` (`AlphaMode` 1, `BlockAddID` 1), as libvpx and FFmpeg do.
 - Key frames must match in both streams: where one encoder starts a key frame of its own (colors that switch at once),
   the animation is encoded again with those frames forced as key frames, up to 4 passes.
 - Bitrates (picture/alpha, bit/s): 500k/600k, then 350k/420k, then 250k/320k, until the file is at most 256 KB; else the
@@ -1133,7 +1118,7 @@ then treated exactly like video stickers.
 - Code: [convertTgs.ts](../apps/web/src/telement/stickers/convertTgs.ts),
   [tgs.ts](../apps/web/src/telement/stickers/tgs.ts) (`ALLOWED_LAYER_TYPES`),
   [webmWriter.ts](../apps/web/src/telement/stickers/webmWriter.ts).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Animated TGS stickers"), decision log 2026-12-02.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Animated TGS stickers").
 - Tests: [tgs.test.ts](../apps/web/src/telement/stickers/tgs.test.ts),
   [webmWriter.test.ts](../apps/web/src/telement/stickers/webmWriter.test.ts),
   [convertTgs.test.browser.ts](../apps/web/src/telement/stickers/convertTgs.test.browser.ts) ("converts an animation
@@ -1147,9 +1132,9 @@ then treated exactly like video stickers.
   plane. Port the WebM writer (about 250 lines) or share one implementation.
 - A shared Rust crate (libvpx plus a Lottie renderer) could serve Desktop's Rust media helper and both phones with
   byte-for-byte the same limits.
-- TELEMENT.md notes that no Matrix client renders TGS, and research.md found nothing on it in Element X. TGS only
-  arrives through imports and picked files, so a port can ship without it at first and refuse TGS files with "This
-  animation can't be converted".
+- No Matrix client renders TGS (TELEMENT.md), and research.md found nothing on it in Element X. TGS only arrives through
+  imports and picked files, so a port can ship without it at first and refuse TGS files with "This animation can't be
+  converted".
 
 **Priority:** P2
 
@@ -1207,8 +1192,7 @@ merged into the room's `m.room.power_levels`.
   [RolesRoomSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/room/RolesRoomSettingsTab.tsx),
   [RoomSettingsDialog.tsx](../apps/web/src/components/views/dialogs/RoomSettingsDialog.tsx),
   [StickerPackListView.tsx](../packages/shared-components/src/telement/stickers/StickerPackListView/StickerPackListView.tsx).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("A room's own packs", picks D7 a, page 2 11 a),
-  decision log 2026-11-30.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("A room's own packs").
 - Unit tests:
   [RoomStickerPacksViewModel.test.ts](../apps/web/src/viewmodels/telement/stickers/RoomStickerPacksViewModel.test.ts),
   [RoomStickersSettingsTab.test.tsx](../apps/web/src/telement/settings/RoomStickersSettingsTab.test.tsx),
@@ -1240,8 +1224,8 @@ stickers or gets its link can preview and add it without joining that room.
 - Sharing then:
     - creates a room: preset `public_chat` (public to join, guests forbidden), visibility `private` (not in the
       directory), creation content `type: com.beeper.image_pack` and `dev.hloth.telement.shared_pack: true`, named after
-      the pack, with the pack's own icon as avatar, the fixed English topic "A sticker pack shared from Telement.",
-      only its creator may send (as TL-STK-004), tagged `m.lowpriority`;
+      the pack, with the pack's own icon as avatar, the fixed English topic "A sticker pack shared from Telement.", only
+      its creator may send (as TL-STK-004), tagged `m.lowpriority`;
     - writes the pack there under the same state key, with a new snapshot;
     - moves its entry, MSC4377 order included, in both enabled lists to the new room;
     - points the recent and favorite stickers from it at the new room;
@@ -1256,13 +1240,13 @@ stickers or gets its link can preview and add it without joining that room.
 - Someone else's shared pack is shown and copied from the snapshot that a sticker's MSC4459 reference or a link names,
   fetched through the user's own server, without joining its room (joining would show its members who added the pack).
   The snapshot must be at most 128 KiB (the download stops there), of version 1, and of the pack named (room ID and,
-  when known, state key); each is fetched once per session. A sticker or link naming an older snapshot shows the pack
-  as it was then. If the user is in the pack's room, the room's pack shows instead.
+  when known, state key); each is fetched once per session. A sticker or link naming an older snapshot shows the pack as
+  it was then. If the user is in the pack's room, the room's pack shows instead.
 - A copy of a shared pack names the original's servers and snapshot, so stickers sent from the copy name the original
   while it is shared (checked when the user is in its room). A sticker sent from someone's pack in the sheet without
   adding it names no pack.
-- A pack link opens the sheet instead of the room, from the app's URL, a message link or a permalink, and is never
-  shown as a room pill.
+- A pack link opens the sheet instead of the room, from the app's URL, a message link or a permalink, and is never shown
+  as a room pill.
 - Other clients ignore the snapshot field and join the room as usual, where the pack is an ordinary room pack.
 
 **Data and interop:**
@@ -1293,8 +1277,8 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 
 **Desktop reference:**
 
-- Code: [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`createSharedPackRoom`,
-  `sharePack`, `stopSharing`, `closeSharedPackRoom`, `withSnapshot`, `SHARED_PACK_ROOM_TOPIC`),
+- Code: [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`createSharedPackRoom`, `sharePack`,
+  `stopSharing`, `closeSharedPackRoom`, `withSnapshot`, `SHARED_PACK_ROOM_TOPIC`),
   [confirmPackSharing.ts](../apps/web/src/telement/stickers/confirmPackSharing.ts),
   [packSnapshot.ts](../apps/web/src/telement/stickers/packSnapshot.ts),
   [packLink.ts](../apps/web/src/telement/stickers/packLink.ts),
@@ -1303,7 +1287,7 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
   [Permalinks.ts](../apps/web/src/utils/permalinks/Permalinks.ts),
   [MatrixChat.tsx](../apps/web/src/components/structures/MatrixChat.tsx), [pill.tsx](../apps/web/src/renderer/pill.tsx).
 - TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Sharing packs"),
-  [Next version](../TELEMENT.md#next-version) (K1 a, K2 a), decision log 2026-12-13.
+  [Next version](../TELEMENT.md#next-version).
 - Unit tests: [ImagePackWriter.test.ts](../apps/web/src/telement/stickers/ImagePackWriter.test.ts) ("sharing"),
   [packSnapshot.test.ts](../apps/web/src/telement/stickers/packSnapshot.test.ts),
   [packLink.test.ts](../apps/web/src/telement/stickers/packLink.test.ts),
@@ -1334,21 +1318,20 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 **Behavior:**
 
 - Always on where the build has a GIPHY key, with no setting to turn it off; a build without a key has no GIFs tab.
-  GIPHY was chosen because Google shut down the public Tenor API on 2026-06-30 and Telegram's GIF search needs
-  Telegram's API; Klipy was considered and dropped.
-- The key is the maintainer's, in the config; users can't enter their own. It isn't secret (the config and every
-  request show it) but stays out of git, so forks don't use up its quota.
+  GIPHY, because Google shut down the public Tenor API and Telegram's GIF search needs Telegram's API; Klipy was
+  rejected.
+- The key is the maintainer's, in the config; users can't enter their own. It isn't secret (the config and every request
+  show it) but stays out of git, so forks don't use up its quota.
 - Every search sends the user's IP address and query to GIPHY. A beta key allows 100 calls an hour shared by every user
   of a build, so the tab searches only after a 450ms pause in typing or on Enter (TL-STK-018).
 - Requests: plain GETs with no custom headers (a custom header triggers a CORS preflight, which GIPHY fails), cookies
-  omitted, no referrer, cache `no-store`; `rating=r` always sent (everything up to R); 50 a page; the next page's
-  offset is the response's offset plus its count while below `total_count`, at most 499 for trending and 4999 for
-  search.
-- `lang` (search only) is the app's language when GIPHY has it: en es pt id fr ar tr th vi de it ja ru ko pl nl ro hu
-  sv cs hi bn da fa tl fi he ms no uk, Chinese as `zh-TW` (Hant, TW, HK, MO) or `zh-CN`; aliases nb/nn → no, fil → tl,
-  iw → he, in → id.
-- Caching: the first pages of Trending and of the last search stay in memory for 60 seconds, for the app's session,
-  also while requests wait for a cooldown. Nothing else is kept, as GIPHY's terms forbid caching.
+  omitted, no referrer, cache `no-store`; `rating=r` always sent (everything up to R); 50 a page; the next page's offset
+  is the response's offset plus its count while below `total_count`, at most 499 for trending and 4999 for search.
+- `lang` (search only) is the app's language when GIPHY has it: en es pt id fr ar tr th vi de it ja ru ko pl nl ro hu sv
+  cs hi bn da fa tl fi he ms no uk, Chinese as `zh-TW` (Hant, TW, HK, MO) or `zh-CN`; aliases nb/nn → no, fil → tl, iw →
+  he, in → id.
+- Caching: the first pages of Trending and of the last search stay in memory for 60 seconds, for the app's session, also
+  while requests wait for a cooldown. Nothing else is kept, as GIPHY's terms forbid caching.
 - Errors:
     - a 429 stops requests for 60 seconds; a 429 after a cooldown doubles it, up to 15 minutes; one during a cooldown
       doesn't count; a successful answer resets the doubling;
@@ -1370,8 +1353,8 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 - `GET https://api.giphy.com/v1/gifs/search?api_key=…&q=…&lang=…&limit=50&offset=0&rating=r&fields=…`
 - `GET https://api.giphy.com/v1/gifs/trending?api_key=…&limit=50&offset=0&rating=r&fields=…`
 - `fields` is `id,title,alt_text` and, for each rendition, `images.<name>`: `fixed_height`, `fixed_height_still`,
-  `fixed_width`, `fixed_width_still`, `original`, `original_still`, `downsized_medium`, `downsized` (comma-separated,
-  in that order).
+  `fixed_width`, `fixed_width_still`, `original`, `original_still`, `downsized_medium`, `downsized` (comma-separated, in
+  that order).
 - Config: `{"giphy": {"api_key": "<key>"}}` in `config.json` (`docs/config.md`, "GIF search"); Desktop release builds
   add it from `config.local.json` or `TELEMENT_GIPHY_API_KEY`, and a user's own `config.json` in the profile folder
   overrides it.
@@ -1381,27 +1364,25 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 
 **Desktop reference:**
 
-- Code: [GiphyClient.ts](../apps/web/src/telement/gifs/GiphyClient.ts) (`API_URL`, `RATING`, `PAGE_SIZE`,
-  `MAX_OFFSET`, `GIPHY_LANGUAGES`, `COOLDOWN_MS`, `BURST_REQUESTS`, `CACHE_TTL_MS`),
+- Code: [GiphyClient.ts](../apps/web/src/telement/gifs/GiphyClient.ts) (`API_URL`, `RATING`, `PAGE_SIZE`, `MAX_OFFSET`,
+  `GIPHY_LANGUAGES`, `COOLDOWN_MS`, `BURST_REQUESTS`, `CACHE_TTL_MS`),
   [parseGiphyResponse.ts](../apps/web/src/telement/gifs/parseGiphyResponse.ts),
   [giphyConfig.ts](../apps/web/src/telement/gifs/giphyConfig.ts),
   [GiphyError.ts](../apps/web/src/telement/gifs/GiphyError.ts),
   [config.json.d.ts](../packages/shared-types/lib/config.json.d.ts), [config.md](../docs/config.md#gif-search).
-- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Why GIPHY", "GIPHY's limits", "Requests to GIPHY", "The key"), decision
-  log 2026-11-11, 2026-11-16 and 2026-11-30.
+- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Why GIPHY", "GIPHY's limits", "Requests to GIPHY", "The key").
 - Unit tests: [GiphyClient.test.ts](../apps/web/src/telement/gifs/GiphyClient.test.ts),
   [parseGiphyResponse.test.ts](../apps/web/src/telement/gifs/parseGiphyResponse.test.ts),
   [giphyConfig.test.ts](../apps/web/src/telement/gifs/giphyConfig.test.ts).
-- Playwright: [gifs.spec.ts](../apps/web/playwright/e2e/gifs/gifs.spec.ts), "says when GIPHY has had too many
-  searches".
+- Playwright: [gifs.spec.ts](../apps/web/playwright/e2e/gifs/gifs.spec.ts), "says when GIPHY has had too many searches".
 
 **Mobile notes:**
 
 - Call the plain API with OkHttp or URLSession (no cookie store, no `Referer`), not GIPHY's SDKs, which bring their own
   UI and analytics. CORS doesn't apply in an app, but keep requests free of anything naming the user.
-- `docs/config.md` says GIPHY asks for a separate key on each platform: Android and iOS each need their own key,
-  added at build time (Element X's `BuildTimeConfig.kt` and `Secrets.pkl` / `AppSettings.swift`) and kept out of git.
-  Each key has its own 100-calls-an-hour beta quota.
+- `docs/config.md` says GIPHY asks for a separate key on each platform: Android and iOS each need their own key, added
+  at build time (Element X's `BuildTimeConfig.kt` and `Secrets.pkl` / `AppSettings.swift`) and kept out of git. Each key
+  has its own 100-calls-an-hour beta quota.
 - Neither Element X app has GIF search (Android issue #4125 is open). Telegram's phone apps search Telegram's own GIF
   catalog.
 
@@ -1419,14 +1400,14 @@ GIF sent with one click.
 - Layout as the Stickers tab (TL-STK-002): strip, optional notice, search pill, grid; the notice and the search scroll
   away with the GIFs. Thread composers have the tab too.
 - The strip: "Your GIFs" (clock glyph), only once the user has some; "Trending" (trending glyph); then eight emoji
-  (24px) that each search GIPHY for an English word: 😂 laugh, 😍 love, 👍 thumbs up, 😭 cry, 🥳 party, 🔥 fire,
-  🙏 thank you, 😮 wow. Emoji tabs have no tooltip; their accessible name is the word. The strip is named "GIF lists".
+  (24px) that each search GIPHY for an English word: 😂 laugh, 😍 love, 👍 thumbs up, 😭 cry, 🥳 party, 🔥 fire, 🙏
+  thank you, 😮 wow. Emoji tabs have no tooltip; their accessible name is the word. The strip is named "GIF lists".
 - Opens on Your GIFs when the user has some, else Trending; if Your GIFs empties while shown, it moves to Trending.
-- Search: placeholder "Search GIFs", at most 50 characters; it replaces the list shown and searches after a 450ms
-  pause, at once on Enter (which also retries a failed search), and at once for a query already loaded. Picking a tab
-  clears the search and scrolls to the top.
-- The grid: three equal columns (about 107px in the 340px panel) of 100px rows, 2px apart both ways, on the search's
-  8px inset. Each GIF is cropped to fill its cell, square corners, gray until it loads.
+- Search: placeholder "Search GIFs", at most 50 characters; it replaces the list shown and searches after a 450ms pause,
+  at once on Enter (which also retries a failed search), and at once for a query already loaded. Picking a tab clears
+  the search and scrolls to the top.
+- The grid: three equal columns (about 107px in the 340px panel) of 100px rows, 2px apart both ways, on the search's 8px
+  inset. Each GIF is cropped to fill its cell, square corners, gray until it loads.
 - What a cell shows: GIPHY's 200px-tall rendition (`fixed_height`), or for a GIF narrower than its cell the 200px-wide
   one (`fixed_width`), as an animated WebP when GIPHY has one, else the GIF; its still from the matching `*_still`. The
   user's GIFs show from the homeserver, the still being their `thumbnail_url`, else the server's 214×200 crop.
@@ -1453,8 +1434,8 @@ GIF sent with one click.
   work as in the other pickers (TL-CMP-008).
 
 **Data and interop:** GIPHY requests as TL-STK-017; the user's GIFs from `dev.hloth.telement.saved_gifs` (TL-STK-020);
-`Gifs.privacyNoticeDismissed: true` in `im.vector.web.settings` once dismissed. Constants: `SEARCH_DELAY_MS` 450,
-cells requested at 214×200 (2×), `MAX_QUERY_LENGTH` 50, 12 loading cells.
+`Gifs.privacyNoticeDismissed: true` in `im.vector.web.settings` once dismissed. Constants: `SEARCH_DELAY_MS` 450, cells
+requested at 214×200 (2×), `MAX_QUERY_LENGTH` 50, 12 loading cells.
 
 **Settings:** `Gifs.privacyNoticeDismissed` (account, default false, not shown); "Autoplay GIFs" (`autoplayGifs`,
 Preferences, default true in Telement).
@@ -1468,8 +1449,7 @@ Preferences, default true in Telement).
   [GifStrip.tsx](../packages/shared-components/src/telement/gifs/GifPickerView/GifStrip.tsx),
   [GifPickerView.module.css](../packages/shared-components/src/telement/gifs/GifPickerView/GifPickerView.module.css),
   [ComposerDrawer.tsx](../apps/web/src/telement/composer/ComposerDrawer.tsx).
-- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) (picks D1 a, D2 b, D3 d, D4 b, D8 a, D9 a, D12 a, D13 a, D14 a, D15 a,
-  D16 c), decision log 2026-11-30.
+- TELEMENT.md: [GIFs](../TELEMENT.md#gifs).
 - Tests: [GifPickerViewModel.test.ts](../apps/web/src/viewmodels/telement/gifs/GifPickerViewModel.test.ts),
   [GifPickerView.test.tsx](../packages/shared-components/src/telement/gifs/GifPickerView/GifPickerView.test.tsx),
   [GifsTab.test.browser.tsx](../apps/web/src/telement/composer/GifsTab.test.browser.tsx) ("lays the GIFs out in
@@ -1499,9 +1479,9 @@ it, without Element's upload confirmation.
 **Behavior:**
 
 - Renditions tried in order `original`, `downsized_medium`, `downsized`, skipping those GIPHY says are larger than 5 MB
-  or than the server's upload limit, and each once by URL. A download must be `image/gif`, not empty, and no larger
-  than the limit (by `Content-Length`, then by the file); only a larger one falls through to the next, while an error
-  status, another type or an empty file stops the send. No cookies or referrer. None small enough: the GIF isn't sent.
+  or than the server's upload limit, and each once by URL. A download must be `image/gif`, not empty, and no larger than
+  the limit (by `Content-Length`, then by the file); only a larger one falls through to the next, while an error status,
+  another type or an empty file stops the send. No cookies or referrer. None small enough: the GIF isn't sent.
 - While it downloads, the room's (or thread's) upload bar says "Preparing GIF…" with no progress, and its × stops the
   download and sends nothing; then the bar shows the upload as usual. Telement also fixes Element's bar to drop the
   upload that ended rather than the first one listed.
@@ -1517,9 +1497,9 @@ it, without Element's upload confirmation.
 - Failures: "Couldn't send the GIF." (download); an upload failure is Element's own dialog.
 - The sent GIF goes first among the user's GIFs (TL-STK-020): sent unencrypted, its own upload; sent encrypted, the
   user's existing copy (matched by type, size and dimensions), else a new unencrypted upload of the same file.
-- One of the user's GIFs sent again: into an unencrypted room the same `mxc://` is sent at once, without another
-  upload; into an encrypted room it is downloaded from the homeserver ("Preparing GIF…") and uploaded encrypted. It
-  then moves first among the user's GIFs.
+- One of the user's GIFs sent again: into an unencrypted room the same `mxc://` is sent at once, without another upload;
+  into an encrypted room it is downloaded from the homeserver ("Preparing GIF…") and uploaded encrypted. It then moves
+  first among the user's GIFs.
 - No `fi.mau.gif`.
 
 **Data and interop:**
@@ -1562,8 +1542,7 @@ one (TL-DAT-008). `MAX_GIF_BYTES` 5 MiB.
   [RoomUpload.ts](../apps/web/src/models/RoomUpload.ts),
   [UploadBar.tsx](../apps/web/src/components/structures/UploadBar.tsx),
   [compressForSending.ts](../apps/web/src/telement/media/compressForSending.ts).
-- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("What is sent", "Upstream files changed", picks D5 a/b, D10 a, D11 a),
-  decision log 2026-11-16 and 2026-11-30.
+- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("What is sent", "Upstream files changed").
 - Unit tests: [sendGif.test.ts](../apps/web/src/telement/gifs/sendGif.test.ts),
   [downloadGifFile.test.ts](../apps/web/src/telement/gifs/downloadGifFile.test.ts),
   [gifLibrary.test.ts](../apps/web/src/telement/gifs/gifLibrary.test.ts) ("keepSentGif").
@@ -1576,9 +1555,9 @@ one (TL-DAT-008). `MAX_GIF_BYTES` 5 MiB.
   with progress in place of Element Web's upload bar; show a "Preparing GIF…" state while the GIF downloads, with a way
   to cancel.
 - Add the unstable animated flag through `UploadParameters.extra_content_json`, as
-  `{"info": {"org.matrix.msc4230.is_animated": true}}` (objects merge recursively since matrix-rust-sdk #7136). Ruma
-  has the stable `is_animated` (Matrix 1.18), but whether the SDK's upload sets it wasn't checked, so put both flags in
-  the extra content.
+  `{"info": {"org.matrix.msc4230.is_animated": true}}` (objects merge recursively since matrix-rust-sdk #7136). Ruma has
+  the stable `is_animated` (Matrix 1.18), but whether the SDK's upload sets it is unchecked, so put both flags in the
+  extra content.
 - Make the thumbnail PNG and keep the body "GIF" with no `filename`. gifski compression is optional on phones
   (TL-MED-012).
 - Telegram sends GIFs as silent MP4 animations; Telement sends `image/gif` so every Matrix client shows them.
@@ -1595,9 +1574,8 @@ save, and shown first in the GIFs tab.
 **Behavior:**
 
 - Newest first, at most 200; the oldest drops off, with "GIF saved in place of the oldest one" when saving from a chat.
-  TELEMENT.md and `savedGifs.ts` call 200 Telegram's Premium limit and 25 its free one, but Telegram's client
-  configuration defaults are 200 without Premium and 400 with it (`saved_gifs_limit_default`, `_premium`), so 200 is
-  Telegram's free limit.
+  200 is Telegram's limit without Premium (400 with it; `saved_gifs_limit_default` and `_premium` in its client
+  configuration), though TELEMENT.md and `savedGifs.ts` call 200 the Premium limit and 25 the free one.
 - A GIF in a chat is an `m.image` (not redacted, with `url` or `file`) whose animated flag says so, else whose mimetype
   is `image/gif`. Its message menu has "Save GIF" or "Remove from GIFs" first among its items (TL-TML-019), with the
   toasts "GIF saved", "GIF removed", "Couldn't save the GIF", "Couldn't remove the GIF". Clicking the GIF still opens
@@ -1607,8 +1585,8 @@ save, and shown first in the GIFs tab.
     - a GIF from an unencrypted chat is kept as it is (its `url` and `info`, thumbnail included);
     - a GIF from an encrypted chat is decrypted and uploaded again, unencrypted and without a file name, keeping its
       `info` without the encrypted thumbnail.
-- Two entries are the same GIF when their URLs match, or their mimetype, size, width and height all match (a GIF from
-  an encrypted chat has another URL than its copy, and one sent twice is uploaded twice). Adding puts the GIF first in
+- Two entries are the same GIF when their URLs match, or their mimetype, size, width and height all match (a GIF from an
+  encrypted chat has another URL than its copy, and one sent twice is uploaded twice). Adding puts the GIF first in
   place of any copy; removing removes every copy.
 - GIFs sent go first (TL-STK-019). GIFs imported from Telegram record their source and are added first, in one write
   (TL-TGM-001, TL-TGM-004).
@@ -1641,14 +1619,12 @@ save, and shown first in the GIFs tab.
 
 **Desktop reference:**
 
-- Code: [savedGifs.ts](../apps/web/src/telement/gifs/savedGifs.ts) (`SAVED_GIFS_EVENT_TYPE`, `isSameGif`,
-  `addSavedGif`, `MAX_SAVED_GIFS`), [gifLibrary.ts](../apps/web/src/telement/gifs/gifLibrary.ts) (`isGifMessage`,
-  `copyInfo`, `saveGifFromMessage`, `keepSentGif`),
-  [toggleSavedGif.ts](../apps/web/src/telement/gifs/toggleSavedGif.ts),
+- Code: [savedGifs.ts](../apps/web/src/telement/gifs/savedGifs.ts) (`SAVED_GIFS_EVENT_TYPE`, `isSameGif`, `addSavedGif`,
+  `MAX_SAVED_GIFS`), [gifLibrary.ts](../apps/web/src/telement/gifs/gifLibrary.ts) (`isGifMessage`, `copyInfo`,
+  `saveGifFromMessage`, `keepSentGif`), [toggleSavedGif.ts](../apps/web/src/telement/gifs/toggleSavedGif.ts),
   [GifMenuOption.tsx](../apps/web/src/telement/message-context-menu/GifMenuOption.tsx),
   [accountDataList.ts](../apps/web/src/telement/accountData/accountDataList.ts).
-- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("The user's GIFs", picks D6 a, D7 a), decision log 2026-11-30 and
-  2026-12-07.
+- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("The user's GIFs").
 - Unit tests: [savedGifs.test.ts](../apps/web/src/telement/gifs/savedGifs.test.ts),
   [gifLibrary.test.ts](../apps/web/src/telement/gifs/gifLibrary.test.ts),
   [toggleSavedGif.test.ts](../apps/web/src/telement/gifs/toggleSavedGif.test.ts),
@@ -1661,7 +1637,7 @@ save, and shown first in the GIFs tab.
 - matrix-rust-sdk reads and writes custom account data but can't observe it live through the FFI (TL-STK-007); read it
   again after each sync.
 - Saving from an encrypted chat: download the decrypted file through the SDK's media API, then upload it unencrypted.
-- Telegram's phone apps keep saved GIFs too (since 2016); how they are saved there (a GIF's menu) wasn't checked.
+- Telegram's phone apps keep saved GIFs too; how they are saved there (a GIF's menu) is unchecked.
 
 **Priority:** P0
 
@@ -1680,8 +1656,8 @@ reactions, but shows the custom emoji that other clients send, as upstream Eleme
   images, and the editor keeps its emoticons when it saves (TL-STK-011).
 - One exception: Room settings › Stickers lists a room's empty packs to whoever may change them (TL-STK-015), so an
   emoticon-only room pack shows there as "0 stickers" with Edit. Its editor opens empty and can't save, but its "Delete
-  pack" writes `{}`, deleting the emoticons for every client in the room. A port should keep this from happening, or at
-  least say what the pack holds (owner to decide).
+  pack" writes `{}`, deleting the emoticons for every client in the room. A port should prevent this, or at least say
+  what the pack holds; which one is an open question.
 - Every pack Telement creates, copies or imports has `usage: ["sticker"]`, and copies drop the per-image usage
   (TL-STK-005). Editing another app's pack keeps its `pack.usage` as it was.
 - Inline emoticons in a message's `formatted_body` (`<img data-mx-emoticon src="mxc://…">`) render as upstream renders
@@ -1707,9 +1683,8 @@ emoticons in `formatted_body` as MSC2545 clients such as Cinny and FluffyChat se
 - Code: [parseImagePack.ts](../apps/web/src/telement/stickers/parseImagePack.ts) (`isStickerImage`),
   [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`newPackContent`, `copyPack`),
   [packEdits.ts](../apps/web/src/telement/stickers/packEdits.ts) (`applyPackEdits`),
-  [RoomStickerPacksViewModel.ts](../apps/web/src/viewmodels/telement/stickers/RoomStickerPacksViewModel.ts) (empty
-  packs for editors),
-  [Linkify.ts](../apps/web/src/Linkify.ts) (`transformTags.img`, upstream),
+  [RoomStickerPacksViewModel.ts](../apps/web/src/viewmodels/telement/stickers/RoomStickerPacksViewModel.ts) (empty packs
+  for editors), [Linkify.ts](../apps/web/src/Linkify.ts) (`transformTags.img`, upstream),
   [emoticon.tsx](../apps/web/src/renderer/emoticon.tsx) (upstream),
   [EventContentBodyViewModel.ts](../apps/web/src/viewmodels/message-body/EventContentBodyViewModel.ts) (upstream),
   [Settings.tsx](../apps/web/src/settings/Settings.tsx) (`autoplayGifs`, `feature_render_reaction_images`).
@@ -1728,8 +1703,8 @@ emoticons in `formatted_body` as MSC2545 clients such as Cinny and FluffyChat se
   picker (#6561, 26.12.0); research.md found neither in Element X Android (issue #4162 is open, and SchildiChat Next
   lists inline custom emotes among its own additions).
 - Telement keeps upstream features unless they conflict with its own, so an iOS port on Element X would keep custom
-  emoticons in the reaction picker while Desktop and Android have none. The owner should decide whether to keep it on
-  iOS, add it to Android and Desktop, or drop it.
+  emoticons in the reaction picker while Desktop and Android have none. Open question: keep it on iOS, add it to Android
+  and Desktop, or drop it.
 - Rendering other clients' inline emoticons is the part to match: without it their messages show `:blob:` text.
 - Telegram's custom emoji are a Premium feature, inline in text and as reactions.
 

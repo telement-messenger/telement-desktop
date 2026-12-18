@@ -1,22 +1,21 @@
 # Notifications, sounds, unread counts and desktop integration
 
 This area covers how Telement tells the user about new messages outside the open chat (system notifications, their
-sound, the unread count on the app icon) and everything the desktop app adds around the web app: the tray and window
-title, the Edit menu's Search All Chats, deep links through its URL scheme, signed self-updates from Forgejo and the
-release pipeline behind them, packaging, the native media helper and the bridges the web app calls through, the user
-config override and the local log. Telement changes little in the notification pipeline itself, which stays Element's
-(push rules evaluated on the client in `Notifier.ts`, shown through `BasePlatform`). A port must keep that pipeline's
-behavior, because Telement's Off, Silent and On columns, the muted chats' gray counter and the per-chat Notifications
-submenu are all built on Element's push rules. The main Telegram references are Telegram for macOS's notification
+sound, the unread count on the app icon) and what the desktop app adds around the web app: the tray and window title,
+Edit › Search All Chats, deep links through its URL scheme, signed self-updates and the release pipeline behind them,
+packaging, the native media helper and its bridges, the user config override and the local log. The notification
+pipeline stays Element's (push rules evaluated on the client in `Notifier.ts`, shown through `BasePlatform`). A port
+must keep its behavior, because Telement's Off, Silent and On columns, the muted chats' gray counter and the per-chat
+Notifications submenu are built on Element's push rules. Telegram references: Telegram for macOS's notification
 settings (Badge Counter with Include Muted Chats and Count Unread Messages, Bounce Dock Icon, Notification Tone,
 Message Preview), its Edit › Find, and the push texts of Telegram for iOS and Android ("sent you a video message",
-"sent you a 😀 sticker"). Related entries elsewhere: the muted chats' gray counter (TL-LST-012), badge looks
-(TL-LST-013), the Notifications submenu (TL-LST-014), the chat list's connection status (TL-LST-015), the
-Notifications tab and its exceptions (TL-SET-011, TL-SET-012), the desktop app's Preferences toggles (TL-SET-019),
-Help & about (TL-SET-022), app identity and versions (TL-FND-004, TL-FND-012), OAuth and the URL scheme (TL-SEC-001,
-TL-SEC-002), the Telegram import session (TL-TGM-002), the system media controls (TL-MED-024) and the removed bug
-reports (TL-FND-017). Most entries from TL-NTF-003 on are Desktop-only: on phones the app stores, the system and the
-SDK do these jobs, and each entry's mobile notes say what takes its place.
+"sent you a 😀 sticker"). Related entries: the muted chats' gray counter (TL-LST-012), badge looks (TL-LST-013), the
+Notifications submenu (TL-LST-014), the chat list's connection status (TL-LST-015), the Notifications tab and its
+exceptions (TL-SET-011, TL-SET-012), the desktop app's Preferences toggles (TL-SET-019), Help & about (TL-SET-022), app
+identity and versions (TL-FND-004, TL-FND-012), OAuth and the URL scheme (TL-SEC-001, TL-SEC-002), the Telegram import
+session (TL-TGM-002), the system media controls (TL-MED-024) and the removed bug reports (TL-FND-017). Most entries
+from TL-NTF-003 on are Desktop-only; on phones the stores, the system and the SDK do these jobs, as each entry's mobile
+notes say.
 
 ### TL-NTF-001 Notifications for Telement content
 
@@ -54,8 +53,8 @@ notification titled with the sender and the chat. A round video note reads "Vide
 - Not changed, though the room list changed them (TL-LST-006): a sticker's notification shows its body where the room
   list shows "`<first emoji>` Sticker", and a verification request's shows "`<name>` is requesting verification" where
   the room list shows "Verification request". Telegram's push texts name the sticker's emoji ("sent you a 😀 sticker").
-  Whether notifications should follow the room list's wording is an open question for the owner; until it is decided,
-  a port matches Desktop, and should build both texts with one function so they change together.
+  Whether notifications should follow the room list's wording is undecided; until then a port matches Desktop and
+  builds both texts with one function so they change together.
 - "Show message in desktop notification" (`notificationBodyEnabled`) off: the body is empty and only the title shows.
   Telement disables that toggle while desktop notifications are off and keeps its value; upstream let it change.
 - Icon: the sender's avatar, cropped to 40×40, unless low bandwidth mode is on.
@@ -114,8 +113,7 @@ false where the platform can't notify.
   [DesktopNotificationsToast.ts](../apps/web/src/toasts/DesktopNotificationsToast.ts),
   [Notifications.tsx](../apps/web/src/components/views/settings/Notifications.tsx) (`renderTopSection`),
   [ipc.ts](../apps/desktop/src/ipc.ts) (`focusWindow`)
-- TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes); decision log 2026-12-02 ("Telement
-  says 'Video message'").
+- TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes).
 - Tests: `Notifier.test.ts` "round video notes" ("names a note a video message, under its sender and room", "names a
   note a video message under the name of a chat named after its sender", "keeps the file name of a video with the flag
   false"); `Notifications.test.tsx` ("disables Show message in desktop notification, indented under desktop
@@ -216,8 +214,7 @@ setting for the badge.
   (`BadgeOverlayRenderer`),
   [badge.ts](../apps/desktop/src/badge.ts), [tray.ts](../apps/desktop/src/tray.ts),
   [window-close.ts](../apps/desktop/src/window-close.ts)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Muted chats, Stickers (pack rooms aren't chats);
-  decision log 2026-11-12.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Muted chats, Stickers (pack rooms aren't chats).
 - Tests: `RoomNotificationStateStore.test.ts` ("Leaves a low priority room out of the global state while it only has
   activity", "Counts a low priority room once it actually notifies", "Reports the client as still offline when a room
   state updates during an outage"); `isRoomVisible.test.ts` ("should return false for a room of type %s" for both pack
@@ -278,7 +275,7 @@ list). Desktop string `telement|menu|search_all_chats` "Search All Chats". No Ma
   [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx),
   [LoggedInView.tsx](../apps/web/src/components/structures/LoggedInView.tsx),
   [ChatListSearchViewModel.ts](../apps/web/src/viewmodels/telement/room-list/ChatListSearchViewModel.ts)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Chat list search (2026-12-12, S2 a).
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Chat list search.
 - Tests: `vectormenu.test.ts` ("has Search All Chats in the Edit menu on ⇧⌘F, which asks the app to search all
   chats"); `ElectronPlatform.test.ts` ("searches all chats from the menu's Search All Chats").
 
@@ -302,9 +299,9 @@ the background, and installs only a file signed with Telement's own minisign key
 
 **Behavior:**
 
-- History: from 1.12.37-1 (2026-12-07) Desktop updates from Forgejo; earlier versions have no feed and are updated by
-  hand once. Signature checks start with the version after 1.12.37-1 (decided 2026-12-12); 1.12.37-1 reads the legacy
-  feeds (TL-NTF-005). Element's update feed (packages.element.io) is gone.
+- Versions: those before 1.12.37-1 have no update feed and are updated by hand once; 1.12.37-1 reads the legacy feeds
+  (TL-NTF-005); later versions use this updater and check signatures. Element's update feed (packages.element.io) is
+  gone.
 - Finding a release: a GET of `update_base_url`, Forgejo's latest release API (the newest release that is neither a
   draft nor a prerelease), with `accept: application/json`. 404 means no update; any other failure is an error
   ("Forgejo answered `<status>` for the latest release").
@@ -371,8 +368,7 @@ TL-NTF-011). `INITIAL_UPDATE_DELAY_MS` 30000 and `UPDATE_POLL_INTERVAL_MS` 36000
   [verify.rs](../apps/desktop/native/telement-media/src/verify.rs),
   [minisign.pub](../apps/desktop/telement/release/minisign.pub),
   [config.json](../apps/desktop/telement/release/config.json)
-- TELEMENT.md: [Updates](../TELEMENT.md#updates), [Known gaps](../TELEMENT.md#known-gaps); decision log 2026-12-07,
-  2026-12-12.
+- TELEMENT.md: [Updates](../TELEMENT.md#updates), [Known gaps](../TELEMENT.md#known-gaps).
 - Tests: `forgejoUpdater.test.ts` ("downloads a newer release's zip and signature, verifies them, then lets Squirrel
   take it from 127.0.0.1", "installs nothing that doesn't verify, and deletes it", "refuses a release without a
   signature for this platform's file", "refuses a file of another size than Forgejo lists", "finds nothing to update
@@ -411,15 +407,14 @@ attached to the latest release, so they update once to a version that checks sig
     - `telement-windows-x86_64.yml`, electron-updater's YAML for the channel `telement-windows-x86_64`: `version`,
       `files` (one entry with `url`, `sha512` and `size`), `path`, `sha512` (the installer's SHA-512 in base64),
       `releaseDate`, `releaseName` and, with notes, `releaseNotes`.
-- Old installs read them at `https://git.hloth.dev/valegram/telement/releases/download/latest/<feed>`, the
-  repository's address before it moved to `telement/telement-desktop` (2026-12-18), which they reach only through a
-  301 from git.hloth.dev's Caddy that keeps the path and query (the valegram organization is being deleted there). A
-  feed's file URL is that release's own
-  download (`…/releases/download/telement-v<version>/<file>`), which newer releases don't replace.
+- 1.12.37-1 reads them at `https://git.hloth.dev/valegram/telement/releases/download/latest/<feed>`, which git.hloth.dev's
+  Caddy forwards (301, path and query kept) to `telement/telement-desktop`'s releases; keep that forward while those builds
+  are in use. A feed's file URL is that release's own download (`…/releases/download/telement-v<version>/<file>`),
+  which newer releases don't replace.
 - Feeds are attached last, after the files and their signatures, so `latest` never names a file that isn't there yet.
 - `release.ts --file-base <URL>` writes test feeds that point at a local server, only for the files present, and signs
   nothing.
-- Tested 2026-12-11: 1.12.37-1 on macOS and on a clean Windows 11 updated to a local 1.12.37-2 through these feeds.
+- Verified: 1.12.37-1 on macOS and on a clean Windows 11 updated through these feeds to a local test release.
 
 **Data and interop:** The feed files and URLs above; `WINDOWS_CHANNEL` `telement-windows-x86_64`. No Matrix data.
 
@@ -503,7 +498,7 @@ key; publishing a release puts its deb in Telement's apt repository after checki
 
 **Behavior:**
 
-- The key (2026-12-12): a password-protected minisign key for Telement only, kept offline on the Mac that makes
+- The key: a password-protected minisign key for Telement only, kept offline on the Mac that makes
   releases (default `~/.minisign/telement.key`), backed up beside the PGP key's backup, never in CI. Installed apps
   trust only their built-in public key, so a new key must ship in a release signed with the old one.
 - Release files: `telement-v<version>-macos-arm64.dmg`, `-macos-arm64.zip`, `-macos-x86_64.zip`,
@@ -517,8 +512,8 @@ key; publishing a release puts its deb in Telement's apt repository after checki
       `telement/release/minisign.pub`;
     - prints what to attach (files, then signatures, then feeds last) and the `curl` that uploads the deb by hand.
 - The release text carries the notes, a line `---`, then PGP-signed checksums.
-- Publishing a release runs `.forgejo/workflows/apt.yml` (also runnable by hand for a tag) on a single-use Hetzner
-  machine (`["debian", "4c8g", "hetzner"]`, 20 minute timeout). It builds nothing:
+- Publishing a release runs `.forgejo/workflows/apt.yml` (also runnable by hand for a tag) on a single-use runner. It
+  builds nothing:
     - refuses a tag not matching `^telement-v[0-9]+\.[0-9]+\.[0-9]+-[1-9][0-9]*$`, and stops if any token or secret is
       reachable from the job's environment;
     - takes the PGP-signed block from the release text (`.forgejo/scripts/release-checksums.py`, refusing drafts and
@@ -529,18 +524,17 @@ key; publishing a release puts its deb in Telement's apt repository after checki
     - skips the upload when the repository already lists that version; else uploads it with `PACKAGES_TOKEN` (the
       `write:package` token of a bot user in the telement organization, given only to that step) and checks it is
       listed.
-- Platform signing: macOS apps are signed with a Developer ID, notarized and stapled, and since 1.12.37 so is the DMG.
-  Windows builds are unsigned, so SmartScreen warns.
+- Platform signing: macOS apps are signed with a Developer ID, notarized and stapled, and so is the DMG. Windows builds
+  are unsigned, so SmartScreen warns.
 
 **Data and interop:**
 
 - Apt: `deb [signed-by=/etc/apt/keyrings/telement.asc] https://git.hloth.dev/api/packages/telement/debian stable
   main`, key `https://git.hloth.dev/api/packages/telement/debian/repository.key` (Forgejo signs the repository with a
   key it keeps for the organization), package `telement-desktop`. Upload endpoint
-  `https://git.hloth.dev/api/packages/telement/debian/pool/stable/main/upload`. Releases after 1.12.37-1 go there
-  (2026-12-18). Up to 1.12.37-1 they went to the valegram organization's repository,
-  `https://git.hloth.dev/api/packages/valegram/debian`, which is being deleted with that organization (there were no
-  apt users); an install with that source line needs the new key and source line.
+  `https://git.hloth.dev/api/packages/telement/debian/pool/stable/main/upload`. It holds releases after 1.12.37-1;
+  the valegram organization's registry, which held earlier ones, no longer exists, so an install with that source line
+  needs the new key and source line.
 - No Matrix data.
 
 **Settings:** None.
@@ -551,7 +545,7 @@ key; publishing a release puts its deb in Telement's apt repository after checki
   [release-checksums.py](../.forgejo/scripts/release-checksums.py),
   [release-signing-key.asc](../.forgejo/release-signing-key.asc)
 - TELEMENT.md: [Updates](../TELEMENT.md#updates) › Releasing, The signing key; [Building](../TELEMENT.md#building) ›
-  Signing, Notarization; [CI](../TELEMENT.md#ci); decision log 2026-12-12, 2026-12-18.
+  Signing, Notarization; [CI](../TELEMENT.md#ci).
 - Tests: `release.test.ts` ("takes %s", "refuses %s", "points at a file of the release itself, which a newer release
   doesn't replace", "prints the upload of the deb to the stable main component of the apt repository, without a token",
   "names every file the release lacks before it writes a feed or signs anything", `signFiles`).
@@ -580,9 +574,9 @@ licenses and native parts, shipping only what the current build needs.
 - Size: only the bundle that `index.html` loads (webpack never clears `apps/web/webapp`), only the translations
   `languages.json` names, only the installed Element Call widget's files, no source maps (deleted after the notices,
   which are found through them).
-- Nothing tied to Element's apps (2026-12-17): no hidden files or folders of the web build, so no `.well-known` (whose
-  `assetlinks.json` listed Element's Android apps) and no `.DS_Store`, and no `apple-app-site-association`, which web
-  builds before then copied into `apps/web/webapp` and which stays there until the folder is cleared (TL-FND-007).
+- Nothing tied to Element's apps: no hidden files or folders of the web build (so no `.well-known`, whose
+  `assetlinks.json` listed Element's Android apps, and no `.DS_Store`), and no `apple-app-site-association`, which
+  older web builds left in `apps/web/webapp` until the folder is cleared (TL-FND-007).
 - Stylesheets and scripts are built in ASCII (the `asciiCss` PostCSS plugin and Terser's `ascii_only`), because nothing
   states the encoding of a file inside the `.asar`: a zero-width space once showed as "â€‹".
 - Packing stops without the third-party notices or the media helper build.
@@ -606,8 +600,8 @@ licenses and native parts, shipping only what the current build needs.
   `install.txt` explains adding it to the applications menu and the SUID sandbox fix on Ubuntu 24.04.
 - Every package ships `LICENSE-AGPL-3.0`, `COPYRIGHT`, `THIRD-PARTY-NOTICES.txt` and `THIRD-PARTY-LICENSES`
   (TL-FND-013).
-- Verified (TELEMENT.md Known gaps): the signed, notarized macOS arm64 app and the Linux deb and tar.gz (2026-11-17);
-  the Windows installer ran only in the 2026-12-11 update test, and the zip has never run on Windows.
+- Verified (TELEMENT.md Known gaps): the signed, notarized macOS arm64 app and the Linux deb and tar.gz. The Windows
+  installer has run only in the update test (TL-NTF-005), and the zip never on Windows.
 
 **Data and interop:** Environment variables `CSC_IDENTITY_AUTO_DISCOVERY`, `CSC_NAME`, `APPLE_KEYCHAIN_PROFILE`,
 `APPLE_TEAM_ID`, `ED_SIGNTOOL_SUBJECT_NAME` and `ED_SIGNTOOL_THUMBPRINT` (unset, so Windows isn't signed),
@@ -626,8 +620,7 @@ licenses and native parts, shipping only what the current build needs.
   [install.txt](../apps/desktop/telement/release/install.txt),
   [asciiCss.ts](../apps/web/src/telement/build/asciiCss.ts)
 - TELEMENT.md: [Building](../TELEMENT.md#building), [What makes it Telement](../TELEMENT.md#what-makes-it-telement),
-  [Known gaps](../TELEMENT.md#known-gaps), [Branding](../TELEMENT.md#branding) (Downloads: the files tied to Element's
-  apps); decision log 2026-11-11, 2026-11-24, 2026-11-29, 2026-12-11.
+  [Known gaps](../TELEMENT.md#known-gaps), [Branding](../TELEMENT.md#branding) (Downloads).
 - Tests: `variant.test.ts` "packaging" ("depends on ALSA's own library by its current name first", "does not recommend
   the keyring of Element's apt repository", "takes the number of another release on an upstream version as the Debian
   revision, sorted after it", "compresses the disk image with LZFSE", "makes Windows installers with NSIS 3.12, whose
@@ -655,8 +648,7 @@ compression, GIFs from decoded video frames, the Telegram account session and up
 - Commands:
     - `gif <in> <out>`: re-encodes a GIF with gifski (quality 80, lossy 60, motion 60), keeping each frame's delay and
       the loop count;
-    - `frames <in> <out>`: makes a looping GIF of raw RGBA frames (file header `TMF1`, width and height as
-      little-endian u32, then per frame its duration in seconds as a little-endian f64 and its pixels);
+    - `frames <in> <out>`: makes a looping GIF of a raw RGBA frames file (format in TL-TGM-004);
     - `image <in> <out>`: scales a still picture to at most 2560 px on its longer side, turns it upright by its EXIF
       orientation, and writes a progressive JPEG (quality 85) when opaque, else a PNG, keeping the color profile;
     - `telegram`: JSON lines on stdin and stdout (TL-TGM-002);
@@ -694,8 +686,7 @@ compression, GIFs from decoded video frames, the Telegram account session and up
   [error.rs](../apps/desktop/native/telement-media/src/error.rs), [native.ts](../apps/desktop/telement/native.ts),
   [mediaHelper.ts](../apps/desktop/src/telement/mediaHelper.ts) (`helperCandidates`, `findMediaHelper`),
   [packaging.ts](../apps/desktop/telement/packaging.ts) (`copyMediaHelper`)
-- TELEMENT.md: [Media helper](../TELEMENT.md#media-helper), [Known gaps](../TELEMENT.md#known-gaps); decision log
-  2026-12-07.
+- TELEMENT.md: [Media helper](../TELEMENT.md#media-helper), [Known gaps](../TELEMENT.md#known-gaps).
 - Tests: `mediaHelper.test.ts` ("looks in the resources of a packaged app, and in the checkout otherwise", "sends files
   as they are without a helper, empty or too large", "sends the file as it is when the helper leaves it, fails or says
   something unexpected", "re-encodes a GIF", "makes a GIF of raw frames"); Rust `still.rs`
@@ -733,10 +724,11 @@ the Telegram import and the Search All Chats menu item; on mobile these become i
       whether it could; `false` elsewhere. The web app offers it only on macOS.
 - Compression: `compressMedia(kind, bytes)`, kind `gif` or `image`, returns `{data, mimetype, width, height}` or
   `null` (TL-NTF-009).
-- GIFs from frames: `beginGifFrames(width, height)` returns a session ID such as `frames-1`, or `null` without a
-  helper (each side at most 4096); `appendGifFrames(id, records)` takes whole frame records only, at most 640 MB in
-  all, and drops the session otherwise; `finishGifFrames(id)` returns the GIF or `null`; `cancelGifFrames(id)`. A
-  session the web app stops feeding is dropped 120 s after its last frames.
+- GIFs from frames (TL-TGM-004): `beginGifFrames(width, height)` returns a session ID such as `frames-1`, or `null`
+  without a helper (each side a whole number from 1 to 4096); `appendGifFrames(id, records)` takes whole frame records
+  only, at most 640 MB in all, and otherwise returns `false` and drops the session; `finishGifFrames(id)` returns
+  `{data, mimetype, width, height}` or `null`; `cancelGifFrames(id)`. A session the web app stops feeding is dropped
+  120 s after its last frames.
 - Telegram import (TL-TGM-001, TL-TGM-002): `telegramAvailability` (`available`, `noHelper` or `notConfigured`),
   `telegramStart` (passing the app version and the system language), `telegramCommand` (only `phone`, `code`,
   `password`, `qr`, `library`, `thumbs`, `download` and `cancel`, checked field by field; `start` and `logout` are
@@ -827,7 +819,7 @@ into a report any more.
   names of command line flags only (deep links and flag values can hold secrets). Values of `token=` parameters are
   removed before writing.
 - Only the instance holding the single-instance lock writes. Clearing the app's data empties the log.
-- Removed (2026-12-10): the `getMainProcessLogs` IPC and `MainProcessLog.read()`, which read it into bug reports
+- Removed: the `getMainProcessLogs` IPC and `MainProcessLog.read()`, which read it into bug reports
   (TL-FND-017). The web app's own rageshake log, which it flushed to IndexedDB on `before-quit`, is gone with rageshake.
 
 **Data and interop:** The two log files. No Matrix data.
@@ -838,8 +830,7 @@ into a report any more.
 
 - Code: [main-process-log.ts](../apps/desktop/src/main-process-log.ts),
   [electron-main.ts](../apps/desktop/src/electron-main.ts), [store.ts](../apps/desktop/src/store.ts) (`clearData`)
-- TELEMENT.md: [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) › Kept (Desktop's log,
-  2026-12-10); decision log 2026-11-11 ("No analytics, crash reporting or bug reporting").
+- TELEMENT.md: [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) › Kept.
 - Tests: `main-process-log.test.ts` (upstream).
 
 **Mobile notes:**
@@ -961,8 +952,7 @@ Notifications › Sounds.
   [NotificationSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/room/NotificationSettingsTab.tsx),
   [ipc.ts](../apps/desktop/src/ipc.ts) (`loudNotification`), [badge.ts](../apps/desktop/src/badge.ts),
   [message.mp3](../apps/web/res/media/message.mp3)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs (Off, Silent and On); decision log
-  2026-11-24.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs (Off, Silent and On).
 - Tests: `Notifier.test.ts` (upstream: "creates a loud notification when enabled", "does not create loud notification
   when event does not have sound tweak in push actions", "playAudioNotification throttle (macOS wake-from-sleep
   stacking)"); `Notifications.test.tsx` ("names the columns Off, Silent and On, as each radio");
@@ -1012,8 +1002,8 @@ logins back from the browser. Element's `element://` scheme is no longer claimed
   in `install.txt`.
 - Logins: the OAuth redirect is `dev.hloth.telement:/vector/webapp/` with a single slash (RFC 8252 §7.1). Single
   sign-on in the browser (legacy SSO and CAS) returns through the same scheme with a double slash,
-  `dev.hloth.telement://vector/webapp/?element-desktop-ssoid=<id>#<fragment after login>`, since 2026-12-17; upstream
-  sent it to `element://`, which Telement doesn't register (TL-SEC-002). SSO returns carry `element-desktop-ssoid` in
+  `dev.hloth.telement://vector/webapp/?element-desktop-ssoid=<id>#<fragment after login>`; upstream sent it to
+  `element://`, which Telement doesn't register (TL-SEC-002). SSO returns carry `element-desktop-ssoid` in
   the query and OAuth returns in the `state`; `sso-sessions.json` maps it to the profile that started the login, so the
   right profile opens.
 - Links inside messages: `matrix.to` links open in the app (upstream permalinks); a shared sticker pack link is a
@@ -1037,8 +1027,8 @@ logins back from the browser. Element's `element://` scheme is no longer claimed
   [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx) (`getOAuthCallbackUrl`,
   `getSSOCallbackUrl`), [MatrixChat.tsx](../apps/web/src/components/structures/MatrixChat.tsx) (`showScreen`),
   [packLink.ts](../apps/web/src/telement/stickers/packLink.ts)
-- TELEMENT.md: [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (single sign-on in the browser, since
-  2026-12-17), [OAuth login](../TELEMENT.md#oauth-login).
+- TELEMENT.md: [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (single sign-on in the browser),
+  [OAuth login](../TELEMENT.md#oauth-login).
 - Tests: `protocol.test.ts` ("should handle deeplink on %s", "should safely deal with wrong protocol deeplinks",
   "should handle legacy protocol deeplinks only when the build has a legacy protocol", "should not register a legacy
   protocol when the build has none", "should ignore legacy SSO URIs when there is no legacy protocol", "should handle
@@ -1055,7 +1045,7 @@ logins back from the browser. Element's `element://` scheme is no longer claimed
   the same screen; notification taps can use the same router (TL-NTF-001).
 - `matrix.to` links tapped inside the app open in the app. Links from other apps reach it only through its scheme or
   through `https` links on a domain Telement controls: `telement.hloth.dev` could serve `apple-app-site-association`
-  and `assetlinks.json` if the owner wants web links to open the app.
+  and `assetlinks.json` if web links should open the app.
 - The per-profile SSO mapping has no counterpart: a phone has one profile per app.
 
 **Priority:** P0 for the OAuth redirect scheme (a wrong one breaks login, TL-FND-004); P2 for the other routes.
@@ -1070,7 +1060,7 @@ so Apple and Google learn only that a push arrived and when.
 
 **Behavior:**
 
-- Status: this is the recommended design discussed with the owner, awaiting the owner's confirmation
+- Status: the recommended design, not yet confirmed
   ([porting guide › Push notifications](porting-guide.md#push-notifications)). Both ports build the pusher fields and
   the payload format below together, with the gateway, and change them only through this entry.
 - Desktop and the browser build have no push: they notify only while they run and sync (TL-NTF-001). This entry is
@@ -1145,8 +1135,7 @@ so Apple and Google learn only that a push arrived and when.
   one fixed size, for example 1024 bytes of plaintext (a room ID and an event ID are each at most 255 bytes), which
   fits the 4 KB payload limits of APNs and FCM. On iOS the APNs payload adds only the constant placeholder alert and
   `mutable-content`.
-- The gateway is Telement's second server of its own besides Forgejo; where it runs is the owner's decision
-  (TL-DAT-018).
+- The gateway is Telement's second server of its own besides Forgejo; where it runs is undecided (TL-DAT-018).
 
 **Settings:** On Desktop, "Enable notifications for this device" (`deviceNotificationsEnabled`) writes `is_silenced`
 for its own session, and the Devices tab's push notification toggle for another session sets its pusher's `enabled`

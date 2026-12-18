@@ -10,12 +10,13 @@ Telement is a Telegram-style Element fork for Matrix.
 
 ## Features
 
-- **Telegram design:** bubbles, chat list, pins, drafts, read checks, quick reactions, chat wallpapers, redesigned panes, settings and search, some gestures
+- **Telegram design:** bubbles, chat list, pins, drafts, read checks, quick reactions, chat wallpapers, redesigned
+  panes, settings and search, some gestures
 - **Video messages:** round video messages, app-wide player, playback speed
-- **Stickers:** proper Stickers tab (static, video, animated), favorites and recents, pack editor, stickers suggestions
-- **GIFs:** GIFs from GIPHY's with search
+- **Stickers:** Stickers tab (static, video, animated), favorites and recents, pack editor, sticker suggestions
+- **GIFs:** GIPHY search
 - **Media and files:** download progress, "Save as…"
-- **Import from Telegram:** import your sticker sets, favorite stickers, saved GIFs directly from Telegram using in-app sign in
+- **Import from Telegram:** sign in to Telegram in the app to import your sticker sets, favorite stickers and saved GIFs
 - **Privacy:** no analytics, no crash reports, no bug-report uploads
 
 All releases are signed with GPG. macOS releases are notarized.
@@ -29,13 +30,12 @@ echo "deb [signed-by=/etc/apt/keyrings/telement.asc] https://git.hloth.dev/api/p
 sudo apt update && sudo apt install telement-desktop
 ```
 
-If your `telement.list` names `valegram`, that source no longer exists: run the first two lines again.
-
 </details>
 
 ## Building
 
-[TELEMENT.md](./TELEMENT.md) covers what is specific to the fork: workflow, decisions and upstream merge notes. The desktop app is built with `apps/desktop/telement/build.sh` (`--dir` for an unpacked app, no arguments for installers).
+[TELEMENT.md](./TELEMENT.md) covers what is specific to the fork. Build the desktop app with
+`apps/desktop/telement/build.sh`: `--dir` for an unpacked app, no arguments for installers.
 
 ## Licensing
 
@@ -44,7 +44,9 @@ Copyright (c) 2014-2017 OpenMarket Ltd<br>
 Copyright (c) 2017 Vector Creations Ltd<br>
 Copyright (c) 2017-2025 New Vector Ltd
 
-Telement as a whole is licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only): see [LICENSE-AGPL-3.0](LICENSE-AGPL-3.0). Each source file's SPDX header states its own license; some files, most of them from Element Web, also allow other licenses. Telement comes with no warranty; see the license for details.
+Telement as a whole is licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only): see
+[LICENSE-AGPL-3.0](LICENSE-AGPL-3.0). Each source file's SPDX header states its own license; some files, mostly from
+Element Web, also allow other licenses. Telement comes with no warranty; see the license for details.
 
 Third-party notices ship with the app in `THIRD-PARTY-NOTICES.txt`.
 

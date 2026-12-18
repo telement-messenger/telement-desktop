@@ -1,13 +1,12 @@
 # Telegram integration
 
-This area covers what Telement does with Telegram itself, beyond looking like it: importing the user's saved GIFs,
-favorite stickers and installed sticker sets by signing in to their own Telegram account from Telement Desktop; the
-Telegram session that Desktop's native helper runs for that import, and how it keeps the user's Telegram credentials
-private; turning the MP4s Telegram keeps GIFs as into GIFs; importing a sticker set from the zip the @stickerszipbot
-bot sends, which works in every build; the record an imported pack keeps so that its set can be updated later; and
-stickers and round videos bridged from Telegram by mautrix. The main Telegram references are Telegram's own sign-in
-(Telegram Desktop's QR login screen, and the phone number, login code and two-step verification password of Telegram's
-apps), the saved GIFs, favorite stickers and sticker sets of a Telegram account as Telegram's API gives them, and
+This area covers what Telement does with Telegram itself: importing the user's saved GIFs, favorite stickers and
+installed sticker sets by signing in to their Telegram account from Telement Desktop; the Telegram session Desktop's
+native helper runs for that, and how it keeps the user's credentials private; turning Telegram's GIF MP4s into GIFs;
+importing a sticker set from the zip @stickerszipbot sends, which works in every build; the record an imported pack
+keeps so its set can be updated later; and stickers and round videos bridged from Telegram by mautrix. Telegram
+references: Telegram's sign-in (Telegram Desktop's QR login, and the phone number, login code and two-step verification
+password of its apps), an account's saved GIFs, favorite stickers and sticker sets as Telegram's API gives them, and
 `t.me/addstickers` links. Upstream Element has none of this. Related entries in other areas: build-time keys
 (TL-FND-011), the native media helper (TL-NTF-009), Settings › Stickers (TL-SET-017), the private sticker pack room
 (TL-STK-004), adding packs (TL-STK-005), recent and favorite stickers (TL-STK-007), the pack preview sheet (TL-STK-008),
@@ -123,7 +122,7 @@ Strings: `telement|telegram_import|*` and the row's `telement|stickers|import_fr
   (`ImportRow`), [BasePlatform.ts](../apps/web/src/BasePlatform.ts) (`TelegramImportAvailability`),
   [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx), the dialog's width in
   [\_common.pcss](../apps/web/res/css/_common.pcss).
-- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account"), decision log 2026-12-07.
+- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account").
 - Unit tests: [TelegramImport.test.ts](../apps/web/src/telement/telegram-import/TelegramImport.test.ts) ("signs in with
   the phone number, the code and the password, showing each step's errors", "opens on a QR code that refreshes, and goes
   to the phone number", "shows an error on the QR code and on the choice, keeping them", "says why a platform can't
@@ -198,16 +197,15 @@ driven by Desktop's main process over JSON lines. The web app never talks to Tel
   `waiting {seconds}`, up to 3 times for one call; a longer wait, or a fourth, ends the step with `floodWait` and its
   seconds. Sign-in calls don't wait: their flood waits go to the dialog (TL-TGM-001).
 - Ending: on `logout`, when stdin closes (also when Desktop crashes, which closes the pipe), and on Ctrl-C or, on
-  macOS and Linux, SIGTERM or SIGHUP, the helper aborts
-  the command and the previews, deletes partial files, calls `auth.logOut` with a 10-second limit when signed in,
+  macOS and Linux, SIGTERM or SIGHUP, the helper aborts the command and the previews, deletes partial files, calls
+  `auth.logOut` with a 10-second limit when signed in,
   sends `loggedOut` and exits. Desktop ends a session by writing `logout`, closing stdin and waiting for the exit; it
   stops the helper 12 seconds after asking, then deletes the folder. As the app quits, also before an update installs,
   it doesn't wait: it writes `logout`, closes stdin and deletes the folder at once, and the helper logs out by itself.
 - A helper that stops by itself, or can't start, reaches the web app as `exited {code, signal}`, and the dialog shows
   "Something went wrong with Telegram. Try again."
 - Between the web app and Desktop: the platform's `startTelegramImport` gives the one import that listens a connection
-  with `send(command)`, `takeFile(kind, id)` and `end()`; IPC calls `telegramAvailability`, `telegramStart`,
-  `telegramCommand`, `telegramTakeFile` and `telegramEnd`, and the event channel `telegramEvent`.
+  with `send(command)`, `takeFile(kind, id)` and `end()`, over the IPC calls and `telegramEvent` channel of TL-NTF-010.
 
 **Data and interop:** JSON lines over the helper's stdin and stdout. Telegram's 64-bit IDs travel as strings. A sign-in
 by phone number:
@@ -261,7 +259,7 @@ by phone number:
   channel), [electron-main.ts](../apps/desktop/src/electron-main.ts) (`beforeQuit`),
   [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx) (`startTelegramImport`).
 - TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account": privacy, trust, grammers),
-  [Media helper](../TELEMENT.md#media-helper), decision log 2026-12-07.
+  [Media helper](../TELEMENT.md#media-helper).
 - Rust tests, run with `cargo test` in `apps/desktop/native/telement-media` against a fake Telegram, in session.rs:
   `signs_in_with_a_code_and_tells_how_it_was_sent`, `asks_for_the_password_when_the_account_has_one`,
   `shows_a_new_qr_code_until_it_is_scanned`, `stops_on_a_flood_wait_too_long_to_sit_out_with_its_seconds`,
@@ -435,7 +433,7 @@ Constants: `DOWNLOADS_AT_ONCE` 5, `SETS_AT_ONCE` 3, `PREVIEWS_AT_ONCE` 4, `PROGR
   [telegramSession.ts](../apps/desktop/src/telement/telegramSession.ts) (`take`, `inDir`),
   [TelegramImport.ts](../apps/web/src/telement/telegram-import/TelegramImport.ts) (`onThumb`, `onSet`),
   [videoStill.ts](../apps/web/src/telement/telegram-import/videoStill.ts).
-- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account"), decision log 2026-12-07.
+- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account").
 - Rust tests in session.rs: `lists_the_library_only_once_signed_in`,
   `downloads_files_with_progress_and_retries_an_expired_reference`,
   `downloads_a_favorite_of_no_installed_set_and_retries_its_expired_reference`,
@@ -501,7 +499,7 @@ Constants: `DOWNLOADS_AT_ONCE` 5, `SETS_AT_ONCE` 3, `PREVIEWS_AT_ONCE` 4, `PROGR
   and height, as TL-STK-020 matches copies); past 200 the oldest drop off, as for any GIF added (TL-STK-020). A failed
   write stops the import with an error (TL-TGM-008).
 - The checklist's GIF thumbnail is the first GIF's preview (TL-TGM-003).
-- The bot route for GIFs (forwarded GIFs returned as a zip) was dropped before shipping.
+- No bot route imports GIFs (forwarded GIFs returned as a zip); only the account import does.
 
 **Data and interop:** A saved GIF entry in `dev.hloth.telement.saved_gifs` (TL-STK-020):
 
@@ -517,9 +515,7 @@ Constants: `DOWNLOADS_AT_ONCE` 5, `SETS_AT_ONCE` 3, `PREVIEWS_AT_ONCE` 4, `PROGR
 - Raw frames file: the magic `TMF1`, the width and height as little-endian u32, then per frame its duration in seconds
   as a little-endian f64 and width × height × 4 straight-alpha RGBA bytes, row by row. The helper reads the last
   frame's duration first.
-- IPC: `beginGifFrames(width, height)` returns a session ID ("frames-N") or null without a helper;
-  `appendGifFrames(id, records)` returns false, dropping the session, for records that aren't whole or too many bytes;
-  `finishGifFrames(id)` returns `{data, mimetype, width, height}` or null; `cancelGifFrames(id)`.
+- IPC: `beginGifFrames`, `appendGifFrames`, `finishGifFrames` and `cancelGifFrames` (TL-NTF-010).
 - Constants: `GIF_MAX_SIDE` 480, `GIF_MAX_FPS` 30, `GIF_MAX_PIXELS` 160 × 1024 × 1024, `MAX_SAMPLES` 20,000,
   `QUEUE_LENGTH` 8, `FRAME_PART_BYTES` 16 MiB, `MAX_FRAMES_BYTES` 640 MiB, `MAX_FRAME_SIDE` 4096, `FRAMES_IDLE_MS`
   120,000, `FRAMES_TIMEOUT_MS` 180,000.
@@ -540,7 +536,7 @@ Constants: `DOWNLOADS_AT_ONCE` 5, `SETS_AT_ONCE` 3, `PREVIEWS_AT_ONCE` 4, `PROGR
   [animation.rs](../apps/desktop/native/telement-media/src/animation.rs) (`GifOptions`),
   [savedGifs.ts](../apps/web/src/telement/gifs/savedGifs.ts) (`addSavedGifs`, `savedGifSources`).
 - TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account", "Saved GIFs"),
-  [Media helper](../TELEMENT.md#media-helper), decision log 2026-12-07; commits 09ca64ddaf, 5dd7e0cbba and 2f39e6b6d9.
+  [Media helper](../TELEMENT.md#media-helper).
 - Unit tests: [importGifs.test.ts](../apps/web/src/telement/gifs/importGifs.test.ts) ("makes GIFs of the MP4s, keeps a
   GIF that doesn't get smaller, and adds them first in one write", "skips GIFs imported before without taking their
   files, and counts the ones that fail"), [mp4Samples.test.ts](../apps/web/src/telement/gifs/mp4Samples.test.ts),
@@ -562,7 +558,8 @@ Constants: `DOWNLOADS_AT_ONCE` 5, `SETS_AT_ONCE` 3, `PREVIEWS_AT_ONCE` 4, `PROGR
   temp file are needed.
 - Encode with gifski through the same Rust crate as Desktop for the same output. iOS's ImageIO writes GIFs without
   gifski's palettes, and Android has no GIF encoder. gifski is AGPL-3.0-or-later and its libimagequant GPL-3.0-or-later
-  (TELEMENT.md "Media helper"); check those terms against App Store distribution before shipping them on iOS.
+  ([Media helper](../TELEMENT.md#media-helper)); check those terms against App Store distribution before shipping them
+  on iOS.
 - Telegram's own apps keep and send GIFs as looping silent MP4s; Telement makes GIFs because Matrix clients show
   `image/gif` animated inline.
 
@@ -581,7 +578,7 @@ Constants: `DOWNLOADS_AT_ONCE` 5, `SETS_AT_ONCE` 3, `PREVIEWS_AT_ONCE` 4, `PROGR
   "Send a sticker to @stickerszipbot in Telegram, then import the zip it sends you.", whose bot name links to
   https://t.me/stickerszipbot as an external link. The label is the button; the whole row but the link picks a file
   (`.zip`, `application/zip`). The Stickers tab's "+" still opens the editor at once, without an import menu.
-- The bot, the maintainer's telegram-stickers-zip, sends Telegram's original files, named by a counter and stored with
+- The bot, Telement's own telegram-stickers-zip, sends Telegram's original files, named by a counter and stored with
   their sizes and CRC-32 in the local headers (no data descriptors), plus `manifest.json`. It leaves out stickers over
   Telegram's size limits, so a zip can hold fewer stickers than the set, and never converts media: Telement does.
 - The whole zip is checked before anything is extracted (read with fflate rather than jszip, which merges entries of
@@ -669,8 +666,7 @@ field is TL-DAT-003. Strings `telement|stickers|import_*`.
   [StickerPackEditorViewModel.ts](../apps/web/src/viewmodels/telement/stickers/StickerPackEditorViewModel.ts),
   [StickerPackListView.tsx](../packages/shared-components/src/telement/stickers/StickerPackListView/StickerPackListView.tsx)
   (`BotImportRow`).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Telegram import", picks import 1 b to 6 a; animated
-  and video stickers since 2026-12-02), decision log 2026-12-01.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Telegram import").
 - Unit tests: [parseStickerZip.test.ts](../apps/web/src/telement/stickers/parseStickerZip.test.ts) ("reads a zip the bot
   made: the set, its icon and its still, animated and video stickers", "reads the manifest of the bot's golden test byte
   for byte, a custom emoji set without an icon", and the "refuses" cases),
@@ -724,18 +720,17 @@ needs.
   the zip import and the account import (TL-TGM-008) write it.
 - Earlier imports of a set are found among the user's own packs (those in image pack rooms they created and are in,
   TL-STK-004) whose record names "telegram" and the same short name, both lowercased before comparing, as Telegram
-  ignores case in short names.
-  They are grouped by import ID, each pack without an ID a group of its own, parts in order (by part number, else by
-  name, numerically). The group written last comes first, by the newest `origin_server_ts` of its packs' state events,
-  so an edit in the editor counts as a write.
+  ignores case in short names. They are grouped by import ID, each pack without an ID a group of its own, parts in
+  order (by part number, else by name, numerically). The group written last comes first, by the newest
+  `origin_server_ts` of its packs' state events, so an edit in the editor counts as a write.
 - The account checklist marks a set "Imported" when any such pack exists, whichever route made it; the account import
   never updates a set (TL-TGM-008).
 - Importing a set's zip again asks "Update <name>?": the pack's own name when the latest import is one pack, else the
   set's title. The text: "You imported this pack from Telegram before. Update replaces its stickers with the N in this
   zip. Stickers you already sent stay in their chats." (N is the zip's readable stickers; "with the one in this zip"
-  for one). When the set now fills fewer packs, it adds "<names> is no longer
-  part of the set and will be deleted." ("are" for several), such as "Trail days (2) is no longer part of the set and
-  will be deleted." Buttons: Cancel, Import as new, Update. Cancel and the × import nothing.
+  for one). When the set now fills fewer packs, it adds "<names> is no longer part of the set and will be deleted."
+  ("are" for several), such as "Trail days (2) is no longer part of the set and will be deleted." Buttons: Cancel,
+  Import as new, Update. Cancel and the × import nothing.
 - Import as new: a new import with a new ID, its packs beside the old ones.
 - Update writes over the import written last:
     - part n replaces that import's pack n in place: its name, icon and stickers become the part's as saved from the
@@ -787,8 +782,7 @@ new pack. Pack state isn't encrypted: the homeserver sees which Telegram sets th
   `uploadImportedSticker`), [importStickerZip.tsx](../apps/web/src/telement/stickers/importStickerZip.tsx)
   (`askToImportAgain`), [ImagePackWriter.ts](../apps/web/src/telement/stickers/ImagePackWriter.ts) (`replacePack`,
   `deletePack`), [saveImportedSet.ts](../apps/web/src/telement/stickers/saveImportedSet.ts).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Telegram import"), decision log
-  2026-12-01.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Data formats", "Telegram import").
 - Unit tests: [importStickerZip.test.ts](../apps/web/src/telement/stickers/importStickerZip.test.ts) ("a set imported
   before": "asks whether to update its pack, which Update writes over, named by the pack's own title", "imports it as
   another pack, a new import, on Import as new", "imports nothing on Cancel", "updates a split set's parts in their
@@ -818,16 +812,13 @@ Telegram, and Telegram round videos it bridges stay ordinary videos.
 
 **Behavior:**
 
-- A sticker's emoji are read from the first of these that has any: Telement's list in `info`
-  (`dev.hloth.telement.emoji`), the bridge's `info["fi.mau.bridged_sticker"].emoji`, maunium's sticker importer's
-  `net.maunium.telegram.sticker.emoticons` (on the content or in `info`), then a body made of emoji alone. So a bridged
-  sticker shows "🐸 Sticker" in the chat list, its emoji in the pack preview, and matches emoji suggestions
-  (TL-DAT-006, TL-LST-006, TL-CMP-014).
+- Without Telement's own list, a sticker's emoji come from the bridge's `info["fi.mau.bridged_sticker"].emoji` or
+  maunium's `net.maunium.telegram.sticker.emoticons` (reading order in TL-DAT-006). So a bridged sticker shows
+  "🐸 Sticker" in the chat list, its emoji in the pack preview, and matches emoji suggestions (TL-LST-006, TL-CMP-014).
 - Telegram sends some emoji without their presentation selector: those read gain U+FE0F (✌ becomes ✌️, 👁 becomes 👁️, 1⃣
   becomes 1️⃣), except before a skin tone; a pictograph with the text selector U+FE0E isn't an emoji. Matching ignores
   skin tones and U+FE0F.
-- The pack of a sticker in a chat: the one it names (MSC4459), else the first readable pack with the same image (the
-  room's sources, then the user's own packs, then any room the user is in), else the bridge's link,
+- A sticker's pack is found as TL-DAT-007 says; when none is found, the fallback is the bridge's link,
   `info["fi.mau.bridged_sticker"].pack_url`, only when it parses as a URL whose scheme is `https` or `http`. A sticker
   naming a pack in a room the user isn't in shows that reason instead and never reaches the link.
 - With a link, the sticker's preview (TL-STK-008) shows the title "Sticker", the sticker alone with its first emoji,
@@ -877,8 +868,8 @@ Read only: `info["fi.mau.bridged_sticker"]` `{network, id, emoji, pack_url}`, `n
   [StickerPackSheetViewModel.ts](../apps/web/src/viewmodels/telement/stickers/StickerPackSheetViewModel.ts),
   [StickerPackSheetView.tsx](../packages/shared-components/src/telement/stickers/StickerPackSheetView/StickerPackSheetView.tsx),
   [isVideoNote.ts](../apps/web/src/telement/video-notes/isVideoNote.ts).
-- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Reading packs", "The pack preview", page 2 4 a),
-  [Video messages](../TELEMENT.md#video-messages-round-video-notes), decision log 2026-11-30.
+- TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Reading packs", "The pack preview"),
+  [Video messages](../TELEMENT.md#video-messages-round-video-notes).
 - Unit tests: [ImagePackStore.test.ts](../apps/web/src/telement/stickers/ImagePackStore.test.ts) ("links to the pack of
   a sticker bridged from Telegram, and finds nothing for others"),
   [stickerEmoji.test.ts](../apps/web/src/telement/stickers/stickerEmoji.test.ts) ("reads the emoji of a sticker bridged
@@ -940,8 +931,8 @@ a checklist, imports what the user ticks, signs out and says how it went.
     - Importing: "Importing… X of Y", counting GIFs, the sets' stickers and favorites uploaded on their own, the bar
       following the count.
     - Saved GIFs first (TL-TGM-004).
-    - Then each ticked set, saved at once as new packs, without the pack editor (the user's decision of 2026-12-07:
-      they are the user's own Telegram sets, editable later in Settings › Stickers): named and split as a zip's set is
+    - Then each ticked set, saved at once as new packs, without the pack editor (they are the user's own Telegram
+      sets, editable later in Settings › Stickers): named and split as a zip's set is
       (TL-TGM-005, title cleaned the same way); its stickers made ready as the editor does (TL-STK-012 to
       TL-STK-014), never scaled up, three uploading at a time, each retried once (TL-TGM-006). A sticker that isn't
       WebP, TGS or WebM by Telegram's mimetype, whose file doesn't start as that type does, that wasn't downloaded or
@@ -987,8 +978,7 @@ Strings `telement|telegram_import|*`.
   (`Choose`, `Progress`, `Done`),
   [telegramStickerSet.ts](../apps/web/src/telement/telegram-import/telegramStickerSet.ts),
   [saveImportedSet.ts](../apps/web/src/telement/stickers/saveImportedSet.ts).
-- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account"), decision log 2026-12-07 ("Sets from
-  the Telegram account import go in at once as new packs, without the pack editor").
+- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account").
 - Unit tests: [TelegramImport.test.ts](../apps/web/src/telement/telegram-import/TelegramImport.test.ts) ("downloads what
   was chosen, skipping GIFs imported before, imports it and logs out", "saves the chosen sets at once, without the pack
   editor, counting progress by sticker", "counts sets it couldn't read or save", "goes back to the choice when a
@@ -1091,7 +1081,7 @@ event's content (`stickerEntryFromContent` drops it): only an import says where 
   [stickerCollections.ts](../apps/web/src/telement/stickers/stickerCollections.ts) (`importFavoriteStickers`,
   `favoriteStickerOrigins`, `stickerEntryFromContent`),
   [saveImportedSet.ts](../apps/web/src/telement/stickers/saveImportedSet.ts) (the saved stickers by document).
-- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Favorite stickers", 2026-12-11), decision log 2026-12-11.
+- TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Favorite stickers").
 - Unit tests: [telegramFavorites.test.ts](../apps/web/src/telement/telegram-import/telegramFavorites.test.ts) ("uploads
   only a favorite of no imported set, and keeps Telegram's order", "finds the sticker of a set imported before, without
   downloading it", "skips those imported before", "counts those that can't be read or uploaded, and adds the rest",
@@ -1148,7 +1138,7 @@ what crosses each boundary, how the session always ends, and how the app's own T
   `TELEMENT_TELEGRAM_API_ID` and `TELEMENT_TELEGRAM_API_HASH`, which count only together and win over the file
   (TL-FND-011). They are packed into the app's `config.json`, which the web app loads too and anyone with the app can
   read, as with every Telegram client; only Desktop's main process uses them. A user's own `config.json` in the app's
-  data folder can set them, as it can any key (upstream Element Desktop's local config).
+  data folder can set them, as it can any key (TL-NTF-011).
 - The ID must be a positive safe integer (a string that converts to one counts) and the hash 32 hexadecimal
   characters, either case; anything else counts as none, which hides the Settings row and makes the dialog say "This
   build of Telement can't sign in to Telegram." The build says whether it has them, without printing them.
@@ -1159,10 +1149,9 @@ what crosses each boundary, how the session always ends, and how the app's own T
   was killed, the login stays in the user's Telegram Devices list until they end it there. The key is gone with the
   helper's memory, so nobody can use it, and the summary still says Telement signed out.
 
-**Data and interop:** Config keys `telegram_api_id` (a positive safe integer, or a string of one) and
-`telegram_api_hash` (32 hexadecimal characters, either case); environment variables `TELEMENT_TELEGRAM_API_ID` and
-`TELEMENT_TELEGRAM_API_HASH`; device model "Telement Desktop". Command limits: phone 32, code 16, password 1024
-characters, `MAX_IDS` 5000.
+**Data and interop:** Config keys `telegram_api_id` and `telegram_api_hash` and environment variables
+`TELEMENT_TELEGRAM_API_ID` and `TELEMENT_TELEGRAM_API_HASH`, in the formats above; device model "Telement Desktop".
+Command limits: phone 32, code 16, password 1024 characters, `MAX_IDS` 5000.
 
 **Settings:** None for the user. Build configuration as above.
 
@@ -1178,7 +1167,7 @@ characters, `MAX_IDS` 5000.
   [TelegramImportViewModel.ts](../apps/web/src/viewmodels/telement/telegram-import/TelegramImportViewModel.ts)
   (`maskPhone`).
 - TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account": Privacy, Trust, the app's API ID and
-  hash), decision log 2026-12-07.
+  hash).
 - Unit tests: [telegramSession.test.ts](../apps/desktop/src/telement/telegramSession.test.ts) ("passes the commands the
   web app may send, with their fields only", "refuses the bridge's own commands, unknown ones and malformed fields",
   "hands downloaded files over once, without their paths, and drops files outside its folder", "deletes its folder at
@@ -1198,9 +1187,8 @@ characters, `MAX_IDS` 5000.
 - Credentials: inject them at build time from files outside git or CI secrets, never into the repository: on Android a
   Gradle property into `BuildConfig`, beside the MapTiler, PostHog and Sentry keys Element X Android keeps in
   `plugins/src/main/kotlin/config/BuildTimeConfig.kt`; on iOS an xcconfig or the `Secrets.pkl` file Element X iOS uses
-  for its map key.
-  Telegram asks every third-party app to use its own API ID; whether one Telement ID may serve all three platforms is
-  unconfirmed.
+  for its map key. Telegram asks every third-party app to use its own API ID; whether one Telement ID may serve all
+  three platforms is unconfirmed.
 - Keep the session in memory only. With grammers through FFI that is `MemorySession`; with TDLib, delete its database
   folder at every logout (TL-TGM-002). Keep downloads in memory or the app's private cache and delete them after use.
 - Log out on every way the screen ends: Cancel, Done, swiping the sheet away, the back gesture, the app going to the
