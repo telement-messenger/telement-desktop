@@ -847,12 +847,11 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
                 this.onLoggedOut();
                 break;
             case Action.WillStartClient:
-                this.setState({ ready: false }, () => {
-                    // if the client is about to start, we are, by definition, not ready.
-                    // Set ready to false now, then it'll be set to true when the sync
-                    // listener we set below fires.
-                    this.onWillStartClient();
-                });
+                // if the client is about to start, we are, by definition, not ready.
+                this.setState({ ready: false });
+                // Not in setState's callback: the client may start, and emit its first sync states, before React
+                // applies it, and the sync listener must not miss them.
+                this.onWillStartClient();
                 break;
             case Action.ClientStarted:
                 // No need to make this handler async to wait for the result of this
@@ -1744,9 +1743,9 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
 
         const shouldForceVerification = await this.shouldForceVerification();
 
-        this.setState({
-            ready: true,
-        });
+        // Wait until React has applied this, and with it the view set before the client started (such as the splash
+        // screen from `onLoggedIn`), so that `this.state.view` below is current.
+        await new Promise<void>((resolve) => this.setState({ ready: true }, resolve));
 
         // If the view is PENDING_CLIENT_START, that means we recovered the session from localstorage, or from
         // soft-logout: we can now transition to the logged-in view.

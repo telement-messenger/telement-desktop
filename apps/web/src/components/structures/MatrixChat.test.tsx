@@ -827,6 +827,63 @@ describe("<MatrixChat />", () => {
             expect(screen.getByText("Send a Direct Message")).toBeVisible();
         });
 
+        describe("when the client starts before React applies the splash screen", () => {
+            const connectionError = new MatrixJs.ConnectionError("fetch failed");
+
+            /**
+             * Renders MatrixChat and holds back React's updates until the client has started, as happens when React
+             * applies MatrixChat's state changes later than the client starts.
+             */
+            async function renderAndStartClientBeforeReactUpdates(): Promise<void> {
+                const clientStarted = Promise.withResolvers<void>();
+                const dispatcherRef = defaultDispatcher.register((payload) => {
+                    if (payload.action === Action.ClientStarted) clientStarted.resolve();
+                });
+                try {
+                    getComponent();
+                    await act(async () => {
+                        await clientStarted.promise;
+                        await sleep(0);
+                    });
+                } finally {
+                    defaultDispatcher.unregister(dispatcherRef);
+                }
+            }
+
+            it("should leave the splash screen once the server can be reached", async () => {
+                mockClient.startClient = vi.fn(async () => {
+                    mockClient.getSyncState.mockReturnValue(SyncState.Error);
+                    mockClient.emit(ClientEvent.Sync, SyncState.Error, null, { error: connectionError });
+                });
+
+                await renderAndStartClientBeforeReactUpdates();
+                // The client keeps checking whether the server can be reached
+                await act(() => {
+                    mockClient.emit(ClientEvent.Sync, SyncState.Error, SyncState.Error, { error: connectionError });
+                });
+                await screen.findByText("Unable to connect. Retrying…");
+
+                mockClient.getSyncState.mockReturnValue(SyncState.Prepared);
+                await act(() => {
+                    mockClient.emit(ClientEvent.Sync, SyncState.Prepared, SyncState.Error);
+                });
+
+                await expect(screen.findByLabelText("User menu")).resolves.toBeVisible();
+            });
+
+            it("should show the cached sync while the server can't be reached", async () => {
+                mockClient.startClient = vi.fn(async () => {
+                    mockClient.emit(ClientEvent.Sync, SyncState.Prepared, null, { fromCache: true });
+                    mockClient.getSyncState.mockReturnValue(SyncState.Error);
+                    mockClient.emit(ClientEvent.Sync, SyncState.Error, SyncState.Prepared, { error: connectionError });
+                });
+
+                await renderAndStartClientBeforeReactUpdates();
+
+                await expect(screen.findByLabelText("User menu")).resolves.toBeVisible();
+            });
+        });
+
         it("should not allow starting a chat when DM creation is hidden", async () => {
             vi.mocked(shouldShowComponent).mockImplementation((component) => component !== UIComponent.CreateDM);
             getComponent();
