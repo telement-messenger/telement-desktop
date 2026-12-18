@@ -31,15 +31,13 @@ interface Props {
  * The view that is displayed after we have logged in, before the first /sync is completed.
  */
 export function LoginSplashView(props: Props): JSX.Element {
-    let errorBox: JSX.Element | undefined;
-    if (props.syncError) {
-        errorBox = <div className="mx_LoginSplashView_syncError">{messageForSyncError(props.syncError)}</div>;
-    }
-
     return (
         <div className="mx_MatrixChat_splash">
-            {errorBox}
             <Spinner />
+            {/* Telement: plain text under the spinner, not an error box; always there, so changes are announced */}
+            <div className="mx_LoginSplashView_syncError" role="status">
+                {props.syncError && messageForSyncError(props.syncError)}
+            </div>
             <div className="mx_LoginSplashView_splashButtons">
                 <AccessibleButton kind="link_inline" onClick={props.onLogoutClick}>
                     {_t("action|sign_out_before_verify")}

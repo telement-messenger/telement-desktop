@@ -10,3 +10,4 @@ export {
     type RoomListSyncStatus,
     type RoomListSyncStatusViewProps,
 } from "./RoomListSyncStatusView";
+export { RoomListSyncStatusLabel } from "./RoomListSyncStatusLabel";

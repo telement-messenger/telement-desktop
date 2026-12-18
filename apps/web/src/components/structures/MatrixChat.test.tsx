@@ -861,7 +861,7 @@ describe("<MatrixChat />", () => {
                 await act(() => {
                     mockClient.emit(ClientEvent.Sync, SyncState.Error, SyncState.Error, { error: connectionError });
                 });
-                await screen.findByText("Unable to connect. Retrying…");
+                await screen.findByText("Waiting for network…");
 
                 mockClient.getSyncState.mockReturnValue(SyncState.Prepared);
                 await act(() => {

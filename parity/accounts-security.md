@@ -242,7 +242,16 @@ never claims Element's `element://` or `io.element.desktop`, so it installs and 
   dialog's edge. The help button beside the server is a 24px control with the control radius.
 - The check-your-email picture's dot is the accent (`#2481cc`, with a 10% tint ring) instead of Element's green, and the
   "Resend" button's hover turns its text to the accent step for gray fills (TL-FND-023).
-- While the app loads a stored session, the splash's link reads "Sign out" (upstream: "Logout").
+- While the app loads a stored session, the splash shows a spinner and a "Sign out" link (upstream: "Logout"). It gives
+  way to the chats once the first sync completes, from the last session's cache when there is one, so the chats show
+  even while the server can't be reached.
+- If syncing fails before then, the splash says what it waits for, in the chat list title's words (TL-LST-015):
+  "Waiting for network…" while the device is offline or the server can't be reached (no response at all), otherwise
+  "Updating…" (the server answers with an error). The words are 15px regular secondary text, centered 16px under the
+  32px spinner, which stays in the middle of the screen; they wrap within 24px of the screen's edges. They sit in a
+  `role="status"` region that is always present, empty while nothing fails, so screen readers announce changes. A
+  resource limit error (`M_RESOURCE_LIMIT_EXCEEDED`) keeps upstream's message, its admin contact an underlined link in
+  primary text. Upstream showed "Unable to connect. Retrying…" in a pink box above the spinner.
 - QR sign-in steps don't name Element (TL-FND-007): the code this not-yet-signed-in device shows ("Sign in with QR
   code" on the welcome page) starts with "Open your Matrix client on your mobile device", then tells the user to open
   "Link new device" there; the code a signed-in device shows from Settings › Devices › "Link new device" starts with
@@ -255,7 +264,8 @@ never claims Element's `element://` or `io.element.desktop`, so it installs and 
 **Data and interop:** None (local presentation only). Config `branding.auth_header_logo_url` `vector-icons/1024.png`,
 `branding.logo_link_url` `https://telement.hloth.dev`, optional `branding.auth_footer_links`, `disable_3pid_login`.
 Strings `telement|auth_footer|source_code` ("Source code"), `telement|qr_code_login|open_matrix_client`,
-`telement|qr_code_login|open_matrix_client_other_device`, `action|sign_out_before_verify` ("Sign out").
+`telement|qr_code_login|open_matrix_client_other_device`, `action|sign_out_before_verify` ("Sign out"), and the shared
+`telement|room_list|sync_status|waiting_for_network` and `…|updating` (TL-LST-015); upstream's `error|sync` is gone.
 
 **Settings:** None.
 
@@ -267,6 +277,10 @@ Strings `telement|auth_footer|source_code` ("Source code"), `telement|qr_code_lo
   [DefaultWelcome.tsx](../apps/web/src/components/views/auth/DefaultWelcome.tsx) (upstream),
   [PasswordLogin.tsx](../apps/web/src/components/views/auth/PasswordLogin.tsx),
   [LoginSplashView.tsx](../apps/web/src/components/structures/auth/LoginSplashView.tsx),
+  [_LoginSplashView.pcss](../apps/web/res/css/structures/auth/_LoginSplashView.pcss),
+  [ErrorUtils.tsx](../apps/web/src/utils/ErrorUtils.tsx) (`messageForSyncError`),
+  [getSyncErrorStatus.ts](../apps/web/src/telement/room-list/getSyncErrorStatus.ts),
+  [MatrixChat.tsx](../apps/web/src/components/structures/MatrixChat.tsx) (`onWillStartClient`, `onClientStarted`),
   [LoginWithQRFlow.tsx](../apps/web/src/components/views/auth/LoginWithQRFlow.tsx),
   [_AuthPage.pcss](../apps/web/res/css/views/auth/_AuthPage.pcss),
   [_AuthBody.pcss](../apps/web/res/css/views/auth/_AuthBody.pcss),
@@ -274,15 +288,24 @@ Strings `telement|auth_footer|source_code` ("Source code"), `telement|qr_code_lo
   [_CountryDropdown.pcss](../apps/web/res/css/views/auth/_CountryDropdown.pcss),
   [_ServerPickerDialog.pcss](../apps/web/res/css/views/dialogs/_ServerPickerDialog.pcss),
   [email-prompt.svg](../apps/web/res/img/element-icons/email-prompt.svg).
-- TELEMENT.md: [Branding](../TELEMENT.md#branding) (links, logos).
+- TELEMENT.md: [Branding](../TELEMENT.md#branding) (links, logos), [Behavior changes](../TELEMENT.md#behavior-changes)
+  (Splash screen).
 - Unit: [AuthFooter.test.tsx](../apps/web/src/components/views/auth/AuthFooter.test.tsx) and
   [AuthHeaderLogo.test.tsx](../apps/web/src/components/views/auth/AuthHeaderLogo.test.tsx) "should match snapshot";
   [LoginSplashView.test.tsx](../apps/web/src/components/structures/auth/LoginSplashView.test.tsx) "Calls
-  onLogoutClick" (button "Sign out"); [variant.test.ts](../apps/desktop/src/telement/variant.test.ts) "shows Telement's
-  logo instead of Element's on the login page".
+  onLogoutClick" (button "Sign out") and "connection state" (empty status, "Waiting for network…" for a connection
+  error or offline, "Updating…" for a server error, the resource limit message and its admin contact);
+  [getSyncErrorStatus.test.ts](../apps/web/src/telement/room-list/getSyncErrorStatus.test.ts);
+  [MatrixChat.test.tsx](../apps/web/src/components/structures/MatrixChat.test.tsx) "when the client starts before
+  React applies the splash screen": "should leave the splash screen once the server can be reached", "should show the
+  cached sync while the server can't be reached"; [variant.test.ts](../apps/desktop/src/telement/variant.test.ts)
+  "shows Telement's logo instead of Element's on the login page".
 - Browser: [Dialogs.test.browser.ts](../apps/web/src/telement/Dialogs.test.browser.ts) "server picker": "starts
   Continue, Learn more and the link on the 24px edge, and ends Continue and the field on it", "puts the help under the
-  options' labels, after the radio".
+  options' labels, after the radio";
+  [LoginSplashView.test.browser.tsx](../apps/web/src/components/structures/auth/LoginSplashView.test.browser.tsx) "is
+  plain secondary text with at least 4.5:1 contrast on the page" and "keeps the admin contact link readable, with at
+  least 4.5:1 contrast" in each theme, "sits centered under the spinner, which stays in the middle of the page".
 - Playwright: [login-consent.spec.ts](../apps/web/playwright/e2e/login/login-consent.spec.ts) "Loads the welcome page by
   default; then logs in with an existing account and lands on the home screen" (heading "Welcome to Telement"), "should
   go to welcome page on logout" (Settings › Sign out, then "Sign out anyway", lands on `#/welcome`).
@@ -294,6 +317,9 @@ Strings `telement|auth_footer|source_code` ("Source code"), `telement|qr_code_lo
   case. Element X requires native sliding sync (MSC4186, research section 1.2), so servers without it can't be used;
   say so in the server picker's error rather than failing later.
 - The macOS title bar rule becomes safe-area insets: keep the footer above the home indicator and below the status bar.
+- If the port shows a loading screen before its first sync, put the connection state under its spinner in the same
+  words; once the room list service has rooms from its cache, show the chat list instead and let its title carry the
+  state (TL-LST-015).
 - Fields: use `textContentType` `.username`, `.password` and `.oneTimeCode` (iOS) and autofill hints (Android) so
   password managers work; turn off autocorrect and capitalization on usernames and server names.
 - Phone apps scan a QR code rather than show one when signing in a new phone from Desktop's "Link new device"

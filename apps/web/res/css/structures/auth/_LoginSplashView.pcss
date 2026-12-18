@@ -13,14 +13,17 @@ Please see LICENSE files in the repository root for full details.
     bottom: 30px;
 }
 
+/* Telement: plain secondary text under the 32px spinner, as Telegram says the connection state in its title */
 .mx_LoginSplashView_syncError {
-    color: $accent-fg-color;
-    background-color: #df2a8b; /* Only used here */
-    border-radius: 5px;
-    display: table;
-    padding: 30px;
     position: absolute;
-    top: 100px;
-    left: 50%;
-    transform: translateX(-50%);
+    top: calc(50% + var(--cpd-space-8x));
+    inset-inline: var(--cpd-space-6x);
+    text-align: center;
+    font: var(--cpd-font-body-md-regular);
+    color: var(--cpd-color-text-secondary);
+
+    a[href] {
+        color: var(--cpd-color-text-primary);
+        text-decoration: underline;
+    }
 }

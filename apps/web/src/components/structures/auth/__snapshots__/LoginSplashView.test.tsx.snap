@@ -28,6 +28,10 @@ exports[`<LoginSplashView /> > Renders a spinner 1`] = `
       </svg>
     </div>
     <div
+      class="mx_LoginSplashView_syncError"
+      role="status"
+    />
+    <div
       class="mx_LoginSplashView_splashButtons"
     >
       <div
@@ -47,13 +51,6 @@ exports[`<LoginSplashView /> > Renders an error message 1`] = `
   <div
     class="mx_MatrixChat_splash"
   >
-    <div
-      class="mx_LoginSplashView_syncError"
-    >
-      <div>
-        Unable to connect. Retrying…
-      </div>
-    </div>
     <div
       class="mx_Spinner"
     >
@@ -75,6 +72,12 @@ exports[`<LoginSplashView /> > Renders an error message 1`] = `
           fill-rule="evenodd"
         />
       </svg>
+    </div>
+    <div
+      class="mx_LoginSplashView_syncError"
+      role="status"
+    >
+      Updating…
     </div>
     <div
       class="mx_LoginSplashView_splashButtons"

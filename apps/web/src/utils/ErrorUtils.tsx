@@ -9,6 +9,7 @@ Please see LICENSE files in the repository root for full details.
 import React, { type ReactNode } from "react";
 import { MatrixError, ConnectionError } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
+import { RoomListSyncStatusLabel } from "@element-hq/web-shared-components";
 
 import { _t, _td, lookupString, type Tags, type TranslatedString } from "../languageHandler";
 import SdkConfig from "../SdkConfig";
@@ -17,6 +18,7 @@ import ExternalLink from "../components/views/elements/ExternalLink";
 import Modal from "../Modal.tsx";
 import ErrorDialog from "../components/views/dialogs/ErrorDialog.tsx";
 import { ErrorText } from "../components/views/elements/ErrorText.tsx";
+import { getSyncErrorStatus } from "../telement/room-list/getSyncErrorStatus";
 
 export const resourceLimitStrings = {
     "monthly_active_user": _td("error|mau"),
@@ -89,7 +91,8 @@ export function messageForSyncError(err: Error): ReactNode {
             </div>
         );
     } else {
-        return <div>{_t("error|sync")}</div>;
+        // Telement: what the client waits for, in the room list header's words, as Telegram's title says it
+        return <RoomListSyncStatusLabel status={getSyncErrorStatus(err)} />;
     }
 }
 

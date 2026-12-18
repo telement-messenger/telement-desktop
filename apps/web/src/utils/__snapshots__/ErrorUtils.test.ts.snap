@@ -140,8 +140,6 @@ exports[`messageForSyncError > should match snapshot for M_RESOURCE_LIMIT_EXCEED
 
 exports[`messageForSyncError > should match snapshot for other errors 1`] = `
 <DocumentFragment>
-  <div>
-    Unable to connect. Retrying…
-  </div>
+  Updating…
 </DocumentFragment>
 `;

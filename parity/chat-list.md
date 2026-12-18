@@ -883,6 +883,7 @@ its title, as Telegram does.
   ellipsis, on the title's line and content edge; the space menu's chevron and the header's buttons don't move. The
   status has `role="status"`. The title stays in the page, visually hidden, for screen readers.
 - Upstream's spinner under the timeline while sync implied forward pagination, which made the timeline jump, is removed.
+- The splash shown before the first sync says the same words under its spinner while syncing fails (TL-SEC-003).
 
 **Data and interop:** None (local presentation only). Strings: shared `telement|room_list|sync_status|updating`
 ("Updating…") and `…|waiting_for_network` ("Waiting for network…").
@@ -894,12 +895,14 @@ its title, as Telegram does.
 - [getRoomListSyncStatus.ts](../apps/web/src/telement/room-list/getRoomListSyncStatus.ts),
   [RoomListHeaderViewModel.ts](../apps/web/src/viewmodels/room-list/RoomListHeaderViewModel.ts) (`onSync`)
 - [RoomListSyncStatusView.tsx](../packages/shared-components/src/telement/room-list/RoomListSyncStatusView/RoomListSyncStatusView.tsx),
+  [RoomListSyncStatusLabel.tsx](../packages/shared-components/src/telement/room-list/RoomListSyncStatusView/RoomListSyncStatusLabel.tsx)
+  (the words, which the splash says too),
   [RoomListHeaderView.tsx](../packages/shared-components/src/room-list/RoomListHeaderView/RoomListHeaderView.tsx)
 - [TimelinePanel.tsx](../apps/web/src/components/structures/TimelinePanel.tsx) (removed `syncImpliesForwardPaginating`)
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (Room list status, toasts and filters).
-- Tests: `RoomListHeaderViewModel.test.ts`, `RoomListHeaderView.test.tsx`; `RoomListPanelEdge.test.tsx` ("puts the sync
-  status in the title's place on the content edge, the header and its buttons unmoved"); stories "Room
-  List/RoomListHeaderView" `Updating`, `WaitingForNetwork`.
+- Tests: `RoomListHeaderViewModel.test.ts`, `RoomListHeaderView.test.tsx`, `RoomListSyncStatusLabel.test.tsx`;
+  `RoomListPanelEdge.test.tsx` ("puts the sync status in the title's place on the content edge, the header and its
+  buttons unmoved"); stories "Room List/RoomListHeaderView" `Updating`, `WaitingForNetwork`.
 
 **Mobile notes:**
 

@@ -259,6 +259,11 @@ Changes to Element's behavior, apart from the features described below. Paths st
   "Waiting for network…" while sync fails. TimelinePanel's sync spinner, which made the timeline jump, is gone. Toasts
   dock between the filters and the list, and float only beside a module's full-screen view. An empty filter offers
   "Clear filters" in place of "Show all chats" and "See all activity".
+- **Splash screen:** while a stored session loads, the splash gives way to the chats once the first sync completes,
+  from the last session's cache when there is one, even while the server can't be reached. If syncing fails before
+  then, the spinner has the room list's words under it in plain secondary text: "Waiting for network…" while the device
+  is offline or the server can't be reached, otherwise "Updating…" (`telement/room-list/getSyncErrorStatus.ts`).
+  Upstream's pink "Unable to connect. Retrying…" box is gone; a resource limit error keeps upstream's message.
 - **Opening chats:** a chat or a space opens as the primary mouse button goes down, as in Telegram, and the click after
   it is skipped; the "…" button, the badges and a space's collapse toggle still act on click.
 - **Search fields:** `SearchFieldView` (shared) is Telegram's search field: centered at rest, sliding left on focus. The
@@ -1996,6 +2001,7 @@ Deferred work:
 | 2026-12-17 | The live location list and your own sharing status draw avatars at 32px; letter avatars there keep upstream's purple ring.                  | [Colors, type and components](#colors-type-and-components)                           |
 | 2026-12-18 | Releases after 1.12.37-1 go to the telement organization's apt repository.                                                                  | [Updates](#updates)                                                                  |
 | 2026-12-18 | The Android and iOS apps use Desktop's app ID, `dev.hloth.telement`.                                                                        | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-18 | The splash screen leaves once the first sync completes and says "Waiting for network…" or "Updating…" under its spinner.                    | [Behavior changes](#behavior-changes)                                                |
 
 ## Upstream merge log
 

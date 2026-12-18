@@ -60,6 +60,12 @@ describe("messageForSyncError", () => {
         const { asFragment } = render(messageForSyncError(err) as ReactElement);
         expect(asFragment()).toMatchSnapshot();
     });
+
+    // Telement: the room list header's words for what the client waits for
+    it("should say it waits for the network when the server can't be reached", () => {
+        const { container } = render(messageForSyncError(new ConnectionError("fetch failed")) as ReactElement);
+        expect(container).toHaveTextContent("Waiting for network…");
+    });
 });
 
 describe("messageForLoginError", () => {
