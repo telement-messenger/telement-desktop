@@ -59,9 +59,18 @@ publication or release dates.
       [7].
 - **Android.** There is no fork guide in docs/ [1]. The fork surface is
   `plugins/src/main/kotlin/config/BuildTimeConfig.kt` [4], which holds `APPLICATION_ID` and `APPLICATION_NAME`, the
-  OAuth client URL path, the MapTiler, PostHog and Sentry keys, the bug report URL, `PUSH_CONFIG_INCLUDE_FIREBASE`,
-  `PUSH_CONFIG_INCLUDE_UNIFIED_PUSH`, and the pusher app IDs per build type. `appconfig/` holds the in-app names and
-  other app-level config [4].
+  base of the OAuth redirect scheme (`METADATA_HOST_REVERSED`) and the OAuth client URL path, the site and logo URLs,
+  `PUSH_CONFIG_INCLUDE_FIREBASE`, `PUSH_CONFIG_INCLUDE_UNIFIED_PUSH`, and the pusher app IDs per build type.
+  `appconfig/` holds the in-app names and other app-level config [4].
+- **Android's open source build ignores the file's service keys.** Its MapTiler, PostHog, Sentry and bug report fields
+  are null, and only enterprise builds read them [58]:
+    - PostHog: `PosthogEndpointConfigProvider` hardcodes Element's projects for Element's application IDs
+      (`posthog.element.io` in release, `posthog.element.dev` otherwise), and `ModulesConfig.kt` always includes
+      PostHog and Sentry;
+    - the Sentry DSNs, the MapTiler keys and Element Call's PostHog, Sentry and rageshake settings come from
+      environment variables or `local.properties`;
+    - `appconfig/build.gradle.kts` hardcodes the bug report URL `https://rageshakes.element.io/api/submit`, its app
+      name `element-x-android` and the policy URL `https://element.io/cookie-policy`.
 - **Enterprise code is private.** On Android, `enterprise` is a git submodule at the private
   `git@github.com:element-hq/element-android-enterprise.git`; the open source build uses
   `features/enterprise/impl-foss` [5]. The iOS changelog also mentions "the Enterprise submodule" [9].
@@ -349,6 +358,9 @@ The protocol details come from TELEMENT.md. The SDK facts come from the FFI sour
   https://github.com/element-hq/element-x-android/blob/develop/gradle/libs.versions.toml;
   https://github.com/element-hq/matrix-rust-components-swift (Apache-2.0)
 - [57] https://github.com/element-hq/element-x-android/blob/develop/features/home/impl/src/main/kotlin/io/element/android/features/home/impl/filters/RoomListFilter.kt
+- [58] https://github.com/element-hq/element-x-android/tree/v26.12.3: `plugins/src/main/kotlin/ModulesConfig.kt`,
+  `services/analyticsproviders/`, `appconfig/build.gradle.kts`, `features/location/api/build.gradle.kts`,
+  `features/call/impl/build.gradle.kts`
 
 ### Repository sources
 

@@ -115,8 +115,8 @@ Element.
 
 - Register as a native client with the same `client_uri` `https://telement.hloth.dev` and `client_name` "Telement", so
   the consent page names Telement on phones too. The redirect is either the custom scheme `dev.hloth.telement` (or the
-  reversed name of a subdomain, such as `dev.hloth.telement.ios` for `ios.telement.hloth.dev`) with a single slash, for
-  example `dev.hloth.telement:/oauth/callback`, or an https URL on `telement.hloth.dev` or a subdomain.
+  reversed name of a subdomain, such as `dev.hloth.telement.ios` for `ios.telement.hloth.dev`) with a single slash, or
+  an https URL on `telement.hloth.dev` or a subdomain.
 - iOS: run the flow in `ASWebAuthenticationSession`. Element X's fork guide (research, section 1.3) requires every host
   in `OIDCConfiguration` to be on one domain, and that domain to serve `apple-app-site-association` with the app under
   `webcredentials` and a matching entitlement. So `telement.hloth.dev` must serve
@@ -124,8 +124,18 @@ Element.
   `apps/web/res/apple-app-site-association` and `apps/web/res/.well-known/assetlinks.json`, which listed only Element's
   apps (TL-FND-007); write new ones rather than restoring them.
 - Android: use Custom Tabs; an https redirect needs Android App Links (`/.well-known/assetlinks.json` on
-  `telement.hloth.dev`), a custom scheme only an intent filter. Element X Android sets its OAuth client URL path in
-  `BuildTimeConfig.kt` (research, section 1.3).
+  `telement.hloth.dev`), a custom scheme only an intent filter.
+- Android: Element X redirects to `<scheme>:/` (`DefaultOAuthRedirectUrlProvider`), its scheme built from
+  `BuildTimeConfig.METADATA_HOST_REVERSED`. Telement's redirects are `dev.hloth.telement:/` in release builds and
+  `dev.hloth.telement.debug:/` and `dev.hloth.telement.nightly:/` in debug and nightly builds, reversed subdomains of
+  `telement.hloth.dev`. Debug and nightly builds register `client_name` "Telement dbg" and "Telement nightly", their app
+  names.
+- Android: Element X appends `BuildTimeConfig.OAUTH_CLIENT_URL_PATH` (`apps/android`) to `client_uri` and falls back
+  to element.io pages for `logo_uri`, `tos_uri` and `policy_uri` (`libraries/matrix/api/build.gradle.kts`). Set no
+  path, set `URL_WEBSITE` and `URL_LOGO` to Telement's, and pass no `tos_uri` or `policy_uri`; the SDK's
+  `OAuthConfiguration` takes null for both.
+- Android: matrix-sdk-ffi always registers the device code grant (`urn:ietf:params:oauth:grant-type:device_code`), and
+  its Kotlin API can't change that.
 - Fix the site root's 404 before shipping mobile, as the consent screen links to it.
 - Never register Element's `client_uri`, schemes or app IDs; matrix.org would show "Element" on the consent page and the
   callback could open Element X.
@@ -203,6 +213,18 @@ never claims Element's `element://` or `io.element.desktop`, so it installs and 
 - Handle `dev.hloth.telement:/#/room/<id or alias>` deep links as Desktop does (P2); `matrix.to` links and `matrix:`
   URIs matter more on phones.
 - Return legacy SSO to Telement's own scheme, as Desktop does; never to `element://`.
+- Android: Element X Android signs in with OAuth or a password only (`LoginModeState.kt`); it has no legacy SSO or CAS,
+  so the SSO return parts don't apply there.
+- Android: delete Element X's `element://room` and `element://user` filter and the `.ElementLinksActivity` alias with
+  its verified links to Element's domains (TL-FND-004).
+- Android: delete Element X's login-params path too (`account_provider` and `login_hint` into
+  `RootFlowNode.pendingLoginParams` and `LoginFlowNode.Params`); with those links gone it has no source
+  ([open question 50](porting-guide.md#open-questions)).
+- Android: release builds already open `dev.hloth.telement:/#/room/…` and `#/user/…` links, which arrive through the
+  OAuth redirect's intent filter: `DefaultMatrixToConverter` turns any link containing `/#/room/` or `/#/user/` into a
+  `matrix.to` link. `OAuthUrlParser` checks first and takes any link on the redirect scheme that contains `code=` as a
+  successful OAuth return, so such a link never opens a room. Debug and nightly builds answer only to their own
+  schemes.
 
 **Priority:** P0 (sign-in callbacks must return to Telement)
 
@@ -315,7 +337,8 @@ Strings `telement|auth_footer|source_code` ("Source code"), `telement|qr_code_lo
 - Start from Element X's onboarding (sign in, create account, change account provider, QR sign-in) and brand it: the
   Telement icon, "Welcome to Telement", "Source code" and "Powered by Matrix" as links at the bottom, the same sentence
   case. Element X requires native sliding sync (MSC4186, research section 1.2), so servers without it can't be used;
-  say so in the server picker's error rather than failing later.
+  say so in the server picker's error rather than failing later. On Android, onboarding always offers QR-code sign-in;
+  the flag that turned it off came from Element's removed login links.
 - The macOS title bar rule becomes safe-area insets: keep the footer above the home indicator and below the status bar.
 - If the port shows a loading screen before its first sync, put the connection state under its spinner in the same
   words; once the room list service has rooms from its cache, show the chat list instead and let its title carry the

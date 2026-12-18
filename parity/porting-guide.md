@@ -61,14 +61,15 @@ Risks, and what to do about them:
   keep them in step.
 - **Upstream churn.** Element X releases often, with calendar versions (26.12.0 on 2026-12-02, 26.12.3 on
   2026-12-17). Follow TL-FND-002 as Desktop does: merge release tags only, keep Telement's code in its own packages or
-  modules, mark each change to an upstream file with a `Telement:` comment, and delete what Telement replaces instead
-  of hiding it.
+  modules, and delete what Telement replaces instead of hiding it. Mark each upstream file the fork modifies with one
+  `Telement:` comment at the changed or added code, and list upstream files deleted whole in the fork's notes file.
 - **Missing upstream features.** Element X has no widgets, slash commands or multiple accounts, and threads are off by
   default in Labs. See open question 1.
 - **Element's telemetry.** Element X ships PostHog, Sentry, matrix-analytics-events and a bug report URL; strip them
   all in the first milestone
   ([TL-DAT-019](data-protocol.md#tl-dat-019-analytics-crash-and-bug-report-data-flows-removed)). On Android, use the
-  open source `impl-foss` in place of the private `enterprise` submodule.
+  open source `impl-foss` in place of the private `enterprise` submodule; that build hardcodes Element's endpoints
+  outside `BuildTimeConfig.kt`, so blanking that file's keys changes nothing (research §1.3).
 - **Features Element X lacks.** Wallpapers, round video messages, GIF search, pack creation and editing, and sticker
   sending on Android are new code on top of the fork (research §1.4).
 - **A server to run.** Push needs Telement's own gateway ([Push notifications](#push-notifications)).
@@ -114,9 +115,9 @@ Privacy:
 
 Push and notification rules:
 
-- [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile): pushers with Telement's app IDs to
-  Telement's gateway, `event_id_only`, with a per-device public key, and encrypted payloads of one fixed size (design
-  not yet confirmed; open question 8).
+- [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile): pushers with Telement's app IDs
+  (`dev.hloth.telement.android` for every Android build type) to Telement's gateway, `event_id_only`, with a
+  per-device public key, and encrypted payloads of one fixed size (design not yet confirmed; open question 8).
 - [TL-NTF-014](notifications-desktop.md#tl-ntf-014-notification-sounds) (P0 part): each chat notification level
   writes exactly Element's push rules (room rules, the mute override, the sound tweak), which every client reads.
 
@@ -203,10 +204,15 @@ Both ports follow the same order, so the owner can use them early and the two st
 with a release on that platform and ticked parity boxes. P2 entries wait for the last milestone unless they come free
 with a P1 entry.
 
+Android releases nothing before the last milestone; its earlier milestones end with a build the owner uses. Work that
+only a release needs waits for it: the store listing, release signing, and the third-party notices of the Rust crates
+and Element Call (TL-FND-013).
+
 1. **Fork, identity and privacy.** The app signs in as Telement beside Element X and reports to nobody: TL-FND-002,
-   TL-FND-004, TL-FND-005, TL-FND-008, TL-FND-009, TL-FND-010, TL-FND-011, TL-FND-012, TL-FND-013, TL-FND-015,
-   TL-FND-016, TL-FND-017, TL-FND-018, TL-SEC-001, TL-SEC-002, TL-NTF-015 (the OAuth scheme), TL-DAT-014,
-   TL-DAT-015, TL-DAT-018, TL-DAT-019.
+   TL-FND-004, TL-FND-005, TL-FND-008, TL-FND-009, TL-FND-010 (its push gateway comes in milestone 2), TL-FND-011
+   (the map key; the GIPHY key comes in milestone 5), TL-FND-012, TL-FND-013, TL-FND-015, TL-FND-016, TL-FND-017,
+   TL-FND-018 (its Favourites chip and jump-to-unread parts go with milestones 3 and 4), TL-SEC-001, TL-SEC-002,
+   TL-NTF-015 (the OAuth scheme), TL-DAT-014, TL-DAT-015, TL-DAT-018, TL-DAT-019.
 2. **Interop and push.** Everything the port reads and writes matches Desktop, and notifications arrive in the
    background, so the port is usable daily on a real account:
     - shared settings and upstream data: TL-DAT-013, TL-DAT-016, TL-DAT-017, TL-MED-009, TL-NTF-014 (push rule writes);
@@ -259,7 +265,8 @@ are wrong; check them in the SDK and the apps before building on them:
   (TL-ROM-019).
 - Element X: whether its voice messages carry Element's fields and waveform scale (TL-DAT-010); whether it reads
   `im.vector.web.settings` (TL-DAT-013); its avatar color hash and font (TL-FND-044, TL-FND-027); what it shows for
-  presence (TL-FND-045); which analytics events it writes (TL-DAT-019); whether it plays WebM stickers and round videos
+  presence (TL-FND-045); which analytics events Element X iOS writes (TL-DAT-019; Android's are in TL-FND-015);
+  whether it plays WebM stickers and round videos
   (TL-STK-013, TL-MED-018).
 - Telegram for iOS and Android: the gestures, menus and layouts the mobile notes describe from memory, such as
   long-press previews, the search bar, swipe actions, the header layout and the media viewer's gestures. Compare with
@@ -377,6 +384,23 @@ follow Desktop or the entry's stated default.
 11. **Telegram account import on phones.** Recommendation: not in the first releases; imports made on Desktop already
     reach the phones through sync. Revisit later, with its own questions: one Telegram API ID for every app, gifski and
     libimagequant licenses in an App Store build, and a session kept only in memory. (TL-TGM-001, TL-TGM-010)
+
+For the Android port:
+
+46. **Push before Telement's gateway.** Decided: no interim design. Android releases nothing before the last milestone
+    ([Milestones](#milestones)), so push stays as Element X has it, its Firebase and UnifiedPush providers untouched,
+    until milestone 2 builds Telement's gateway. (TL-NTF-016, TL-FND-010)
+47. **Android pusher app ID.** Decided: `dev.hloth.telement.android` for every build type, one ID per platform as
+    Element X Android has `im.vector.app.android`. (TL-NTF-016)
+48. **Element Classic session import.** Element X Android can sign in by importing Element Classic's session from the
+    same phone. Decided: delete it, with its strings. (TL-FND-018, TL-FND-005)
+49. **Exporting logs on Android.** Decided: there is none. No View logs entry and nothing in Developer options; Element
+    X's log viewing and sharing go with the bug report screen. Only debuggable builds write log files (readable with `adb shell run-as`); release and nightly builds write none. Logcat stays as Element X has it.
+    (TL-FND-017, TL-NTF-012)
+50. **Sign-in links with a server.** Decided: delete Element X Android's login-params path (`account_provider` and
+    `login_hint` into `RootFlowNode.pendingLoginParams` and `LoginFlowNode.Params`), which has no source once Element's
+    `mobile.element.io` links are gone. If `telement.hloth.dev` app links ever need it, it is rebuilt then. (TL-SEC-002,
+    TL-NTF-015)
 
 ### Look and platform
 

@@ -79,8 +79,16 @@ upstream Element plus every Telement change in these documents, and nothing else
 - Keep Telement code in its own modules and folders (for example a `telement` Gradle module group on Android and a
   `Telement` source folder on iOS) so upstream merges stay cheap. Tchap X and SchildiChat Next are long-lived Element X
   forks that keep merging upstream (research §1.3).
+- Recommended marking of upstream edits: one `Telement:` comment in each upstream file the fork modifies, at the
+  changed or added code; upstream files deleted whole are listed in the fork's notes file (its TELEMENT.md) instead.
+  Desktop has no marker rule and marks no deletions.
 - Element X ships feature flags and Labs (`FeatureFlags.kt`, `AppSettings.swift`); turn on what Telement needs in code
   rather than leaving it to a Labs switch.
+- Android: three of Element X's checks assume Element's code, so extend them to Telement's modules. Konsist's license
+  test (`tests/konsist/…/KonsistLicenseTest.kt`) requires Element's header, which Telement's own files don't carry
+  (TL-FND-013); Kover's exclusions (`plugins/src/main/kotlin/extension/KoverExtension.kt`) and the screenshot tests'
+  preview scan (`tests/uitests/src/test/kotlin/base/ComposablePreviewProvider.kt`, through `PreviewScanner`) list
+  `io.element.android` packages.
 
 **Priority:** P1
 
@@ -169,9 +177,16 @@ it has no legacy scheme"); [TELEMENT.md › What makes it Telement](../TELEMENT.
 - The Android `applicationId` and the iOS bundle ID are `dev.hloth.telement`, as on Desktop
   ([open question 4](porting-guide.md#open-questions)), with iOS extensions taking suffixes of it (for example the
   notification service extension). Never use Element's IDs, such as `io.element.android.x`.
-- Element X's fork surface (research §1.3): on Android `APPLICATION_ID`, `APPLICATION_NAME` and the OAuth client URL
-  path in `plugins/src/main/kotlin/config/BuildTimeConfig.kt`; on iOS `APP_DISPLAY_NAME`, `APP_GROUP_IDENTIFIER`,
-  `BASE_BUNDLE_IDENTIFIER` and `DEVELOPMENT_TEAM` in `app.yml`, then `xcodegen`.
+- Android's debug and nightly builds keep Element X's suffixes: `dev.hloth.telement.debug` and
+  `dev.hloth.telement.nightly`, each with its own URL scheme (TL-SEC-001).
+- Element X's fork surface (research §1.3): on Android `APPLICATION_ID`, `APPLICATION_NAME`, `METADATA_HOST_REVERSED`
+  (the base of the URL scheme) and the OAuth client URL path in `plugins/src/main/kotlin/config/BuildTimeConfig.kt`;
+  on iOS `APP_DISPLAY_NAME`, `APP_GROUP_IDENTIFIER`, `BASE_BUNDLE_IDENTIFIER` and `DEVELOPMENT_TEAM` in `app.yml`,
+  then `xcodegen`.
+- Android: delete Element X's links to Element's domains and scheme from the manifest: the `.ElementLinksActivity`
+  alias, whose verified App Links cover `app.element.io`, `develop.element.io`, `staging.element.io` and
+  `mobile.element.io/element/` (on Android 11 and older, links that fail verification still make the system offer
+  Telement for Element's links), and the `element://room` and `element://user` filter (TL-SEC-002).
 - Register the same `client_uri` (`https://telement.hloth.dev`) and a redirect URI with the `dev.hloth.telement` scheme.
   Element X's iOS fork guide also wants every host in `OIDCConfiguration` on one domain, which must serve
   `apple-app-site-association` listing the app under `webcredentials`. Universal links and Android App Links need the
@@ -223,6 +238,17 @@ pointer, and then the text says any Matrix client works.
 
 - Display name Telement (iOS `CFBundleDisplayName`, Android app label). Element X takes in-app names from `appconfig/`
   on Android and `APP_DISPLAY_NAME` on iOS; also search its strings for a hardcoded "Element X".
+- Element X Android's strings that name Element's apps, with Telement's English (overrides, TL-FND-019):
+    - `screen_onboarding_welcome_title` "Be in your element": "Welcome to Telement", as on Desktop (TL-SEC-003);
+    - `screen_room_timeline_legacy_call` "Unsupported call. Ask if the caller can use the new Element X app.":
+      recommended "Unsupported call. Ask if the caller can use Element Call.";
+    - `screen_notification_settings_sound_element_default` and `screen_notification_settings_sound_element_fade`
+      ("Element Default", "Element Fade"): recommended "Telement default" and "Telement fade";
+    - the "Element Pro required" error (`screen_change_server_error_element_pro_required_*`) and the
+      `screen_missing_key_backup_*` strings that name Element Classic are deleted with the Element Pro check and the
+      Element Classic session import (TL-FND-018).
+- The session name at password login: recommended "Telement Android". Element X Android hardcodes "Element X Android"
+  as `initialDeviceName` (`libraries/matrix/impl/…/auth/RustMatrixAuthenticationService.kt`).
 - Telegram-iOS's README asks third-party apps not to use the Telegram name or the paper-plane logo; Telement uses
   neither.
 
@@ -384,13 +410,19 @@ https://telement.hloth.dev/logo.png serves the 1024px icon and must be uploaded 
 
 **Mobile notes:**
 
-- Android: an adaptive icon with the gradient as background layer and the white "T" as foreground, kept inside the
-  66dp safe zone of the 108dp canvas; a monochrome layer (the "T") for themed icons; a white "T" silhouette as the
-  notification's small icon.
+- Each port is its own repository, so it keeps a copy of `icon.svg` and its own script that renders its icons from it.
+  A change to `icon.svg` is copied to every port.
+- Android:
+    - an adaptive icon with the gradient as background layer and the white "T" as foreground, and a monochrome layer
+      (the "T") for themed icons. The 1024 grid fills the 72dp visible area of the 108dp canvas: a vector viewport of
+      1536 with the artwork offset by 256, which keeps the "T" inside the 66dp safe zone;
+    - the legacy icons Android 7 and 7.1 (API 24 and 25) use, `ic_launcher` and `ic_launcher_round`;
+    - a 24dp white "T" silhouette as the notifications' small icon;
+    - Element X tints notifications with `NotificationConfig.NOTIFICATION_ACCENT_COLOR`, Element's green `#FF0DBD8B`,
+      which colors the small icon on Android 7 to 11; recommended: TL-FND-021's light accent, `#FF2481CC`.
 - iOS: a full-square 1024px icon rendered from the same SVG (iOS masks it). Decide the dark and tinted variants (for
   example the gradient kept in dark, the "T" alone when tinted).
-- Never ship Element X's icon. Add the icon script's outputs for both platforms to `generate-icons.sh` so one SVG stays
-  the source.
+- Never ship Element X's icon.
 
 **Priority:** P1
 
@@ -464,10 +496,13 @@ matrix.org even when an offline start can't look it up, like Element's config");
 
 - Ship the same defaults in the build config: Element X keeps them in `BuildTimeConfig.kt` and `appconfig/` (Android)
   and `AppSettings.swift` (iOS).
-- Element X needs a MapTiler key for maps (iOS `Secrets.pkl`, Android `BuildTimeConfig`). Telement dropped Element's
-  key: either get Telement's own key per platform, kept out of git (TL-FND-011), or show maps only where the homeserver
-  advertises a tile server.
-- Element X has no widgets or integration manager, so the Scalar keys have no mobile counterpart.
+- Element X needs a MapTiler key for maps (iOS `Secrets.pkl`; Android environment variables or `local.properties`,
+  TL-FND-011). Telement dropped Element's key. Element X Android doesn't read the homeserver's tile server
+  (`m.tile_server`): without a key it draws maps as a blurred placeholder and hides location sharing. So Android shows
+  maps only with Telement's own key; recommended: Telement's own key per platform, kept out of git (TL-FND-011). Not
+  checked on iOS.
+- Element X Android has no counterpart for Desktop's identity server, Scalar, `room_directory`,
+  `enable_presence_by_hs_url` or video room keys, so they need no mobile setting.
 
 **Priority:** P1
 
@@ -505,9 +540,14 @@ matrix.org even when an offline start can't look it up, like Element's config");
 - Element X embeds Element Call (Android loads it from app assets) and has no Jitsi; Element Call doesn't interoperate
   with Jitsi calls (research §1.2).
 - A port adds one service of its own: a push gateway holding its own FCM and APNs credentials for its app ID
-  (TL-NTF-001). Element X's Firebase and APNs pushers post to matrix.org's gateway, which holds Element's credentials.
-  Android's UnifiedPush route needs no gateway of Telement's: its default is the public
-  `https://matrix.gateway.unifiedpush.org/_matrix/push/v1/notify` (research §1.2).
+  (TL-NTF-016). Element X's Firebase and APNs pushers post to matrix.org's gateway, which holds Element's credentials.
+  In TL-NTF-016's design, UnifiedPush goes through Telement's gateway too: Element X's default UnifiedPush gateway, the
+  public `https://matrix.gateway.unifiedpush.org/_matrix/push/v1/notify` (research §1.2), forwards the homeserver's
+  notify body as it is.
+- Until milestone 2 builds the gateway, push stays as Element X has it, with its Firebase and UnifiedPush providers
+  untouched ([open question 46](porting-guide.md#open-questions)). Firebase push doesn't work in that time: the pusher
+  `app_id` is already `dev.hloth.telement.android`, which matrix.org's gateway doesn't know, and the Firebase project is
+  still Element's. Only UnifiedPush can deliver, through its public gateway, on a device with a distributor app.
 - GIPHY needs a key per platform (TL-FND-011).
 
 **Priority:** P1
@@ -556,12 +596,22 @@ without them still works with those features off.
 
 **Mobile notes:**
 
-- Same pattern: Android from `local.properties`, `~/.gradle/gradle.properties` or environment variables into
-  `BuildConfig` fields; iOS from an xcconfig kept out of git or Element X's `Secrets.pkl`, which generates
+- Same pattern: Android from environment variables or the git-ignored `local.properties` into `BuildConfig` fields,
+  as Element X's open source build reads its own keys (its `readLocalProperty` reads only `local.properties`, not
+  `~/.gradle/gradle.properties`); iOS from an xcconfig kept out of git or Element X's `Secrets.pkl`, which generates
   `Secrets.swift`. CI reads them from secrets.
+- Android's map key is a build-time key too (TL-FND-009). Element X reads `ELEMENT_ANDROID_MAPTILER_API_KEY`,
+  `ELEMENT_ANDROID_MAPTILER_LIGHT_MAP_ID` and `ELEMENT_ANDROID_MAPTILER_DARK_MAP_ID`, else `services.maptiler.apikey`,
+  `services.maptiler.lightMapId` and `services.maptiler.darkMapId` in `local.properties`
+  (`features/location/api/build.gradle.kts`).
 - Android and iOS each need their own GIPHY key, and the app's own Telegram `api_id` and `api_hash` from
   my.telegram.org (Telegram-iOS's README asks third-party apps to use their own).
-- Builds without keys must work, with the GIFs tab and the Telegram import off as on Desktop.
+- Builds without keys must work, with the GIFs tab and the Telegram import off as on Desktop, and on Android without
+  maps or location sharing.
+- Optional: a port's build may report each key as Desktop's does, without printing it, for example "Maps are on in
+  this build, with the MapTiler key from <source>." or "Maps are off in this build, as it has no MapTiler key."
+- Android's milestone 1 has only the map key; the GIPHY key comes with GIF search in milestone 5, and the Telegram
+  credentials only if phones get the account import ([open question 11](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -604,12 +654,18 @@ newer Telement release higher.
 
 - iOS `CFBundleShortVersionString` holds at most three integers, so 1.12.37-1 becomes marketing version 1.12.37 with
   the release number in `CFBundleVersion` (which must also grow with every upload).
-- Android `versionName` can be "1.12.37-1"; `versionCode` must grow, for example
-  major·10⁷ + minor·10⁵ + patch·10² + release (1.12.37-1 → 11203701), valid while minor < 100, patch < 1000 and
-  release < 100.
-- Open decision: on an Element X base, "Element's version" is Element X's calendar version (such as 26.12.3), which
-  gives 26.12.3-1, not Element Web's. Keep the `telement-v` tag prefix and a platform suffix or separate repositories so
-  tags don't collide.
+- Android `versionName` is the version with its release number, such as "26.12.3-1" on Element X 26.12.3.
+  Recommended `versionCode`: ((yy·100 + mm)·100 + patch)·100 + release, so 26.12.3-1 gives 26,120,301, valid while
+  patch and release stay below 100 (Element X's patch, its release number in the month, runs from 0 to 99). Element X's
+  build multiplies the code by 10 and adds an ABI digit, 0 for the bundle and the universal APK and 1 to 4 for split
+  APKs (`app/build.gradle.kts`), giving 261,203,010 to 261,203,014, under Google Play's limit of 2,100,000,000. A
+  formula with a 10⁷ term for the first number overflows it: 26.12.3-1 would give 2,612,003,01x.
+- Android keeps the release number in Telement's own constant, not in Element X's `plugins/src/main/kotlin/Versions.kt`,
+  which Element's release script rewrites; it goes back to 1 with every upstream release merged.
+- On an Element X base, "Element's version" is Element X's calendar version (such as 26.12.3), which gives 26.12.3-1,
+  not Element Web's. Tags take a platform prefix so they don't collide: `telement-android-v26.12.3-1`,
+  `telement-ios-v26.12.3-1`. This is [open question 5](porting-guide.md#open-questions)'s recommendation, which ports
+  follow until the owner decides it.
 
 **Priority:** P1
 
@@ -666,9 +722,44 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 - Element X is "AGPL-3.0-or-later OR LicenseRef-Element-Commercial" (Android headers say AGPL-3.0-only OR commercial);
   matrix-rust-sdk and its Swift package are Apache-2.0. A Telement port is distributed under the AGPL.
-- Generate an in-app licenses screen from the dependency tree (for example AboutLibraries on Android, LicensePlist on
-  iOS), add the same non-module works the port ships (wallpaper pattern, fonts, emoji artwork) and the AGPL source offer
-  with the repository link.
+- A port ships the full license texts and notices of everything it bundles, as Desktop does: names and links alone
+  don't meet MIT's or Apache-2.0's notice terms. Its licenses screen shows each text, and the build fails when a
+  bundled work has none.
+- Android: Element X already has a licenses screen (`features/licenses`), fed by app.cash.licensee, which shows each
+  dependency's name, license name and link but no texts. Licensee also skips the `io.element.android` group (Element
+  Call, the rich text editor, the emojibase bindings, opusencoder), which is third-party for Telement, so a port lists
+  it too. iOS: generate the screen from the dependency tree (for example LicensePlist).
+- Works that aren't Gradle or Swift package modules go into the notices by hand. Android ships from milestone 1 the
+  Rust crates in `libmatrix_sdk_ffi.so`, the rich text editor's Rust core, Element Call 0.30.2's web bundle and libopus;
+  later the wallpaper pattern (TL-TML-031), and fonts or emoji artwork only if it bundles them
+  ([open questions 12 and 14](porting-guide.md#open-questions)). Android's notices for the Rust crates and Element Call
+  are written for its first release ([Milestones](porting-guide.md#milestones)).
+- A port's own files carry Desktop's holder and SPDX line in the comment form Element X's files use. On Android, in
+  Kotlin and in XML:
+
+    ```kotlin
+    /*
+     * Copyright 2026 Your Name
+     *
+     * SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+     * Please see LICENSE files in the repository root for full details.
+     */
+    ```
+
+    ```xml
+    <!--
+      ~ Copyright 2026 Your Name
+      ~
+      ~ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+      ~ Please see LICENSE files in the repository root for full details.
+      -->
+    ```
+
+- `COPYRIGHT` names Telement's author and the holders of the upstream code; on Android those are New Vector Ltd and
+  Element Creations Ltd, as Element X Android's headers name them.
+- The AGPL source offer: a "Source code" link in About to the port's own repository (Android:
+  https://git.hloth.dev/telement/telement-android), recommended under the key `telement|about|source_code`
+  (`telement_about_source_code` on Android).
 - Check App Store distribution of copyleft code Telement doesn't own before choosing a store channel; F-Droid and direct
   APKs have no such question.
 
@@ -743,12 +834,21 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 **Mobile notes:**
 
-- Element X iOS depends on PostHog (`posthog-ios` 3.98.2) and `matrix-analytics-events` 0.39.0 (`project.yml`); Element
-  X Android keeps its PostHog key in `BuildTimeConfig.kt` (research §1.3). Remove the packages, every tracking call, the
-  analytics opt-in screen and its settings.
+- Element X iOS depends on PostHog (`posthog-ios` 3.98.2) and `matrix-analytics-events` 0.39.0 (`project.yml`). Remove
+  the packages, every tracking call, the analytics opt-in screen and its settings.
+- Element X Android's open source build always includes PostHog and Sentry (`plugins/src/main/kotlin/ModulesConfig.kt`)
+  and hardcodes Element's PostHog projects for Element's application IDs (`PosthogEndpointConfigProvider`:
+  `posthog.element.io` in release, `posthog.element.dev` otherwise). `BuildTimeConfig.kt`'s PostHog fields are read
+  only by enterprise builds, so blanking them changes nothing (research §1.3). Remove:
+    - the PostHog provider (`services/analyticsproviders/posthog`) and every tracking call;
+    - the second PostHog client in the native MatrixRTC call, `features/callnative/posthog`, which feeds
+      element-call-android's call analytics;
+    - `UtdTracker.kt` (`libraries/matrix/impl/…/analytics/`), the counterpart of `DecryptionFailureTracker`;
+    - the opt-in: its onboarding screen ("Help improve …", `features/analytics`) and Settings › Analytics.
 - Element X embeds Element Call too (research §1.2): pass it no analytics, Sentry or rageshake parameters, as Desktop
-  doesn't.
-- Never write `im.vector.analytics`.
+  doesn't. On Android the widget URL also carries a legacy `analyticsId`, which the SDK derives from `posthogUserId`;
+  passing no `posthogUserId` leaves out both.
+- Never write `im.vector.analytics`. Element X Android neither reads nor writes it.
 
 **Priority:** P1
 
@@ -775,8 +875,19 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 **Mobile notes:**
 
-- Element X iOS depends on Sentry (`sentry-apple-binaries` 9.36.1 in `project.yml`); Element X Android keeps a Sentry
-  key in `BuildTimeConfig.kt`. Remove both.
+- Element X iOS depends on Sentry (`sentry-apple-binaries` 9.36.1 in `project.yml`). Remove it.
+- Element X Android's open source build always includes `services/analyticsproviders/sentry`, with its DSNs from
+  `ELEMENT_ANDROID_SENTRY_DSN` and `ELEMENT_SDK_SENTRY_DSN` or `local.properties`, not from `BuildTimeConfig.kt`
+  (research §1.3). Remove the module and its use, and the Sentry Gradle plugin's mapping upload
+  (`plugins/src/main/kotlin/extension/SentryExtensions.kt`), the counterpart of Desktop's webpack plugin: when a build
+  has a Sentry auth token, it uploads the R8 mappings to `https://sentry.tools.element.io` (organization `element`,
+  project `element-x-android`).
+- The Rust SDK's Sentry client is compiled into `libmatrix_sdk_ffi.so` (sdk-android 26.12.17); removing it needs
+  Telement's own SDK build. It stays inert as long as the app passes no `SentryConfig` in its tracing configuration
+  (`RustTracingService.kt`).
+- Element X Android also sends non-fatal errors to Sentry through `trackError` (composer, voice messages, polls, SDK
+  background task failures, duplicate rooms), and its analytics consent toggles the SDK's `enableSentryLogging`. A port
+  logs those errors on the device only and drops `enableSentryLogging`.
 - Open decision: whether the stores' own crash reports (App Store Connect, Play Console), which reach the developer when
   the user's device shares them, are acceptable under the no crash reporting rule.
 
@@ -840,11 +951,21 @@ feedback, Config keys, Kept).
 
 **Mobile notes:**
 
-- Remove Element X's bug report screen, any shake-to-report gesture and the bug report upload URL (Android
-  `BuildTimeConfig.kt`, iOS app settings).
+- Remove Element X's bug report screen, any shake-to-report gesture and the bug report upload (on iOS, in its app
+  settings).
+- Android: the open source build hardcodes the upload URL `https://rageshakes.element.io/api/submit` and the app name
+  `element-x-android` in `appconfig/build.gradle.kts`, so blanking `BuildTimeConfig.kt`'s fields changes nothing.
+  Delete the upload with every way into it: the bug report screen and shake detection; the "crashed last time" dialog
+  (crash detection); the onboarding's "Report a problem", shown after tapping the version seven times; the "Report a
+  problem" items in the chat list's menu and in Settings; the rageshake toggles in Developer options; and
+  `EnterpriseService.bugReportUrlFlow`. Keep the log files.
 - Error and warning text keeps its explanation and the server's error code but drops any "report a bug" request,
-  link or button. Check Element X's join and room preview errors, and any room upgrade prompt, for one.
-- Keep local logs the user can export through the share sheet, for attaching to an issue by hand.
+  link or button. Element X Android 26.12.3's join and room preview errors have none; check any room upgrade prompt,
+  and Element X iOS.
+- No log export on Android ([open question 49](porting-guide.md#open-questions)): no View logs entry and nothing in
+  Developer options. Element X's log viewing and sharing screens go with the bug report screen, and their string
+  `screen_bug_report_view_logs` goes with its module. Element X's `TextFileViewer` stays: the media viewer uses it for text attachments. Only debuggable builds write log files (`cache/logs2`, readable with `adb shell run-as`); release and nightly builds write none to disk. Logcat stays as Element X has it.
+- Element Call's rageshake capability is refused as TL-DAT-019 says.
 
 **Priority:** P1
 
@@ -885,8 +1006,23 @@ log](../TELEMENT.md#upstream-merge-log).
 
 **Mobile notes:**
 
-- Element X counterparts to drop: the Favourites filter chip (Android's filters are Unread, People, Rooms, Favourites
-  and Invites; Telement pins favourites to the top instead), analytics, Sentry and bug reporting.
+- Element X counterparts to drop:
+    - the Favourites filter chip (Android's filters are Unread, People, Rooms, Favourites and Invites; Telement pins
+      favourites to the top instead), together with TL-LST-002 and TL-LST-011, which replace it (milestone 3);
+    - on Android, `FeatureFlags.JumpToUnread` (off by default), the counterpart of `TopUnreadMessagesBar`: its button
+      that jumps to the read marker goes when TL-TML-025 replaces it (milestone 4);
+    - analytics, Sentry and bug reporting (TL-FND-015 to TL-FND-017);
+    - Element Pro enforcement: the probe of `<server>/.well-known/element/element.json` while choosing a server or when
+      a sign-in QR code (MSC4108) names a server, the "Element Pro required" dialog and its Google Play link to
+      `io.element.enterprise`. Desktop has no such check;
+    - Element X Android's Element Classic session import, with its strings
+      ([open question 48](porting-guide.md#open-questions)): the binding to Element Classic's `im.vector.app` importer
+      service, the import of its session and secrets, and the steps that send the user to Element Classic to turn on
+      key storage ("Open Element Classic");
+    - on Android, the links to Element's domains and its `element://` scheme (TL-FND-004).
+- On Android, the Element Pro and Element Classic strings (`screen_change_server_error_element_pro_required_*`,
+  `screen_missing_key_backup_*`, `screen_onboarding_welcome_back`) live in `localazy.xml`, which the fork never edits, so
+  they stay as unused resources; the fork's TELEMENT.md lists them under known gaps.
 - Element X has no room list sections, integration manager sticker picker, quick settings popup or custom themes, so
   those need no work.
 
@@ -954,8 +1090,11 @@ everywhere"), [webpackResolution.test.ts](../apps/web/src/telement/webpackResolu
   the web keys don't carry over. Apply the same rules to Element X's English: sentence case, "New message", "Sign out"
   for this device, microphone, speaker and camera, "Time zone", names without quotes, "typing…" without a space, curly
   quotes.
-- Keep the overrides apart from upstream's English (an Android resource overlay module, an iOS strings table consulted
-  first) and add the same test: record upstream's text and fail when it changes.
+- Keep the overrides apart from upstream's English and add the same test: record upstream's text and fail when it
+  changes. Recommended on Android: one `values/` file in the app module, whose resources win over the library modules'
+  in the resource merge, plus a `values-en-rUS/` file for the keys upstream also has in a module's `values-en-rUS/`
+  folder (eight modules have one), which would otherwise win on US English devices. On iOS: a strings table consulted
+  first.
 - Telegram for iOS writes many titles in title case, following iOS; Telement keeps sentence case on every platform.
 
 **Priority:** P1
@@ -1000,9 +1139,11 @@ translated and shared as a set.
 
 **Mobile notes:**
 
-- Keep the key names so translations can be shared. Android resource names can't hold `|`: map
-  `telement|room_list|verification_request_preview` to `telement_room_list_verification_request_preview`. iOS
-  `.strings` and String Catalogs can keep the key as it is.
+- Keep the key names so translations can be shared. Android resource names can't hold `|`, so `telement|<group>|<key>`
+  becomes `telement_<group>_<key>`: `telement|room_list|verification_request_preview` is
+  `telement_room_list_verification_request_preview`. Recommended home on Android: a `:telement:libraries:ui-strings`
+  module. iOS `.strings` and String Catalogs can keep the key as it is.
+- Strings only the phones need take new keys in the same form, such as `telement|about|source_code` (TL-FND-013).
 - Convert placeholders (`%(count)s` → `%1$d` or `%lld`, named arguments → positional), plurals (`<plurals>` on Android,
   String Catalog or `.stringsdict` variants on iOS) and tags (Android `<b>` with `Html.fromHtml` or annotated strings,
   iOS `AttributedString` with Markdown). A script that generates both formats from the `telement` blocks keeps them in

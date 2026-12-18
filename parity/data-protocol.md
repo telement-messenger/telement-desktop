@@ -1194,9 +1194,13 @@ The type is `WebConfigJson` in `packages/shared-types/lib/config.json.d.ts`. Des
 - One GIPHY key per platform, so Android, iOS and Desktop each have their own rate limit. Telegram's `api_id` and
   `api_hash` belong to an app registered at my.telegram.org; Telegram-iOS's README asks third-party apps to use their
   own.
-- Element X Android's `BuildTimeConfig.kt` holds MapTiler, PostHog and Sentry keys and the bug report URL, and
-  Element X iOS takes its MapTiler key from `Secrets.pkl`. A Telement port drops PostHog, Sentry and the bug report
-  URL (TL-DAT-019) and uses its own map key or the homeserver's tile server.
+- Element X Android's `BuildTimeConfig.kt` has fields for MapTiler, PostHog and Sentry keys and the bug report URL,
+  but only enterprise builds read them. The open source build Telement uses takes its PostHog projects from code; the
+  Sentry DSNs, the MapTiler keys and Element Call's PostHog, Sentry and rageshake settings from environment variables
+  or `local.properties`; and the bug report URL, its app name and the policy URL `https://element.io/cookie-policy`
+  from `appconfig/build.gradle.kts` (research §1.3). Element X iOS takes its MapTiler key from `Secrets.pkl`. A
+  Telement port deletes PostHog, Sentry and the bug report upload (TL-DAT-019) rather than blanking keys, and uses its
+  own map key, which on Android is the only way to show maps (TL-FND-009).
 - Nothing takes the place of `feedback`: a port's build config has no issue tracker URL (TL-DAT-019).
 
 **Priority:** P1
@@ -1242,8 +1246,11 @@ nor the `io.element.performance_metrics` key inside a message's content.
   metrics"), [Changing upstream code](../TELEMENT.md#changing-upstream-code) (rule 1).
 - Tests: none; the code is deleted.
 
-**Mobile notes:** The research found no such events in Element X; check the fork's send path for any timing metadata
-before release.
+**Mobile notes:** Element X Android sends neither: `io.element.performance_metric` and `io.element.performance_metrics`
+appear neither in its sources nor in sdk-android 26.12.17. Its client-side Sentry performance transactions
+(`AnalyticsLongRunningTransaction` and `AnalyticsTransactions`: cold start, catch-up, open room, notification to
+message, "Send a message" and others) go with Sentry (TL-FND-016), under TL-FND-002's rule on metrics. Check Element X
+iOS's send path for timing metadata before release.
 
 **Priority:** P1 (nothing to build; must never ship)
 
@@ -1500,9 +1507,24 @@ GET https://api.giphy.com/v1/gifs/search?api_key=<key>&q=cat&lang=en&limit=50&of
 
 - Services a port adds that Desktop doesn't need:
     - A push gateway. A fork with its own app ID needs its own gateway holding its own FCM (Android) and APNs (iOS)
-      credentials and pusher app IDs, such as element-hq/sygnal (AGPL-3.0). UnifiedPush is the other Android option.
-      This is Telement's first server of its own besides Forgejo; decide where it runs and what it logs.
-    - Map tiles: Element X ships a MapTiler key; use Telement's own or only the homeserver's tile server.
+      credentials and pusher app IDs, such as element-hq/sygnal (AGPL-3.0). On Android, UnifiedPush goes through the
+      same gateway (TL-NTF-016). This is Telement's first server of its own besides Forgejo; decide where it runs and
+      what it logs.
+    - Map tiles: Element X shows maps only with a MapTiler key from its build. Element X Android doesn't read the
+      homeserver's `m.tile_server`; without a key it hides location sharing, so Android needs Telement's own key
+      (TL-FND-009, TL-FND-011). Not checked on iOS.
+- Element X Android contacts more of Element's services, which a port removes or replaces (TL-DAT-019):
+    - Element's Firebase project `vector-alpha` (sender ID `912726360885`, a `google_app_id`
+      `1:912726360885:android:…` per build type, in `libraries/pushproviders/firebase`) and its gateway
+      `https://matrix.org/_matrix/push/v1/notify`, which Telement's Firebase project and gateway replace in milestone 2
+      (TL-NTF-016); until then push stays as Element X has it;
+    - Firebase App Distribution, to which nightly builds are uploaded (`app/build.gradle.kts`), and Diawi
+      (`i.diawi.com`), to which upstream's `.github/workflows/build.yml` uploads pull request builds through
+      `tools/diawi/`; delete both, and keep upstream's GitHub workflows from running;
+    - PostHog (`posthog.element.io`, `posthog.element.dev`), rageshake upload (`rageshakes.element.io`) and Sentry,
+      with the build's R8 mapping upload to `https://sentry.tools.element.io` (TL-FND-015 to TL-FND-017);
+    - the Element Pro probe of `<server>/.well-known/element/element.json`, from the server picker and from sign-in QR
+      codes that name a server (TL-FND-018).
 - Updates come from the app stores; only a sideloaded APK channel would reuse the Forgejo API and its minisign check.
 - Element X has no widgets, so Scalar and Jitsi never come up; it embeds Element Call (Android loads it from its app
   assets).
@@ -1576,12 +1598,19 @@ requests, Sentry envelopes, Element Call's analytics parameters, timing events. 
 
 **Mobile notes:**
 
-- Element X Android keeps PostHog and Sentry keys and the bug report URL in `BuildTimeConfig.kt`. Element X iOS's fork
-  guide doesn't cover its analytics or Sentry, so find them, and any bug reporting, in its sources. Remove the SDK
-  dependencies, the analytics opt-in screen and its settings, any shake-to-report or "Report a problem" upload, and
-  crash upload; don't just blank the keys.
-- Check whether the base writes `im.vector.analytics` or another analytics account data event, and remove that too.
-- Keep logs local, with a way for the user to export them by hand (TL-FND-017).
+- Element X Android's open source build takes its PostHog, Sentry and rageshake endpoints from outside
+  `BuildTimeConfig.kt` (TL-DAT-014, research §1.3), so blanking that file's keys changes nothing; TL-FND-015 to
+  TL-FND-017 list its pieces. Element X iOS's fork guide doesn't cover its analytics or Sentry, so find them, and any
+  bug reporting, in its sources. Remove the SDK dependencies, the analytics opt-in screen and its settings, any
+  shake-to-report or "Report a problem" upload, and crash upload; don't just blank the keys.
+- Element X Android neither reads nor writes `im.vector.analytics`. Check whether Element X iOS writes it or another
+  analytics account data event, and remove that too.
+- Element Call on Android: the call widget gets the capabilities `getElementCallRequiredPermissions` returns, which
+  `JoinedRustRoom`'s `WidgetCapabilitiesProvider` grants as they are, without asking the user. Refuse
+  `org.matrix.rageshake_request` by removing both of its capabilities from that result. Pass no `posthogUserId`,
+  `posthogApiHost`, `posthogApiKey`, `sentryDsn`, `sentryEnvironment` or `rageshakeSubmitUrl` (the last isn't tied to
+  the analytics opt-in).
+- Keep logs on the device. Android has no way to export them in the app (TL-FND-017).
 - Drop links to Element's issue tracker or support from error screens too; an error that can't be explained names the
   server's error code and links nowhere, as Desktop's room preview does.
 

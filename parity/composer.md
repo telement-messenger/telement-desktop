@@ -162,8 +162,9 @@ video"), `telement|composer|file` ("File"); Element's `composer|poll_button` ("P
   and `ActivityResultContracts.OpenMultipleDocuments`.
 - Location is a native feature on mobile (Core Location, Android's fused location provider), so a port shows it,
   unlike Telement Desktop. Element X has location sharing and live location; both apps block live location sharing
-  inside threads (research §1.4). Element X builds take their own MapTiler key (research §1.3), which Telement's
-  builds don't carry; whether Element X falls back to the homeserver's tile server is not in the research; check.
+  inside threads (research §1.4). Element X builds take their own MapTiler key (research §1.3). Element X Android
+  doesn't fall back to the homeserver's tile server: without a key it hides location sharing, so it needs Telement's
+  own key (TL-FND-009). Not checked on iOS.
 - Element X has polls. Element X iOS has a Sticker item in its attachment menu (#6565, research §1.4); Telement sends
   stickers from the drawer instead and has no such item.
 

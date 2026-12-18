@@ -1381,7 +1381,8 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 - Call the plain API with OkHttp or URLSession (no cookie store, no `Referer`), not GIPHY's SDKs, which bring their own
   UI and analytics. CORS doesn't apply in an app, but keep requests free of anything naming the user.
 - `docs/config.md` says GIPHY asks for a separate key on each platform: Android and iOS each need their own key, added
-  at build time (Element X's `BuildTimeConfig.kt` and `Secrets.pkl` / `AppSettings.swift`) and kept out of git. Each key
+  at build time (on Android from an environment variable or `local.properties`, TL-FND-011; on iOS `Secrets.pkl` /
+  `AppSettings.swift`) and kept out of git. Each key
   has its own 100-calls-an-hour beta quota.
 - Neither Element X app has GIF search (Android issue #4125 is open). Telegram's phone apps search Telegram's own GIF
   catalog.

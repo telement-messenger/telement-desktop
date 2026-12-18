@@ -1150,10 +1150,12 @@ Desktop's `config.json` sets neither `jitsi` nor `element_call`, so the defaults
 - Element X embeds Element Call (0.30.2 in both apps); Android loads it from its app assets at
   `https://appassets.androidplatform.net/element-call/index.html`. Native MatrixRTC calls are experimental behind Labs.
   A port should keep the embedded Element Call and make sure it passes no analytics, Sentry or rageshake settings:
-  Element X Android's `BuildTimeConfig.kt` has PostHog and Sentry keys and a bug report URL to blank out. Where iOS
-  keeps its analytics and Sentry settings is not in the research (its fork guide skips them; its runtime settings are in
+  Element X Android reads Element Call's from environment variables or `local.properties`
+  (`features/call/impl/build.gradle.kts`), so remove them rather than leave them unset (TL-DAT-019). Where iOS keeps
+  its analytics and Sentry settings is not in the research (its fork guide skips them; its runtime settings are in
   `AppSettings.swift`); check before forking.
-- Refuse the `org.matrix.rageshake_request` capabilities in the port's widget driver for Element Call.
+- Refuse the `org.matrix.rageshake_request` capabilities in the port's widget driver for Element Call (on Android,
+  TL-DAT-019 says where).
 - Element X has no general widgets; room widgets and the permission prompt are Desktop-only until a port adds them.
 - Element Call doesn't interoperate with Element Classic's Jitsi calls; Jitsi conferences stay Desktop-only.
 - Ringing and in-call integration: iOS CallKit and Android `ConnectionService`/Telecom, as Element X does (check its
@@ -1508,7 +1510,8 @@ your own sharing status). Telement ships no map key, so maps need the homeserver
   `NSLocationWhenInUseUsageDescription`, and "Always" or background updates for live sharing).
 - Element X shares live location on both platforms (Android #6741, iOS's flag removed in #5498), blocks it inside
   threads, and uses MapLibre with a MapTiler key from its build config. A port needs its own tile key or must rely on
-  the homeserver's tile server, as Desktop does.
+  the homeserver's tile server, as Desktop does; Element X Android can't do the latter, as it doesn't read
+  `m.tile_server` and hides location sharing without a key (TL-FND-009).
 - Check which event names Element X writes for beacons; a port must read both unstable and stable names.
 - Keep Element's three live share durations (15 minutes, 1 hour, 8 hours), which Telegram's mobile apps have long
   offered (not in the research; check whether current Telegram also offers an open-ended share).

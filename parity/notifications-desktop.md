@@ -835,11 +835,12 @@ into a report any more.
 
 **Mobile notes:**
 
-- Keep logs on the device only, with an action that exports them through the share sheet for an issue.
-- Element X's bug report URL is a build-time setting (Android `BuildTimeConfig.kt`, research §1.3): leave it empty so
-  nothing is uploaded, along with PostHog and Sentry.
+- Android writes log files only in debuggable builds (readable with `adb shell run-as`), none in release or nightly builds, and has no way to export them in the app (TL-FND-017).
+- Delete Element X's bug report upload with its screens rather than blanking its URL (TL-FND-017, TL-DAT-019): Element X
+  Android's open source build hardcodes the URL in `appconfig/build.gradle.kts`, so `BuildTimeConfig.kt`'s field
+  changes nothing.
 
-**Priority:** Desktop-only. Its phone counterpart, a local log the user can export by hand, is part of TL-FND-017.
+**Priority:** Desktop-only. On phones, logs stay on the device with no export (TL-FND-017).
 
 **Parity:** Desktop ✓ · Android n/a · iOS n/a
 
@@ -1041,6 +1042,10 @@ logins back from the browser. Element's `element://` scheme is no longer claimed
 - Register `dev.hloth.telement` (iOS `CFBundleURLTypes`, Android an intent filter) for the OAuth redirect
   (`ASWebAuthenticationSession` with that callback scheme, or AppAuth with Custom Tabs on Android) and for deep links.
   Never register `element`, `io.element.*` or Element X's schemes (TL-SEC-002).
+- Android: Element X's OAuth redirect is `<scheme>:/`. Telement's are `dev.hloth.telement:/` in release builds and
+  `dev.hloth.telement.debug:/` and `dev.hloth.telement.nightly:/` in debug and nightly builds (TL-SEC-001). The same
+  intent filter brings `dev.hloth.telement:/#/room/…` and `#/user/…` links to release builds, which open them through
+  `matrix.to` (TL-SEC-002).
 - Route the same fragment paths, at least `#/room/…` (with an event ID) and `#/user/…`, so a desktop-style link opens
   the same screen; notification taps can use the same router (TL-NTF-001).
 - `matrix.to` links tapped inside the app open in the app. Links from other apps reach it only through its scheme or
@@ -1066,8 +1071,9 @@ so Apple and Google learn only that a push arrived and when.
 - Desktop and the browser build have no push: they notify only while they run and sync (TL-NTF-001). This entry is
   what the ports add so the same notifications reach a phone.
 - Register an HTTP pusher for each signed-in device, and remove it at sign-out:
-    - `app_id`: Telement's own, never Element's (for example `dev.hloth.telement.ios.prod`, following Element X's
-      `<bundle ID>.ios.prod`, research §1.2);
+    - `app_id`: Telement's own, never Element's. On Android `dev.hloth.telement.android` for every build type, one ID
+      as Element X Android has `im.vector.app.android`; on iOS for example `dev.hloth.telement.ios.prod`, following
+      Element X's `<bundle ID>.ios.prod` (research §1.2);
     - `pushkey`: the APNs device token, the FCM registration token or the UnifiedPush endpoint;
     - `app_display_name` "Telement" and `device_display_name` the session's name: Desktop's Settings › Notifications
       lists each pusher as a row with the device's name and the app's name at its end (TL-SET-011);
@@ -1160,7 +1166,13 @@ fork changes the app IDs (`BuildTimeConfig.kt` on Android with `PUSH_CONFIG_INCL
 `PUSH_CONFIG_INCLUDE_UNIFIED_PUSH` and the pusher app IDs per build type; `AppSettings.swift` on iOS, research §1.3),
 points them at Telement's gateway, supplies its own Firebase project and APNs key, and adds the push key pair and the
 decryption step to the Android receiver and the iOS extension. A build without Firebase (for F-Droid) keeps only
-UnifiedPush.
+UnifiedPush. Element X Android sets its pusher `app_id` per build type through `BuildTimeConfig.PUSHER_APP_ID_*`,
+falling back to Element's `im.vector.app.android` (`libraries/push/impl/build.gradle.kts`); Telement sets all three to
+`dev.hloth.telement.android`. There is no interim design: until milestone 2 builds the gateway, Android's push stays
+as Element X has it, its Firebase and UnifiedPush providers untouched
+([open question 46](porting-guide.md#open-questions)). So Firebase push doesn't work before milestone 2: matrix.org's
+gateway rejects the unknown `app_id`, and the Firebase project is still Element's. Only UnifiedPush can deliver,
+through its public gateway, on a device with a distributor app.
 
 **Priority:** P0 (the pusher fields and the payload format are one contract between both ports and Telement's gateway,
 and a phone app without background notifications isn't usable)

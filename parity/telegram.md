@@ -1184,9 +1184,9 @@ Command limits: phone 32, code 16, password 1024 characters, `MAX_IDS` 5000.
 
 **Mobile notes:**
 
-- Credentials: inject them at build time from files outside git or CI secrets, never into the repository: on Android a
-  Gradle property into `BuildConfig`, beside the MapTiler, PostHog and Sentry keys Element X Android keeps in
-  `plugins/src/main/kotlin/config/BuildTimeConfig.kt`; on iOS an xcconfig or the `Secrets.pkl` file Element X iOS uses
+- Credentials: inject them at build time from files outside git or CI secrets, never into the repository: on Android an
+  environment variable or `local.properties` value into `BuildConfig`, as Element X Android's open source build reads
+  its MapTiler key (TL-FND-011); on iOS an xcconfig or the `Secrets.pkl` file Element X iOS uses
   for its map key. Telegram asks every third-party app to use its own API ID; whether one Telement ID may serve all
   three platforms is unconfirmed.
 - Keep the session in memory only. With grammers through FFI that is `MemorySession`; with TDLib, delete its database
