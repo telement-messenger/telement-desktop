@@ -85,7 +85,7 @@ Please see LICENSE files in the repository root for full details.
 
 /*
  * The name, as the app's other text fields: 36px, its 15px text 12px inside the 1px border, and its label floating
- * onto the top border once the field has focus or text (TELEMENT.md, "Legacy fields and dropdowns").
+ * onto the top border once the field has focus or text (TELEMENT.md, "Colors, type and components", Fields).
  */
 .field {
     position: relative;
