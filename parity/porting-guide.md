@@ -1,68 +1,17 @@
 # Porting guide
 
-How to build Telement for Android and iOS from this specification. Read the [README](README.md) first for how entries are written and what the priorities mean. Facts about Element X, matrix-rust-sdk and the Telegram apps come from [research.md](./research.md) unless an entry says otherwise.
+How Telement's phone apps follow this specification. Read the [README](README.md) first for how entries are written.
 
-## Recommended approach
-
-### The routes compared
-
-| Route                                     | Base                                                                        | For                                                                                                                                                                                                                                                                  | Against                                                                                                                                                                                                                                     |
-| ----------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fork Element X Android and Element X iOS  | Kotlin and Jetpack Compose, Swift and SwiftUI, on matrix-rust-sdk           | Element's maintained mobile apps. Sync, encryption, the send queue, the search index, threads, push with the iOS notification extension, Element Call, verification and image pack reading exist. Compound on both, as on Desktop. Native UI, as in Telegram's apps. | Two UIs to build. SDK gaps for Telement's data (packs, stickers, custom account data). Frequent Element X releases to merge. No widgets, slash commands or multiple accounts.                                                               |
-| Flutter on matrix-dart-sdk, as FluffyChat | One Dart codebase                                                           | One UI for both platforms. Flutter draws its own widgets, which suits a Telegram look that should match on both.                                                                                                                                                     | None of Element X's calls, search index, notification extension or MSC4546 work carries over. A third sync and crypto stack to keep in line with Desktop. Its image pack code reads only `im.ponies.room_emotes`. Sliding sync unconfirmed. |
-| React Native                              | matrix-rust-sdk through `@unomed/react-native-matrix-sdk`, or matrix-js-sdk | Desktop's language.                                                                                                                                                                                                                                                  | The wrapper is young (0.10.2, 68 stars). matrix-js-sdk's crypto is WebAssembly, which Hermes may not run. Desktop's React components render DOM elements, so they don't carry over.                                                         |
-| Compose Multiplatform                     | One Kotlin UI on matrix-rust-sdk                                            | One Kotlin UI for both platforms.                                                                                                                                                                                                                                    | Unconfirmed that matrix-rust-components-kotlin targets iOS. A client from scratch; the closest, SchildiChat Revenge, has no iOS build.                                                                                                      |
-| Element Classic                           | MatrixSDK (iOS), MatrixSDK2 (Android)                                       | None.                                                                                                                                                                                                                                                                | End of life: out of the stores on 2026-12-31, with no further updates.                                                                                                                                                                      |
-
-### Recommendation: fork both Element X apps
-
-Build each port as a long-lived fork of Element X (element-hq/element-x-android, element-hq/element-x-ios), each in its own repository, run the way Telement runs its fork of Element Web.
-
-Why:
-
-- It is Desktop's choice: start from Element's own client and change only what Telement changes ([TL-FND-001](foundations.md#tl-fnd-001-product-goal-and-parity-rule), [TL-FND-002](foundations.md#tl-fnd-002-fork-principles-delete-what-telement-replaces-hardcode-telements-choices)). The specification is written as a difference from Element, so it applies most directly to Element's code.
-- Most hard parts exist: native sliding sync (MSC4186), end-to-end encryption, verification and recovery, the send queue with local echo, threads, the encrypted local search index, push through FCM, UnifiedPush and APNs with the iOS Notification Service Extension, Element Call, polls, live location, voice messages, and the SDK's image pack and sticker calls (research §1.4, §2).
-- matrix-rust-sdk already knows some Telement formats: MSC4546's circle flag, MSC4230 animated flags, stable image pack names, and extra content on messages and uploads (research §2).
-- Both apps use Compound, so Telement's accent and color roles map onto the same token names as on Desktop ([TL-FND-022](foundations.md#tl-fnd-022-accent-roles-on-compound-tokens-and-where-the-accent-is-used)).
-- Native UI matches the references: Telegram's iOS and Android apps are separate native apps, and their gestures, haptics and sheets are easiest to match natively.
-- The licenses fit: Element X is AGPL-3.0 (or Element's commercial license) and Telement is AGPL-3.0-only ([TL-FND-013](foundations.md#tl-fnd-013-license-and-third-party-notices)). SchildiChat Next keeps merging Element X Android into its fork, and Tchap X forks both apps.
-
-Risks, and what to do about them:
-
-- **SDK gaps.** Telement's data needs SDK work that Element X doesn't (research §2). Send each change upstream to matrix-rust-sdk or Ruma, and carry a small SDK fork, built into the Kotlin and Swift bindings in Telement's own pipeline, only while a change waits for review. The known gaps:
-    - creating a room with a room type, for the private pack room ([TL-STK-004](stickers-gifs.md#tl-stk-004-private-sticker-pack-room));
-    - the room type in `RoomInfo` or a room list filter for it, to hide pack rooms ([TL-LST-023](chat-list.md#tl-lst-023-sticker-pack-rooms-are-not-chats));
-    - custom state types in sliding sync's required state, so `im.ponies.room_emotes` arrives (TL-STK-003, TL-DAT-001);
-    - live updates of custom account data types (TL-STK-007, TL-STK-020, TL-DAT-002);
-    - extra content on `send_sticker`, for MSC4459's pack reference and Telement's fields (TL-DAT-007);
-    - `ImagePackImage` drops `dev.hloth.telement.emoji`; read raw state until it doesn't (TL-DAT-006);
-    - the SDK's recent emoji type is `io.element.recent_emoji`, while Element Web writes `m.recent_emoji` (TL-DAT-017);
-    - Ruma reads only `org.interferolog.circle`, not `m.circle` (TL-DAT-009);
-    - unconfirmed whether `set_image_pack_enabled_globally` writes both names and keeps MSC4377's order (TL-DAT-002).
-- **Two UIs.** Every P1 screen is built twice. The entries, the shared milestones and the coordination rules below keep them in step.
-- **Upstream churn.** Element X releases often, with calendar versions (26.12.0 on 2026-12-02, 26.12.3 on 2026-12-17). Follow TL-FND-002 as Desktop does: merge release tags only, keep Telement's code in its own packages or modules, and delete what Telement replaces instead of hiding it. Mark each upstream file the fork modifies with one `Telement:` comment at the changed or added code, and list upstream files deleted whole in the fork's notes file.
-- **Missing upstream features.** Element X has no widgets, slash commands or multiple accounts, and threads are off by default in Labs. See open question 1.
-- **Element's telemetry.** Element X ships PostHog, Sentry, matrix-analytics-events and a bug report URL; strip them all in the first milestone ([TL-DAT-019](data-protocol.md#tl-dat-019-analytics-crash-and-bug-report-data-flows-removed)). On Android, use the open source `impl-foss` in place of the private `enterprise` submodule; that build hardcodes Element's endpoints outside `BuildTimeConfig.kt`, so blanking that file's keys changes nothing (research §1.3).
-- **Features Element X lacks.** Wallpapers, round video messages, GIF search, pack creation and editing, and sticker sending on Android are new code on top of the fork (research §1.4).
-- **A server to run.** Push needs Telement's own gateway ([Push notifications](#push-notifications)).
-- **The App Store and the AGPL.** Element can publish Element X in the App Store because it holds the rights to the code. Whether a third party may ship an AGPL fork there is disputed (the App Store's terms add restrictions the GPL family forbids). Check before submitting, for example how Tchap X ships; see open question 3. Google Play and F-Droid have no such issue.
-- **Platform floors.** The forks inherit Element X's minimums: Android 7 (API 24) and iOS 18.
-
-How to start each fork:
-
-- Fork at an Element X release tag and take later releases through merges, never `develop`, as [Remotes and branches](../TELEMENT.md#remotes-and-branches) describes for Desktop.
-- Change the identity first: on iOS through `docs/FORKING.md` (`app.yml`, `AppSettings.swift`, `Secrets.pkl`), on Android through `plugins/src/main/kotlin/config/BuildTimeConfig.kt` and `appconfig/` (research §1.3).
-- Use the SDK bindings at the version Element X pins until a Telement change needs a patched SDK.
-- Keep a notes file in the fork, like TELEMENT.md, for its merge log and platform-only decisions. Product decisions and anything both ports share stay in this specification.
+Each port is a long-lived fork of Element's phone app, in its own repository, with its own notes file for its merge log, implementation notes and platform-only decisions. This specification holds only what every app shares: behavior, data formats and product decisions.
 
 ## Interop contract (P0)
 
-These items must hold before anyone uses a port with a real account. Each keeps Desktop, Element Web and other Matrix clients working with what the port reads and writes. A port that hasn't built an item's feature yet meets it by not writing that data at all; it must never write it differently. The list holds every entry with a P0 part, which the generator checks ([Regenerating the tables](README.md#regenerating-the-tables)).
+These must hold before anyone uses a port with a real account. A port that hasn't built a feature yet meets its item by not writing that data; it must never write it differently. The generator checks that the list holds every entry with a P0 part ([Regenerating the tables](README.md#regenerating-the-tables)).
 
 Identity and sign-in:
 
-- [TL-FND-004](foundations.md#tl-fnd-004-app-identity-app-id-product-name-and-url-scheme): Telement's own app ID `dev.hloth.telement` on every platform (iOS extensions take suffixes of it), name and URL scheme; never Element's.
-- [TL-SEC-001](accounts-security.md#tl-sec-001-oauth-20-next-generation-auth-client-registration): register as the OAuth client "Telement" with `client_uri` `https://telement.hloth.dev` and a redirect on Telement's scheme or domain; without a valid registration, sign-in on matrix.org fails.
+- [TL-FND-004](foundations.md#tl-fnd-004-app-identity-app-id-product-name-and-url-scheme): app ID, name and URL scheme `dev.hloth.telement` on every platform, never Element's.
+- [TL-SEC-001](accounts-security.md#tl-sec-001-oauth-20-next-generation-auth-client-registration): register as the OAuth client "Telement" with `client_uri` `https://telement.hloth.dev` and a redirect on Telement's scheme; without a valid registration, sign-in on matrix.org fails.
 - [TL-SEC-002](accounts-security.md#tl-sec-002-url-scheme-and-sso-callbacks): OAuth and legacy single sign-on return only through Telement's own scheme.
 - [TL-NTF-015](notifications-desktop.md#tl-ntf-015-deep-links-through-the-devhlothtelement-scheme) (P0 part): the OAuth redirect scheme; the other deep link routes are P2.
 
@@ -72,7 +21,7 @@ Privacy:
 
 Push and notification rules:
 
-- [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile): pushers with Telement's app IDs (`dev.hloth.telement.android` for every Android build type) to Telement's gateway, `event_id_only`, with a per-device public key, and encrypted payloads of one fixed size (design not yet confirmed; open question 8).
+- [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile): pushers with Telement's app IDs to Telement's gateway, `event_id_only`, with a per-device public key, and encrypted payloads of one fixed size (open question 8).
 - [TL-NTF-014](notifications-desktop.md#tl-ntf-014-notification-sounds) (P0 part): each chat notification level writes exactly Element's push rules (room rules, the mute override, the sound tweak), which every client reads.
 
 Shared settings and upstream data:
@@ -123,9 +72,7 @@ Index:
 
 ## Milestones
 
-Both ports follow the same order, so the owner can use them early and the two stay comparable. Each milestone ends with a release on that platform and ticked parity boxes. P2 entries wait for the last milestone unless they come free with a P1 entry.
-
-Android releases nothing before the last milestone; its earlier milestones end with a build the owner uses. Work that only a release needs waits for it: the store listing, release signing, and the third-party notices of the Rust crates and Element Call (TL-FND-013).
+Both ports follow the same order, so the two stay comparable. P2 entries wait for the last milestone unless they come free with a P1 entry.
 
 1. **Fork, identity and privacy.** The app signs in as Telement beside Element X and reports to nobody: TL-FND-002, TL-FND-004, TL-FND-005, TL-FND-008, TL-FND-009, TL-FND-010 (its push gateway comes in milestone 2), TL-FND-011 (the map key; the GIPHY key comes in milestone 5), TL-FND-012, TL-FND-013, TL-FND-015, TL-FND-016, TL-FND-017, TL-FND-018 (its Favourites chip and jump-to-unread parts go with milestones 3 and 4), TL-SEC-001, TL-SEC-002, TL-NTF-015 (the OAuth scheme), TL-DAT-014, TL-DAT-015, TL-DAT-018, TL-DAT-019.
 2. **Interop and push.** Everything the port reads and writes matches Desktop, and notifications arrive in the background, so the port is usable daily on a real account:
@@ -142,17 +89,9 @@ Android releases nothing before the last milestone; its earlier milestones end w
 
 Strings that tell Desktop users to right-click (TL-ROM-004, TL-ROM-007 and others) need touch wording under new `telement|…` keys; add them as the screens come.
 
-### Check first
-
-Some mobile notes rest on general knowledge rather than the research, and say so. These change the plan most if they are wrong; check them in the SDK and the apps before building on them:
-
-- matrix-rust-sdk: whether `set_account_data` returns before the change comes back in sync (TL-DAT-011); whether `send_reply` puts the quoted sender in `m.mentions` and sends no fallback (TL-TML-034); whether the FFI evaluates push rule highlights and exposes a noisy flag (TL-TML-025, TL-NTF-014); upload progress and cancel in the send queue (TL-MED-017); MSC4278 support (TL-MED-009); the blurhash key it writes (TL-DAT-009); MSC4426 status fields (TL-ROM-019).
-- Element X: whether its voice messages carry Element's fields and waveform scale (TL-DAT-010); whether it reads `im.vector.web.settings` (TL-DAT-013); its avatar color hash and font (TL-FND-044, TL-FND-027); what it shows for presence (TL-FND-045); which analytics events Element X iOS writes (TL-DAT-019; Android's are in TL-FND-015); whether it plays WebM stickers and round videos (TL-STK-013, TL-MED-018).
-- Telegram for iOS and Android: the gestures, menus and layouts the mobile notes describe from memory, such as long-press previews, the search bar, swipe actions, the header layout and the media viewer's gestures. Compare with the current apps before copying them.
-
 ## Platform conventions
 
-Each port mirrors its own platform's Telegram app (Telegram for iOS on iOS, Telegram for Android on Android) unless the owner decides otherwise. Telement's design values stay the same everywhere (the accent, color roles, radii, spacing, type scale, wording); interaction patterns come from the platform's Telegram app. Where Telegram for macOS and Telegram's mobile apps differ, the mobile app wins on phones, and the entry's mobile notes say so. Element X's own patterns fill the gaps where Telegram has nothing to copy, such as verification and key storage.
+Each port mirrors its own platform's Telegram app (Telegram for iOS on iOS, Telegram for Android on Android) unless the owner decides otherwise. Telement's design values stay the same everywhere (the accent, color roles, radii, spacing, type scale, wording); interaction patterns come from the platform's Telegram app. Where Telegram for macOS and Telegram's phone apps differ, the phone app wins on phones, and the entry says so under "On phones". Element's own patterns fill the gaps where Telegram has nothing to copy, such as verification and key storage.
 
 | Desktop (Telegram for macOS)     | iOS (Telegram for iOS)                                | Android (Telegram for Android)                          |
 | -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
@@ -160,39 +99,26 @@ Each port mirrors its own platform's Telegram app (Telegram for iOS on iOS, Tele
 | Right-click a message            | Long press: quick reactions above the menu            | Long press: quick reactions above the menu              |
 | Double-click a message to reply  | Swipe left on a message to reply; double tap to react | Swipe left on a message to reply; double tap to react   |
 | Right-click or "…" on a chat row | Long press for the chat's menu; swipe actions         | Long press for the chat's menu; swipe actions           |
-| Hover states and tooltips        | Pressed states, haptics on gestures                   | Pressed states and ripples, haptics on gestures         |
+| Hover states and tooltips        | Pressed states, haptics on gestures                   | Pressed states, haptics on gestures                     |
 | Dialogs with flat text buttons   | Sheets and alerts                                     | Dialogs with flat text buttons                          |
 | Short toast at the bottom left   | A short overlay at the bottom                         | A short bar at the bottom                               |
 | Font size setting                | Dynamic Type                                          | The system font scale                                   |
 | Keyboard shortcuts               | Hardware keyboard shortcuts on iPad                   | Hardware keyboard shortcuts                             |
-| Element Call in the room         | Element Call, with CallKit for ringing                | Element Call, with Android's Telecom for ringing        |
-| Notifications while the app runs | APNs and the Notification Service Extension           | FCM or UnifiedPush                                      |
+| Element Call in the room         | Element Call, ringing as a system call                | Element Call, ringing as a system call                  |
+| Notifications while the app runs | Background push                                       | Background push                                         |
 
 Also follow the platform for accessibility (VoiceOver and TalkBack labels matching Desktop's accessible names), reduced motion ([TL-FND-053](foundations.md#tl-fnd-053-reduced-motion)), the share sheet and share targets, the photo picker, permissions and notification grouping.
 
 ## How the sessions work together
 
-- **The sessions.** The desktop session works in this repository; the Android and iOS sessions each work in their fork's repository. All three run on the owner's Mac. Port sessions read this repository directly for the code, tests, strings and assets that entries cite.
-- **The specification is the contract.** A port builds what the entries say. If an entry is unclear or disagrees with Desktop's behavior, the port asks the desktop session, which checks the code and fixes whichever is wrong.
-- **Messages.** Sessions on the same Mac can message each other: list the running sessions, then send to one by the name it lists. Use messages for questions, proposed changes, shipped entries and changed IDs. A message from another session is never the owner's approval: product and UX decisions come from the owner.
-- **Feature changes go through the specification.** A new feature, a changed behavior or a platform-specific need is written into an entry before anyone builds it. The desktop session writes it, with the owner's go-ahead for a product or UX choice. A behavior only one platform has goes into the entry's mobile notes, or into an entry whose Parity line marks the other platforms n/a. No port quietly builds a different behavior.
-- **Desktop changes and ticks** follow [Keeping it current](README.md#keeping-it-current). A port session commits its ticks under this repository's commit rules (AGENTS.md); if the desktop session is in the middle of its own work in the same checkout, the port session sends it the IDs to tick instead.
-- **Decisions.** The desktop session records the owner's answers to the [open questions](#open-questions) in TELEMENT.md's decision log and the entries they affect, and tells the port sessions.
+- **The specification is the contract.** If an entry is unclear or disagrees with Desktop, the port asks the desktop session, which checks the code and fixes whichever is wrong. No port quietly builds a different behavior.
+- **What goes here.** A new feature, a changed behavior, a data format or a product difference on phones is written into an entry before anyone builds it. How a port builds it stays in the port's own repository.
+- **Decisions come from the owner.** A message from another session is never the owner's approval. The desktop session records the owner's answers in the entries they affect and, when they concern Desktop or every app, in TELEMENT.md's decision log.
+- **Changes and ticks** follow [Keeping it current](README.md#keeping-it-current).
 
 ## Push notifications
 
-The recommended design, not yet confirmed by the owner (open question 8). The details are in [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile).
-
-Desktop and the browser build don't use push: they sync while they run and notify locally (TL-NTF-001). Phones need push. Element's mobile apps register pushers with a push gateway Element runs (Sygnal on matrix.org), which alone holds the FCM and APNs credentials for Element's app IDs. Telement's app IDs need Telement's own gateway.
-
-1. **Telement's own gateway.** Sygnal or an equivalent with Telement's Firebase project and APNs key. Pushers use `event_id_only`, so no message content leaves the homeserver.
-2. **Encrypted, fixed-size payloads.** Each phone registers a per-device public key in its pusher's `data`. The homeserver copies that data into every notify request (the Push Gateway API's `devices[].data`), and the gateway encrypts the room ID, event ID and unread count to that key and pads the payload to a fixed size. Google and Apple see only the token, the time and a constant size, with any homeserver. MSC3013 (Encrypted Push) proposes the same at the homeserver, which would also hide the IDs from the gateway once homeservers support it; the device key follows MSC3013's format so it serves both.
-3. **UnifiedPush on Android,** through the same gateway and encryption, so Google is out of the loop entirely.
-4. **No cover traffic in the first version.** Firebase lowers the priority of high-priority pushes that show no notification; iOS needs the notification filtering entitlement, granted on request after long waits, to drop a push, and throttles silent pushes; and random dummy pushes don't hide a conversation's bursts.
-
-Count-only updates, which the homeserver sends when the unread count changes, need their own handling on iOS until Telement has the filtering entitlement; TL-NTF-016 says how.
-
-Still to settle: where the gateway runs and what it logs (recommended: on the owner's server beside Forgejo, logging only counts and errors, never pushkeys or IDs), the key's field names from MSC3013's current text, and the padded size (1024 bytes of plaintext fits the longest room and event IDs).
+Desktop and the browser sync while they run and notify locally. Phones need push through Telement's own gateway: pushers with `event_id_only`, payloads encrypted to a per-device key and padded to a fixed size, UnifiedPush on Android, and no cover traffic. [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile) is the contract.
 
 ## Open questions
 
@@ -200,48 +126,40 @@ Decisions the owner hasn't made, collected from the entries, each with a recomme
 
 ### Product, distribution and services
 
-1. **Mobile baseline.** Element X lacks some of Element Web's features (widgets, slash commands, multiple accounts; threads are off by default). Is the mobile baseline Element X's features or Element Web's? Recommendation: Element X's features plus everything in this specification; don't port Element Web-only features until asked. Turn threads on by default, since Telement's threads pane and reply rules assume them. (TL-FND-001, TL-CMP-006)
-2. **Approach.** Recommendation: fork Element X Android and Element X iOS, as above.
-3. **Where the apps ship.** Recommendation: Google Play, plus a build without Firebase (UnifiedPush only) for F-Droid or Forgejo releases; the App Store once the AGPL question above has an answer, with TestFlight before it.
-4. **Mobile app IDs.** Decided: the Android `applicationId` and the iOS bundle ID are `dev.hloth.telement`, Desktop's app ID and URL scheme, with iOS extensions taking suffixes of it. They can't change once an app is in a store. (TL-FND-004, TL-SEC-001)
-5. **Version numbers on an Element X base.** Element X uses calendar versions (26.12.3), and the App Store accepts at most three numbers in a version. Recommendation: "Element X's version, then Telement's release number" (26.12.3-1) in the app and in tags with a platform prefix (`telement-android-v26.12.3-1`, `telement-ios-v26.12.3-1`); in the App Store's version field write it as 26.12.301, and raise the build number with every upload. (TL-FND-012)
-6. **Store crash reports.** App Store Connect and Play Console receive crash reports from devices whose users allow sharing with developers. Recommendation: accept them, since the system sends them with the user's consent and Telement adds no code; say so in the privacy text. (TL-FND-016)
-7. **Store signing keys.** Recommendation: Google Play App Signing with an upload key kept offline like the minisign key, and the Apple distribution certificate only on the owner's Mac; neither in CI. (TL-FND-014, TL-NTF-007)
+1. **Mobile baseline.** Must the phone apps have Element Web's features Element's phone apps lack (widgets, slash commands, multiple accounts)? Recommendation: no, not until asked. Threads are on by default, since the threads pane and reply rules assume them. (TL-FND-001, TL-CMP-006)
+2. **Approach.** Decided: each port is a fork of Element's phone app in its own repository.
+3. **Where the apps ship.** Recommendation: Google Play, plus a build without Google services for F-Droid or Forgejo; the App Store once it's settled whether a third party may ship an AGPL app there.
+4. **Mobile app IDs.** Decided: `dev.hloth.telement` on every platform, Desktop's app ID and URL scheme. (TL-FND-004, TL-SEC-001)
+5. **Version numbers.** Recommendation: the version of Element's app the port is based on, then Telement's release number (26.12.3-1), in the app and in tags with a platform prefix (`telement-android-v26.12.3-1`, `telement-ios-v26.12.3-1`). (TL-FND-012)
+6. **Store crash reports.** The stores pass on crash reports from devices whose users agreed to share them. Recommendation: accept them, since Telement adds no code, and say so in the privacy text. (TL-FND-016)
+7. **Store signing keys.** Recommendation: kept offline like the minisign key, never in CI. (TL-FND-014, TL-NTF-007)
 8. **Push design and gateway.** Confirm the design in [Push notifications](#push-notifications) and where the gateway runs. Recommendation: as written there. (TL-NTF-016, TL-DAT-018)
-9. **Links to the apps.** Should `telement.hloth.dev` serve `apple-app-site-association` and `assetlinks.json`, so links on it, and the mobile guide's sign-in button, open the app? Recommendation: yes; iOS sign-in needs the `webcredentials` entry there anyway. Fix the site root's 404 first, as the consent page links to it. (TL-FND-007, TL-NTF-015, TL-SEC-001)
+9. **Links to the apps.** Should `telement.hloth.dev` serve `apple-app-site-association` and `assetlinks.json`, so links on it, and the mobile guide's sign-in button, open the app? Recommendation: yes; sign-in doesn't need it, as it returns through the app's own scheme. Fix the site root's 404 first, as the consent page links to it. (TL-FND-007, TL-NTF-015, TL-SEC-001)
 10. **iOS icon variants.** Recommendation: the dark icon keeps the blue gradient; the tinted icon is the "T" alone. (TL-FND-008)
 11. **Telegram account import on phones.** Recommendation: not in the first releases; imports made on Desktop already reach the phones through sync. Revisit later, with its own questions: one Telegram API ID for every app, gifski and libimagequant licenses in an App Store build, and a session kept only in memory. (TL-TGM-001, TL-TGM-010)
-
-For the Android port:
-
-46. **Push before Telement's gateway.** Decided: no interim design. Android releases nothing before the last milestone ([Milestones](#milestones)), so push stays as Element X has it, its Firebase and UnifiedPush providers untouched, until milestone 2 builds Telement's gateway. (TL-NTF-016, TL-FND-010)
-47. **Android pusher app ID.** Decided: `dev.hloth.telement.android` for every build type, one ID per platform as Element X Android has `im.vector.app.android`. (TL-NTF-016)
-48. **Element Classic session import.** Element X Android can sign in by importing Element Classic's session from the same phone. Decided: delete it, with its strings. (TL-FND-018, TL-FND-005)
-49. **Exporting logs on Android.** Decided: there is none. No View logs entry and nothing in Developer options; Element X's log viewing and sharing go with the bug report screen. Only debuggable builds write log files (readable with `adb shell run-as`); release and nightly builds write none. Logcat stays as Element X has it. (TL-FND-017, TL-NTF-012)
-50. **Sign-in links with a server.** Decided: delete Element X Android's login-params path (`account_provider` and `login_hint` into `RootFlowNode.pendingLoginParams` and `LoginFlowNode.Params`), which has no source once Element's `mobile.element.io` links are gone. If `telement.hloth.dev` app links ever need it, it is rebuilt then. (TL-SEC-002, TL-NTF-015)
 
 ### Look and platform
 
 12. **Font.** Telegram uses the system font (SF Pro, Roboto); Desktop uses Inter. Recommendation: the system font on phones, which follows Dynamic Type and the system font scale. (TL-FND-027)
-13. **Menus.** iOS's native menus put the check at the start and draw their own look; a custom menu can follow Desktop's trailing check. Recommendation: native menus on both platforms, accepting the leading check and the system's blurred material on iOS; Android's menu takes the trailing check. (TL-FND-035, TL-FND-025)
-14. **Emoji artwork on Android.** Recommendation: the system's Noto Color Emoji through EmojiCompat; bundling Twemoji makes Android match Desktop but costs app size, and iOS uses Apple's emoji anyway. (TL-FND-055)
-15. **Fields and search.** Recommendation: on iOS, grouped rows with labels as Telegram for iOS and Element X draw them; on Android, Desktop's field. Both put the search pill at the top of the chat list. (TL-FND-039, TL-FND-040)
-16. **Presence dot.** Recommendation: show the online-only dot if the SDK delivers presence; don't poll for it. (TL-FND-045)
+13. **Menus.** Recommendation: native menus on both platforms, accepting the leading check and the system's look on iOS; Android's menu takes the trailing check. (TL-FND-035, TL-FND-025)
+14. **Emoji artwork on Android.** Recommendation: the system's Noto Color Emoji ; bundling Twemoji would match Desktop but costs app size, and iOS uses Apple's emoji anyway. (TL-FND-055)
+15. **Fields and search.** Recommendation: on iOS, grouped rows with labels as in Telegram for iOS; on Android, Desktop's field. Both put the search pill at the top of the chat list. (TL-FND-039, TL-FND-040)
+16. **Presence dot.** Recommendation: show the online-only dot when the server delivers presence; don't poll for it. (TL-FND-045)
 
 ### Chat list and spaces
 
-17. **Spaces on phones.** Element X has a Spaces tab and a space filter; Telegram shows folders as tabs over the chat list, and Telegram for Android has a bottom bar. Recommendation: a strip of space tabs over the chat list with "All chats" first and the selected tab in the selection color, keeping Element X's space screens behind it. (TL-LST-024, TL-ROM-008)
+17. **Spaces on phones.** Recommendation: a strip of space tabs over the chat list, as Telegram shows folders, with "All chats" first and the selected tab in the selection color. (TL-LST-024, TL-ROM-008)
 18. **Filters.** Recommendation: keep the filter chips under the space tabs; Telegram's folder tabs don't fit fixed filters. (TL-LST-002)
 19. **Rows.** Recommendation: a full-width pressed highlight on phones and the selection plate only for the open chat on tablets; keep the 72 and 48 sizes, then compare with Telegram on a device. (TL-LST-004, TL-LST-005)
 20. **12 or 24 hours.** Recommendation: the account's `showTwelveHourTimestamps` when set, else the system's choice. (TL-LST-010)
 21. **Long press and swipes on a chat.** Recommendation: long press opens the room menu on both platforms (on iOS with the chat's preview above it), without Android's selection mode, as Telement has no bulk actions. Swiping right offers Mark as read or unread and Pin, swiping left offers Mute, as in Telegram for iOS without Archive and Delete. (TL-LST-014)
-22. **Toasts while the list is hidden.** Recommendation: incoming calls ring through CallKit and Telecom; other toasts show only at the top of the chat list. (TL-LST-016)
+22. **Toasts while the list is hidden.** Recommendation: incoming calls ring as system calls; other toasts show only at the top of the chat list. (TL-LST-016)
 23. **Compose menu.** Recommendation: move the dial pad and Explore rooms into the compose menu on phones. (TL-LST-018)
 24. **Encrypted search notice.** Recommendation: "Encrypted messages are found from the time this device started indexing them." (TL-LST-022)
 
 ### Composer and timeline
 
-25. **Slash commands.** Recommendation: none on phones, as in Element X. (TL-CMP-006)
+25. **Slash commands.** Recommendation: none on phones. (TL-CMP-006)
 26. **Recording gestures.** Recommendation: the platform's touch slop instead of Desktop's 4px, and haptics on start, lock and cancel, as in Telegram's apps. (TL-CMP-011)
 27. **Sender names.** Above the bubble (Desktop) or inside it (Telegram's mobile apps)? Recommendation: above, as on Desktop, until the owner moves it inside on every platform at once. (TL-TML-002)
 28. **Bubble width on phones.** Recommendation: compare with Telegram on a 360dp Android phone and a 390pt iPhone and use Telegram's phone measure on phones; tablets keep Desktop's rule. (TL-TML-003)
@@ -261,7 +179,7 @@ For the Android port:
 39. **A playing video message when the app goes to the background.** Recommendation: pause it. (TL-MED-023)
 40. **Stickers in reply quotes.** A quoted sticker follows "Autoplay GIFs" instead of the sticker looping modes. Recommendation: apply the sticker modes to quotes too, starting on Desktop. (TL-STK-010)
 41. **Emoticon-only room packs.** Room settings › Stickers shows such a pack as "0 stickers", and its "Delete pack" deletes the emoticons for every client. Recommendation: leave packs without stickers out of that list, starting on Desktop. (TL-STK-021)
-42. **Room emoticons in reactions.** Element X iOS offers a room's custom emoticons in its reaction picker; Desktop and Android don't. Recommendation: keep it on iOS as an upstream feature and add it nowhere else for now. (TL-STK-021)
+42. **Room emoticons in reactions.** Element's iOS app offers a room's custom emoticons in its reaction picker; Desktop doesn't. Recommendation: keep it on iOS and add it nowhere else for now. (TL-STK-021)
 43. **Copied packs and Update.** A copy keeps its original's `imported_from`, so re-importing that Telegram set may offer to update the copy. Recommendation: drop `imported_from` from copies, starting on Desktop. (TL-DAT-003)
 
 ### Rooms

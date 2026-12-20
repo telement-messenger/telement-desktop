@@ -1,36 +1,32 @@
 # Timeline and messages
 
-This area covers the room and thread timelines: message layouts (bubbles by default), bubble geometry and colors, runs, tails and avatars, times and read checks, date pills and informational rows, replies, edits, removed messages, reactions, pins, link previews, polls, thread summaries, the message menu, the selection band, the jump buttons, the read marker, failed messages and the chat wallpaper. The look and desktop gestures follow Telegram for macOS (Day and Night themes, "Bubbles" chat view); the touch counterparts in the mobile notes follow Telegram for iOS and Android. The baseline is Element Web `v1.12.37-rc.1`. Sizes are CSS pixels at the default 15px font size; use them 1:1 as dp (Android) or pt (iOS), and let values the desktop sets in rem grow with the user's text size.
+The room and thread timelines: messages and what sits in and around them, the message menu, the jump buttons, the read marker, in-room search and the chat wallpaper. The look and pointer gestures follow Telegram for macOS (Day and Night themes, "Bubbles" chat view); touch gestures follow Telegram for iOS and Android. Sizes are CSS pixels at the default 15px font size: use them 1:1 as dp or pt, and let text and the sizes set with it grow with the user's text size.
 
 ### TL-TML-001 Bubble layout is the default
 
-**What:** Messages show as Telegram-style bubbles from the first start. Element's modern ("group") and IRC layouts stay selectable on Desktop.
+**What:** Messages show as Telegram-style bubbles by default. Element's modern ("group") and IRC layouts stay selectable on Desktop.
 
 **Behavior:**
 
-- The `layout` setting defaults to `bubble`; upstream's default is `group` (shown as "Modern").
-- Settings > Appearance > Message layout offers the three cards. Their previews show the user's own name and photo from the first render (upstream's changed once the profile loaded).
-- Only the bubble layout has: the chat wallpaper, reactions inside the bubble, reactors' avatars on chips, read checks and "Seen by", the pin before the time, and no add-reaction button.
-- The modern and IRC layouts keep Element's read receipt avatars, the "Pinned message" badge, outlined reaction chips and the add-reaction button. Everything else in this area that isn't bubble geometry applies to them too: times always shown, the selection band, no hover toolbar, the message menu, date pills, code blocks and the jump buttons.
-- "Show compact text and messages" (`useCompactLayout`) works only in the modern layout; in the others its switch stays, disabled. Its hint, "Modern layout must be selected to use this feature.", shows only while another layout is chosen (upstream: always), in secondary text (5.2:1 on the light settings card, 4.65:1 on the dark one), not Compound's disabled gray, which is under 4.5:1 (TL-SET-013).
-- The bubble layout keeps upstream's limit of 1200px for the width of the timeline, the status area and the composer, centered in the room.
+- The three layout cards in Settings preview the user's own name and photo from the first render.
+- Only the bubble layout has the chat wallpaper, reactions inside the bubble, reactors' avatars on chips, read checks and "Seen by", the pin before the time, and no add-reaction button.
+- The modern and IRC layouts keep Element's read receipt avatars, "Pinned message" badge among the reactions, outlined reaction chips and add-reaction button, and share everything else here that isn't bubble geometry.
+- "Show compact text and messages" works only in the modern layout. In the others its switch is disabled and its hint shows, "Modern layout must be selected to use this feature.", in secondary text (5.2:1 on the light settings card, 4.65:1 on the dark one; TL-SET-013).
+- The timeline, status area and composer are at most 1200px wide, centered in the room (upstream).
 
-**Data and interop:** None (local presentation only). The Appearance tab writes `layout` at device level (`mx_local_settings`), so it never syncs.
+**Data and interop:** None. `layout` is stored on the device (`mx_local_settings`) and never syncs.
 
-**Settings:** `layout` (device; `group` | `bubble` | `irc`; default `bubble`), in Settings > Appearance > Message layout. `useCompactLayout` (device, default `false`), under the layout cards.
+**Settings:** `layout` (device; `group` | `bubble` | `irc`; default `bubble`, upstream `group`, shown as "Modern"), in Settings > Appearance > Message layout. `useCompactLayout` (device, default `false`), under the layout cards.
 
 **Desktop reference:**
 
-- Code:
-    - [Settings.tsx](../apps/web/src/settings/Settings.tsx) (`layout`)
-    - [LayoutSwitcher.tsx](../apps/web/src/components/views/settings/LayoutSwitcher.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (Defaults); [Colors, type and components](../TELEMENT.md#colors-type-and-components) (the compact layout's switch).
-- Tests: [LayoutSwitcher.test.tsx](../apps/web/src/components/views/settings/LayoutSwitcher.test.tsx); Playwright `settings/appearance-user-settings-tab/message-layout-panel.spec.ts`; stories `EventTileView` `RoomBubbleDefault`, `RoomGroupDefault`, `RoomIrcDefault`.
+- Code: [Settings.tsx](../apps/web/src/settings/Settings.tsx) (`layout`), [LayoutSwitcher.tsx](../apps/web/src/components/views/settings/LayoutSwitcher.tsx)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) (Defaults); [Colors, type and components](../TELEMENT.md#colors-type-and-components) (the compact layout's switch)
+- Tests: [LayoutSwitcher.test.tsx](../apps/web/src/components/views/settings/LayoutSwitcher.test.tsx)
 
-**Mobile notes:**
+**On phones:**
 
-- Build only the bubble layout and ignore `layout`. Telegram for iOS and Android have no layout choice: iOS shows a "Bubble Mode" switch only when the server's app configuration allows a bubble-free mode, and the Android strings have none. Telegram for macOS offers "Bubbles" or "Minimalist".
-- Element X already draws bubbles on both platforms (`MessageEventBubble.kt` and `timeline/model/bubble/` on Android, `TimelineBubbleLayout.swift` and `TimelineItemBubbleBackground.swift` on iOS), so a port on Element X restyles them rather than adding a layout.
+- Bubbles are the only layout, as in Telegram's phone apps. Ignore `layout`.
 
 **Priority:** P1 for bubbles; the modern and IRC layouts are Desktop-only.
 
@@ -38,39 +34,39 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-002 Bubble runs, tails, avatars and sender names
 
-**What:** Consecutive messages from one person form a run of bubbles that meet with small corners. The run's last bubble ends in Telegram's tail, with the sender's avatar beside it.
+**What:** Consecutive messages from one person form a run. Its last bubble ends in Telegram's tail, with the sender's avatar beside it.
 
 **Behavior:**
 
-- Runs follow Element's continuation rules (`shouldFormContinuation`), which Telement keeps: the same sender with the same display name and avatar as the previous message, sent no more than 5 minutes after it, no separator (date or late event) between them, both removed or both not, the same event type or both `m.room.message` / `m.sticker` (so two polls in a row join too), no thread summary on either in the main timeline, and a previous event that has a tile of its own (not one shown only by "Show hidden events"). An informational row or a message from someone else ends a run. The thread list never groups.
-- Spacing: the bubbles of a run are 2px apart; runs are 12px apart (6px above a run's first bubble, 6px under its last).
-- Corners are 12px. On the sender's side (the start for other people, the end for the user's own) the corners where two bubbles of a run meet are 4px, and the last bubble's bottom corner there is square and runs into the tail. A message alone in its run has three 12px corners and the tail.
-- The tail is 6px wide and 16px tall, drawn with the path `M6 0C6 7.5 4.5 12.5.9 14.9a.6.6 0 0 0 .3 1.1H6Z` in a `0 0 6 16` box. It sits outside the bubble on the sender's side, its bottom level with the bubble's, and takes the bubble's own fill. It is mirrored for the user's own messages and for right-to-left text. A message that paints no fill (a picture without a caption, a sticker, emoji alone, an emote) has no tail. The tail doesn't take clicks.
-- Other people's 32px avatar sits on the last bubble of their run only, outside it, 8px before the bubble's start, with its bottom on the bubble's bottom. Beside text without a bubble (an emote, the text of a location whose map failed), the avatar's middle is on the last line instead. The user's own messages have no avatar. Clicking an avatar opens the user's info, as upstream.
-- The sender's name heads other people's runs: above the first bubble, 15px semibold in Element's username color, its start level with the text inside the bubble. The user's own runs have no name. A name is a button, with the pointer cursor, only where clicking it does something.
-- The timeline's content is inset 12px from both sides, in the room and in the thread panel. Other people's avatars start on that inset and their bubbles 40px further in; the tails of the user's own bubbles end on it.
-- Hovering a message draws no band behind it (upstream draws a gray band).
+- A message joins the previous message's run (Element's rules) when all of these hold:
+    - same sender, with the same display name and avatar, at most 5 minutes later;
+    - no separator (date or late event) between them;
+    - both removed, or neither;
+    - the same event type (so two polls in a row join), or each either `m.room.message` or `m.sticker`;
+    - no thread summary on either, in the main timeline;
+    - the previous event isn't one shown only by "Show hidden events".
+- An informational row or someone else's message ends a run. The thread list never groups.
+- Bubbles of a run are 2px apart; runs are 12px apart (6px above a run's first bubble, 6px under its last).
+- Corners are 12px. On the sender's side (the start for other people, the end for the user's own) the corners where two bubbles of a run meet are 4px, and the last bubble's bottom corner is square and runs into the tail. A message alone in its run has three 12px corners and the tail.
+- The tail is 6px wide and 16px tall, the path `M6 0C6 7.5 4.5 12.5.9 14.9a.6.6 0 0 0 .3 1.1H6Z` in a `0 0 6 16` box. It sits outside the bubble on the sender's side, bottoms level, in the bubble's fill, mirrored for the user's own messages and in right-to-left text. Messages without a fill (a picture without a caption, a sticker, emoji alone, an emote) have no tail. The tail doesn't take clicks.
+- Other people's 32px avatar sits outside the last bubble of their run only, 8px before its start, bottoms level. Beside text without a bubble (an emote, the text of a failed map) the avatar is centered on the last line instead. Clicking it opens the user's info. The user's own have none.
+- The sender's name stands above other people's runs: 15px semibold in Element's username color, level with the start of the bubble's text. It is a button, with the pointer cursor, only where clicking it does something.
+- The timeline's content, in threads too, is inset 12px on both sides. Other people's avatars start on that inset and their bubbles 40px further in; the user's own tails end on it.
+- Hovering a message draws no band (upstream: gray).
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (Bubble layout: geometry, "Section state", the tail, the avatar slot)
-    - [\_EventBubbleTile.pcss](../apps/web/res/css/views/rooms/_EventBubbleTile.pcss) (12px inset)
-    - [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts) (`getEventTileSenderProfileState`)
-    - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`shouldFormContinuation`, `lastInSection`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble runs.
-- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("puts 12px between sections and 2px between the bubbles of one", "insets the timeline's content 12px from its sides"), [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts), [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts), [MessagePanel.test.tsx](../apps/web/src/components/structures/MessagePanel.test.tsx); stories `EventTileView` `BubbleBoundariesBubble`, `RoomBubbleDefault`.
+- Code: [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (geometry, tail, avatar slot), [\_EventBubbleTile.pcss](../apps/web/res/css/views/rooms/_EventBubbleTile.pcss), [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts) (`getEventTileSenderProfileState`), [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`shouldFormContinuation`, `lastInSection`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Bubble runs
+- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts), [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts), [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts), [MessagePanel.test.tsx](../apps/web/src/components/structures/MessagePanel.test.tsx)
 
-**Mobile notes:**
+**On phones:**
 
-- Draw the bubble as one shape with per-corner radii plus the tail path: a custom `Shape` built from a `Path` in Compose, and `UnevenRoundedRectangle` (iOS 16 and later; Element X targets iOS 18) joined with a `Path` in SwiftUI.
-- Telegram for iOS draws the tail the same way: only on a message alone or the last of a group (`messageBubbleArguments`), with smaller corners between grouped messages on the sender's side.
-- Telegram's mobile apps put the sender's name inside the first bubble. Telement Desktop puts it above the bubble (TELEMENT.md lists moving it inside as later work); follow Desktop unless the owner decides otherwise.
-- Element X groups messages too (its rules not in the research); match the rules above so that a run breaks in the same places on every Telement client.
+- Telegram's phone apps put the name inside the first bubble. Keep it above until the owner decides ([open questions](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -78,31 +74,27 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-003 Bubble size and line height
 
-**What:** Bubbles use Telegram's measure and spacing, so lines stop growing in a wide window and a bubble always leaves the avatar column free on the far side.
+**What:** Bubbles use Telegram's measure and spacing, and always leave the avatar column free on the far side.
 
 **Behavior:**
 
-- A bubble has 12px corners and 8px block and 12px inline padding. Text sits 1px further in (13px from the side), so tall glyphs don't touch the edge.
-- Text in a bubble grows to at most 480px, Telegram's measure, and the bubble keeps the avatar column plus a 12px gutter free on the far side: it ends at least 52px from the timeline's content edge, 64px from its side. The limit on a text bubble's text is `min(content width - 40px - 52px - 24px, 480px)` for other people and `min(content width - 6px - 52px - 24px, 480px)` for the user's own, whose bubble ends 6px before the content edge and whose tail fills those 6px. A narrow timeline (a thread, or the room beside the right panel) fills to that limit.
-- An audio or voice bubble is never wider than the same sender's widest text bubble, padding and time column included; file bubbles have a limit of their own (TL-TML-011).
+- Padding is 8px block and 12px inline, and text sits 1px further in (13px from the side).
+- Text is at most 480px wide, and the bubble ends at least 52px (the avatar column and a 12px gutter) from the content's far edge, 64px from the timeline's side. The limit on a text bubble's text is `min(content width - 40px - 52px - 24px, 480px)` for other people and `min(content width - 6px - 52px - 24px, 480px)` for the user's own, whose tail takes the last 6px. Audio, voice and file bubbles: TL-TML-011.
 - Bubble text and quotes are 15px on a 20px line (upstream 18px); code keeps its 22px line.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
-**Settings:** None. The font size slider (Settings > Appearance) scales the text and every rem-based value.
+**Settings:** None. The font size slider (Settings > Appearance) scales the text and the sizes set with it.
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`--event-tile-bubble-*`, `--event-tile-bubble-line-max-width`)
-    - [\_EventBubbleTile.pcss](../apps/web/res/css/views/rooms/_EventBubbleTile.pcss) (the message list is the size container)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble size and contents.
-- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("the width of a bubble"); [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("end an audio player with a long name and a whole voice message where a text bubble of the same sender ends in a 320px timeline, inside it and clear of the time").
+- Code: [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`--event-tile-bubble-*`), [\_EventBubbleTile.pcss](../apps/web/res/css/views/rooms/_EventBubbleTile.pcss)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Bubble size and contents
+- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts), [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- On a phone the far-side gap decides the width: on a 390pt screen a text bubble's text gets about 250pt. Telegram's phone bubbles are wider; compare on a 360dp Android phone and a 390pt iPhone, and ask the owner before changing the rule.
-- Set the line height explicitly: `lineHeight = 20.sp` in Compose; a paragraph style with `minimumLineHeight` and `maximumLineHeight` of 20 on iOS, scaled with Dynamic Type.
+- On a 390pt screen a text bubble's text gets about 250pt. Telegram's phone bubbles are wider; whether to follow them is undecided ([open questions](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -110,43 +102,39 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-004 The user's own bubbles in the accent
 
-**What:** The user's own bubbles are filled as in Telegram's Day and Night themes, and everything inside them is drawn for that fill.
+**What:** The user's own bubbles are filled as in Telegram's Day and Night themes, with their contents drawn for that fill.
 
 **Behavior:**
 
-- Fills: light `#2481cc` (accent 900), dark `#3d6a97` (Telegram's night selection blue), light high contrast accent 1000 (`#05538a`), dark high contrast `#2b5784`. Other people's bubbles are Compound `gray-300` (`#f0f2f5` in light).
+- Fills: light `#2481cc` (accent 900), dark `#3d6a97`, light high contrast `#05538a` (accent 1000), dark high contrast `#2b5784`. Other people's bubbles are Compound `gray-300` (`#f0f2f5` in light).
 - Inside the user's own bubble:
-    - text is white (`#ffffff`, 4.1:1 on `#2481cc`, accepted as in Telegram); times and other secondary text are Telegram's 80% white, `rgb(239 250 255 / 80%)` (3.06:1), or opaque `#effaff` in the high contrast themes;
-    - links are white and underlined; code is plain white without syntax colors; a quote's line is white and its text the secondary white; table rows have no stripes and their lines and rules are 35% white;
-    - a reply quote's sender, line and text are all white;
+    - text is white (`#ffffff`, 4.1:1 on `#2481cc`, accepted as in Telegram); times and other secondary text are 80% white, `rgb(239 250 255 / 80%)` (3.06:1), or opaque `#effaff` in high contrast;
+    - links are white and underlined; code is white without syntax colors; a quote's line is white and its text secondary white; table rows have no stripes and 35% white lines and rules;
+    - a reply quote's sender, line and text are white;
     - a mention of the user is a white pill with the bubble's blue text, not red;
-    - accent fills turn white with the bubble's color on them (the user's own reaction chip, radio dots, checks); translucent fills are `rgb(255 255 255 / 12%)` (dark 10%, high contrast 8%), hovered or pressed 20% (16%, 14%);
-    - the play button is a white circle with the bubble's blue glyph, and file icons are translucent white with a white glyph;
-    - on a translucent fill (a code block's language, line numbers and buttons, a link preview's description) secondary text turns fully white, as the 80% white drops under 3:1 there;
+    - accent fills (the user's own reaction chip, radio dots, checks) turn white with the bubble's color on them; translucent fills are `rgb(255 255 255 / 12%)` (dark 10%, high contrast 8%), hovered or pressed 20% (16%, 14%);
+    - the play button is a white circle with a blue glyph; file icons are translucent white with a white glyph;
+    - on a translucent fill (a code block's language, line numbers and buttons, a link preview's description) secondary text is fully white, as 80% white drops under 3:1 there;
     - the edit composer's field takes the translucent fill, and its disabled Save label the secondary white;
     - selected text is highlighted in `#6da8d6` (dark `#355a80`, light high contrast accent 1300, dark high contrast `#1e4266`).
-- What floats out of the bubble keeps the page's colors: the keyboard toolbar, the edit composer's autocomplete and formatting bar, and messages drawn without a bubble (large emoji, a picture without a caption, an emote, a map).
-- The focus ring of a picture or a video's poster keeps the page's focus color, with a 1px white line inside it, so it shows on any picture.
-- Only the mark of a failed message stays red: a red disc with a white "!", ringed in white (see TL-TML-009).
-- States: a right-clicked own bubble takes the highlighted fill (light `#4b7bad`, dark `#5079a1`, light high contrast accent 1100, dark high contrast `#33608c`); one jumped to takes it and fades back to its own fill with the jump (see TL-TML-023). Under the keyboard's selection band it keeps its plain fill.
+- The keyboard toolbar, the edit composer's autocomplete and formatting bar, and messages without a bubble (large emoji, a picture without a caption, an emote, a map) keep the page's colors.
+- A picture's or video poster's focus ring keeps the page's color, with a 1px white line inside it.
+- A failed message's mark stays red: a red disc with a white "!", ringed in white (TL-TML-009).
+- While its menu is open, and as a jump's highlight (TL-TML-023), an own bubble takes the highlighted fill: light `#4b7bad`, dark `#5079a1`, light high contrast accent 1100, dark high contrast `#33608c`. Under the keyboard's selection band it keeps its plain fill.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** None. The fill follows the theme (Settings > Appearance).
 
 **Desktop reference:**
 
-- Code:
-    - [tokens.css](../packages/shared-components/src/telement/tokens.css) (`--tl-color-bg-bubble-own*`, `--tl-color-on-bubble-own*`, `--tl-color-separator-bubble-own`)
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) ("Own-event modifiers" and the block that repoints Compound's colors)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Your own bubbles; [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent.
-- Tests: [OwnBubbles.test.browser.ts](../apps/web/src/telement/OwnBubbles.test.browser.ts), [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts), [AppAccents.test.browser.ts](../apps/web/src/telement/AppAccents.test.browser.ts).
+- Code: [tokens.css](../packages/shared-components/src/telement/tokens.css) (`--tl-color-bg-bubble-own*`, `--tl-color-on-bubble-own*`, `--tl-color-separator-bubble-own`), [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) ("Own-event modifiers")
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Your own bubbles; [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent
+- Tests: [OwnBubbles.test.browser.ts](../apps/web/src/telement/OwnBubbles.test.browser.ts), [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts), [AppAccents.test.browser.ts](../apps/web/src/telement/AppAccents.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Define the own-bubble palette as theme roles (a `CompositionLocal` of colors in Compose, an environment value or asset catalog colors in SwiftUI) that every message part reads, rather than recoloring each part. The desktop repoints Compound's roles inside the bubble the same way.
-- Selected text: `TextSelectionColors` in Compose; the text view's `tintColor` on iOS.
-- The high contrast fills map to Android's high contrast text setting and iOS's Increase Contrast (`UIAccessibility.isDarkerSystemColorsEnabled`).
+- The high contrast fills follow the system's contrast setting.
 
 **Priority:** P1
 
@@ -154,32 +142,28 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-005 Timestamps always shown
 
-**What:** Every message shows its time, as in Telegram, without hovering.
+**What:** Every message shows its time without hovering.
 
 **Behavior:**
 
-- The time shows at the end of the last line in the modern layout, in the bubble's bottom end corner (see TL-TML-006), and as a badge over a picture, video or sticker without a caption (see TL-TML-011).
-- The "Always show message timestamps" setting is removed (upstream showed times only on hover, on focus, with the menu open or on the last message), and so is the file name and size banner over a hovered picture.
-- Times use Element's format: 24-hour (`14:05`) by default, or 12-hour with "Show timestamps in 12 hour format" (`showTwelveHourTimestamps`). Hovering a time shows the full date (upstream). The time is a link to the message's permalink: clicking it jumps to the message in its room and highlights it, and right-clicking it opens the message menu with that link as "Copy link" (upstream).
-- A message's time keeps the width of "00:00", or of "12:00 PM" on the 12-hour clock (30px or 50px at the default size), so times line up.
+- The time is in the bubble's bottom end corner (TL-TML-006), on a badge over media without a caption (TL-TML-011), or at the end of the last line in the modern layout.
+- The file name and size banner over a hovered picture is removed.
+- Times are 24-hour (`14:05`) by default, or 12-hour with "Show timestamps in 12 hour format". Hovering one shows the full date. Clicking it jumps to the message and highlights it; right-clicking it opens the message menu with its permalink as "Copy link" (upstream).
+- Times are as wide as "00:00", or "12:00 PM" on the 12-hour clock (30px or 50px at the default size), so they line up.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
-**Settings:** Removed `alwaysShowTimestamps`; a stored value is ignored. `showTwelveHourTimestamps` (account, default `false`) stays in Settings > Preferences.
+**Settings:** Removed `alwaysShowTimestamps` ("Always show message timestamps"); a stored value is ignored. `showTwelveHourTimestamps` (account, default `false`) stays in Settings > Preferences.
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts) (`getShouldShowTimestamp`)
-    - [TimelinePanel.tsx](../apps/web/src/components/structures/TimelinePanel.tsx)
-    - [Settings.tsx](../apps/web/src/settings/Settings.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Timestamps; [upstream merge log](../TELEMENT.md#upstream-merge-log) `v1.12.34`.
-- Tests: [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts), [EventTile.test.tsx](../apps/web/src/components/views/rooms/EventTile.test.tsx).
+- Code: [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts) (`getShouldShowTimestamp`), [TimelinePanel.tsx](../apps/web/src/components/structures/TimelinePanel.tsx)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Timestamps; [upstream merge log](../TELEMENT.md#upstream-merge-log) `v1.12.34`
+- Tests: [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts), [EventTile.test.tsx](../apps/web/src/components/views/rooms/EventTile.test.tsx)
 
-**Mobile notes:**
+**On phones:**
 
-- Touch screens have no hover, so times must always show anyway. Element X's bubbles already carry a time (not in the research; check its layout against TL-TML-006).
-- Follow the system's 12 or 24-hour clock only where the user hasn't set `showTwelveHourTimestamps`; the setting syncs through `im.vector.web.settings` at account level.
+- Follow the system's 12 or 24-hour clock only while the account hasn't set `showTwelveHourTimestamps`.
 
 **Priority:** P1
 
@@ -187,36 +171,34 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-006 Time, checks and pin inside the bubble
 
-**What:** A bubble's time sits in its bottom end corner, level with the last line, with Telegram's checks after it and the pin of a pinned message before it.
+**What:** A bubble's time sits in its bottom end corner, level with the last line, with the status after it and the pin before it.
 
 **Behavior:**
 
-- The time is 11px regular secondary text in a box one line tall (20px), 8px from the bubble's bottom and 12px from its end, aligned to the bottom of that line.
-- Order inside the box: the pin (12px box) 4px before the time, the time, then the status (16px box) 2px after it. The pin and the status are centered on the middle of the time's digits and take its color.
-- Text bubbles keep room for the time only at the end of their last line, as Telegram does: a float as wide as the time, pin and status plus an 8px gap. When the last line is too long, the time moves to a line of its own. The room is on the timestamp's side even for right-to-left text, and an edited message's "(edited)" keeps it as padding.
-- Formatted text that ends in a paragraph keeps the room at the end of that paragraph's last line. Text that ends in a code block needs none: the time sits in the block's bottom margin.
-- Captions keep the same room. A poll keeps it on its vote summary line (see TL-TML-037). A file card has the time at the end of its size line. Text that ends in link previews gets a row under the last card (see TL-TML-035), except that previews ending in their "Show N other previews" button keep the time beside that button. Other bubbles keep a column for the time on their end side.
-- With reactions in the bubble, the time ends their last row, centered on it, or moves to a row of its own under them when it doesn't fit (see TL-TML-013).
-- Text without a bubble (an emote, the text of a location whose map failed) has its time centered on its last line. An informational row has its time 8px after its text on its last line (see TL-TML-016).
-- The time is hidden while the message is edited in place.
-- In the Tab order the time comes after the message's links and reactions, where it is drawn.
+- The time is 11px regular secondary text at the bottom of a box one line tall (20px), 8px from the bubble's bottom and 12px from its end.
+- Order: the pin (12px box), 4px, the time, 2px, the status (16px box). The pin and status are centered on the middle of the time's digits and take its color.
+- Text keeps room for the time only at the end of its last line: the width of the time, pin and status plus 8px. When the last line is too long, the time gets a line of its own. Right-to-left and "(edited)" text keep the room on the same side.
+- Text that ends in a code block needs no room: the time sits in the block's bottom margin.
+- In other bubbles the time goes:
+    - caption: as in text;
+    - poll: on the vote summary line (TL-TML-037);
+    - file card: at the end of the size line;
+    - link previews at the end: a row under the last card (TL-TML-035), or beside their "Show N other previews" button;
+    - reactions in the bubble: at the end of their last row, centered on it, or a row of its own under them when it doesn't fit (TL-TML-013);
+    - anything else: a column on the bubble's end side.
+- Text without a bubble (an emote, the text of a failed map) has its time centered on its last line.
+- The time is hidden, and takes no room, while the message is edited in place.
+- In the Tab order the time comes after the message's links and reactions.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`.slotTimestamp`, `.hasStatusSlot`, `.hasPinSlot` and the float rules)
-    - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (the `status` and `pin` slots)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Timestamps.
-- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("Telegram's checks on your own messages", "Telegram's pin on pinned messages"), [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts).
-
-**Mobile notes:**
-
-- The time after the last line needs the width of the last laid-out line: `TextLayoutResult.getLineRight(lineCount - 1)` from `onTextLayout` in Compose; the last line fragment from TextKit 2's `NSTextLayoutManager`, or a custom SwiftUI `Layout`, on iOS. Element X's `TimelineBubbleLayout.swift` is such a layout and the place to start.
-- Telegram's mobile apps place the time and checks the same way.
+- Code: [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`.slotTimestamp`, `.hasStatusSlot`, `.hasPinSlot`), [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Timestamps
+- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts), [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts)
 
 **Priority:** P1
 
@@ -224,40 +206,29 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-007 Status checks on the user's own messages
 
-**What:** The user's own messages carry Telegram's status after the time: a clock while sending, one check once sent, two once someone else has read it, and a red mark when it failed.
+**What:** The user's own messages show a clock while sending, one check once sent, two once someone else has read them, and a red mark when they failed.
 
 **Behavior:**
 
-- Shown only in the bubble layout, in the room and thread timelines, on the user's own messages. Nothing on other people's messages, state events, removed messages, cancelled sends, or in lists such as search results, the thread list, notifications or pins.
-- States and glyphs, in a 16px box in the time's color:
-    - `sending`: Compound's clock, drawn 12px, while the message, its edit or its removal is queued, encrypting or sending;
-    - `sent`: one check, once the server has the message and nobody else has read it;
-    - `read`: Telement's double check, once anyone other than the user has read up to the message or past it;
-    - `failed`: Compound's error mark, drawn 12px, in the critical red, when the message, its edit or its removal failed (white "!" and a white ring in the user's own bubbles); it is a button (see TL-TML-009).
-- Each is `role="img"` with the label "Sending", "Sent", "Read" or "Failed to send".
-- "Read" counts a reader whose read receipt is on the message or on any later message, including receipts on messages loaded after the newest one shown (as when the room opens at the first unread message). A receipt on a later message means the reader read past this one, as Telegram counts it.
-- Readers come from the read receipts the timeline shows, so with "Show read receipts sent by other users" off the checks stop at one and the message menu has no "Seen by".
-- Bubbles show no read receipt avatars; upstream drew them at the end of the row.
+- Only in bubbles, in the room and thread timelines. Never on state events, removed messages or cancelled sends, or in lists such as search results, the thread list, notifications and pins.
+- States with their accessible labels, in a 16px box in the time's color:
+    - `sending`, "Sending": Compound's clock, 12px, while the message, its edit or its removal is queued, encrypting or sending;
+    - `sent`, "Sent": one check, once the server has the message and nobody else has read it;
+    - `read`, "Read": Telement's double check, once anyone else has read the message;
+    - `failed`, "Failed to send": Compound's error mark, 12px, in the critical red (white "!" and white ring in the user's own bubbles), when the message, its edit or its removal failed. It is a button (TL-TML-009).
+- A message is read when someone else's read receipt is on it or on any later message, shown or not.
+- With "Show read receipts sent by other users" off, the checks stop at one and the menu has no "Seen by".
+- The chat list's checks use the same rule (TL-LST-009).
 
-**Data and interop:** Reads `m.receipt` events (`m.read` receipts of other users; private `m.read.private` receipts are never visible, so those readers don't count) and, in threads, threaded receipts (`thread_id`). Nothing new is sent. Strings `telement|message_status|sending`, `sent`, `read`, `failed` (shared-components).
+**Data and interop:** Reads `m.receipt` events: other users' `m.read` receipts, threaded ones (`thread_id`) in threads. Private `m.read.private` receipts are never visible, so those readers don't count. Nothing new is sent. Strings `telement|message_status|*`.
 
 **Settings:** `showReadReceipts` (account, default `true`), "Show read receipts sent by other users" in Settings > Preferences > Timeline.
 
 **Desktop reference:**
 
-- Code:
-    - [messageStatus.ts](../apps/web/src/telement/timeline/messageStatus.ts) (`getEventTileMessageStatus`)
-    - [seenBy.ts](../apps/web/src/telement/timeline/seenBy.ts) (`getSeenByOwnEvents`)
-    - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`getReadReceiptsAfter`)
-    - [MessageStatusView.tsx](../packages/shared-components/src/telement/room/timeline/MessageStatusView/MessageStatusView.tsx)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status.
-- Tests: [messageStatus.test.ts](../apps/web/src/telement/timeline/messageStatus.test.ts), [seenBy.test.ts](../apps/web/src/telement/timeline/seenBy.test.ts), [MessagePanel.test.tsx](../apps/web/src/components/structures/MessagePanel.test.tsx), [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("Telegram's checks on your own messages"); stories `MessageStatusView` `Sending`, `Sent`, `Read`, `Failed`.
-
-**Mobile notes:**
-
-- matrix-rust-sdk's timeline items carry their send state (not yet sent, failed, sent) and the read receipts on each event (from the SDK's API, not in the research; check). Map the send state to the clock, the check and the failed mark, and mark an own message read when any later item, or the item itself, has another user's receipt.
-- Use the same rule as the chat list's checks (TL-LST-009), so a chat row and its last bubble never disagree.
-- Telegram's mobile apps draw the same clock, one check and two checks.
+- Code: [messageStatus.ts](../apps/web/src/telement/timeline/messageStatus.ts), [seenBy.ts](../apps/web/src/telement/timeline/seenBy.ts), [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`getReadReceiptsAfter`), [MessageStatusView.tsx](../packages/shared-components/src/telement/room/timeline/MessageStatusView/MessageStatusView.tsx)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Bubble status
+- Tests: [messageStatus.test.ts](../apps/web/src/telement/timeline/messageStatus.test.ts), [seenBy.test.ts](../apps/web/src/telement/timeline/seenBy.test.ts), [MessagePanel.test.tsx](../apps/web/src/components/structures/MessagePanel.test.tsx), [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts)
 
 **Priority:** P1
 
@@ -265,36 +236,30 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-008 Seen by (who read the user's message)
 
-**What:** The menu of the user's own message that others have read starts with "Seen by N", which lists every reader and when they read it.
+**What:** The menu of the user's own message starts with "Seen by N", which lists every reader and when they read it.
 
 **Behavior:**
 
 - Shown when the message's status is `read` (TL-TML-007), as the menu's first group under the quick reactions.
-- The item reads "Seen by 1 person" or "Seen by N people" (upstream's `timeline|read_receipt_title`), with the double check icon, and ends with a face pile of the 3 latest readers' 20px avatars, 8px after the label, on the menu's 16px content edge.
-- Hovering it, clicking it, Right arrow, Enter or Space open a submenu beside the message menu; Left arrow or Escape close it, and pointing at another item of the message menu closes it too. The item keeps its hover fill while the submenu is open.
-- The submenu lists every reader, most recent first: 32px rows with the reader's 20px avatar, their name and, at the row's end, when they read it, in Element's date format with the 12 or 24-hour clock setting. It is at most 320px wide and `min(420px, 60vh)` tall, and opens on whichever side of the menu has room.
+- The item reads "Seen by 1 person" or "Seen by N people", with the double check icon, and ends with a pile of the 3 latest readers' 20px avatars, 8px after the label, on the menu's 16px content edge.
+- Hovering it, clicking it, Right arrow, Enter or Space open a submenu on whichever side has room. Left arrow, Escape or pointing at another item close it. The item keeps its hover fill meanwhile.
+- The submenu lists every reader, counted as in TL-TML-007, most recent first, in 32px rows: 20px avatar, name and, at the row's end, when they read it, in Element's date format with the 12 or 24-hour setting. It is at most 320px wide and `min(420px, 60vh)` tall.
 - Choosing a reader opens their user info in the right panel and closes the menus.
-- A reader counts as in TL-TML-007: their receipt is on the message or on any later one.
-- In the modern and IRC layouts Element's read receipts popup stays; it now uses the menus' corners and the dense list spec, with the time at each row's end.
+- The modern and IRC layouts keep Element's read receipts popup, with the menus' corners and dense rows and the time at each row's end.
 
-**Data and interop:** Reads `m.receipt` (`m.read`), with each receipt's `ts` as the time shown. Nothing is sent.
+**Data and interop:** Each receipt's `ts` (`m.receipt`, `m.read`) is the time shown. Nothing is sent.
 
 **Settings:** `showReadReceipts`, as in TL-TML-007.
 
 **Desktop reference:**
 
-- Code:
-    - [SeenByMenuItem.tsx](../apps/web/src/telement/message-context-menu/SeenByMenuItem.tsx) (`FACE_PILE_SIZE = 3`)
-    - [getSeenBySubmenuPosition.ts](../apps/web/src/telement/message-context-menu/getSeenBySubmenuPosition.ts)
-    - [\_SeenByMenu.pcss](../apps/web/res/css/telement/_SeenByMenu.pcss)
-    - [MessageContextMenu.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.tsx)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status.
-- Tests: [SeenByMenuItem.test.tsx](../apps/web/src/telement/message-context-menu/SeenByMenuItem.test.tsx), [SeenByMenu.test.browser.ts](../apps/web/src/telement/message-context-menu/SeenByMenu.test.browser.ts), [getSeenBySubmenuPosition.test.ts](../apps/web/src/telement/message-context-menu/getSeenBySubmenuPosition.test.ts), [ContextMenus.test.browser.ts](../apps/web/src/telement/ContextMenus.test.browser.ts) ("the read receipts popup").
+- Code: [SeenByMenuItem.tsx](../apps/web/src/telement/message-context-menu/SeenByMenuItem.tsx), [getSeenBySubmenuPosition.ts](../apps/web/src/telement/message-context-menu/getSeenBySubmenuPosition.ts), [\_SeenByMenu.pcss](../apps/web/res/css/telement/_SeenByMenu.pcss), [MessageContextMenu.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.tsx)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Bubble status
+- Tests: [SeenByMenuItem.test.tsx](../apps/web/src/telement/message-context-menu/SeenByMenuItem.test.tsx), [SeenByMenu.test.browser.ts](../apps/web/src/telement/message-context-menu/SeenByMenu.test.browser.ts), [getSeenBySubmenuPosition.test.ts](../apps/web/src/telement/message-context-menu/getSeenBySubmenuPosition.test.ts), [ContextMenus.test.browser.ts](../apps/web/src/telement/ContextMenus.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Put "Seen by N" first in the long-press menu. Tapping it replaces the menu with the list of readers (iOS) or opens it as a sheet (Android), as Telegram's mobile apps list readers from an own message's long-press menu in groups (not in the research; check).
-- Build the list from the SDK's per-event receipts with the same "this message or later" rule.
+- "Seen by N" comes first in the long-press menu. Recommended: tapping it replaces the menu with the list of readers, or opens the list as a sheet.
 
 **Priority:** P1
 
@@ -302,36 +267,25 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-009 Failed message mark and menu
 
-**What:** The red mark of a message that failed to send is a button that offers Resend and Delete, as in Telegram.
+**What:** The red mark of a message that failed to send offers Resend and Delete.
 
 **Behavior:**
 
-- The mark (TL-TML-007's `failed` status) is a button with no frame of its own, named by the mark inside it ("Failed to send"). Keyboard focus draws a 2px ring 1px outside it.
-- It opens a menu above the mark, aligned to its end, with Resend (restart icon) and Delete (trash icon, red).
-- Resend sends again every part that failed, the message first, then its edit, then its removal, as the others can't go before it. A round video message whose files failed to upload uploads them again first.
-- Delete takes every part still unsent out of the queue (queued, encrypting or failed): the removal, the edit, then the message. Nobody else received them, so nothing is redacted.
-- The message menu also has Retry and Cancel, in their own group, for a message, edit or removal that failed or is waiting (see TL-TML-019).
-- Element's unsent messages bar under the timeline stays: "Some of your messages have not been sent" with "Delete all" and "Retry all".
+- The mark (TL-TML-007's `failed` status) is a button without a frame, named "Failed to send". Keyboard focus draws a 2px ring 1px outside it.
+- It opens a menu above the mark, aligned to its end: Resend (restart icon) and Delete (trash icon, red).
+- Resend sends every part that failed again, in order: the message, its edit, its removal. A round video message whose files failed to upload uploads them again first.
+- Delete takes every unsent part (queued, encrypting or failed) out of the queue: the removal, the edit, then the message. Nothing is redacted.
+- Element's bar under the timeline stays: "Some of your messages have not been sent" with "Delete all" and "Retry all".
 
-**Data and interop:** None beyond resending the same events. Upstream's local echo statuses are kept: `queued`, `encrypting`, `sending`, `not_sent`, `cancelled`. Strings `telement|message_status|failed` (the mark's name) and `telement|message_status|resend`; Delete is upstream's `action|delete`.
+**Data and interop:** Resends the same events. Upstream's local echo statuses stay: `queued`, `encrypting`, `sending`, `not_sent`, `cancelled`. Strings `telement|message_status|failed`, `telement|message_status|resend`; Delete is `action|delete`.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [FailedMessageMark.tsx](../apps/web/src/telement/timeline/FailedMessageMark.tsx)
-    - [pendingEvents.ts](../apps/web/src/telement/timeline/pendingEvents.ts) (`resendFailed`, `cancelPending`)
-    - [FailedMessageMarkViewModel.ts](../apps/web/src/viewmodels/telement/timeline/FailedMessageMarkViewModel.ts)
-    - [FailedMessageMarkView.tsx](../packages/shared-components/src/telement/room/timeline/FailedMessageMarkView/FailedMessageMarkView.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Failed messages.
-- Tests: [pendingEvents.test.ts](../apps/web/src/telement/timeline/pendingEvents.test.ts), [FailedMessageMarkViewModel.test.ts](../apps/web/src/viewmodels/telement/timeline/FailedMessageMarkViewModel.test.ts), [FailedMessageMarkView.test.tsx](../packages/shared-components/src/telement/room/timeline/FailedMessageMarkView/FailedMessageMarkView.test.tsx); stories `FailedMessageMarkView` `Default`, `MenuOpen`.
-
-**Mobile notes:**
-
-- A tap on the mark opens the menu: a SwiftUI `Menu` on the mark, or an anchored `DropdownMenu` in Compose. Make the touch target at least 44pt or 48dp around the 16px mark.
-- matrix-rust-sdk sends through its send queue, which keeps a failed local echo; Resend and Delete map to retrying and aborting that echo. Check how the queue handles a room it stopped after a failure.
-- Telegram's mobile apps offer the same choice from the failed mark.
+- Code: [FailedMessageMark.tsx](../apps/web/src/telement/timeline/FailedMessageMark.tsx), [pendingEvents.ts](../apps/web/src/telement/timeline/pendingEvents.ts) (`resendFailed`, `cancelPending`), [FailedMessageMarkViewModel.ts](../apps/web/src/viewmodels/telement/timeline/FailedMessageMarkViewModel.ts), [FailedMessageMarkView.tsx](../packages/shared-components/src/telement/room/timeline/FailedMessageMarkView/FailedMessageMarkView.tsx)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Failed messages
+- Tests: [pendingEvents.test.ts](../apps/web/src/telement/timeline/pendingEvents.test.ts), [FailedMessageMarkViewModel.test.ts](../apps/web/src/viewmodels/telement/timeline/FailedMessageMarkViewModel.test.ts), [FailedMessageMarkView.test.tsx](../packages/shared-components/src/telement/room/timeline/FailedMessageMarkView/FailedMessageMarkView.test.tsx)
 
 **Priority:** P1
 
@@ -339,33 +293,23 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-010 Pinned message mark
 
-**What:** A pinned message in bubbles shows Telegram's small tilted pin before its time, in place of Element's "Pinned message" pill.
+**What:** A pinned message in bubbles shows Telegram's small tilted pin before its time.
 
 **Behavior:**
 
-- The pin is the room list's pin glyph (Compound `PinSolidIcon`) in a 12px box, rotated 45 degrees toward the text that follows it (-45 degrees in right-to-left text), in the time's color, 4px before the time (see TL-TML-006).
-- It is `role="img"` with the label "Pinned message".
-- It appears or disappears as soon as the room's pinned events change, without waiting for a redraw.
-- The modern and IRC layouts keep Element's "Pinned message" badge among the reactions.
-- Pinning and unpinning stay in the message menu ("Pin" or "Unpin") for people allowed to change the room's pins. The pinned messages banner and card are TL-ROM-007.
+- The pin is the chat list's solid pin glyph in a 12px box, in the time's color, 4px before the time, rotated 45 degrees toward the text after it (-45 in right-to-left text). Its accessible label is "Pinned message".
+- It follows the room's pinned events live.
+- "Pin" and "Unpin" are in the message menu for people allowed to change the pins. The pinned messages banner and card are TL-ROM-007.
 
-**Data and interop:** Reads `m.room.pinned_events` state (`{"pinned": ["$event_id", ...]}`), upstream. Pin and Unpin rewrite that list.
+**Data and interop:** `m.room.pinned_events` state (`{"pinned": ["$event_id", ...]}`), upstream. Pin and Unpin rewrite that list.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [PinnedMarkView.tsx](../packages/shared-components/src/telement/room/timeline/PinnedMarkView/PinnedMarkView.tsx)
-    - [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts) (`getFooterDisplayState`, `showPinBeforeTimestamp`)
-    - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`onRoomStateEvents`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble status.
-- Tests: [PinnedMarkView.test.tsx](../packages/shared-components/src/telement/room/timeline/PinnedMarkView/PinnedMarkView.test.tsx), [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("Telegram's pin on pinned messages"), [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts); story `PinnedMarkView` `Default`.
-
-**Mobile notes:**
-
-- SF Symbol `pin.fill` or Material `PushPin`, rotated 45 degrees. Watch the room's pinned events through the SDK's room info so the mark updates live.
-- Element X has pinned messages with a banner (not in the research; check), so the data side is there.
+- Code: [PinnedMarkView.tsx](../packages/shared-components/src/telement/room/timeline/PinnedMarkView/PinnedMarkView.tsx), [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts) (`showPinBeforeTimestamp`), [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`onRoomStateEvents`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Bubble status
+- Tests: [PinnedMarkView.test.tsx](../packages/shared-components/src/telement/room/timeline/PinnedMarkView/PinnedMarkView.test.tsx), [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts), [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts)
 
 **Priority:** P2
 
@@ -373,43 +317,37 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-011 Media, file and card bubbles
 
-**What:** Pictures, videos, files, audio, maps and cards sit in bubbles as in Telegram, with their time over the media or in the bubble's corner.
+**What:** How pictures, videos, files, audio, maps and cards sit in bubbles.
 
 **Behavior:**
 
-- A captioned picture or video is one bubble: the media spans its top, clipped to the bubble's corners (4px where the run joins), with the caption below in a text bubble's padding and time. The caption and the reactions wrap within the media's width. Media narrower than 160px is centered in a bubble 160px wide, so the caption doesn't wrap one word per line. Under a reply quote the media is inset like the quote, with corners of 4px.
-- Pictures, videos and stickers without a caption have no bubble and carry their time as a badge over the media's bottom end corner, 8px in: a pill with 2px 8px padding on `rgb(0 0 0 / 55%)`, 11px medium white text on a 16px line, 20px tall. A small picture grows to fit the badge. Location maps carry the badge too; the text shown when a map fails keeps the plain time.
-- Files, audio and voice messages are bubbles with or without a caption; their card drops its own frame, so the bubble is the card, and sits as far from the bubble's start as from its top and bottom.
-- An audio or voice bubble (`m.audio`, voice messages included, with or without a caption) is no wider than a text bubble of the same sender at its widest (TL-TML-003): the text limit plus 12px of padding on each side. The limit includes all the bubble's padding: 8px before the player, and after it the time's column (an 8px gap, the time with its pin and checks, then 12px), or 12px when a caption or reactions below carry the time. In a narrow timeline (a thread, or the room beside the right panel) a long name or a whole waveform fills it, so the bubble starts and ends where that text bubble would. When the player doesn't fit, it shrinks and the bubble keeps its width: an audio file's name is cut short with an ellipsis and its seek bar shortens, and a voice message's waveform is clipped at its end; the play button and the voice message's duration keep their size. The player never runs under the time, and the bubble never runs past the timeline's end. Upstream caps the player at 243px (`MediaBody`), so the limit changes nothing in a wide room.
-- A file bubble is as wide as the file's name needs, at least Telegram's 268px minimum (`msgFileMinWidth`) and at most a text bubble's widest text plus 8px before the card and the time's column after it, where the name is cut short. That is the time's width plus 4px wider than the audio and voice limit, so a file bubble at its widest reaches into the far-side gap of TL-TML-003. It keeps no column for the time: its end padding is 12px, and the time ends the file's size line or the caption. A file's buttons are 36px.
-- Known gap: with audio and voice bubbles capped at a text bubble's width, a file bubble can be the wider one. Someone else's file bubble with a long name ends 34px past their text and audio bubbles, and the user's own file bubble runs past the end of a timeline narrower than 317px: by 7px at 310px and by 25px at 280px. How wide a file bubble may be is still open; once decided, it will fit the timeline as audio does.
-- Link previews sit inside the bubble's padding with 4px corners (TL-TML-035). Polls are drawn in bubbles (TL-TML-037).
-- Legacy 1:1 call cards are as wide as their content, always in their stacked layout, with the time in their bottom end corner.
-- Cards and media round to 12px in bubbles and 8px in the modern and IRC layouts (one variable, `--MBody-border-radius`).
-- Narrow media keeps a plain fill around it, and a loading picture's box takes the bubble gray.
-- Hidden media's placeholder takes the next gray up, so it stays visible on the bubble and on the page.
-- Element's captioned-media timestamp change (`v1.12.34`, #35644) is skipped, so a captioned picture stays one media line.
+- **Captioned picture or video:** one bubble. The media spans its top, clipped to the bubble's corners (4px where the run joins), with the caption below, padded like text. The caption and reactions wrap within the media's width. Media narrower than 160px is centered in a bubble 160px wide. Under a reply quote the media is inset like the quote, with 4px corners.
+- **Picture, video or sticker without a caption:** no bubble. The time is a badge over the media's bottom end corner, 8px in: a 20px tall pill with 2px 8px padding on `rgb(0 0 0 / 55%)`, 11px medium white text on a 16px line. A small picture grows to fit it. Location maps carry the badge too; the text of a map that failed has the plain time.
+- **File, audio and voice message:** a bubble with or without a caption. The card has no frame of its own, 8px from the bubble's start, top and bottom.
+- **Audio and voice width** (`m.audio`, voice messages included): at most the same sender's widest text bubble, TL-TML-003's text limit plus 12px on each side. That includes 8px before the player and, after it, the time's column (8px, the time with its pin and checks, 12px), or 12px when a caption or reactions carry the time.
+    - In a narrow timeline (a thread, or the room beside the right panel) the player shrinks to fit: an audio file's name ends in an ellipsis and its seek bar shortens, and a voice message's waveform is clipped at its end. The play button and the voice message's duration keep their size, the player never runs under the time, and the bubble never past the timeline's end.
+    - In a wide room upstream's 243px player limit comes first.
+- **File width:** as wide as the name needs, from Telegram's 268px minimum to the time's width plus 4px more than the audio and voice limit, where the name is cut short. The time ends the size line or the caption rather than taking a column; the end padding is 12px. A file's buttons are 36px.
+- **Known gap:** someone else's file with a long name ends 34px past their text bubbles, and the user's own runs past the end of a timeline narrower than 317px (by 7px at 310px, 25px at 280px). The right limit is undecided; once set, file bubbles will fit the timeline as audio does.
+- Link previews are TL-TML-035, polls TL-TML-037.
+- Legacy 1:1 call cards are as wide as their content and always stacked, with the time in their bottom end corner.
+- Cards and media round to 12px in bubbles and 8px in the modern and IRC layouts. Narrow media has a plain fill around it, a loading picture's box the bubble gray, and hidden media's placeholder the next gray up.
 
-**Data and interop:** None (local presentation only). Media events stay upstream's `m.image`, `m.video`, `m.file`, `m.audio` and `m.location`, with captions as `body` plus `filename` (MSC2530). A voice message is an `m.audio` event with `org.matrix.msc3245.voice` (TL-DAT-010) and takes the audio bubble's width rule.
+**Data and interop:** Upstream's `m.image`, `m.video`, `m.file`, `m.audio` and `m.location`, with captions as `body` plus `filename` (MSC2530). A voice message is an `m.audio` event with `org.matrix.msc3245.voice` (TL-DAT-010).
 
 **Settings:** None here. "Image size" (Settings > Appearance) and media visibility are in the media area.
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (captioned media, audio and file bubbles, the audio and voice bubble's `max-inline-size`, file bubble width, the media badge)
-    - [MediaBody.module.css](../packages/shared-components/src/room/timeline/event-tile/body/MediaBody/MediaBody.module.css) (upstream's 243px player)
-    - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`isProbablyMedia`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Cards and media, and Bubble size and contents; [Open questions](../TELEMENT.md#open-questions) (file bubbles in a narrow timeline); [upstream merge log](../TELEMENT.md#upstream-merge-log) `v1.12.34`.
-- Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("a captioned picture or video", "audio, voice messages and files", "end an audio player with a long name and a whole voice message where a text bubble of the same sender ends in a 320px timeline, inside it and clear of the time", "a file bubble": "is as wide as a text bubble's widest content with an audio bubble's padding and time column for a name too long for it, and cuts the name short only there"), [TimelineCards.test.browser.ts](../apps/web/src/telement/TimelineCards.test.browser.ts) ("round every card kind by the layout", "a legacy call card", "the time over a location map"); stories `EventTileView` `MediaBubble`, `VideoBubble`, `MediaReplyBubble`, `StickerBubble`.
+- Code: [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css), [MediaBody.module.css](../packages/shared-components/src/room/timeline/event-tile/body/MediaBody/MediaBody.module.css) (upstream's 243px player), [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`isProbablyMedia`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Cards and media, and Bubble size and contents; [Open questions](../TELEMENT.md#open-questions) (file bubbles in a narrow timeline); [upstream merge log](../TELEMENT.md#upstream-merge-log) `v1.12.34` (Element's captioned-media timestamp change, #35644, is skipped)
+- Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts), [TimelineCards.test.browser.ts](../apps/web/src/telement/TimelineCards.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Clip media with the bubble's shape (`Modifier.clip(shape)`, `.clipShape`), and draw the badge as an overlay pinned to the media's bottom end corner.
-- Media players, viewers and the download ring are in the media area (TL-MED-*); this entry only places them.
-- The audio and voice limit applies on a phone even in the room. On a 390pt iPhone a text bubble is at most 274pt wide (TL-TML-003), which leaves the player of another person's voice message about 216pt once the 8pt before it and the time's column of about 50pt are taken, less than upstream's 243pt. Work out the bubble's limit first and give the player what remains.
-- Desktop clips the waveform's end because upstream's player draws a fixed 39 bars. Ask the owner before fitting the bars to the width instead, which would keep the whole recording visible.
-- Don't copy the file bubble's overrun: a file bubble on a phone must end inside the screen. How wide it may be is the known gap above; ask the owner.
+- On a 390pt screen the audio and voice limit is 274pt for other people, which leaves the player about 216pt.
+- A file bubble must end inside the screen: don't copy Desktop's overrun.
+- Whether to fit the waveform's bars to the width instead of clipping them is undecided ([open questions](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -417,31 +355,25 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-012 Emoji-only messages
 
-**What:** A message of only emoji has no bubble: the large emoji stand on the timeline with the time badge of a picture.
+**What:** A message of only emoji has no bubble: the emoji are large and stand on the timeline.
 
 **Behavior:**
 
-- Which messages count is Element's rule (`bodyToNode` in `HtmlUtils.tsx`), kept: with "Enable big emoji in chat" on, the message's text (its sanitized `formatted_body` if it has one, else its `body`), trimmed and with every whitespace character and zero-width space (U+200B) removed, must match one or more emoji from Element's emoji regex and nothing else, and a `formatted_body` must not contain `http:` or `https:`, so a pill of a user whose name is emoji doesn't count. There is no limit on how many emoji. Element draws them at 48px on a 57px line.
-- The emoji are the message's whole box, as a picture without a caption is: they start and end where a bubble would, without the text's 1px inset, and the leading of their line goes above the first line and under the last. They sit 2px from the bubbles of their run and 8px above their reactions.
-- The time is the dark badge of pictures (TL-TML-011) at the end of the last line, or of the reactions' row, centered on its 24px height. Over a colored wallpaper it is a frosted pill (TL-TML-032).
+- Element's rule decides which messages count: the text (the sanitized `formatted_body` if there is one, else `body`), without whitespace and zero-width spaces (U+200B), is one or more emoji and nothing else. There is no limit on their number. A `formatted_body` containing `http:` or `https:` doesn't count, such as a pill of a user whose name is emoji.
+- Emoji are 48px on a 57px line. They start and end where a bubble would, without the text's 1px inset, 2px from the bubbles of their run and 8px above their reactions, measured from the emoji rather than their line.
+- The time is the dark badge of pictures (TL-TML-011) at the end of the last line, or of the reactions' row, centered on its 24px height.
 - The user's own emoji and their reactions end at the row's end, with the time last.
 - A quoted reply keeps the bubble around the emoji.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** `TextualBody.enableBigEmoji` (account, default `true`), "Enable big emoji in chat" in Settings > Preferences > Timeline.
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) ("A message of only emoji")
-    - [HtmlUtils.tsx](../apps/web/src/HtmlUtils.tsx) (upstream's big emoji rule)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Bubble size and contents.
-- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("keeps %s large emoji 2px from the bubbles of their run, as bubbles are", "puts reactions 8px under large emoji, as under a bubble's text, with the badge centered on their row"); [OwnBubbles.test.browser.ts](../apps/web/src/telement/OwnBubbles.test.browser.ts) ("keeps the page's colors where there is no bubble: large emoji and their reactions, and an emote").
-
-**Mobile notes:**
-
-- Use the same detection as Element so a message is large on every Telement client. Telegram's mobile apps also drop the bubble for emoji-only messages, but only for a few emoji (up to three; not in the research, check); keep Element's rule, which has no limit.
+- Code: [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) ("A message of only emoji"), [HtmlUtils.tsx](../apps/web/src/HtmlUtils.tsx) (`bodyToNode`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Bubble size and contents
+- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts), [OwnBubbles.test.browser.ts](../apps/web/src/telement/OwnBubbles.test.browser.ts)
 
 **Priority:** P2
 
@@ -449,38 +381,30 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-013 Reactions in bubbles
 
-**What:** Reactions sit inside the bubble as Telegram's borderless pills, with the reactors' avatars in place of a small count.
+**What:** Reactions are Telegram's borderless pills inside the bubble, with the reactors' avatars in place of a small count.
 
 **Behavior:**
 
-- They sit at the bubble's bottom, 8px under the message, starting on its padding; the bubble is as wide as the wider of the message and the reactions. The time ends their last row when it fits, else gets a row of its own.
-- Messages drawn without a bubble (stickers, emotes, maps, pictures without a caption, large emoji) keep the reactions underneath, 8px away; under the user's own, they end where the message does.
-- Chips are 24px pills without a border: other people's reactions in an accent tint (`bg-badge-accent`), the user's own in the solid accent with white text. Hovered: accent 500 (own: accent hovered); pressed: accent 600 (own: accent pressed). Counts are 13px medium tabular digits trimmed to their cap height.
-- While three or fewer people reacted with an emoji, in DMs too, up to three 16px avatars of the reactors replace the count, each overlapping the next by 4px with a 1.5px gap cut around it. Low bandwidth mode shows initials only.
-- The tooltip names the reaction itself ("reacted with" and the emoji, upstream used the shortcode); a custom image reaction shows its shortcode.
-- Bubbles have no add-reaction button; reactions come from the message menu's quick reactions (TL-TML-020). The modern and IRC layouts keep Element's outlined chips, counts and add-reaction button.
-- Element's other reaction behavior stays: clicking a chip adds or removes the user's reaction, and a message with more than nine different reactions shows the first eight and a "Show all" button (`MAX_ITEMS_WHEN_LIMITED = 8` in `ReactionsRowViewModel.ts`).
+- They sit at the bubble's bottom, 8px under the message, starting on its padding; the bubble is as wide as the wider of the two. The time ends their last row (TL-TML-006).
+- Messages without a bubble keep them 8px underneath; under the user's own, they end where the message does.
+- Chips are 24px pills without a border: an accent tint (`bg-badge-accent`) for other people's, the solid accent with white text for the user's own. Hovered: accent 500 (own: accent hovered). Pressed: accent 600 (own: accent pressed). Counts are 13px medium tabular digits.
+- While three or fewer people reacted with an emoji, up to three 16px avatars replace the count, in DMs too, each overlapping the next by 4px with a 1.5px gap cut around it.
+- The tooltip names who reacted and the emoji ("reacted with"; upstream used the shortcode). A custom image reaction shows its shortcode.
+- Clicking a chip adds or removes the user's reaction. New ones come from the message menu (TL-TML-020), as bubbles have no add-reaction button. A message with more than nine different reactions shows the first eight and a "Show all" button (upstream).
 
-**Data and interop:** `m.reaction` with `{"m.relates_to": {"rel_type": "m.annotation", "event_id": "$target", "key": "👍"}}`; removing one redacts the user's own reaction event. Custom image reactions use an `mxc://` key and render only with the labs flag `feature_render_reaction_images` (upstream). Avatars are 16px `crop` thumbnails of the reactors' room avatars.
+**Data and interop:** `m.reaction` with `{"m.relates_to": {"rel_type": "m.annotation", "event_id": "$target", "key": "👍"}}`; removing one redacts the user's own reaction event. Custom image reactions use an `mxc://` key and render only with the lab `feature_render_reaction_images` (upstream). Avatars are 16px `crop` thumbnails of the reactors' room avatars.
 
 **Settings:** None. `lowBandwidth` (upstream) turns the avatars into initials.
 
 **Desktop reference:**
 
-- Code:
-    - [ReactionsRowButton.module.css](../packages/shared-components/src/room/timeline/event-tile/reactions/ReactionsRowButton/ReactionsRowButton.module.css)
-    - [ReactionsRowButtonView.tsx](../packages/shared-components/src/room/timeline/event-tile/reactions/ReactionsRowButton/ReactionsRowButtonView.tsx)
-    - [ReactionsRowButtonViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonViewModel.ts) (`MAX_REACTORS_SHOWN = 3`, `REACTOR_AVATAR_SIZE_PX = 16`)
-    - [ReactionsRowButtonTooltipViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonTooltipViewModel.ts)
-    - [ReactionsRowViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowViewModel.ts) (`hasAddReactionButton`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Timeline pieces.
-- Tests: [ReactionsRowButtonViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonViewModel.test.ts), [ReactionsRowButtonTooltipViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonTooltipViewModel.test.ts), [ReactionsRowShape.test.tsx](../packages/shared-components/src/room/timeline/event-tile/reactions/ReactionsRow/ReactionsRowShape.test.tsx); stories `ReactionsRowButton` `WithReactors`, `WithReactorsSelected`.
+- Code: [ReactionsRowButton.module.css](../packages/shared-components/src/room/timeline/event-tile/reactions/ReactionsRowButton/ReactionsRowButton.module.css), [ReactionsRowButtonView.tsx](../packages/shared-components/src/room/timeline/event-tile/reactions/ReactionsRowButton/ReactionsRowButtonView.tsx), [ReactionsRowButtonViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonViewModel.ts), [ReactionsRowButtonTooltipViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonTooltipViewModel.ts), [ReactionsRowViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowViewModel.ts)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Timeline pieces
+- Tests: [ReactionsRowButtonViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonViewModel.test.ts), [ReactionsRowButtonTooltipViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/reactions/ReactionsRowButtonTooltipViewModel.test.ts), [ReactionsRowShape.test.tsx](../packages/shared-components/src/room/timeline/event-tile/reactions/ReactionsRow/ReactionsRowShape.test.tsx)
 
-**Mobile notes:**
+**On phones:**
 
-- Lay chips out with Compose's `FlowRow` or a SwiftUI flow `Layout`, leaving room for the time on the last row.
-- Touch has no tooltip: a long press on a chip should list who reacted, as Telegram's mobile apps and Element X do (not in the research; check Element X).
-- matrix-rust-sdk's timeline groups reactions by key with their senders, and toggles the user's own.
+- Recommended: long-pressing a chip lists who reacted, in place of the tooltip.
 
 **Priority:** P1
 
@@ -488,33 +412,24 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-014 Date pills
 
-**What:** Date separators, and every other timeline separator, are Telegram's centered pills without lines.
+**What:** Date and other timeline separators are Telegram's centered pills without lines.
 
 **Behavior:**
 
-- A pill is at least 24px tall (the compact modern layout too), with 4px 8px padding, corners of 12px (half a line, so a wrapped label is a rounded box), 13px medium primary text on the opaque `bg-badge-secondary`, and 8px above and below.
-- Upstream drew the date between two lines in 15px text. Search results, the edit history, exports and the late event separator use the same pill, and the quote lines of formatted text and reply quotes are 2px pills too.
-- Labels are Element's: "Today", "Yesterday" (`Intl.RelativeTimeFormat` with `numeric: "auto"`, capitalized), the long weekday name for a day less than 6 × 24 hours ago, else the full date (`Intl.DateTimeFormat` with short weekday, short month, day and year, such as "Thu, Nov 17, 2026", in the user's language and time zone), or always the full date when the config turns relative dates off and in exports.
-- With Element's labs jump to date (`feature_jump_to_date`) on, the whole pill opens its menu, with the chevron 4px from the pill's end. Its menu uses the shared menu geometry, with rows inset 4px from both sides.
-- Over a colored wallpaper the pills are frosted (TL-TML-032).
+- A pill is at least 24px tall in every layout, with 4px 8px padding, 12px corners (also when the label wraps), 13px medium primary text on the opaque `bg-badge-secondary`, and 8px above and below.
+- Search results, the edit history, exports and the late event separator use the same pill.
+- Labels are Element's: "Today", "Yesterday", the long weekday name for a day less than 6 × 24 hours ago, else the full date with short weekday, short month, day and year ("Thu, Nov 17, 2026"), in the user's language and time zone. Exports, and builds whose config turns relative dates off, always show the full date.
+- With the lab `feature_jump_to_date` on, the whole pill opens its menu, with the chevron 4px from the pill's end and menu rows inset 4px.
 
-**Data and interop:** None (local presentation only). Jump to date calls `/timestamp_to_event` (MSC3030, spec v1.6), upstream.
+**Data and interop:** Jump to date calls `/timestamp_to_event` (MSC3030, spec v1.6), upstream.
 
 **Settings:** `UIFeature.timelineEnableRelativeDates` (config, upstream); labs `feature_jump_to_date` (upstream, default off).
 
 **Desktop reference:**
 
-- Code:
-    - [TimelineSeparator.module.css](../packages/shared-components/src/room/timeline/TimelineSeparator/TimelineSeparator.module.css)
-    - [DateSeparatorView.module.css](../packages/shared-components/src/room/timeline/DateSeparatorView/DateSeparatorView.module.css)
-    - [DateSeparatorViewModel.tsx](../apps/web/src/viewmodels/room/timeline/DateSeparatorViewModel.tsx) (`computeLabel`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Timeline pieces.
-- Tests: [TimelineSeparatorPill.test.tsx](../packages/shared-components/src/room/timeline/TimelineSeparator/TimelineSeparatorPill.test.tsx), [DateSeparatorPill.test.tsx](../packages/shared-components/src/room/timeline/DateSeparatorView/DateSeparatorPill.test.tsx), [DateSeparatorViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/DateSeparatorViewModel.test.ts), [MarkdownQuote.test.browser.ts](../apps/web/src/telement/MarkdownQuote.test.browser.ts); stories `TimelineSeparator` `Default`, `WithDateEvent`, `WithLateEvent`.
-
-**Mobile notes:**
-
-- Telegram's mobile apps draw the same centered date pills.
-- Format dates with the platform's localized formatters (`DateTimeFormatter`, `Date.FormatStyle`) and the same Today, Yesterday and weekday thresholds.
+- Code: [TimelineSeparator.module.css](../packages/shared-components/src/room/timeline/TimelineSeparator/TimelineSeparator.module.css), [DateSeparatorView.module.css](../packages/shared-components/src/room/timeline/DateSeparatorView/DateSeparatorView.module.css), [DateSeparatorViewModel.tsx](../apps/web/src/viewmodels/room/timeline/DateSeparatorViewModel.tsx) (`computeLabel`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Timeline pieces
+- Tests: [TimelineSeparatorPill.test.tsx](../packages/shared-components/src/room/timeline/TimelineSeparator/TimelineSeparatorPill.test.tsx), [DateSeparatorPill.test.tsx](../packages/shared-components/src/room/timeline/DateSeparatorView/DateSeparatorPill.test.tsx), [DateSeparatorViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/DateSeparatorViewModel.test.ts)
 
 **Priority:** P1
 
@@ -522,36 +437,24 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-015 Floating date while scrolling
 
-**What:** While the timeline scrolls, the date of the first message in view floats at its top, as in Telegram.
+**What:** While the timeline scrolls, the date of the first message in view floats at its top.
 
 **Behavior:**
 
-- Main room timeline only. The pill (a date pill, TL-TML-014) sits 8px under the top of the timeline, which starts under the room header or the pinned message banner, centered on the timeline's content and moved in by the scrollbar's width. It sits above the messages and under the jump buttons.
+- Main room timeline only. The pill (TL-TML-014) sits 8px under the room header or pinned message banner, centered on the content, above the messages and under the jump buttons.
 - It shows while the timeline scrolls and hides 1 second after scrolling stops, fading over 200ms (at once with reduced motion).
-- It doesn't show at the bottom of the timeline, where arriving messages scroll it, and hides while one of the timeline's own date pills is under it.
-- The label follows the relative dates rule of TL-TML-014.
-- It ignores the pointer and is hidden from screen readers (`aria-hidden`).
+- It doesn't show at the bottom of the timeline, where arriving messages scroll it, or while one of the timeline's own date pills is under it.
+- It ignores clicks and is hidden from screen readers.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [TimelineFloatingDate.tsx](../apps/web/src/telement/room/TimelineFloatingDate.tsx)
-    - [FloatingDateScrollPosition.ts](../apps/web/src/telement/room/FloatingDateScrollPosition.ts)
-    - [measureTimelinePosition.ts](../apps/web/src/telement/room/measureTimelinePosition.ts)
-    - [FloatingDateViewModel.ts](../apps/web/src/viewmodels/telement/room/FloatingDateViewModel.ts) (`FLOATING_DATE_IDLE_MS = 1000`)
-    - [FloatingDateView.tsx](../packages/shared-components/src/telement/room/timeline/FloatingDateView/FloatingDateView.tsx)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Floating date.
-- Tests: [FloatingDateViewModel.test.ts](../apps/web/src/viewmodels/telement/room/FloatingDateViewModel.test.ts), [TimelineFloatingDate.test.tsx](../apps/web/src/telement/room/TimelineFloatingDate.test.tsx), [measureTimelinePosition.test.browser.ts](../apps/web/src/telement/room/measureTimelinePosition.test.browser.ts), [FloatingDateView.test.tsx](../packages/shared-components/src/telement/room/timeline/FloatingDateView/FloatingDateView.test.tsx); stories `FloatingDateView` `Visible`, `LongDate`, `Hidden`.
-
-**Mobile notes:**
-
-- Telegram's mobile apps show the same floating date while scrolling.
-- Compose: derive the date from `LazyListState`'s first visible item and show it while `isScrollInProgress`, with a 1-second delay before `AnimatedVisibility` hides it. SwiftUI or UIKit: observe the scroll offset and the visible rows.
-- Hide it from TalkBack and VoiceOver, as on Desktop. Reduced motion: Android's "Remove animations" (`ANIMATOR_DURATION_SCALE` 0), iOS `UIAccessibility.isReduceMotionEnabled`.
+- Code: [TimelineFloatingDate.tsx](../apps/web/src/telement/room/TimelineFloatingDate.tsx), [FloatingDateScrollPosition.ts](../apps/web/src/telement/room/FloatingDateScrollPosition.ts), [measureTimelinePosition.ts](../apps/web/src/telement/room/measureTimelinePosition.ts), [FloatingDateViewModel.ts](../apps/web/src/viewmodels/telement/room/FloatingDateViewModel.ts), [FloatingDateView.tsx](../packages/shared-components/src/telement/room/timeline/FloatingDateView/FloatingDateView.tsx)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Floating date
+- Tests: [FloatingDateViewModel.test.ts](../apps/web/src/viewmodels/telement/room/FloatingDateViewModel.test.ts), [TimelineFloatingDate.test.tsx](../apps/web/src/telement/room/TimelineFloatingDate.test.tsx), [measureTimelinePosition.test.browser.ts](../apps/web/src/telement/room/measureTimelinePosition.test.browser.ts), [FloatingDateView.test.tsx](../packages/shared-components/src/telement/room/timeline/FloatingDateView/FloatingDateView.test.tsx)
 
 **Priority:** P2
 
@@ -559,36 +462,30 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-016 Informational rows
 
-**What:** Membership changes and other informational rows are small centered-on-text rows that start on the bubble column and end with their time, as a bubble's last line does.
+**What:** How membership changes and other informational rows are laid out.
 
 **Behavior:**
 
-- In every layout and at every font size the row's text, its avatar, pictures and the time are centered on the text's lines.
-- In bubbles a row starts on the bubble column with a 14px avatar centered on the first line, then the text, then the time 8px after it on its last line; rows formatted by modules do the same. Rows stay at the start for the user's own events too. The text runs to the timeline's content edge. Rows have 2px above and below.
-- A collapsed summary ("Alice and 3 others joined") ends its text with a text button reading Expand or Collapse, 8px after it, where a row has its time (upstream put the toggle at the row's far end). The message after a collapsed summary keeps a 20px gap, also when the read marker sits between them.
+- In every layout and at every font size the avatar, pictures and time are centered on the text's lines.
+- In bubbles a row, the user's own events included, starts on the bubble column: a 14px avatar centered on the first line, the text, then the time 8px after it on its last line. Rows formatted by modules and undecryptable rows do the same. The text runs to the timeline's content edge. Rows have 2px above and below.
+- A collapsed summary ("Alice and 3 others joined") has a text button, Expand or Collapse, where a row has its time. The next message keeps a 20px gap, also with the read marker between them.
 - The encryption, room creation and verification cards are centered under the date pills.
-- In the modern layout informational avatars and padlocks center on the first line of text, and a room avatar change centers its small avatar on the text line.
-- An undecryptable informational row ends with its time 8px after the text too.
-- The room's intro at its start begins where a message's text does (the bubble column plus its padding), its warning card rounds like the cards in bubbles, and its "(edit)" is an "Edit" link with the period outside the encryption link.
-- Over a colored wallpaper rows become frosted pills (TL-TML-032).
+- In the modern layout avatars and padlocks center on the first line, and a room avatar change's small avatar on the text line.
+- The room's intro begins where a message's text does. Its warning card rounds like the cards in bubbles, and its "(edit)" is an "Edit" link with the period outside the encryption link.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** Upstream's `showJoinLeaves`, `showDisplaynameChanges`, `showAvatarChanges` (Settings > Preferences > Timeline), unchanged.
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`.stateInfo`, `.stateBubbleContainer`)
-    - [GenericEventListSummary.tsx](../apps/web/src/components/views/elements/GenericEventListSummary.tsx)
-    - [RoomAvatarEventView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/RoomAvatarEventView/RoomAvatarEventView.module.css)
-    - [\_NewRoomIntro.pcss](../apps/web/res/css/views/rooms/_NewRoomIntro.pcss)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results.
-- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("informational rows", "an informational row"), [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("informational rows"); Playwright `timeline/event-list-summary.spec.ts`; stories `EventTileView` `InformationalBubble`, `BubbleContainerBubble`.
+- Code: [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`.stateInfo`, `.stateBubbleContainer`), [GenericEventListSummary.tsx](../apps/web/src/components/views/elements/GenericEventListSummary.tsx), [RoomAvatarEventView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/RoomAvatarEventView/RoomAvatarEventView.module.css), [\_NewRoomIntro.pcss](../apps/web/res/css/views/rooms/_NewRoomIntro.pcss)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing)
+- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts), [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Telegram's mobile apps center service messages as pills. Telement Desktop starts them on the bubble column with an avatar, and makes them pills only over a colored wallpaper; follow Desktop.
+- Telegram's phone apps center these rows as pills. Follow Desktop: pills only over a colored wallpaper (TL-TML-032).
 
 **Priority:** P2
 
@@ -596,14 +493,14 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-017 Typing notice
 
-**What:** The typing notice under the last message is informational text centered on small avatars, and it gives its space back when it hides.
+**What:** The typing notice under the last message is informational text beside small avatars, and gives its space back when it hides.
 
 **Behavior:**
 
-- 13px regular secondary text (upstream 15px semibold) beside 24px avatars, centered on them. A 1px ring in the page's color, drawn outside each avatar, sets overlapping avatars apart.
-- In bubbles the text starts where text in a bubble does, and the last avatar is centered on the column of the message avatars; more avatars stack toward the start. In IRC the text starts where a message's text does.
-- When it hides, the timeline gives its row back and the last message stays just above the composer. Element kept the space, which could leave a gap until the timeline reloaded.
-- One-to-one chats keep Element's "Alice is typing…" text; the English overrides drop the space before the ellipsis in every typing string.
+- 13px regular secondary text (upstream 15px semibold) centered on 24px avatars, which a 1px ring in the page's color sets apart where they overlap.
+- The text starts where a message's text does. In bubbles the last avatar is centered on the column of the message avatars, with more stacked toward the start.
+- When it hides, the last message moves back to just above the composer (Element kept the space).
+- One-to-one chats keep Element's "Alice is typing…". English has no space before the ellipsis in any typing string.
 
 **Data and interop:** Reads `m.typing` ephemeral events, upstream. Sending them follows "Send typing notifications".
 
@@ -611,16 +508,13 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 **Desktop reference:**
 
-- Code:
-    - [\_WhoIsTypingTile.pcss](../apps/web/res/css/views/rooms/_WhoIsTypingTile.pcss)
-    - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`onTypingShownOrHidden`)
-    - [overrides.en.json](../apps/web/src/telement/i18n/overrides.en.json) (`timeline|typing_indicator|*`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Typing notice; [Open questions](../TELEMENT.md#open-questions).
-- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("the start of a room and the typing notice").
+- Code: [\_WhoIsTypingTile.pcss](../apps/web/res/css/views/rooms/_WhoIsTypingTile.pcss), [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`onTypingShownOrHidden`), [overrides.en.json](../apps/web/src/telement/i18n/overrides.en.json) (`timeline|typing_indicator|*`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Typing notice; [Open questions](../TELEMENT.md#open-questions)
+- Tests: [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Telegram's mobile apps show typing in the chat header ("typing…") rather than in the timeline. Desktop parity is the timeline row; showing it in the header as well is an owner decision.
+- Telegram's phone apps show typing in the chat header instead. Which to follow is undecided ([open questions](porting-guide.md#open-questions)).
 
 **Priority:** P2
 
@@ -628,16 +522,16 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-018 Code blocks with a header line
 
-**What:** A code block has Telegram's header line with its language and always-visible copy and expand buttons, so the buttons never cover the code.
+**What:** A code block has Telegram's header line with its language and always-visible copy and expand buttons.
 
 **Behavior:**
 
-- The header is 28px tall with a 1px line under it: the language at the start (13px secondary text, from the fence's `language-…` class, drawn as typed), then the expand button (only when needed), then the copy button.
-- Expand is offered only when the collapsed height, 30% of the window's height, hides lines (upstream: five lines or more).
-- The code scrolls sideways, and fades out over 24px on each side that is scrolled out of view.
-- The block's fill is one translucent gray step over what is behind it, with no outline. Code is drawn without the body font's contextual alternates. Line numbers, when shown, start at the block's padding.
+- The header is 28px tall with a 1px line under it: the language (13px secondary text, drawn as typed) at the start, then expand, then copy.
+- Expand shows only when the collapsed height, 30% of the window's height, hides lines.
+- The code scrolls sideways, and fades out over 24px on each side scrolled out of view.
+- The block's fill is one translucent gray step over what is behind it, with no outline. Code has no contextual alternates. Line numbers, when shown, start at the block's padding.
 - A reply's quote shows the code alone, without the header, clamped.
-- Inline code is a chip on a 24px line; a link on inline code or in a block takes the accent's step for gray.
+- Inline code is a chip on a 24px line. A link on inline code or in a block takes the accent's step for gray.
 - Blocks in the editor and the Markdown viewer match sent ones.
 
 **Data and interop:** Reads the language from `formatted_body` (`<pre><code class="language-ts">`), as the Matrix spec recommends. Nothing new is sent.
@@ -646,19 +540,13 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 **Desktop reference:**
 
-- Code:
-    - [CodeBlock.tsx](../apps/web/src/components/views/messages/CodeBlock.tsx)
-    - [getCodeBlockLanguage.ts](../apps/web/src/telement/code-block/getCodeBlockLanguage.ts)
-    - [useCollapsible.ts](../apps/web/src/telement/code-block/useCollapsible.ts) (`COLLAPSED_HEIGHT_SHARE = 0.3`)
-    - [useScrollEdges.ts](../apps/web/src/telement/code-block/useScrollEdges.ts)
-    - [\_EventTile.pcss](../apps/web/res/css/views/rooms/_EventTile.pcss) (`.mx_EventTile_codeBlockHeader`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Code.
-- Tests: [CodeBlock.test.tsx](../apps/web/src/components/views/messages/CodeBlock.test.tsx), [getCodeBlockLanguage.test.ts](../apps/web/src/telement/code-block/getCodeBlockLanguage.test.ts), [useCollapsible.test.browser.tsx](../apps/web/src/telement/code-block/useCollapsible.test.browser.tsx), [useScrollEdges.test.browser.tsx](../apps/web/src/telement/code-block/useScrollEdges.test.browser.tsx).
+- Code: [CodeBlock.tsx](../apps/web/src/components/views/messages/CodeBlock.tsx), [getCodeBlockLanguage.ts](../apps/web/src/telement/code-block/getCodeBlockLanguage.ts), [useCollapsible.ts](../apps/web/src/telement/code-block/useCollapsible.ts), [useScrollEdges.ts](../apps/web/src/telement/code-block/useScrollEdges.ts), [\_EventTile.pcss](../apps/web/res/css/views/rooms/_EventTile.pcss) (`.mx_EventTile_codeBlockHeader`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Code
+- Tests: [CodeBlock.test.tsx](../apps/web/src/components/views/messages/CodeBlock.test.tsx), [getCodeBlockLanguage.test.ts](../apps/web/src/telement/code-block/getCodeBlockLanguage.test.ts), [useCollapsible.test.browser.tsx](../apps/web/src/telement/code-block/useCollapsible.test.browser.tsx), [useScrollEdges.test.browser.tsx](../apps/web/src/telement/code-block/useScrollEdges.test.browser.tsx)
 
-**Mobile notes:**
+**On phones:**
 
-- A horizontally scrolling text view with gradient masks on the scrolled sides (`drawWithContent` in Compose, a `CAGradientLayer` mask or SwiftUI `.mask` on iOS). Copy with `ClipboardManager` or `UIPasteboard`.
-- Base the collapsed height on the screen's height (30%).
+- The collapsed height is 30% of the screen's height.
 
 **Priority:** P2
 
@@ -666,52 +554,41 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-019 Message menu (right-click, long press on mobile)
 
-**What:** Right-clicking anywhere on a message opens Telegram-style actions: quick reactions above, then the message's items in a fixed order.
+**What:** Right-clicking a message opens its actions in a fixed order, with quick reactions above.
 
 **Behavior:**
 
-- Right-clicking anywhere on a message row opens the menu, including on pictures and links (upstream left those to the browser). Text fields keep the browser's menu. The row takes focus on right-click, thread messages too, so closing the menu returns focus to the row without a ring around the whole room. The right-clicked message takes the selection band (TL-TML-023). No menu opens while the message is edited.
+- Right-clicking anywhere on a message's row opens the menu, pictures and links included. Text fields keep the browser's menu, and a message being edited has none. The row takes focus, gets it back when the menu closes, and shows the selection band (TL-TML-023).
 - Order, each group separated:
-    1. header: the quick reactions capsule (TL-TML-020), in place of Element's "React" item;
+    1. the quick reactions capsule (TL-TML-020), in place of Element's "React" item;
     2. "Seen by N" (TL-TML-008);
     3. Retry and Cancel, for a message, edit or removal that failed or waits to send;
-    4. "Save GIF" or "Remove from GIFs" (GIFs), Copy (selected text) or "Copy text", Quote, "Copy image", "Save as…", "Copy link" (the link under the pointer);
+    4. "Save GIF" or "Remove from GIFs" (GIFs), Copy (selected text) or "Copy text", Quote, "Copy image", "Save as…" (TL-MED-006), "Copy link" (the link under the pointer);
     5. Reply, "Reply in thread", Edit, Pin or Unpin;
     6. for stickers, "View pack" and "Add to favorites" or "Remove from favorites";
-    7. "View in room", "Open in OpenStreetMap", "End poll", Forward, Share, Report, "Source URL", "View related event" (developer mode), "Show preview", Hide (shown media), "View source", "Resend N reaction(s)", "Expand quotes" or "Collapse quotes", "Collapse reply thread";
+    7. "View in room", "Open in OpenStreetMap", "End poll", Forward, Share, Report, "Source URL", "View related event" (developer mode), "Show preview", Hide (shown media, TL-MED-009), "View source", "Resend N reaction(s)", "Expand quotes" or "Collapse quotes", "Collapse reply thread";
     8. Remove, in red.
-- "Copy text" copies the whole message or caption without selecting it first: the plain `body` (of the latest edit) of an `m.text`, `m.notice` or `m.emote` message or of a captioned file, leaving out the quoted text of an old reply fallback. It is absent for other events (polls, locations, stickers), a file without a caption and a removed message. With text selected the item is Element's Copy.
-- "Copy image" copies the picture under the pointer as PNG (an animated picture as its first frame), the full file for the message's own picture. Avatars, custom reactions, reply quotes, video posters and video sticker stills are not offered. It shows only where the browser can put PNG on the clipboard.
+- "Copy text" copies the whole message or caption: the plain `body`, of the latest edit, of an `m.text`, `m.notice` or `m.emote` message or a captioned file, without an old reply fallback's quoted text. Polls, locations, stickers, files without a caption and removed messages don't have it. With text selected the item is Element's Copy.
+- "Copy image" copies the picture under the pointer as PNG (an animated picture's first frame), in full size for the message's own picture. Avatars, custom reactions, reply quotes, video posters, video sticker stills and browsers that can't copy PNG don't have it.
 - "Copy link" is never offered for media download paths (`/_matrix/media/`, `/_matrix/client/v1/media/`) or `blob:` addresses.
-- "Save as…" asks where to save (TL-MED-006). "Hide" hides shown media (TL-MED-009).
-- "Reply in thread" also shows on a removed message that has a thread, in the room's timeline.
-- "Expand quotes" and "Collapse quotes" show only while the reply quote is long enough to collapse; they do what Shift and a click on the quote do.
-- "View source" shows only in developer mode (upstream always showed it).
-- Electron's own picture context menu and `BasePlatform.allowOverridingNativeContextMenus()` are gone.
-- Element's icons changed: Share uses `share-ios`, End poll the poll-end icon, Report the outline error icon, Source URL the pop-out icon, Collapse reply thread the collapse icon. "End Poll" reads "End poll".
+- In the room's timeline "Reply in thread" also shows on a removed message that has a thread.
+- "Expand quotes" and "Collapse quotes" show only on a quote long enough to collapse (TL-TML-034).
+- Changed icons: Share `share-ios`, End poll the poll-end icon, Report the outline error icon, Source URL the pop-out icon, Collapse reply thread the collapse icon.
 
-**Data and interop:** Upstream's events for every action. Strings: `telement|timeline|context_menu|copy_text`, `copy_image`, `hide_media`, `expand_quotes`, `collapse_quotes`, `quick_reactions`; `telement|media|save_as`.
+**Data and interop:** Upstream's events for every action. Strings `telement|timeline|context_menu|*`, `telement|media|save_as`.
 
-**Settings:** "View source" needs `developerMode` (Settings > Help & about, or `/devtools`).
+**Settings:** "View source" needs `developerMode` (Settings > Help & about, or `/devtools`); upstream always showed it.
 
 **Desktop reference:**
 
-- Code:
-    - [MessageContextMenu.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.tsx)
-    - [getMessageContextMenuTarget.ts](../apps/web/src/telement/message-context-menu/getMessageContextMenuTarget.ts)
-    - [getMessageText.ts](../apps/web/src/telement/message-context-menu/getMessageText.ts)
-    - [copyImageToClipboard.ts](../apps/web/src/telement/message-context-menu/copyImageToClipboard.ts)
-    - [GifMenuOption.tsx](../apps/web/src/telement/message-context-menu/GifMenuOption.tsx), [StickerMenuOptions.tsx](../apps/web/src/telement/message-context-menu/StickerMenuOptions.tsx)
-    - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`showContextMenu`, `loadContextMenuImage`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Message menu, Saving files; [Floating toolbar](../TELEMENT.md#floating-toolbar).
-- Tests: [MessageContextMenu.test.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.test.tsx), [getMessageContextMenuTarget.test.ts](../apps/web/src/telement/message-context-menu/getMessageContextMenuTarget.test.ts), [getMessageText.test.ts](../apps/web/src/telement/message-context-menu/getMessageText.test.ts), [copyImageToClipboard.test.browser.ts](../apps/web/src/telement/message-context-menu/copyImageToClipboard.test.browser.ts), [EventTile.test.tsx](../apps/web/src/components/views/rooms/EventTile.test.tsx).
+- Code: [MessageContextMenu.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.tsx), [getMessageContextMenuTarget.ts](../apps/web/src/telement/message-context-menu/getMessageContextMenuTarget.ts), [getMessageText.ts](../apps/web/src/telement/message-context-menu/getMessageText.ts), [copyImageToClipboard.ts](../apps/web/src/telement/message-context-menu/copyImageToClipboard.ts), [GifMenuOption.tsx](../apps/web/src/telement/message-context-menu/GifMenuOption.tsx), [StickerMenuOptions.tsx](../apps/web/src/telement/message-context-menu/StickerMenuOptions.tsx), [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`showContextMenu`)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Message menu, Saving files; [Floating toolbar](../TELEMENT.md#floating-toolbar)
+- Tests: [MessageContextMenu.test.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.test.tsx), [getMessageContextMenuTarget.test.ts](../apps/web/src/telement/message-context-menu/getMessageContextMenuTarget.test.ts), [getMessageText.test.ts](../apps/web/src/telement/message-context-menu/getMessageText.test.ts), [copyImageToClipboard.test.browser.ts](../apps/web/src/telement/message-context-menu/copyImageToClipboard.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Long press opens the menu, with a haptic tick. Telegram for iOS lifts the message over a blurred chat with the reactions capsule above it and the actions below, and Telegram for Android shows a popup with the same parts. UIKit's `UIContextMenuInteraction` has no public way to hang a reactions bar above the preview, so build the menu as a custom overlay on both platforms. Element X's long-press menu also leads with reactions (not in the research; check).
-- Copy image: `UIPasteboard.general.image` on iOS; a `ClipData` with a `FileProvider` content URI on Android.
-- Save as…: `UIDocumentPickerViewController(forExporting:)` on iOS, the Storage Access Framework's `ACTION_CREATE_DOCUMENT` on Android.
-- Touch can't easily drag-select text inside a list row. Telegram's mobile "Select" item selects whole messages for bulk actions; partial text is selected in the long-press preview instead (not in the research; check). Whether and how Telement's mobile apps offer partial selection is an owner decision; "Copy text" copies the whole message.
+- Long press opens the menu, with a haptic tick. Telegram for iOS lifts the message over a blurred chat; Telegram for Android shows a popup.
+- How to select part of a message's text is undecided ([open questions](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -719,41 +596,36 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-020 Quick reactions above the message menu
 
-**What:** A capsule of six reactions sits above the message menu: the user's most used emoji, filled up with Telegram's defaults, and a chevron that opens the full picker.
+**What:** A capsule above the message menu holds six reactions and a chevron that opens the full picker.
 
 **Behavior:**
 
-- Six reactions: the most used emoji from the emoji history, then Telegram's defaults, `👍` (U+1F44D), `❤️` (U+2764 U+FE0F), `🔥` (U+1F525), `🥰` (U+1F970), `👏` (U+1F44F), `😁` (U+1F601), without duplicates.
-- The capsule is a pill 8px above the menu, which is at least as wide as the capsule; its 32px round buttons are inset 4px from every edge, and the emoji are 20px. The capsule and the menu cast one shadow together. The user's own reactions among them have the accent 300 fill (400 hovered); one the user may not remove is dimmed to 50%.
-- Choosing an emoji adds the reaction and records the emoji in the history, or, when it is already the user's reaction and self-redaction is allowed, redacts it. Either way the menu closes and focus returns to the timeline's composer.
-- The chevron ("React") opens the full reaction picker in the capsule's place, without Element's own quick reactions bar, and the menu is hidden while the picker is open.
-- The capsule follows reactions made from other sessions while it is open.
-- Keys: Left and Right move along the capsule in reading order, Down moves to the menu's first item, Up does nothing.
-- The history also records emoji inserted in the composer and status emoji (TL-SEC-011).
+- The six are the most used emoji from the emoji history, then Telegram's defaults, `👍` (U+1F44D), `❤️` (U+2764 U+FE0F), `🔥` (U+1F525), `🥰` (U+1F970), `👏` (U+1F44F), `😁` (U+1F601), without duplicates.
+- The capsule is a pill 8px above the menu, which is at least as wide. Its 32px round buttons are inset 4px from every edge, with 20px emoji. The capsule and menu cast one shadow together.
+- The user's own reactions have the accent 300 fill (400 hovered); one they may not remove is dimmed to 50%. The capsule follows reactions made from other sessions while open.
+- Choosing an emoji adds the reaction and records it in the history, or redacts it when it is already the user's and they may redact it. The menu then closes and focus returns to the timeline's composer.
+- The chevron ("React") opens the full reaction picker in the capsule's place, without Element's own quick reactions bar, and hides the menu meanwhile.
+- Keys: Left and Right move along the capsule in reading order, Down goes to the menu's first item, Up does nothing.
+- Emoji inserted in the composer and status emoji (TL-SEC-011) are recorded in the history too.
 
 **Data and interop:**
 
 - Reactions: `m.reaction` as in TL-TML-013.
-- History: account data `m.recent_emoji`, `{"recent_emoji": [{"emoji": "👍", "total": 12}, ...]}`, most recent first, at most 100 entries. Using an emoji moves it to the front and adds 1 to its `total`; the quick reactions take the highest totals, ties in recency order. The legacy `io.element.recent_emoji` (`[["👍", 12], ...]`) is read and merged, keeping the higher count, and never written: Element Web, and so Telement Desktop, writes only `m.recent_emoji`.
-- matrix-rust-sdk's recent emoji API (`add_recent_emoji`, `get_recent_emojis`) uses `io.element.recent_emoji`; a port on it must write `m.recent_emoji` itself (`set_account_data`) and read the legacy type only to merge.
+- History: account data `m.recent_emoji`, `{"recent_emoji": [{"emoji": "👍", "total": 12}, ...]}`, most recent first, at most 100 entries. Using an emoji moves it to the front and adds 1 to its `total`. The quick reactions take the highest totals, ties in recency order.
+- The legacy `io.element.recent_emoji` (`[["👍", 12], ...]`) is read and merged, keeping the higher count. Never write it: Element Web and every Telement app write only `m.recent_emoji`.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [getQuickReactions.ts](../apps/web/src/telement/message-context-menu/getQuickReactions.ts) (`QUICK_REACTION_COUNT = 6`)
-    - [MessageQuickReactions.tsx](../apps/web/src/telement/message-context-menu/MessageQuickReactions.tsx)
-    - [\_MessageQuickReactions.pcss](../apps/web/res/css/telement/_MessageQuickReactions.pcss)
-    - [recent.ts](../apps/web/src/emojipicker/recent.ts) (upstream history, `STORAGE_LIMIT = 100`)
-    - [AccountSettingsHandler.ts](../apps/web/src/settings/handlers/AccountSettingsHandler.ts)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Message menu.
-- Tests: [getQuickReactions.test.ts](../apps/web/src/telement/message-context-menu/getQuickReactions.test.ts), [MessageQuickReactions.test.tsx](../apps/web/src/telement/message-context-menu/MessageQuickReactions.test.tsx), [MessageQuickReactions.test.browser.ts](../apps/web/src/telement/message-context-menu/MessageQuickReactions.test.browser.ts).
+- Code: [getQuickReactions.ts](../apps/web/src/telement/message-context-menu/getQuickReactions.ts), [MessageQuickReactions.tsx](../apps/web/src/telement/message-context-menu/MessageQuickReactions.tsx), [\_MessageQuickReactions.pcss](../apps/web/res/css/telement/_MessageQuickReactions.pcss), [recent.ts](../apps/web/src/emojipicker/recent.ts), [AccountSettingsHandler.ts](../apps/web/src/settings/handlers/AccountSettingsHandler.ts)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Message menu
+- Tests: [getQuickReactions.test.ts](../apps/web/src/telement/message-context-menu/getQuickReactions.test.ts), [MessageQuickReactions.test.tsx](../apps/web/src/telement/message-context-menu/MessageQuickReactions.test.tsx), [MessageQuickReactions.test.browser.ts](../apps/web/src/telement/message-context-menu/MessageQuickReactions.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- The capsule is part of the long-press overlay (TL-TML-019); the chevron opens the emoji picker as a sheet.
-- Telegram's mobile apps also react on a double tap, with the "Quick Reaction" the user picks ("DOUBLE TAP ON A MESSAGE TO REACT" on iOS, "Quick Reactions" on Android). Which emoji a double tap sends in Telement is an owner decision; the first quick reaction is the obvious candidate.
+- The chevron opens the emoji picker as a sheet.
+- Double-tapping a message reacts, as in Telegram. Which emoji it sends is undecided ([open questions](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -761,33 +633,29 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-021 No hover toolbar
 
-**What:** Hovering a message shows no action toolbar, as in Telegram; the right-click menu has every action.
+**What:** Hovering a message shows no action toolbar; the right-click menu has every action.
 
 **Behavior:**
 
-- Element's floating toolbar shows only for keyboard focus inside the message (macOS keyboards have no context menu key), never on hover, and never on previews such as the Forward dialog's.
-- Its download button saves through "Save as…".
+- Element's floating toolbar shows only for keyboard focus inside the message (macOS keyboards have no context menu key), never on hover or on previews such as the Forward dialog's. Its download button saves through "Save as…".
+- A thread in the thread list has its own right-click menu, "View in room" and "Copy link to thread", and shows its toolbar only for keyboard focus.
+- The edit history dialog has no menu and keeps the toolbar on hover.
 - The empty Threads and Pinned messages cards tell people to right-click a message (TL-ROM-004, TL-ROM-007).
-- In the thread list a thread has its own right-click menu with "View in room" and "Copy link to thread", and its toolbar shows only for keyboard focus. The edit history dialog keeps the toolbar on hover, as it has no menu.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts) (`getShouldShowMessageActionBar`)
-    - [EventTileActionBarViewModel.ts](../apps/web/src/viewmodels/room/EventTileActionBarViewModel.ts)
-    - [ThreadListTileContextMenu.tsx](../apps/web/src/telement/message-context-menu/ThreadListTileContextMenu.tsx)
-    - [ThreadPanel.tsx](../apps/web/src/components/structures/ThreadPanel.tsx)
-- TELEMENT.md: [Floating toolbar](../TELEMENT.md#floating-toolbar).
-- Tests: [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts), [ThreadListTileContextMenu.test.tsx](../apps/web/src/telement/message-context-menu/ThreadListTileContextMenu.test.tsx), [ThreadsMenus.test.browser.ts](../apps/web/src/telement/ThreadsMenus.test.browser.ts); Playwright `threads/threads.spec.ts`.
+- Code: [EventTileDerivedState.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.ts) (`getShouldShowMessageActionBar`), [EventTileActionBarViewModel.ts](../apps/web/src/viewmodels/room/EventTileActionBarViewModel.ts), [ThreadListTileContextMenu.tsx](../apps/web/src/telement/message-context-menu/ThreadListTileContextMenu.tsx), [ThreadPanel.tsx](../apps/web/src/components/structures/ThreadPanel.tsx)
+- TELEMENT.md: [Floating toolbar](../TELEMENT.md#floating-toolbar)
+- Tests: [EventTileDerivedState.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/EventTileDerivedState.test.ts), [ThreadListTileContextMenu.test.tsx](../apps/web/src/telement/message-context-menu/ThreadListTileContextMenu.test.tsx), [ThreadsMenus.test.browser.ts](../apps/web/src/telement/ThreadsMenus.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Touch has no hover; the long-press menu is the only action surface. The thread list's menu becomes a long press on a thread with the same two items.
-- With a hardware keyboard on iPad or Android, a focused message may show the actions, as on Desktop.
+- The long-press menu is the only action surface. Long-pressing a thread in the thread list opens its two items.
+- With a hardware keyboard, a focused message may show its actions, as on Desktop.
 
 **Priority:** Desktop-only. Its phone counterpart, the thread list's long-press menu, is part of TL-ROM-004.
 
@@ -795,13 +663,13 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-022 Double-click a message to reply
 
-**What:** Double-clicking a message outside its text and controls starts a reply to it, as Telegram for macOS does.
+**What:** Double-clicking a message outside its text and controls replies to it, as in Telegram for macOS.
 
 **Behavior:**
 
-- Counts: the bubble's padding, the space beside the bubble and between messages. The second press doesn't select the nearest word.
-- Doesn't count: text (where a double click still selects a word), links, buttons (avatars, reactions, names), fields, media and anything with a button, link, slider, checkbox, radio, switch or menu item role.
-- Works in the room's and a thread's timeline only, when the user may send messages there, the message isn't being edited and the message is actionable (the message menu would offer Reply). It does what the menu's Reply does.
+- Counts: the bubble's padding, and the space beside the bubble and between messages. No text gets selected.
+- Doesn't count: text (which selects a word), links, buttons (avatars, reactions, names), fields, media and other controls.
+- Works only in a room's or thread's timeline, where the user may send messages, on a message that isn't being edited and whose menu would offer Reply. It does what the menu's Reply does.
 
 **Data and interop:** The reply itself is TL-TML-034.
 
@@ -809,17 +677,13 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 **Desktop reference:**
 
-- Code:
-    - [isReplyDoubleClick.ts](../apps/web/src/telement/timeline/isReplyDoubleClick.ts) (`CONTROL_SELECTOR`, `isOverText`)
-    - [canReplyOnDoubleClick.ts](../apps/web/src/telement/timeline/canReplyOnDoubleClick.ts)
-    - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`onMouseDown`, `onDoubleClick`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Replying.
-- Tests: [isReplyDoubleClick.test.browser.ts](../apps/web/src/telement/timeline/isReplyDoubleClick.test.browser.ts), [canReplyOnDoubleClick.test.ts](../apps/web/src/telement/timeline/canReplyOnDoubleClick.test.ts), [EventTile.test.tsx](../apps/web/src/components/views/rooms/EventTile.test.tsx).
+- Code: [isReplyDoubleClick.ts](../apps/web/src/telement/timeline/isReplyDoubleClick.ts), [canReplyOnDoubleClick.ts](../apps/web/src/telement/timeline/canReplyOnDoubleClick.ts), [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`onMouseDown`, `onDoubleClick`)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Replying
+- Tests: [isReplyDoubleClick.test.browser.ts](../apps/web/src/telement/timeline/isReplyDoubleClick.test.browser.ts), [canReplyOnDoubleClick.test.ts](../apps/web/src/telement/timeline/canReplyOnDoubleClick.test.ts), [EventTile.test.tsx](../apps/web/src/components/views/rooms/EventTile.test.tsx)
 
-**Mobile notes:**
+**On phones:**
 
-- The mobile counterpart is swiping a message from right to left to reply ("Swipe left on any message to reply to it" in both Telegram mobile apps), with the same eligibility rules; Telegram for macOS also replies with "Swipe From Right To Left" on a trackpad. Element X has swipe to reply (not in the research; check).
-- A double tap reacts on mobile (TL-TML-020), so it must not also reply.
+- Swiping a message from right to left replies to it, under the same conditions. A double tap reacts instead (TL-TML-020).
 
 **Priority:** Desktop-only. Its phone counterpart, swiping a message to reply, is P1 and is tracked here.
 
@@ -827,35 +691,30 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-023 Selection band
 
-**What:** Every layout has one selection band, an accent tint behind the message being acted on.
+**What:** An accent tint behind the message being acted on, the same in every layout.
 
 **Behavior:**
 
-- The band marks the message whose menu is open, the message a jump lands on, and, in place of a focus ring, the message with keyboard focus or the one chosen as the reply target with the composer's keys (TL-CMP-005).
-- Color: `--tl-color-bg-message-selected`, `color-mix(in srgb, accent-400 40%, accent-500)` in light themes and `color-mix(in srgb, accent-300 60%, accent-400)` in dark ones. It covers the highlight of a message that mentions the user. Upstream used a gray band for the right-clicked and jumped-to message and a focus ring for keyboard focus.
-- In bubbles the band spans the row: from one avatar gap (8px) before the start margin to the end margin, 1px past the row at the top and bottom, with 4px corners. The avatar beside a selected message stays above the band, in threads too. In the modern and IRC layouts the band fills the message's line.
+- It marks the message whose menu is open, the message a jump lands on, and, in place of a focus ring, the message with keyboard focus or chosen as the reply target with the composer's keys (TL-CMP-005).
+- Color: 40% accent 400 and 60% accent 500 in light themes; 60% accent 300 and 40% accent 400 in dark ones, mixed in sRGB. It covers the highlight of a message that mentions the user.
+- In bubbles the band spans the row, from 8px before the start margin to the end margin and 1px past the row at the top and bottom, with 4px corners. The avatar beside the message stays above it. In the modern and IRC layouts it fills the message's line.
 - Secondary text drawn on the band (informational rows, messages without a bubble, the modern and IRC lines) takes a deeper gray (`gray-1000`), to stay 4.5:1.
-- A jumped-to message lights up and fades back over 1.5s (ease-in); with reduced motion it holds for 2s, then goes. The user's own bubble fades from its highlighted fill the same way (TL-TML-004).
-- The keyboard focus ring stays in forced colors (which draw no band), while a message is edited and in the side panels' lists. A message being edited in the modern and IRC layouts keeps its gray.
+- A jumped-to message lights up and fades back over 1.5s (ease-in). With reduced motion it holds for 2s, then goes. The user's own bubble fades from its highlighted fill the same way (TL-TML-004).
+- The focus ring stays in forced colors (which draw no band), while a message is edited and in the side panels' lists. A message being edited in the modern and IRC layouts keeps its gray.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [tokens.css](../packages/shared-components/src/telement/tokens.css) (`--tl-color-bg-message-selected`)
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`jumpFlash`, `.stateSelected`, `.stateKeyboardTarget`)
-    - [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`isKeyboardTarget`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Selected band; [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Focus.
-- Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("the band behind a selected or highlighted message"), [TimelineNavigation.test.browser.ts](../apps/web/src/telement/TimelineNavigation.test.browser.ts) ("the message the keyboard is on", "a message being edited"), [FocusRings.test.browser.ts](../apps/web/src/telement/FocusRings.test.browser.ts); stories `EventTileView` `SelectedRoom`, `ThreadBubbleSelected`.
+- Code: [tokens.css](../packages/shared-components/src/telement/tokens.css) (`--tl-color-bg-message-selected`), [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`jumpFlash`, `.stateSelected`, `.stateKeyboardTarget`), [EventTile.tsx](../apps/web/src/components/views/rooms/EventTile.tsx) (`isKeyboardTarget`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Selected band; [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Focus
+- Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts), [TimelineNavigation.test.browser.ts](../apps/web/src/telement/TimelineNavigation.test.browser.ts), [FocusRings.test.browser.ts](../apps/web/src/telement/FocusRings.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Show the band behind the message while its long-press menu is open, unless the overlay already lifts the message over a blurred chat as Telegram for iOS does; then the jump highlight is the band's main use.
-- Keep the 1.5s fade for jumps and the 2s hold under reduced motion.
-- Keyboard focus applies to hardware keyboards and, as an accessibility focus indicator, to switch control.
+- The long-press menu doesn't need the band if it lifts the message over a blurred chat.
 
 **Priority:** P1 for menus and jumps; P2 for the keyboard parts.
 
@@ -863,34 +722,24 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-024 Jump to bottom: counter and "Back to where you were"
 
-**What:** The jump to bottom button counts unread messages like the chat list and, after a jump, first returns to the message the jump started from.
+**What:** The jump to bottom button counts unread messages like the chat list and, after a jump, first returns to where it started.
 
 **Behavior:**
 
 - A 36px outlined circle (upstream 38px) with a 24px chevron, 24px from the timeline's end and bottom, filled while hovered and a step deeper while pressed.
-- Its count is the room list's counter, centered on the circle's bottom edge: white on the accent with or without mentions, gray only in a muted room without mentions, never red (upstream used gray, and red for highlights).
-- After a jump from a reply's quote, a pinned message (banner or card), "View in timeline" or a search result, the button's label is "Back to where you were", and a press returns to the message the jump started from (the replying message for a quote, else where the timeline was being read), highlighted as a jump (TL-TML-023). A second press goes on to the previous place, then to the bottom.
-- Up to 10 places are kept, the oldest dropped first. A jump whose starting place is its target, or the place recorded last, adds nothing; a jump that starts from the bottom of the timeline records no reading position. Scrolling to the bottom or pressing Escape clears them.
+- Its count is the chat list's counter, centered on the circle's bottom edge: white on the accent with or without mentions, gray only in a muted room without mentions, never red.
+- After a jump from a reply's quote, a pinned message (banner or card), "View in timeline" or a search result, its label is "Back to where you were". A press returns to where the jump started (the replying message for a quote, else the reading position), highlighted as a jump (TL-TML-023). The next presses go to the previous places, then to the bottom.
+- It keeps the last 10 places. A jump whose start is its target or the last recorded place adds nothing, and a jump from the bottom of the timeline records no reading position. Scrolling to the bottom or pressing Escape clears them.
 
-**Data and interop:** None (local presentation only). String `telement|timeline|jump_back` ("Back to where you were").
+**Data and interop:** None. String `telement|timeline|jump_back`.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [JumpToBottomButton.tsx](../apps/web/src/components/views/rooms/JumpToBottomButton.tsx)
-    - [\_JumpToBottomButton.pcss](../apps/web/res/css/views/rooms/_JumpToBottomButton.pcss)
-    - [TimelineReturns.ts](../apps/web/src/telement/room/TimelineReturns.ts) (`MAX_RETURNS = 10`)
-    - [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`recordTimelineJump`, `onJumpToBottomClick`)
-    - [ReplyTileViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ReplyTileViewModel.ts) (`telement_jump_origin`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Jumping back, Unread mentions.
-- Tests: [JumpToBottomButton.test.tsx](../apps/web/src/components/views/rooms/JumpToBottomButton.test.tsx), [TimelineReturns.test.ts](../apps/web/src/telement/room/TimelineReturns.test.ts), [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx).
-
-**Mobile notes:**
-
-- Telegram's mobile apps have the same round down button with a counter, and it also goes back after a jump to a replied message (not in the research; check).
-- Keep the 36px look but a 44pt or 48dp touch target, and use "Back to where you were" as the accessibility label while places are kept.
+- Code: [JumpToBottomButton.tsx](../apps/web/src/components/views/rooms/JumpToBottomButton.tsx), [\_JumpToBottomButton.pcss](../apps/web/res/css/views/rooms/_JumpToBottomButton.pcss), [TimelineReturns.ts](../apps/web/src/telement/room/TimelineReturns.ts), [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`recordTimelineJump`, `onJumpToBottomClick`)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Jumping back, Unread mentions
+- Tests: [JumpToBottomButton.test.tsx](../apps/web/src/components/views/rooms/JumpToBottomButton.test.tsx), [TimelineReturns.test.ts](../apps/web/src/telement/room/TimelineReturns.test.ts), [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx)
 
 **Priority:** P1
 
@@ -898,38 +747,25 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-025 Unread mentions button
 
-**What:** Telegram's @ button jumps through the unread messages that mention the user, oldest first.
+**What:** Telegram's @ button jumps through the unread messages that mention the user.
 
 **Behavior:**
 
-- A 36px outlined circle (1.3px border in the tertiary icon color, canvas fill, hover and pressed fills) with a 24px @, 24px from the timeline's end and bottom, or 8px above jump to bottom while that shows. The room list's accent counter sits on its top end edge. It shows only while there is at least one unread mention.
-- It counts the unread messages in the loaded main timeline that mention the user: the messages after the user's read receipt, stopping at the user's own last message, that aren't hidden and count as unread, and that the user's push rules highlight, evaluated without the room's mute rule (as in TL-LST-012).
-- Each press jumps to the next unread mention after the one it jumped to last, oldest first, wrapping after the newest, highlighted as a jump. A mention stops counting once it is read, so the button goes once the room is read.
-- It updates on new messages, timeline resets, receipts, redactions and decryption.
+- A 36px outlined circle (1.3px border in the tertiary icon color, canvas fill, hover and pressed fills) with a 24px @, 24px from the timeline's end and bottom, or 8px above jump to bottom while that shows. The chat list's accent counter sits on its top end edge. It shows only while there is an unread mention.
+- It counts messages in the loaded main timeline, after the user's read receipt and after the user's own last message, that aren't hidden, count as unread and are highlighted by the user's push rules, evaluated without the room's mute rule (as in TL-LST-012).
+- Each press jumps to the next unread mention after the last one it jumped to, oldest first, wrapping after the newest, highlighted as a jump. A mention stops counting once read, and the button follows new, read, removed and decrypted messages live.
 - Tooltip "Next unread mention"; accessible label "1 unread mention" or "N unread mentions".
-- It replaces Element's "Jump to first unread message" bar (`TopUnreadMessagesBar`, deleted). Jumping to the first unread message is now only Shift+Page Up.
+- It replaces Element's "Jump to first unread message" bar; Shift+Page Up still does that.
 
-**Data and interop:** Reads `m.receipt` and the user's push rules (`m.push_rules`); writes nothing. Strings `telement|timeline|next_unread_mention` and `telement|timeline|unread_mentions` (shared-components).
+**Data and interop:** Reads `m.receipt` and the push rules (`m.push_rules`); writes nothing. Strings `telement|timeline|next_unread_mention`, `telement|timeline|unread_mentions`.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [UnreadMentionsButton.tsx](../apps/web/src/telement/room/UnreadMentionsButton.tsx)
-    - [findUnreadMentions.ts](../apps/web/src/telement/room/findUnreadMentions.ts)
-    - [countUnreadMessages.ts](../apps/web/src/telement/room-list/countUnreadMessages.ts) (`getUnreadMessages`, `createUnmutedPushProcessor`)
-    - [UnreadMentionsButtonViewModel.ts](../apps/web/src/viewmodels/telement/room/UnreadMentionsButtonViewModel.ts)
-    - [UnreadMentionsButtonView.tsx](../packages/shared-components/src/telement/room/timeline/UnreadMentionsButtonView/UnreadMentionsButtonView.tsx)
-    - [\_UnreadMentionsButton.pcss](../apps/web/res/css/telement/_UnreadMentionsButton.pcss)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Unread mentions.
-- Tests: [findUnreadMentions.test.ts](../apps/web/src/telement/room/findUnreadMentions.test.ts), [UnreadMentionsButtonViewModel.test.ts](../apps/web/src/viewmodels/telement/room/UnreadMentionsButtonViewModel.test.ts), [UnreadMentionsButtonView.test.tsx](../packages/shared-components/src/telement/room/timeline/UnreadMentionsButtonView/UnreadMentionsButtonView.test.tsx), [TimelineNavigation.test.browser.ts](../apps/web/src/telement/TimelineNavigation.test.browser.ts) ("the unread mentions button"); stories `UnreadMentionsButtonView` `OneDigit`, `TwoDigits`.
-
-**Mobile notes:**
-
-- Telegram's mobile apps stack the same @ button above the down button.
-- Evaluate the user's push rules for each unread message with the room's mute rule left out, as the chat list does. matrix-rust-sdk has a push rule evaluator; check what its FFI exposes for this.
-- Shift+Page Up applies to hardware keyboards only.
+- Code: [UnreadMentionsButton.tsx](../apps/web/src/telement/room/UnreadMentionsButton.tsx), [findUnreadMentions.ts](../apps/web/src/telement/room/findUnreadMentions.ts), [countUnreadMessages.ts](../apps/web/src/telement/room-list/countUnreadMessages.ts) (`getUnreadMessages`, `createUnmutedPushProcessor`), [UnreadMentionsButtonViewModel.ts](../apps/web/src/viewmodels/telement/room/UnreadMentionsButtonViewModel.ts), [UnreadMentionsButtonView.tsx](../packages/shared-components/src/telement/room/timeline/UnreadMentionsButtonView/UnreadMentionsButtonView.tsx), [\_UnreadMentionsButton.pcss](../apps/web/res/css/telement/_UnreadMentionsButton.pcss)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Unread mentions
+- Tests: [findUnreadMentions.test.ts](../apps/web/src/telement/room/findUnreadMentions.test.ts), [UnreadMentionsButtonViewModel.test.ts](../apps/web/src/viewmodels/telement/room/UnreadMentionsButtonViewModel.test.ts), [UnreadMentionsButtonView.test.tsx](../packages/shared-components/src/telement/room/timeline/UnreadMentionsButtonView/UnreadMentionsButtonView.test.tsx), [TimelineNavigation.test.browser.ts](../apps/web/src/telement/TimelineNavigation.test.browser.ts)
 
 **Priority:** P1
 
@@ -937,32 +773,27 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-026 Unread line and read marker while watching
 
-**What:** Someone watching the chat without touching the mouse or keyboard doesn't see an unread line for messages that arrive in front of them, and an old line goes away on its own.
+**What:** Messages that arrive while the user watches the chat draw no unread line, and an old line goes away on its own.
 
 **Behavior:**
 
-- A message from someone else that arrives at the bottom of a focused, visible window draws no unread line: the read marker moves past it. Upstream drew the line unless the user had moved the mouse or typed recently.
-- An existing line goes away on its own while the window stays focused and visible for the read marker's timeout (3s while the marker is in view, 30s while it is out of view), without any input. It fades out only where it was drawn, so no line flashes as the marker moves on from the last message.
-- Only the marker moves: read receipts and the fully read marker are still sent only once the user is active (mouse or keyboard input), as upstream. A marker moved while the user only watched is sent when they next act.
-- A timeline too short to scroll manages the marker too.
+- A message from someone else that arrives at the bottom of a focused, visible window draws no unread line: the read marker moves past it.
+- An existing line goes away without any input while the window stays focused and visible for the read marker's timeout: 3s while the marker is in view, 30s while it isn't. It fades out only where it was drawn. A timeline too short to scroll does this too.
+- Only the marker moves. Read receipts and the fully read marker are still sent only once the user is active (mouse or keyboard input), as upstream; a marker moved while they only watched is sent when they next act.
 
-**Data and interop:** `m.read` receipts (or `m.read.private` when "Send read receipts" is off) and `m.fully_read` room account data, as upstream; Telement changes only when the line is drawn, not when they are sent. Threads use threaded receipts and have no fully read marker.
+**Data and interop:** `m.read` receipts (`m.read.private` when "Send read receipts" is off) and `m.fully_read` room account data, as upstream. Threads use threaded receipts and have no fully read marker.
 
-**Settings:** Upstream's `readMarkerInViewThresholdMs` (device, default 3000) and `readMarkerOutOfViewThresholdMs` (device, default 30000), the two read marker lifetime fields in Settings > Preferences > Advanced (TL-SET-019); `sendReadReceipts` (account, default `true`, Settings > Security & privacy).
+**Settings:** Upstream's `readMarkerInViewThresholdMs` (device, default 3000) and `readMarkerOutOfViewThresholdMs` (device, default 30000), in Settings > Preferences > Advanced (TL-SET-019); `sendReadReceipts` (account, default `true`, Settings > Security & privacy).
 
 **Desktop reference:**
 
-- Code:
-    - [AppFocusTimer.ts](../apps/web/src/telement/timeline/AppFocusTimer.ts) (`isAppFocused`)
-    - [TimelinePanel.tsx](../apps/web/src/components/structures/TimelinePanel.tsx) (`isUserWatching`, `updateReadMarkerWhileAppFocused`, `rememberWatchedReadMarker`, `updateReadMarker`)
-    - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`getSnapshotBeforeUpdate`, ghost markers)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Unread line.
-- Tests: [AppFocusTimer.test.ts](../apps/web/src/telement/timeline/AppFocusTimer.test.ts), [TimelinePanel.test.tsx](../apps/web/src/components/structures/TimelinePanel.test.tsx), [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts) ("the read marker"); Playwright `read-receipts/read-receipts.spec.ts`.
+- Code: [AppFocusTimer.ts](../apps/web/src/telement/timeline/AppFocusTimer.ts), [TimelinePanel.tsx](../apps/web/src/components/structures/TimelinePanel.tsx) (`isUserWatching`, `updateReadMarkerWhileAppFocused`, `updateReadMarker`), [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Unread line
+- Tests: [AppFocusTimer.test.ts](../apps/web/src/telement/timeline/AppFocusTimer.test.ts), [TimelinePanel.test.tsx](../apps/web/src/components/structures/TimelinePanel.test.tsx), [TimelineShell.test.browser.ts](../apps/web/src/telement/TimelineShell.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- "Focused and visible" is the app in the foreground with the chat on screen: `Lifecycle.State.RESUMED` and window focus on Android, `scenePhase == .active` with the chat view visible on iOS.
-- On a phone, any touch or scroll is the activity that sends receipts. Whether simply having the chat open in the foreground counts as reading is an owner decision; Desktop says no.
+- "Focused and visible" means the app in the foreground with the chat on screen; any touch or scroll is activity. Whether that chat counts as read without a touch is undecided ([open questions](porting-guide.md#open-questions)); on Desktop it doesn't.
 
 **Priority:** P1
 
@@ -975,8 +806,8 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 **Behavior:**
 
 - First it closes the in-room search bar and returns focus to the composer.
-- If the right panel is open and the timeline has nothing to dismiss (no unread line in view or above it, no highlighted message, no places to jump back to, not scrolled up), the key is left for the panel, which closes.
-- Otherwise it clears the places to jump back to (TL-TML-024), dismisses the unread line (moves the fully read marker to the user's read receipt and sends both at once) and jumps to the live timeline, which then reads the room, as upstream's Escape did.
+- If the right panel is open and the timeline has nothing to dismiss (no unread line in view or above it, no highlighted message, no places to jump back to, not scrolled up), it closes the panel.
+- Otherwise it clears the places to jump back to (TL-TML-024), dismisses the unread line (moves the fully read marker to the user's read receipt and sends both at once) and jumps to the live timeline, which reads the room.
 
 **Data and interop:** Marking read sends the receipts and fully read marker of TL-TML-026.
 
@@ -985,12 +816,8 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 **Desktop reference:**
 
 - Code: [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`onReactKeyDown`, `hasTimelineToDismiss`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Side panes, Search in a room.
-- Tests: [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx).
-
-**Mobile notes:**
-
-- Android's back gesture should close the search bar first, then leave the chat; it must not jump or mark read (TL-TML-028). A hardware keyboard's Escape on iPad or Android can follow Desktop.
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Side panes, Search in a room
+- Tests: [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx)
 
 **Priority:** Desktop-only. Its phone counterpart, the back gesture closing the in-room search before it leaves the chat, is part of TL-TML-028.
 
@@ -998,40 +825,32 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-028 In-room message search bar
 
-**What:** A search bar over the timeline searches the open chat and steps through the results in the timeline, as Telegram's in-chat search does.
+**What:** A bar over the timeline searches the open chat and steps through the results, as in Telegram.
 
 **Behavior:**
 
-- The room header's "Search messages" button opens and closes the bar; Ctrl+F (Cmd+F on macOS) always opens and focuses it, with no setting, and in a browser no longer opens the browser's find. Room info has no search field.
-- Typing searches this room only, 300ms after the last key. There is no "Search all rooms / Search this room" switch; the chat list's search covers all chats (TL-LST-020).
-- Results show as a list in the timeline's place. Opening one shows it in the timeline under the bar, highlighted, with the term marked. "Older result" and "Newer result" (up and down chevrons) step through the results, loading more as needed, with "N of M" beside them; "Show results" returns to the list.
-- The bar's × ("Close search") closes it and returns focus to the composer, and Escape in it does the same; the field's own clear button only empties it, and an empty field shows the timeline again.
-- Opening a result from the list records the reading position for "Back to where you were" (TL-TML-024).
-- In results and in the timeline a matched word is filled with the accent and written in white, with 4px corners.
-- The bar says how many results were found ("N results found for “term”", upstream's `room|search|summary`), shows a spinner while searching or the error if the search failed.
-- The end of the results, "No more results", is centered 13px secondary text. A search that found nothing has no end marker: the bar's "0 results found" already says so above the empty list. Results line up with the timeline's edges.
+- The room header's "Search messages" button opens and closes the bar. Ctrl+F (Cmd+F on macOS) always opens and focuses it, in a browser too. Room info has no search field.
+- Typing searches this room only, 300ms after the last key, without Element's switch to all rooms. The chat list's search covers all chats (TL-LST-020).
+- Results show as a list in the timeline's place. Opening one shows it in the timeline, highlighted, with the term marked, and records the reading position (TL-TML-024). "Older result" and "Newer result" (up and down chevrons) step through the results, loading more as needed, with "N of M" beside them; "Show results" returns to the list.
+- The bar's × ("Close search") and Escape close it and return focus to the composer. The field's own clear button only empties it, and an empty field shows the timeline again.
+- A matched word is filled with the accent and written in white, with 4px corners, in results and in the timeline.
+- The bar says "N results found for “term”", or shows a spinner while searching or the error if the search failed.
+- The results line up with the timeline's edges and end with "No more results", centered 13px secondary text, or with nothing when there are none.
 
-**Data and interop:** Server search (`POST /_matrix/client/v3/search`, `room_events` filtered to the room) and, in Telement Desktop, the local Seshat index for encrypted rooms, as upstream. Strings `telement|search|search_messages`, `older_result`, `newer_result`, `result_position`, `show_results`, `close_search`.
+**Data and interop:** Server search (`POST /_matrix/client/v3/search`, `room_events` filtered to the room), and the app's local index for encrypted rooms (Seshat on Desktop; none in a browser), as upstream. Strings `telement|search|*` (`search_messages`, `older_result`, `newer_result`, `result_position`, `show_results`, `close_search`), upstream's `room|search|summary`.
 
 **Settings:** Removed `ctrlFForSearch` ("Use Ctrl + F to search timeline"); a stored value is ignored.
 
 **Desktop reference:**
 
-- Code:
-    - [RoomSearchAuxPanel.tsx](../apps/web/src/components/views/rooms/RoomSearchAuxPanel.tsx)
-    - [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`onSearchChange`, `closeSearch`, `leaveSearch`, `onToggleSearch`)
-    - [RoomSearchView.tsx](../apps/web/src/components/structures/RoomSearchView.tsx)
-    - [searchHits.ts](../apps/web/src/telement/room/searchHits.ts)
-    - [Searching.ts](../apps/web/src/Searching.ts)
-    - [\_EventTile.pcss](../apps/web/res/css/views/rooms/_EventTile.pcss) (`.mx_EventTile_searchHighlight`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Search in a room; [Next version](../TELEMENT.md#next-version).
-- Tests: [RoomSearchAuxPanel.test.tsx](../apps/web/src/components/views/rooms/RoomSearchAuxPanel.test.tsx), [searchHits.test.ts](../apps/web/src/telement/room/searchHits.test.ts), [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx), [SearchHighlight.test.browser.ts](../apps/web/src/telement/SearchHighlight.test.browser.ts), [EventContentBodySearchHighlight.test.tsx](../packages/shared-components/src/room/timeline/event-tile/body/EventContentBodyView/EventContentBodySearchHighlight.test.tsx).
+- Code: [RoomSearchAuxPanel.tsx](../apps/web/src/components/views/rooms/RoomSearchAuxPanel.tsx), [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`onSearchChange`, `closeSearch`), [RoomSearchView.tsx](../apps/web/src/components/structures/RoomSearchView.tsx), [searchHits.ts](../apps/web/src/telement/room/searchHits.ts), [Searching.ts](../apps/web/src/Searching.ts)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Search in a room; [Next version](../TELEMENT.md#next-version)
+- Tests: [RoomSearchAuxPanel.test.tsx](../apps/web/src/components/views/rooms/RoomSearchAuxPanel.test.tsx), [searchHits.test.ts](../apps/web/src/telement/room/searchHits.test.ts), [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx), [SearchHighlight.test.browser.ts](../apps/web/src/telement/SearchHighlight.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- A search button in the chat header turns the header into a search field. Telegram's mobile apps step through results with up and down arrows and an "N of M" count in a bar at the bottom, and switch to a list; match that.
-- Element X searches through matrix-sdk-search, a local encrypted index (its backfill goes back about three months), plus `Client::run_search_backfill`. Check whether it can filter to one room; the server's `/search` covers unencrypted rooms.
-- Android's back gesture closes the search first and only then leaves the chat. Closing the search neither jumps the timeline nor marks the room read, as Desktop's first Escape doesn't (TL-TML-027).
+- A search button in the chat header turns the header into a search field. The up and down arrows, "N of M" and the switch to the list sit in a bar at the bottom, as in Telegram.
+- The system's back gesture closes the search first and only then leaves the chat. Closing the search neither jumps the timeline nor marks the room read.
 
 **Priority:** P1
 
@@ -1039,31 +858,28 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-029 Open thread summary marked as selected
 
-**What:** The thread summary of the thread open in the right panel looks selected, as Telegram keeps the open topic marked beside the conversation.
+**What:** The thread summary of the thread open in the right panel looks selected.
 
 **Behavior:**
 
 - The summary is a 40px row with 8px corners and a 24px thread icon 8px from its start (upstream 12px).
-- While its thread is open in the room's right panel: a 2px accent border (the 1px border plus a 1px inset ring, so the size doesn't change) and the reply count and icon in the accent's step for gray. It updates as the right panel changes.
-- The preview text fades into the summary's own fill under its chevron, not into the page's.
+- While its thread is open in the right panel it has a 2px accent border, without changing size, and its reply count and icon take the accent's step for gray.
+- The preview text fades into the summary's own fill under its chevron.
 - In bubbles the summary lines up with the edge of the bubble above it, at the end for the user's own messages.
 
-**Data and interop:** None (local presentation only). Threads are upstream's `m.thread` relations.
+**Data and interop:** None. Threads are upstream's `m.thread` relations.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [ThreadSummary.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ThreadSummary/ThreadSummary.module.css)
-    - [ThreadSummaryViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ThreadSummaryViewModel.ts) (`computeIsOpen`)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results.
-- Tests: [ThreadSummaryViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ThreadSummaryViewModel.test.ts), [ThreadSummaryInsets.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ThreadSummary/ThreadSummaryInsets.test.tsx); story `ThreadSummary` `Open`.
+- Code: [ThreadSummary.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ThreadSummary/ThreadSummary.module.css), [ThreadSummaryViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ThreadSummaryViewModel.ts) (`computeIsOpen`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing)
+- Tests: [ThreadSummaryViewModel.test.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ThreadSummaryViewModel.test.ts), [ThreadSummaryInsets.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ThreadSummary/ThreadSummaryInsets.test.tsx)
 
-**Mobile notes:**
+**On phones:**
 
-- On phones a thread opens full screen, so no summary is visible beside it; the selected look applies to tablets and iPad with the thread beside the chat.
-- Element X keeps threads behind Labs (Android `feature.thread_timeline` defaults to false, iOS `threadsEnabled` to false); a port must turn them on.
+- The selected look applies only to tablets that show the thread beside the chat.
 
 **Priority:** P2 (tablets only)
 
@@ -1075,77 +891,57 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 **Behavior:**
 
-- The edit composer sits on the bubble's own padding: the field (the app's field spec: 1px border, 8px corners, one line 36px tall with text 12px in, a darker border hovered, the focus color focused) and its buttons are 8px apart, and the link previews' bar sits 8px above the field. The bubble keeps no column for the time, which is hidden while editing.
-- In the user's own bubble the field takes the translucent fill, and Save, disabled until the text changes, keeps a legible secondary white label (TL-TML-004).
-- The Up arrow in an empty composer, which edits the user's last message, skips polls, which have no inline editor.
-- "(edited)" stays after the text, in secondary text, polls included (TL-TML-037); an edited right-to-left message keeps its time clear of the text. The edit history dialog uses date pills.
-- While an edit sends or fails, the message's status shows it (TL-TML-007); Resend and Delete apply to it (TL-TML-009).
+- The edit composer sits on the bubble's own padding. The field has a 1px border, 8px corners, one line 36px tall with text 12px in, a darker border hovered and the focus color focused. Its buttons are 8px from it, and the link previews' bar 8px above it.
+- Save is disabled until the text changes.
+- The Up arrow in an empty composer edits the user's last message, skipping polls.
+- "(edited)" stays after the text, in secondary text, polls included. The edit history dialog uses date pills.
 
-**Data and interop:** Upstream's edits: an `m.room.message` with `{"m.relates_to": {"rel_type": "m.replace", "event_id": "$original"}, "m.new_content": {...}}` and a `body` starting `"* "`. Mentions (`attachMentions` in `utils/messages.ts`): `m.new_content` carries the edited message's full `m.mentions`, while the edit event's own `m.mentions` lists only users (or `room`) the original didn't mention, so an edit notifies only the newly mentioned. URL preview bundles (MSC4095, TL-TML-035) are attached to the new content when enabled.
+**Data and interop:** Upstream's edits: an `m.room.message` with `{"m.relates_to": {"rel_type": "m.replace", "event_id": "$original"}, "m.new_content": {...}}` and a `body` starting `"* "`. `m.new_content` carries the edited message's full `m.mentions`; the edit event's own `m.mentions` lists only users (or `room`) the original didn't mention, so an edit notifies only the newly mentioned. URL preview bundles (MSC4095, TL-TML-035) go into the new content when enabled.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [\_EditMessageComposer.pcss](../apps/web/res/css/views/rooms/_EditMessageComposer.pcss)
-    - [EventUtils.ts](../apps/web/src/utils/EventUtils.ts) (`findEditableEvent` skips polls)
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`.stateEditing`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Keyboard.
-- Tests: [EventUtils.test.ts](../apps/web/src/utils/EventUtils.test.ts) (`findEditableEvent`), [EditComposer.test.browser.ts](../apps/web/src/telement/EditComposer.test.browser.ts); Playwright `editing/editing.spec.ts`; stories `EventTileView` `EditingBubble`.
+- Code: [\_EditMessageComposer.pcss](../apps/web/res/css/views/rooms/_EditMessageComposer.pcss), [EventUtils.ts](../apps/web/src/utils/EventUtils.ts) (`findEditableEvent`), [messages.ts](../apps/web/src/utils/messages.ts) (`attachMentions`), [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`.stateEditing`)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Keyboard
+- Tests: [EventUtils.test.ts](../apps/web/src/utils/EventUtils.test.ts), [EditComposer.test.browser.ts](../apps/web/src/telement/EditComposer.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- Telegram's mobile apps edit in the composer, with an "Edit message" bar above it, rather than inside the bubble, and so does Element X (not in the research; check). Do the same; the in-bubble editor is Desktop look.
-- matrix-rust-sdk's timeline edits through the same `m.replace` format.
-- The Up arrow edit applies to hardware keyboards; skip polls there too.
+- Edit in the composer, with an "Edit message" bar above it, as in Telegram, not inside the bubble.
 
-**Priority:** P1 (the edit format is P0, and the SDK provides it)
+**Priority:** P1 (the edit format is P0)
 
 **Parity:** Desktop ✓ · Android ☐ · iOS ☐
 
 ### TL-TML-031 Chat wallpaper: drawing and placement
 
-**What:** The chosen wallpaper, Telegram's four-color gradient with a doodle pattern, is drawn behind the room's timeline, and its gradient moves one step each time the user sends a message.
+**What:** Telegram's four-color gradient with a doodle pattern behind the timeline, which moves one step each time the user sends a message.
 
 **Behavior:**
 
-- Where: behind the room's timeline, its search results and the thread panel. Not behind the room header, the composer, the room list or the right panel's other cards. Only in the bubble layout.
-- The gradient blends four colors placed on four of eight places (every other one). The places, as fractions of the width and height from the top start corner, are P0 `(0.8, 0.9)`, P1 `(0.6, 0.8)`, P2 `(0.35, 0.75)`, P3 `(0.25, 0.4)`, P4 `(0.2, 0.1)`, P5 `(0.4, 0.2)`, P6 `(0.65, 0.25)`, P7 `(0.75, 0.6)`; at step `n`, color `i` (0 to 3, in the preset's order) sits on place `(n + 2i) mod 8`, and between steps it moves in a straight line to the next place. The gradient is painted as a 64x64 image, stretched to the timeline with smoothing; for each pixel (`gradient.ts`, `paintGradient`):
+- It is behind the room's timeline, its search results and the thread panel only, in the bubble layout.
+- The gradient blends four colors placed on every other one of eight places. The places, as fractions of the width and height from the top start corner, are P0 `(0.8, 0.9)`, P1 `(0.6, 0.8)`, P2 `(0.35, 0.75)`, P3 `(0.25, 0.4)`, P4 `(0.2, 0.1)`, P5 `(0.4, 0.2)`, P6 `(0.65, 0.25)`, P7 `(0.75, 0.6)`. At step `n`, color `i` (0 to 3, in the preset's order) sits on place `(n + 2i) mod 8`; between steps it moves in a straight line to the next place. It is painted as a 64x64 image and stretched to the timeline with smoothing. For each pixel:
     - `cx = x / 64 - 0.5`, `cy = y / 64 - 0.5`; `angle = (0.35 * hypot(cx, cy))^2 * 6.4` radians;
     - `sx = clamp(cx * cos(angle) - cy * sin(angle) + 0.5, 0, 1)`, `sy = clamp(cx * sin(angle) + cy * cos(angle) + 0.5, 0, 1)`;
     - each color weighs `max(0, 0.92 - hypot(sx - px, sy - py))^3` for its point `(px, py)`, and the pixel is the weighted average of the four colors, opaque.
-- The pattern is Telegram Web A's doodle SVG, used as a mask tiled 760px tall from the timeline's center, still while the messages scroll. Both versions are painted and the theme picks one, so a theme switch costs nothing. The layers, with the colors and strengths of TL-SET-015:
-    - light versions: the average of the four colors (shown until the gradient is painted), the gradient, then the pattern in black at the preset's strength (0.5) blended with soft light;
-    - dark versions: black, the gradient at the preset's strength (0.7; Meadow 0.5), then a cover in the page's canvas color (Meadow: black) with the doodles cut out of it, so the gradient shows only through the doodles;
-    - "Pattern only": the page's canvas with the doodles in black at 7% (light) or white at 5% (dark).
-- Motion: when a message, sticker or poll the user sends in that timeline (room or thread) starts sending (its local echo), the gradient moves one step, each color on to the next place, over 500ms with an ease-out cubic (`1 - (1 - t)^3`). Reactions, edits and redactions don't move it, and nothing moves under reduced motion. The step isn't stored: each timeline view starts at step 0. A gradient chosen after "Pattern only" doesn't sweep through past steps.
-- High contrast themes and forced colors draw no wallpaper. The wallpaper is decorative and hidden from screen readers.
-- Not built: a wallpaper behind the right panel's video room timeline and the labs timeline, and per-chat wallpapers.
-- The presets and the picker are TL-SET-015; readability on the wallpaper is TL-TML-032.
+- The pattern is Telegram Web A's doodle SVG, a mask tiled 760px tall from the timeline's center. It stays still while messages scroll. The layers, with the colors and strengths of TL-SET-015:
+    - light: the average of the four colors (until the gradient is painted), the gradient, then the pattern in black at the preset's strength (0.5) blended with soft light;
+    - dark: black, the gradient at the preset's strength (0.7; Meadow 0.5), then a cover in the canvas color (Meadow: black) with the doodles cut out, so the gradient shows only through them;
+    - "Pattern only": the canvas with the doodles in black at 7% (light) or white at 5% (dark).
+- When a message, sticker or poll the user sends in that timeline (room or thread) starts sending, the gradient moves one step over 500ms with an ease-out cubic (`1 - (1 - t)^3`). Reactions, edits and redactions don't move it, and nothing moves under reduced motion. Each timeline view starts at step 0, and a gradient chosen after "Pattern only" doesn't sweep through past steps.
+- High contrast themes and forced colors draw no wallpaper. It is hidden from screen readers.
+- Not built: wallpapers per chat, and behind the right panel's video room timeline and the labs timeline.
 
-**Data and interop:** None (local presentation only). The pattern `apps/web/res/img/telement/wallpaper/pattern.svg` is GPL-3.0-or-later, from Ajaxy/telegram-tt at `f67802b364`, unmodified, with its `NOTICE.md`. The timeline root carries `data-tl-wallpaper` `gradient` or `pattern`.
+**Data and interop:** The pattern, `apps/web/res/img/telement/wallpaper/pattern.svg`, is GPL-3.0-or-later, from Ajaxy/telegram-tt at `f67802b364`, unmodified, with its `NOTICE.md`; every app that ships the pattern includes that notice with its licenses. Port the gradient from Telement's code or the formula above, not from Telegram's phone apps, whose code is GPL-2.0.
 
-**Settings:** `ChatWallpaper.preset` (device, default `none`; `blue` | `meadow` | `lavender` | `peach` | `pattern` | `none`), Settings > Appearance > Chat wallpaper.
+**Settings:** `ChatWallpaper.preset` (device, default `none`; `blue` | `meadow` | `lavender` | `peach` | `pattern` | `none`), Settings > Appearance > Chat wallpaper (TL-SET-015).
 
 **Desktop reference:**
 
-- Code:
-    - [gradient.ts](../packages/shared-components/src/telement/wallpaper/gradient.ts) (`PLACES`, `REACH`, `SWIRL`, `GRADIENT_STEP_DURATION_MS`, `GRADIENT_SIZE`)
-    - [WallpaperLayer.module.css](../packages/shared-components/src/telement/wallpaper/WallpaperLayer/WallpaperLayer.module.css)
-    - [ChatWallpaperView.tsx](../packages/shared-components/src/telement/wallpaper/ChatWallpaperView/ChatWallpaperView.tsx)
-    - [ChatWallpaper.tsx](../apps/web/src/telement/wallpaper/ChatWallpaper.tsx), [patternUrl.ts](../apps/web/src/telement/wallpaper/patternUrl.ts)
-    - [ChatWallpaperViewModel.ts](../apps/web/src/viewmodels/telement/wallpaper/ChatWallpaperViewModel.ts)
-    - [\_ChatWallpaper.pcss](../apps/web/res/css/telement/_ChatWallpaper.pcss)
-- TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers) (Where, Drawing, Motion, Accessibility, Image and license).
-- Tests: [gradient.test.ts](../packages/shared-components/src/telement/wallpaper/gradient.test.ts), [ChatWallpaperViewModel.test.ts](../apps/web/src/viewmodels/telement/wallpaper/ChatWallpaperViewModel.test.ts), [ChatWallpaperView.test.tsx](../packages/shared-components/src/telement/wallpaper/ChatWallpaperView/ChatWallpaperView.test.tsx), [ChatWallpaper.test.browser.ts](../apps/web/src/telement/ChatWallpaper.test.browser.ts); Playwright `wallpapers/wallpapers.spec.ts` ("moves its gradient one step when you send a message").
-
-**Mobile notes:**
-
-- Element X has no wallpaper code (research). Telegram's mobile apps draw the same moving gradient, but their code is GPL-2.0 (research); rather than settle whether it may combine with Telement's AGPL-3.0, port Telement's own `gradient.ts` with the formula above.
-- Paint the gradient into a 64x64 bitmap (`Bitmap` on Android, `CGContext` or a Core Image kernel on iOS) and scale it with filtering. Draw the pattern from the SVG, converted to a vector drawable or a PDF asset, with a soft light blend: `BlendMode.SOFT_LIGHT` needs Android 10 (API 29) while Element X supports Android 7, so older devices need a fallback such as a pre-blended bitmap; SwiftUI `.blendMode(.softLight)` on iOS.
-- Keep the pattern still behind the scrolling list, and animate the step with the app's reduced motion check.
-- Keep `NOTICE.md` and the GPL-3.0-or-later notice for the pattern in the app's licenses screen.
+- Code: [gradient.ts](../packages/shared-components/src/telement/wallpaper/gradient.ts), [WallpaperLayer.module.css](../packages/shared-components/src/telement/wallpaper/WallpaperLayer/WallpaperLayer.module.css), [ChatWallpaperView.tsx](../packages/shared-components/src/telement/wallpaper/ChatWallpaperView/ChatWallpaperView.tsx), [ChatWallpaper.tsx](../apps/web/src/telement/wallpaper/ChatWallpaper.tsx), [ChatWallpaperViewModel.ts](../apps/web/src/viewmodels/telement/wallpaper/ChatWallpaperViewModel.ts), [\_ChatWallpaper.pcss](../apps/web/res/css/telement/_ChatWallpaper.pcss)
+- TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers)
+- Tests: [gradient.test.ts](../packages/shared-components/src/telement/wallpaper/gradient.test.ts), [ChatWallpaperViewModel.test.ts](../apps/web/src/viewmodels/telement/wallpaper/ChatWallpaperViewModel.test.ts), [ChatWallpaperView.test.tsx](../packages/shared-components/src/telement/wallpaper/ChatWallpaperView/ChatWallpaperView.test.tsx), [ChatWallpaper.test.browser.ts](../apps/web/src/telement/ChatWallpaper.test.browser.ts)
 
 **Priority:** P1
 
@@ -1153,38 +949,34 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-032 Wallpaper readability: frosted pills and white bubbles
 
-**What:** On a colored wallpaper, everything that sits directly on it becomes a frosted pill, and other people's bubbles turn white in light themes.
+**What:** On a colored wallpaper, what sits directly on it becomes a frosted pill, and other people's bubbles turn white in light themes.
 
 **Behavior:**
 
-- Frosted pills: date pills, informational rows (24px tall, 4px apart, rounded by half their height, primary text, links underlined in the text's color as the accent falls under 4.5:1 there), the typing notice, times on the wallpaper (beside a video message, under a sticker or large emoji, 24px tall with 4px 8px padding, in primary text) and a video message's length.
-- Fill `color-mix(in srgb, bg-canvas-default 60%, transparent)` (55% in dark themes) behind `blur(12px) saturate(160%)`. Times on the pills use `gray-1100`, stronger than secondary text.
-- With Reduce transparency the wallpaper stays and the pills turn opaque (the canvas, or the canvas one level up in dark themes).
+- Frosted pills:
+    - date pills, the typing notice and a video message's length;
+    - informational rows: 24px tall, 4px apart, rounded by half their height, primary text, links underlined in the text's color;
+    - times on the wallpaper (beside a video message, under a sticker or large emoji): 24px tall, 4px 8px padding, primary text.
+- Their fill is the canvas color at 60% (55% in dark themes) over what is behind it, blurred by 12px and saturated to 160%. Times on the pills use `gray-1100`.
+- With Reduce transparency the wallpaper stays and the pills turn opaque (the canvas, or one level up in dark themes).
 - In light themes other people's bubbles turn white and keep the page's accent (`#2481cc`) for their links.
 - Text must keep at least 4.5:1 over each preset's darkest color under a doodle (its brightest in dark themes).
-- A picture's time stays the dark badge over the picture. "Pattern only" keeps the plain page's look, with no pills.
-- Known accepted gaps: dark pills are nearly the canvas's color, and the mention band is opaque over the wallpaper.
+- A picture's time stays the dark badge over the picture. "Pattern only" keeps the plain page's look, without pills.
+- Accepted gaps: dark pills are nearly the canvas's color, and the mention band is opaque over the wallpaper.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
-**Settings:** As TL-TML-031.
+**Settings:** As in TL-TML-031.
 
 **Desktop reference:**
 
-- Code:
-    - [tokens.css](../packages/shared-components/src/telement/tokens.css) (`--tl-color-bg-wallpaper-pill`, `--tl-wallpaper-pill-backdrop-filter`, `--tl-color-text-wallpaper-pill-secondary`)
-    - [TimelineSeparator.module.css](../packages/shared-components/src/room/timeline/TimelineSeparator/TimelineSeparator.module.css)
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (the two wallpaper blocks)
-    - [VideoNoteBodyView.module.css](../packages/shared-components/src/telement/room/timeline/VideoNoteBodyView/VideoNoteBodyView.module.css)
-    - [\_ChatWallpaper.pcss](../apps/web/res/css/telement/_ChatWallpaper.pcss) (`wallpaperPill`: event summaries, Expand and Collapse, white bubbles)
-- TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers) > Readability, Accessibility, Later.
-- Tests: [ChatWallpaper.test.browser.ts](../apps/web/src/telement/ChatWallpaper.test.browser.ts) ("Chat wallpapers in the timeline", "without a wallpaper").
+- Code: [tokens.css](../packages/shared-components/src/telement/tokens.css) (`--tl-color-bg-wallpaper-pill`, `--tl-wallpaper-pill-backdrop-filter`, `--tl-color-text-wallpaper-pill-secondary`), [TimelineSeparator.module.css](../packages/shared-components/src/room/timeline/TimelineSeparator/TimelineSeparator.module.css), [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css), [VideoNoteBodyView.module.css](../packages/shared-components/src/telement/room/timeline/VideoNoteBodyView/VideoNoteBodyView.module.css), [\_ChatWallpaper.pcss](../apps/web/res/css/telement/_ChatWallpaper.pcss)
+- TELEMENT.md: [Chat wallpapers](../TELEMENT.md#chat-wallpapers) > Readability, Accessibility, Later
+- Tests: [ChatWallpaper.test.browser.ts](../apps/web/src/telement/ChatWallpaper.test.browser.ts)
 
-**Mobile notes:**
+**On phones:**
 
-- iOS: a material (`.ultraThinMaterial`, `UIVisualEffectView`) or a blurred snapshot; check `UIAccessibility.isReduceTransparencyEnabled` and draw opaque pills when it is on.
-- Android: no view blurs what lies behind it; `RenderEffect.createBlurEffect` (Android 12, API 31) blurs a view's own content. As the wallpaper is a still layer behind the list, draw under each pill the part of the wallpaper behind it, blurred as CSS `blur(12px)` does (a 12px standard deviation) and saturated to 160%, then the pill's translucent fill; below API 31, draw the opaque pills. Android has no system Reduce transparency setting.
-- Telegram's mobile apps draw service messages and dates on wallpapers the same way.
+- Where the system can't blur, or asks for less transparency, the pills are opaque.
 
 **Priority:** P1
 
@@ -1196,30 +988,21 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 **Behavior:**
 
-- Sender names show the pointer cursor only when clickable. The Matrix ID that follows a name two members share (13px secondary text, upstream) is drawn as typed, without Inter's contextual alternates (TL-FND-028); the display name itself is not.
-- In the modern and IRC layouts the hover and edit bands switch accent text to the accent's step for gray.
-- Notices on gray ("Enable encryption in settings") and link preview cards use the accent's step for gray (`#1470b5` in light themes); notices round with the layout's card radius, with their icon centered on the title's first line.
-- "Show N other previews" under link previews is regular-weight accent text, the accent's step for gray when hovered or pressed.
+- The Matrix ID after a name two members share (13px secondary text, upstream) is drawn as typed, without contextual alternates (TL-FND-028); the display name is not.
+- In the modern and IRC layouts the hover and edit bands switch accent text to the accent's step for gray (TL-FND-023).
+- Notices on gray ("Enable encryption in settings") and link preview cards use the accent's step for gray (`#1470b5` in light themes). Notices round with the layout's card radius, their icon centered on the title's first line.
 - Pinned messages in the Pinned card sit 8px from their avatar.
-- Hidden media's placeholder stays filled while hovered and uses the 13px type scale.
+- Hidden media's placeholder stays filled while hovered and uses 13px text.
 
-**Data and interop:** None (local presentation only).
+**Data and interop:** None.
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [DisambiguatedProfile.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/DisambiguatedProfile/DisambiguatedProfile.module.css)
-    - [EventTileBubble.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileBubble/EventTileBubble.module.css)
-    - [MediaPreviewGroupView.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewGroupView.module.css)
-    - [MediaPreviewTile.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.module.css)
-- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent on gray.
-- Tests: [DisambiguatedProfile.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/DisambiguatedProfile/DisambiguatedProfile.test.tsx), [EventTileBubbleInsets.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileBubble/EventTileBubbleInsets.test.tsx), [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts), [IRCLayout.test.browser.ts](../apps/web/src/telement/IRCLayout.test.browser.ts).
-
-**Mobile notes:**
-
-- Cursor rules don't apply to touch. The accent's step for gray (TL-FND-023) applies wherever accent text sits on a gray fill.
+- Code: [DisambiguatedProfile.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/DisambiguatedProfile/DisambiguatedProfile.module.css), [EventTileBubble.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileBubble/EventTileBubble.module.css), [MediaPreviewGroupView.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewGroupView.module.css), [MediaPreviewTile.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.module.css)
+- TELEMENT.md: [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent on gray
+- Tests: [DisambiguatedProfile.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/DisambiguatedProfile/DisambiguatedProfile.test.tsx), [EventTileBubbleInsets.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileBubble/EventTileBubbleInsets.test.tsx), [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts), [IRCLayout.test.browser.ts](../apps/web/src/telement/IRCLayout.test.browser.ts)
 
 **Priority:** P2
 
@@ -1227,42 +1010,29 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-034 Reply quotes in messages
 
-**What:** A reply quotes the message it answers above its text, with Telegram's rounded line in the sender's color, and the quote jumps to the original.
+**What:** A reply quotes the message it answers above its text, and the quote jumps to the original.
 
 **Behavior:**
 
-- The quote shows its sender and up to two lines of the quoted message in secondary text (upstream), with a 2px pill-shaped line in the sender's username color along its whole height and the text 12px after it (upstream: a 2px border with 2px corners and 10px padding). In right-to-left text the line is on the right. Forced colors keep the line; the loading placeholder's line takes the placeholder's color, and a quote that failed to load has no line.
-- In the user's own bubble the quote's name, line and text are all white (TL-TML-004).
-- Media in a quote is a small thumbnail: pictures and stickers as Element's reply picture (video stickers play in it), a video as its poster, which doesn't open the video (a click on the quote jumps instead), and a round video message as a small round still with "Video message" (TL-MED-018). In the composer's reply preview a video is 44px tall, without its length (TL-CMP-003). A quoted code block shows the code alone, without its header (TL-TML-018).
-- The quote is one Tab stop, the link to the quoted message; the author's name inside it is not a separate button.
-- Clicking the quote jumps to the quoted message, highlighted, and records the replying message as the place to come back to (TL-TML-024). Shift and a click expand or collapse a quote too long to show, as upstream; the message menu offers the same as "Expand quotes" and "Collapse quotes" (TL-TML-019), and the choice survives a switch to or from the IRC layout (upstream lost it there).
-- In bubbles a captioned picture under a quote is inset like the quote (TL-TML-011), and emoji-only replies keep their bubble (TL-TML-012).
-- "Copy text" leaves out an old client's reply fallback (TL-TML-019).
+- The quote shows its sender and up to two lines of the message in secondary text, 12px after a 2px pill-shaped line in the sender's username color along its whole height. In right-to-left text the line is on the right. Forced colors keep it. A loading quote's line takes the placeholder's color, and a quote that failed to load has none. Quotes in formatted text have the same 2px line.
+- Media in a quote is a small thumbnail: Element's reply picture for pictures and stickers (video stickers play), the poster for a video, and a small round still with "Video message" for a round video message (TL-MED-018). Clicking a video's poster jumps instead of opening the video. The composer's reply preview is TL-CMP-003.
+- The quote is one Tab stop, the link to the quoted message; the name in it isn't a button of its own. Clicking it jumps there, highlighted, and records the replying message as the place to come back to (TL-TML-024).
+- Shift and a click expand or collapse a quote too long to show (upstream), as "Expand quotes" and "Collapse quotes" in the message menu do. The choice survives a switch to or from the IRC layout.
 
 **Data and interop:**
 
-- Replies are upstream's: `{"m.relates_to": {"m.in_reply_to": {"event_id": "$quoted"}}}`, with the quoted message's sender in `m.mentions.user_ids` unless that is the user (`m.mentions` is always present, `{}` when nobody is mentioned, which turns off the legacy body-matching push rules). No reply fallback is sent in `body` or `formatted_body` (MSC2781); incoming fallbacks (`> <@alice:example.org> ...` lines and `<mx-reply>`) are stripped before display.
+- Replies are upstream's: `{"m.relates_to": {"m.in_reply_to": {"event_id": "$quoted"}}}`, with the quoted message's sender in `m.mentions.user_ids` unless that is the user. `m.mentions` is always present, `{}` when nobody is mentioned, which turns off the legacy body-matching push rules.
+- No reply fallback is sent in `body` or `formatted_body` (MSC2781). Incoming fallbacks (`> <@alice:example.org> ...` lines and `<mx-reply>`) are stripped before display.
 - A reply inside a thread adds `m.in_reply_to` to the `m.thread` relation and sets `is_falling_back` to `false`. A thread message whose `is_falling_back` is `true` carries `m.in_reply_to` only for older clients and shows no quote; neither does a removed message.
-- Stickers, GIFs and video messages sent from the composer's drawer reply the same way (TL-CMP-004).
+- Stickers, GIFs and video messages sent from the composer reply the same way (TL-CMP-004).
 
 **Settings:** None.
 
 **Desktop reference:**
 
-- Code:
-    - [\_ReplyChain.pcss](../apps/web/res/css/views/elements/_ReplyChain.pcss) and the `quoteLine` mixin in [\_common.pcss](../apps/web/res/css/_common.pcss)
-    - [ReplyTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ReplyTileView/ReplyTileView.module.css)
-    - [ReplyTileViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ReplyTileViewModel.ts)
-    - [MImageReplyBody.tsx](../apps/web/src/components/views/messages/MImageReplyBody.tsx)
-    - [Reply.ts](../apps/web/src/utils/Reply.ts), [messages.ts](../apps/web/src/utils/messages.ts) (`attachMentions`)
-- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Keyboard, Jumping back.
-- Tests: [ReplyChain.test.browser.ts](../apps/web/src/components/views/elements/ReplyChain.test.browser.ts), [ReplyChain.test.tsx](../apps/web/src/components/views/elements/ReplyChain.test.tsx), [ReplyTileViewModel.test.tsx](../apps/web/src/viewmodels/room/timeline/event-tile/ReplyTileViewModel.test.tsx), [ReplyTileView.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ReplyTileView/ReplyTileView.test.tsx), [MImageReplyBody.test.tsx](../apps/web/src/components/views/messages/MImageReplyBody.test.tsx); stories `EventTileView` `ReplyChainBubble`, `VideoNoteQuoteView` `InReplyQuote`.
-
-**Mobile notes:**
-
-- matrix-rust-sdk's timeline resolves `in_reply_to` details and sends replies; check that it puts the quoted sender in `m.mentions` and sends no fallback.
-- Telegram's mobile apps draw the same quote with a colored line and a tap that jumps to the original.
-- Element X renders reply quotes (not in the research); restyle them to this spec.
+- Code: [\_ReplyChain.pcss](../apps/web/res/css/views/elements/_ReplyChain.pcss), [\_common.pcss](../apps/web/res/css/_common.pcss) (`quoteLine`), [ReplyTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ReplyTileView/ReplyTileView.module.css), [ReplyTileViewModel.ts](../apps/web/src/viewmodels/room/timeline/event-tile/ReplyTileViewModel.ts), [MImageReplyBody.tsx](../apps/web/src/components/views/messages/MImageReplyBody.tsx), [Reply.ts](../apps/web/src/utils/Reply.ts), [messages.ts](../apps/web/src/utils/messages.ts) (`attachMentions`)
+- TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Keyboard, Jumping back
+- Tests: [ReplyChain.test.browser.ts](../apps/web/src/components/views/elements/ReplyChain.test.browser.ts), [ReplyChain.test.tsx](../apps/web/src/components/views/elements/ReplyChain.test.tsx), [ReplyTileViewModel.test.tsx](../apps/web/src/viewmodels/room/timeline/event-tile/ReplyTileViewModel.test.tsx), [ReplyTileView.test.tsx](../packages/shared-components/src/room/timeline/event-tile/EventTileView/ReplyTileView/ReplyTileView.test.tsx), [MImageReplyBody.test.tsx](../apps/web/src/components/views/messages/MImageReplyBody.test.tsx), [MarkdownQuote.test.browser.ts](../apps/web/src/telement/MarkdownQuote.test.browser.ts)
 
 **Priority:** P0 for the format and stripping old fallbacks; P1 for the look.
 
@@ -1270,41 +1040,33 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-035 Link previews in messages
 
-**What:** Link previews sit inside the message's bubble as Telegram's cards, with the time on a row of its own under them.
+**What:** Link previews are Telegram's cards inside the message's bubble.
 
 **Behavior:**
 
-- Cards sit inside the bubble's padding, under the message or caption, with corners of 4px (`max(12 - 12, 4)`), concentric with the bubble.
-- The title reads as the card's title, in the text's color (white in the user's own bubbles) rather than link blue, underlined while hovered. Links in the description take the accent's step for gray, as the card is gray.
+- Cards sit inside the bubble's padding, under the message or caption, with 4px corners.
+- The title is in the text's color (white in the user's own bubbles), underlined while hovered. Links in the description take the accent's step for gray.
 - A preview of a file or media link shows Telegram's file icon: a 44px tile with 4px corners in the accent, with a 24px white glyph (translucent white in the user's own bubble; the glyph in the text color under forced colors).
-- A text bubble that ends in previews has a row for the time under the last card, rather than a column beside the cards. Reactions under the cards are that row.
-- Two previews show at first; "Show N other previews" reveals the rest (upstream's limit, `MAX_PREVIEWS_WHEN_LIMITED = 2`), as regular-weight accent text.
-- The keyboard toolbar never shows on previews (TL-TML-021); "Show preview" in the message menu brings back a preview the user hid (upstream).
+- Two previews show at first (upstream); "Show N other previews", regular-weight accent text, reveals the rest. Hovered or pressed, it takes the accent's step for gray.
+- "Show preview" in the message menu brings back a preview the user hid (upstream).
 
 **Data and interop:** Upstream's: previews come from the homeserver (`GET /_matrix/client/v1/media/preview_url`) or from bundles on the event (MSC4095).
 
-- Bundles: `m.url_previews`, an array of entries, each with `matrix:matched_url`, the `og:*` fields and, in encrypted rooms, the image as an encrypted file in `matrix:image:encrypted`. An empty array means the sender asked for no previews. The older unstable `com.beeper.linkpreviews` (entries with `matched_url` and `beeper:image:encryption`) is still read, never sent; the stable field wins when an event has both (`utils/bundledUrlPreviews.ts`).
-- Element sends bundles from the composer's previews (`attachUrlPreviews` in `utils/messages.ts`), only while the sender has previews on: a loaded preview in full, a link whose preview hasn't loaded as its URL alone, and nothing for a link whose preview the user removed. In an encrypted room the preview image is uploaded encrypted first, with the message shown as sending meanwhile.
+- Bundles: `m.url_previews`, an array of entries, each with `matrix:matched_url`, the `og:*` fields and, in encrypted rooms, the image as an encrypted file in `matrix:image:encrypted`. An empty array means the sender asked for no previews. The older unstable `com.beeper.linkpreviews` (entries with `matched_url` and `beeper:image:encryption`) is read, never sent; the stable field wins when an event has both.
+- Bundles are sent from the composer's previews, only while the sender has previews on: a loaded preview in full, a link whose preview hasn't loaded as its URL alone, and nothing for a link whose preview the user removed. In an encrypted room the preview image is first uploaded encrypted, with the message shown as sending.
 - Turning previews off account-wide writes account data `org.matrix.preview_urls` (`{"disable": true}`). A homeserver can disable previews through the `m.preview_url` capability (unstable `io.element.msc4452.preview_url`).
 
-**Settings:** Upstream's, unchanged in value: `urlPreviewsEnabled` (default `true`, unencrypted rooms), `urlPreviewsEnabled_e2ee` (device, default `false`) and `urlPreviewsEnabled_e2ee_bundled_only` (device, default `true`, which keeps encrypted rooms to bundled previews so no address goes to the homeserver), in Settings > Preferences > Link previews (TL-SET-019). The encrypted-room toggles are indented under the toggles they need (TL-SET-003).
+**Settings:** Upstream's: `urlPreviewsEnabled` (default `true`, unencrypted rooms), `urlPreviewsEnabled_e2ee` (device, default `false`) and `urlPreviewsEnabled_e2ee_bundled_only` (device, default `true`: encrypted rooms show only bundled previews, so no address goes to the homeserver), in Settings > Preferences > Link previews (TL-SET-019). The encrypted-room toggles are indented under the toggles they need (TL-SET-003).
 
 **Desktop reference:**
 
-- Code:
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`mx_TextualBody_urlPreviews` rules)
-    - [MediaPreviewComponents.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewComponents/MediaPreviewComponents.module.css)
-    - [MediaPreviewTile.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.module.css)
-    - [icons.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/icons.tsx)
-    - [UrlPreviewGroupViewModel.ts](../apps/web/src/viewmodels/message-body/UrlPreviewGroupViewModel.ts)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) (bubbles push inward); [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent on gray.
-- Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts) ("link previews", "links"), [MediaPreviewIcon.test.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewComponents/MediaPreviewIcon.test.tsx), [MediaPreviewTile.test.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.test.tsx).
+- Code: [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`mx_TextualBody_urlPreviews`), [MediaPreviewComponents.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewComponents/MediaPreviewComponents.module.css), [MediaPreviewTile.module.css](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.module.css), [icons.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/icons.tsx), [UrlPreviewGroupViewModel.ts](../apps/web/src/viewmodels/message-body/UrlPreviewGroupViewModel.ts), [bundledUrlPreviews.ts](../apps/web/src/utils/bundledUrlPreviews.ts), [messages.ts](../apps/web/src/utils/messages.ts) (`attachUrlPreviews`)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing); [Colors, type and components](../TELEMENT.md#colors-type-and-components) > Accent on gray
+- Tests: [Bubbles.test.browser.ts](../apps/web/src/telement/Bubbles.test.browser.ts), [MediaPreviewIcon.test.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewComponents/MediaPreviewIcon.test.tsx), [MediaPreviewTile.test.tsx](../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.test.tsx)
 
-**Mobile notes:**
+**On phones:**
 
-- Element X iOS has previews off by default: encrypted rooms use a `LinkPreviewMode` that defaults to `.off`, and homeserver previews for unencrypted rooms are a developer option. Element X Android has none (issue #6844 is open).
-- Keep upstream's privacy defaults: no previews in encrypted rooms unless the user turns them on, only bundled ones there by default, and honor the homeserver's capability.
-- Telegram's mobile apps draw previews inside the bubble with a colored bar; follow Telement's card instead.
+- Use Telement's card, not the colored bar of Telegram's phone apps.
 
 **Priority:** P1
 
@@ -1312,73 +1074,52 @@ This area covers the room and thread timelines: message layouts (bubbles by defa
 
 ### TL-TML-036 Removed messages
 
-**What:** Removed messages keep Element's placeholder and rules; Telement adds a few behaviors around them.
+**What:** Removed messages keep Element's placeholder and rules, with a few behaviors around them.
 
 **Behavior:**
 
-- With "Show a placeholder for removed messages" on (the default), a removed message shows Element's placeholder, its icon 8px from the text (upstream 6px), in a bubble like other text. With it off, removed messages are hidden.
-- A removed message never joins a run with a message that isn't removed, and vice versa (TL-TML-002).
-- A removed message has no status checks and no "Seen by" (TL-TML-007), no quick reactions and no Copy text.
-- Its menu still offers "Reply in thread" when it has a thread, in the room's timeline (TL-TML-019).
-- Remove is the menu's last item, in red, for people who may redact; it asks for confirmation and an optional reason, as upstream.
-- While a removal is sending or has failed, the message shows the clock or the failed mark, and Resend or Delete apply to the removal (TL-TML-009).
-- Removing a message doesn't move the wallpaper's gradient (TL-TML-031).
+- A removed message shows Element's placeholder, its icon 8px from the text (upstream 6px), in a bubble like other text, or is hidden when the setting is off.
+- A removed message never joins a run with one that isn't removed (TL-TML-002). It has no status checks, "Seen by", quick reactions or Copy text.
+- Remove shows for people who may redact, and asks for confirmation and an optional reason (upstream).
+- Known bug: after a restart a room can show the activity dot when a thread reply was removed while the user was in the room.
 
-**Data and interop:** Upstream's `m.room.redaction`, `redacts` in the content for room versions 11 and later and at the top level before them, with an optional `reason`. A port must apply redactions it receives and drop the removed content, or deleted messages would still show.
+**Data and interop:** Upstream's `m.room.redaction`, `redacts` in the content for room versions 11 and later and at the top level before them, with an optional `reason`. An app must apply the redactions it receives and drop the removed content, or deleted messages would still show.
 
 **Settings:** `showRedactions` (account, default `true`), "Show a placeholder for removed messages" in Settings > Preferences > Timeline.
 
 **Desktop reference:**
 
-- Code:
-    - [RedactedBodyView.module.css](../packages/shared-components/src/room/timeline/event-tile/body/RedactedBodyView/RedactedBodyView.module.css)
-    - [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`shouldFormContinuation`)
-    - [messageStatus.ts](../apps/web/src/telement/timeline/messageStatus.ts)
-    - [MessageContextMenu.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.tsx) (`threadOfRemovedMessage`)
-- TELEMENT.md: [Floating toolbar](../TELEMENT.md#floating-toolbar); [Open questions](../TELEMENT.md#open-questions) (deferred: a thread reply removed while in the room).
-- Tests: [messageStatus.test.ts](../apps/web/src/telement/timeline/messageStatus.test.ts), [MessageContextMenu.test.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.test.tsx), [pendingEvents.test.ts](../apps/web/src/telement/timeline/pendingEvents.test.ts).
+- Code: [RedactedBodyView.module.css](../packages/shared-components/src/room/timeline/event-tile/body/RedactedBodyView/RedactedBodyView.module.css), [MessagePanel.tsx](../apps/web/src/components/structures/MessagePanel.tsx) (`shouldFormContinuation`), [messageStatus.ts](../apps/web/src/telement/timeline/messageStatus.ts), [MessageContextMenu.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.tsx) (`threadOfRemovedMessage`)
+- TELEMENT.md: [Floating toolbar](../TELEMENT.md#floating-toolbar); [Open questions](../TELEMENT.md#open-questions)
+- Tests: [messageStatus.test.ts](../apps/web/src/telement/timeline/messageStatus.test.ts), [MessageContextMenu.test.tsx](../apps/web/src/components/views/context_menus/MessageContextMenu.test.tsx), [pendingEvents.test.ts](../apps/web/src/telement/timeline/pendingEvents.test.ts)
 
-**Mobile notes:**
-
-- matrix-rust-sdk applies received redactions to timeline items and can redact from the timeline.
-- Known Element bug, shared by Telement until a matrix-js-sdk fix: after a restart a room can show the activity dot when a thread reply was removed while the user was in the room. A Rust SDK port may not have it; check.
-
-**Priority:** P0 (applying and sending redactions; the SDK provides it)
+**Priority:** P0 (applying and sending redactions)
 
 **Parity:** Desktop ✓ · Android ☐ · iOS ☐
 
 ### TL-TML-037 Polls in bubbles
 
-**What:** Polls are drawn in bubbles as in Telegram: the bubble is the options' card. This entry is the bubble's look; the poll feature as a whole (creation dialog, limits, full event content) is TL-ROM-021.
+**What:** The bubble is the poll's card, as in Telegram. The poll feature as a whole (creation dialog, limits, full event content) is TL-ROM-021.
 
 **Behavior:**
 
-- The question starts on the bubble's padding, with its icon centered on the question's first line (it drew 2px in; pulled out by that, it starts on the text edge with the radios and bars).
-- Options have no border or fill of their own. Pointing at an option, anywhere a click votes, deepens its radio's ring to 2px in the accent (white in the user's own bubble) without Compound's dot and shadow; pressing also fills the ring with the accent's light tint (translucent white in the user's own bubble). The option itself is never filled.
-- Result bars sit on a translucent track (`alpha-gray-400`), so they read in either bubble.
-- The vote summary is the bubble's last line, with the time at its end; the bubble keeps no column for the time, so options are as far from its end as from its start.
-- An edited poll's "(edited)" is secondary text, like an edited message's.
-- Radios and their labels are 12px apart, and radios stacked 12px apart. In dark high contrast a checked radio, and an ended poll's winning check, are ringed in the accent's border color.
-- Polls and voice, audio and file controls use the accent in other people's bubbles, white in the user's own.
-- The Up arrow edit skips polls (TL-TML-030). End poll is in the message menu (TL-TML-019); the poll history dialog is TL-ROM-016.
+- The question starts on the bubble's padding, its icon centered on its first line and lined up with the radios and bars.
+- Options have no border or fill, hovered or pressed either. Pointing at an option, anywhere a click votes, deepens its radio's ring to 2px in the accent (white in the user's own bubble), without a dot; pressing also fills the ring with the accent's light tint (translucent white in the user's own bubble).
+- Result bars sit on a translucent track (`alpha-gray-400`).
+- The vote summary is the bubble's last line, with the time at its end. Options are as far from the bubble's end as from its start.
+- Radios are 12px from their labels and from each other. In dark high contrast a checked radio, and an ended poll's winning check, are ringed in the accent's border color.
+- Poll, voice, audio and file controls use the accent in other people's bubbles, white in the user's own.
+- End poll is in the message menu (TL-TML-019); the poll history dialog is TL-ROM-016.
 
-**Data and interop:** Upstream's MSC3381 polls. Element sends them under the unstable names `org.matrix.msc3381.poll.start`, `org.matrix.msc3381.poll.response` and `org.matrix.msc3381.poll.end` (matrix-js-sdk's `UnstableValue.name`), and reads the stable `m.poll.*` names too. A port must read both and send what Element sends, or votes split.
+**Data and interop:** Upstream's MSC3381 polls, sent under the unstable names `org.matrix.msc3381.poll.start`, `org.matrix.msc3381.poll.response` and `org.matrix.msc3381.poll.end`; the stable `m.poll.*` names are read too. Every app must read both, count their votes together and send the unstable names, or votes split.
 
-**Settings:** Upstream's `MessageComposerInput.showPollsButton` (account, default `true`), unchanged; it governs the composer's Poll item, not how polls are drawn.
+**Settings:** None. `MessageComposerInput.showPollsButton` governs only the composer's Poll item (TL-CMP-002).
 
 **Desktop reference:**
 
-- Code:
-    - [\_MPollBody.pcss](../apps/web/res/css/views/messages/_MPollBody.pcss)
-    - [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`mx_MPollBody` rules)
-    - [EventRenderingUtils.ts](../apps/web/src/utils/EventRenderingUtils.ts) (a poll is drawn in a bubble)
-- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Visible results > Cards and media.
-- Tests: [TimelinePieces.test.browser.ts](../apps/web/src/telement/TimelinePieces.test.browser.ts) ("A poll in the bubble layout"), [TimelineCards.test.browser.ts](../apps/web/src/telement/TimelineCards.test.browser.ts) ("a poll option"), [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts); Playwright `polls/polls.spec.ts`.
-
-**Mobile notes:**
-
-- Both Element X apps have polls (Android added radio and checkbox answers and fixed vote changing in December 2026; iOS has `CreatePollScreen` and `RoomPollsHistoryScreen`). Restyle them into the bubble.
-- Check which event type names Element X sends; votes in the unstable and stable namespaces must count together.
+- Code: [\_MPollBody.pcss](../apps/web/res/css/views/messages/_MPollBody.pcss), [EventTileView.module.css](../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css) (`mx_MPollBody`), [EventRenderingUtils.ts](../apps/web/src/utils/EventRenderingUtils.ts)
+- TELEMENT.md: [Radius and spacing](../TELEMENT.md#radius-and-spacing) > Cards and media
+- Tests: [TimelinePieces.test.browser.ts](../apps/web/src/telement/TimelinePieces.test.browser.ts), [TimelineCards.test.browser.ts](../apps/web/src/telement/TimelineCards.test.browser.ts), [MessageAccents.test.browser.ts](../apps/web/src/telement/MessageAccents.test.browser.ts)
 
 **Priority:** P1 (the poll event types are P0)
 

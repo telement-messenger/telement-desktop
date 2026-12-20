@@ -36,7 +36,7 @@ var areaFiles = []string{
 	"data-protocol.md",
 }
 
-var otherFiles = []string{"README.md", "porting-guide.md", "research.md"}
+var otherFiles = []string{"README.md", "porting-guide.md"}
 
 const (
 	readmeFile       = "README.md"

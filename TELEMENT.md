@@ -6,7 +6,7 @@ Telement adds to Element without rewriting it, so upstream releases keep merging
 
 This file covers what is specific to the fork. Upstream documentation ([README.md](./README.md), [CONTRIBUTING.md](./CONTRIBUTING.md), [code_style.md](./code_style.md), [developer_guide.md](./developer_guide.md), [docs/](./docs)) applies unless this file says otherwise.
 
-The Android and iOS ports are built from the parity specification in [parity/](./parity/README.md): one entry per feature, with its behavior, data formats and tests. A change that adds, changes or removes a feature updates its entry in the same commit; new features take the next free ID, and IDs are never reused.
+The Android and iOS ports are built from the parity specification in [parity/](./parity/README.md): one entry per feature, with its behavior, data formats and tests. How a port is built, and its platform-only decisions, stay in the port's own repository. A change that adds, changes or removes a feature updates its entry in the same commit; new features take the next free ID, and IDs are never reused.
 
 ## Remotes and branches
 
@@ -1069,11 +1069,7 @@ Deferred work:
 | 2026-12-18 | Releases after 1.12.37-1 go to the telement organization's apt repository.                                                                  | [Updates](#updates)                                                                  |
 | 2026-12-18 | The Android and iOS apps use Desktop's app ID, `dev.hloth.telement`.                                                                        | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-18 | The splash screen leaves once the first sync completes and says "Waiting for network…" or "Updating…" under its spinner.                    | [Behavior changes](#behavior-changes)                                                |
-| 2026-12-18 | Android keeps Element X's push until Telement's gateway exists, and ships no release before the last milestone.                             | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
-| 2026-12-18 | The Android pusher app ID is `dev.hloth.telement.android` for every build type.                                                             | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
-| 2026-12-18 | Telement Android deletes Element X's Element Classic session import.                                                                        | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
-| 2026-12-18 | Telement Android has no log export and writes log files only in debuggable builds.                                                          | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
-| 2026-12-18 | Telement Android deletes Element X's login-params path for sign-in links.                                                                   | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-18 | The Android app's pusher app ID is `dev.hloth.telement.android`.                                                                            | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 
 ## Upstream merge log
 
