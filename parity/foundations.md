@@ -267,7 +267,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **On phones:**
 
-- Where a port's maps need a key, never use Element's. Recommended: Telement's own for each platform (TL-FND-011).
+- Maps need no key: the homeserver's advertised tile server, else OpenFreeMap, which needs no account. Never use Element's MapTiler key.
 
 **Priority:** P1
 

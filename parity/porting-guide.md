@@ -74,7 +74,7 @@ Index:
 
 Both ports follow the same order, so the two stay comparable. P2 entries wait for the last milestone unless they come free with a P1 entry.
 
-1. **Fork, identity and privacy.** The app signs in as Telement beside Element X and reports to nobody: TL-FND-002, TL-FND-004, TL-FND-005, TL-FND-008, TL-FND-009, TL-FND-010 (its push gateway comes in milestone 2), TL-FND-011 (the map key; the GIPHY key comes in milestone 5), TL-FND-012, TL-FND-013, TL-FND-015, TL-FND-016, TL-FND-017, TL-FND-018 (its Favourites chip and jump-to-unread parts go with milestones 3 and 4), TL-SEC-001, TL-SEC-002, TL-NTF-015 (the OAuth scheme), TL-DAT-014, TL-DAT-015, TL-DAT-018, TL-DAT-019.
+1. **Fork, identity and privacy.** The app signs in as Telement beside Element X and reports to nobody: TL-FND-002, TL-FND-004, TL-FND-005, TL-FND-008, TL-FND-009, TL-FND-010 (its push gateway comes in milestone 2), TL-FND-011 (no keys in git; the GIPHY key comes in milestone 5), TL-FND-012, TL-FND-013, TL-FND-015, TL-FND-016, TL-FND-017, TL-FND-018 (its Favourites chip and jump-to-unread parts go with milestones 3 and 4), TL-SEC-001, TL-SEC-002, TL-NTF-015 (the OAuth scheme), TL-DAT-014, TL-DAT-015, TL-DAT-018, TL-DAT-019.
 2. **Interop and push.** Everything the port reads and writes matches Desktop, and notifications arrive in the background, so the port is usable daily on a real account:
     - shared settings and upstream data: TL-DAT-013, TL-DAT-016, TL-DAT-017, TL-MED-009, TL-NTF-014 (push rule writes);
     - reading packs and stickers: TL-LST-023, TL-STK-003, TL-DAT-001, TL-DAT-002, TL-DAT-006, TL-DAT-007, TL-DAT-008, TL-STK-013 (showing WebM);
