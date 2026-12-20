@@ -1,64 +1,42 @@
 # Telement parity specification
 
-This folder specifies Telement for the Android and iOS ports. Telement is Element Web and Element Desktop restyled and
-extended after Telegram, with Telegram for macOS as its main reference. The specification lists what Telement adds to,
-changes in or removes from Element, and the upstream behavior it depends on, so a port built on Element's mobile code
-ends up with the same app. Anything it doesn't describe behaves as in the Element release Telement last merged: Element
-Web `v1.12.37-rc.1`, shipped as Telement 1.12.37-1
-([TL-FND-001](foundations.md#tl-fnd-001-product-goal-and-parity-rule)).
+This folder specifies Telement for the Android and iOS ports. Telement is Element Web and Element Desktop restyled and extended after Telegram, with Telegram for macOS as its main reference. The specification lists what Telement adds to, changes in or removes from Element, and the upstream behavior it depends on, so a port built on Element's mobile code ends up with the same app. Anything it doesn't describe behaves as in the Element release Telement last merged: Element Web `v1.12.37-rc.1`, shipped as Telement 1.12.37-1 ([TL-FND-001](foundations.md#tl-fnd-001-product-goal-and-parity-rule)).
 
-Desktop is the reference implementation; every entry says where its code, tests and notes are. Links are relative to
-this folder, so `../apps/web/…` and `../TELEMENT.md` point into this repository.
+Desktop is the reference implementation; every entry says where its code, tests and notes are. Links are relative to this folder, so `../apps/web/…` and `../TELEMENT.md` point into this repository.
 
 ## Who reads it
 
-- **The Android and iOS port sessions.** Each port is a fork of Element X Android or Element X iOS in its own
-  repository ([porting guide](porting-guide.md)), built by its own agent session or developer. They build from these
-  entries in [milestone](porting-guide.md#milestones) order and tick their parity box in an entry when they ship it.
-- **The desktop session.** It works in this repository and keeps the specification current
-  ([Keeping it current](#keeping-it-current)).
+- **The Android and iOS port sessions.** Each port is a fork of Element X Android or Element X iOS in its own repository ([porting guide](porting-guide.md)), built by its own agent session or developer. They build from these entries in [milestone](porting-guide.md#milestones) order and tick their parity box in an entry when they ship it.
+- **The desktop session.** It works in this repository and keeps the specification current ([Keeping it current](#keeping-it-current)).
 - **The owner.** They decide the [open questions](porting-guide.md#open-questions) and any change to what Telement is.
 
 ## Files
 
 - [README.md](README.md): this file. Its area table and feature matrix are generated.
-- [porting-guide.md](porting-guide.md): the recommended approach, the interop contract (every P0 item), the milestones,
-  platform conventions, how the sessions work together, push notifications and the open questions.
+- [porting-guide.md](porting-guide.md): the recommended approach, the interop contract (every P0 item), the milestones, platform conventions, how the sessions work together, push notifications and the open questions.
 - Twelve area files, one per part of the app, listed under [Areas](#areas).
-- [research.md](./research.md): what the ports would build on (Element X, matrix-rust-sdk, the alternatives, Telegram's
-  mobile conventions). Entries cite it as "research §N".
+- [research.md](./research.md): what the ports would build on (Element X, matrix-rust-sdk, the alternatives, Telegram's mobile conventions). Entries cite it as "research §N".
 - [tools/matrix.go](./tools/matrix.go): the table generator ([Regenerating the tables](#regenerating-the-tables)).
 
 ## How to read an entry
 
-Each area file opens with a short introduction naming its Telegram references and related entries in other areas,
-then lists its entries in ID order. An entry is a `### TL-<area>-<number> <name>` heading followed by these parts:
+Each area file opens with a short introduction naming its Telegram references and related entries in other areas, then lists its entries in ID order. An entry is a `### TL-<area>-<number> <name>` heading followed by these parts:
 
 - **What:** the feature in a sentence or two.
 - **Behavior:** what the user sees and what the app does, with sizes, wording, order and edge cases.
-- **Data and interop:** what goes over the wire or into storage: event types, content fields, account data, settings
-  keys and what other Matrix clients see. Its examples are the contract; match their keys and values exactly.
+- **Data and interop:** what goes over the wire or into storage: event types, content fields, account data, settings keys and what other Matrix clients see. Its examples are the contract; match their keys and values exactly.
 - **Settings:** the settings that control the feature, with their keys and defaults, or "None".
-- **Desktop reference:** Desktop's code, TELEMENT.md sections and tests (with their names, so a port can copy the
-  cases).
-- **Mobile notes:** how the feature maps to Element X, matrix-rust-sdk and the Telegram apps for iOS and Android,
-  including SDK gaps and touch equivalents for pointer gestures. Claims the research didn't confirm say so ("not in the
-  research; check"); verify them before building on them.
+- **Desktop reference:** Desktop's code, TELEMENT.md sections and tests (with their names, so a port can copy the cases).
+- **Mobile notes:** how the feature maps to Element X, matrix-rust-sdk and the Telegram apps for iOS and Android, including SDK gaps and touch equivalents for pointer gestures. Claims the research didn't confirm say so ("not in the research; check"); verify them before building on them.
 - **Priority:** see the legend below.
 - **Parity:** whether Desktop, Android and iOS have shipped the entry.
 
 Other conventions:
 
-- An ID is `TL-` plus a three-letter area code and a number: FND foundations, LST chat list, TML timeline, CMP
-  composer, MED media, STK stickers and GIFs, ROM rooms, spaces and calls, SET settings, SEC accounts and security, NTF
-  notifications and desktop, TGM Telegram, DAT data and protocol. Entries refer to each other by ID.
-- Sizes are CSS pixels at Desktop's default text size; read them as dp on Android and pt on iOS, and let text sizes
-  follow the system's text size.
+- An ID is `TL-` plus a three-letter area code and a number: FND foundations, LST chat list, TML timeline, CMP composer, MED media, STK stickers and GIFs, ROM rooms, spaces and calls, SET settings, SEC accounts and security, NTF notifications and desktop, TGM Telegram, DAT data and protocol. Entries refer to each other by ID.
+- Sizes are CSS pixels at Desktop's default text size; read them as dp on Android and pt on iOS, and let text sizes follow the system's text size.
 - "Upstream" is Element Web and Element Desktop; "Element X" is Element's current mobile apps.
-- Strings are quoted in Telement's English. Telement's own strings use `telement|…` keys
-  ([TL-FND-020](foundations.md#tl-fnd-020-telement-only-strings-under-telement-keys)); Element's strings keep theirs,
-  with Telement's English from its overrides file
-  ([TL-FND-019](foundations.md#tl-fnd-019-english-text-overrides-sentence-case-and-telement-wording)).
+- Strings are quoted in Telement's English. Telement's own strings use `telement|…` keys ([TL-FND-020](foundations.md#tl-fnd-020-telement-only-strings-under-telement-keys)); Element's strings keep theirs, with Telement's English from its overrides file ([TL-FND-019](foundations.md#tl-fnd-019-english-text-overrides-sentence-case-and-telement-wording)).
 
 ### Priority legend
 
@@ -69,9 +47,7 @@ Other conventions:
 | P2           | Polish and secondary features, built after the P1 entries. Full parity includes them.                                                                                                                                                                          |
 | Desktop-only | Pointer and window behavior, the desktop updater, packaging. The mobile notes say what takes its place on phones, if anything; the Priority line names any counterpart a port builds.                                                                          |
 
-Some Priority lines split an entry, for example "P1 (the edit format is P0, and the SDK provides it)": each part
-follows its own priority, and the tables show such an entry as "P1 (also P0)". The
-[interop contract](porting-guide.md#interop-contract-p0) lists every entry with a P0 part.
+Some Priority lines split an entry, for example "P1 (the edit format is P0, and the SDK provides it)": each part follows its own priority, and the tables show such an entry as "P1 (also P0)". The [interop contract](porting-guide.md#interop-contract-p0) lists every entry with a P0 part.
 
 ### Parity legend
 
@@ -81,17 +57,11 @@ follows its own priority, and the tables show such an entry as "P1 (also P0)". T
 | ☐    | Not shipped yet, or shipped and since changed in the specification.                                   |
 | n/a  | Doesn't apply on that platform (a Desktop-only entry, or a phone-only entry such as background push). |
 
-A Desktop-only entry is n/a on both phones unless a port builds a counterpart under the same entry, such as swipe to
-reply for double-click to reply, or pointer effects on an iPad with a trackpad. Its Priority line then names the
-counterpart and its priority, the tables show "Desktop-only (also P1)", and the boxes track the counterpart. When the
-counterpart belongs to another entry, the Priority line names that entry and both boxes stay n/a. Leave a box at ☐
-while part of an entry is missing, unless that part has a lower priority that the Priority line names and the rest has
-shipped.
+A Desktop-only entry is n/a on both phones unless a port builds a counterpart under the same entry, such as swipe to reply for double-click to reply, or pointer effects on an iPad with a trackpad. Its Priority line then names the counterpart and its priority, the tables show "Desktop-only (also P1)", and the boxes track the counterpart. When the counterpart belongs to another entry, the Priority line names that entry and both boxes stay n/a. Leave a box at ☐ while part of an entry is missing, unless that part has a lower priority that the Priority line names and the rest has shipped.
 
 ## Areas
 
-Counts are by each entry's first priority; "Partly P0" counts the other entries with a P0 part. Android and iOS show
-shipped entries out of those that apply. "Next ID" is the ID a new entry in that area takes.
+Counts are by each entry's first priority; "Partly P0" counts the other entries with a P0 part. Android and iOS show shipped entries out of those that apply. "Next ID" is the ID a new entry in that area takes.
 
 <!-- areas:start -->
 
@@ -499,40 +469,24 @@ Every entry, generated from the area files' headings and their Priority and Pari
 
 ## Regenerating the tables
 
-The area table and the feature matrix are generated; never edit them by hand. Change the entries, then run from the
-repository root (Go 1.21 or later, no other dependencies):
+The area table and the feature matrix are generated; never edit them by hand. Change the entries, then run from the repository root (Go 1.21 or later, no other dependencies):
 
 ```sh
 go run parity/tools/matrix.go
 ```
 
-- It reads every area file's `### TL-…` headings with their `**Priority:**` and `**Parity:**` lines and rewrites this
-  file between the `<!-- areas:… -->` and `<!-- matrix:… -->` markers, padding the tables as oxfmt does.
-- It fails if an entry has no Priority or Parity line, a Priority line doesn't start with P0, P1, P2 or Desktop-only, a
-  Parity line isn't `Desktop ✓ · Android ☐ · iOS ☐` with ✓, ☐ or n/a in each place, an ID is used twice, out of order
-  or with another area's code, a heading doesn't match `### TL-XXX-NNN Name`, or a Markdown file in this folder isn't
-  one it knows. A new area file goes into the list at the top of `tools/matrix.go`.
+- It reads every area file's `### TL-…` headings with their `**Priority:**` and `**Parity:**` lines and rewrites this file between the `<!-- areas:… -->` and `<!-- matrix:… -->` markers, padding the tables as oxfmt does.
+- It fails if an entry has no Priority or Parity line, a Priority line doesn't start with P0, P1, P2 or Desktop-only, a Parity line isn't `Desktop ✓ · Android ☐ · iOS ☐` with ✓, ☐ or n/a in each place, an ID is used twice, out of order or with another area's code, a heading doesn't match `### TL-XXX-NNN Name`, or a Markdown file in this folder isn't one it knows. A new area file goes into the list at the top of `tools/matrix.go`.
 - It also checks that the porting guide's interop contract links every entry with a P0 part.
-- `-check` changes nothing and fails if this file is out of date. `-list` prints every entry as ID, priority, parity,
-  link and name, one per line.
+- `-check` changes nothing and fails if this file is out of date. `-list` prints every entry as ID, priority, parity, link and name, one per line.
 
 ## Keeping it current
 
 The specification is the contract between Desktop and the ports, so it must describe Desktop as it is.
 
-- **Desktop changes update their entry in the same commit.** A change that adds, changes or removes a feature updates
-  its entry or adds one, and records any decision in TELEMENT.md's decision log. Fixes that don't change described
-  behavior need no update.
-- **New features take the next free ID** in their area (the "Next ID" column). The entry goes at the end of its area
-  file, with every part filled in and Desktop's box ticked. A feature that spans areas goes where most of it lives; the
-  others mention its ID.
-- **IDs are never reused or renumbered.** An entry keeps its ID when renamed and stays in its area file even if
-  another area would fit it better; a part split off it gets a new ID. A removed feature keeps its entry, rewritten to
-  say what was removed, so a port that shipped it removes it too.
-- **A change a port must follow resets its box.** Set that port's ✓ back to ☐ and tell its session which IDs changed
-  ([how the sessions work together](porting-guide.md#how-the-sessions-work-together)).
-- **Ports tick their own box when they ship.** When an Android or iOS release ships an entry as described, that port's
-  session changes ☐ to ✓ in the entry's Parity line, runs the generator, and commits the area file and README.md here
-  as a commit of their own. A port that can't build an entry as written asks for the entry to change first; it never
-  ticks a box for something different.
+- **Desktop changes update their entry in the same commit.** A change that adds, changes or removes a feature updates its entry or adds one, and records any decision in TELEMENT.md's decision log. Fixes that don't change described behavior need no update.
+- **New features take the next free ID** in their area (the "Next ID" column). The entry goes at the end of its area file, with every part filled in and Desktop's box ticked. A feature that spans areas goes where most of it lives; the others mention its ID.
+- **IDs are never reused or renumbered.** An entry keeps its ID when renamed and stays in its area file even if another area would fit it better; a part split off it gets a new ID. A removed feature keeps its entry, rewritten to say what was removed, so a port that shipped it removes it too.
+- **A change a port must follow resets its box.** Set that port's ✓ back to ☐ and tell its session which IDs changed ([how the sessions work together](porting-guide.md#how-the-sessions-work-together)).
+- **Ports tick their own box when they ship.** When an Android or iOS release ships an entry as described, that port's session changes ☐ to ✓ in the entry's Parity line, runs the generator, and commits the area file and README.md here as a commit of their own. A port that can't build an entry as written asks for the entry to change first; it never ticks a box for something different.
 - **Run the checks** before committing: `go run parity/tools/matrix.go -check` and `pnpm exec oxfmt --check parity`.
