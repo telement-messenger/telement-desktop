@@ -130,8 +130,9 @@ export interface ForgejoUpdaterOptions {
  * `updater.ts`. Its feed URL is the Forgejo API's latest release. A newer release's file for this platform downloads
  * with its minisign signature, which the helper checks against the key built into the app, and its name in the
  * signature against the file's, before anything installs it. On macOS, Squirrel then takes the verified zip from a
- * server on 127.0.0.1 and also checks that it is signed with the app's Developer ID; on Windows the installer runs
- * silently once the app quits. Downloads go nowhere else: a file that doesn't verify is deleted and reported as an error.
+ * server on 127.0.0.1 and also checks that it is signed with the app's Developer ID, and installs it on quitting too;
+ * on Windows only `quitAndInstall` installs it, by starting the installer silently. Downloads go nowhere else: a file
+ * that doesn't verify is deleted and reported as an error.
  */
 export class ForgejoUpdater extends EventEmitter implements Electron.AutoUpdater {
     private feedUrl = "";
