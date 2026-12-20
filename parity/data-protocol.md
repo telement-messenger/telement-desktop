@@ -144,7 +144,7 @@ Clients that read only one name see the same packs. Clients without MSC4377 igno
     - `source` is `telegram`; `name` the set's short name (matched without case, as Telegram does); `import` 16 secure random bytes as base64url without padding (22 characters), the same on every part of one import; `part` counts from 1; `parts` is the total. A set that fits one pack has `1` and `1`.
     - A pack without `import`, `part` and `parts` counts as an import of its own (none were released).
     - Updating an import writes over its packs, keeps their state keys, and deletes that import's parts the set no longer fills (TL-TGM-006).
-- A copy keeps the original's other `pack` fields, `imported_from` included. Known gap (untested, undecided): copies live in the user's pack room too, so importing a Telegram set the user earlier added as a copy of someone else's import may offer to update that copy and write over it. Match Desktop until this is decided; the likely fix is to drop `imported_from` from copies.
+- A copy keeps the original's other `pack` fields, `imported_from` included. Known gap (untested): copies live in the user's pack room too, so importing a Telegram set the user earlier added as a copy of someone else's import may offer to update that copy and write over it. Ports match Desktop, and copies keep `imported_from` ([open question 43](porting-guide.md#open-questions)).
 
 **Data and interop:**
 

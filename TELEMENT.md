@@ -1080,6 +1080,7 @@ Deferred work:
 | 2026-12-20 | Phone maps use the homeserver's tile server, else OpenFreeMap; Telement has no map key.                                                     | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-20 | A port ticks a parity box once the entry is merged and tested on its main branch.                                                           | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-20 | The phone apps get the Telegram account import; Telement never looks at the stores' crash reports.                                          | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | Copied sticker packs keep `imported_from`, on every app.                                                                                    | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 
 ## Upstream merge log
 

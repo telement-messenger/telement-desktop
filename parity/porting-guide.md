@@ -150,11 +150,11 @@ Questions the entries raised: the owner's decisions, and those still open with a
 
 17. **Spaces on phones.** Decided: a strip of space tabs over the chat list, as Telegram shows folders, with "All chats" first and the selected tab in the selection color. (TL-LST-024, TL-ROM-008)
 18. **Filters.** Decided: the filter chips stay under the space tabs; Telegram's folder tabs don't fit fixed filters. (TL-LST-002)
-19. **Rows.** Undecided; the owner decides from rendered mockups. Recommendation: a full-width pressed highlight on phones and the selection plate only for the open chat on tablets; keep the 72 and 48 sizes, then compare with Telegram on a device. (TL-LST-004, TL-LST-005)
+19. **Rows.** Decided: a full-width pressed shading on phones, with Desktop's sizes (72 rows, 48 avatars, two preview lines), not Telegram's phone metrics or the inset plate. Tablets keep the selection plate for the open chat. (TL-LST-004, TL-LST-005)
 20. **12 or 24 hours.** Decided: the account's `showTwelveHourTimestamps` when set, else the system's choice. (TL-LST-010)
 21. **Long press and swipes on a chat.** Decided, on Android as in Telegram for Android: long press selects chats, with actions for all selected chats in the top bar; swiping left runs one action the user picks in Settings (Mute, Pin or Mark as read). (TL-LST-014)
 22. **Toasts while the list is hidden.** Decided: incoming calls ring as system calls; other toasts show only at the top of the chat list. (TL-LST-016)
-23. **Compose menu.** Undecided; the owner decides from rendered mockups. Recommendation: move the dial pad and Explore rooms into the compose menu on phones. (TL-LST-018)
+23. **Compose menu.** Decided: as in Telegram for Android, a floating pencil button opens a "New message" screen, where New room, Explore rooms and Dial pad (only when the server supports calls) sit above the recent people, not in the top bar. (TL-LST-018)
 24. **Encrypted search notice.** Decided: "Encrypted messages are found from the time this device started indexing them." (TL-LST-022)
 
 ### Composer and timeline
@@ -180,7 +180,7 @@ Questions the entries raised: the owner's decisions, and those still open with a
 40. **Stickers in reply quotes.** A quoted sticker follows "Autoplay GIFs" instead of the sticker looping modes. Decided: the sticker modes apply to quotes too, starting on Desktop. (TL-STK-010)
 41. **Emoticon-only room packs.** Room settings › Stickers shows such a pack as "0 stickers", and its "Delete pack" deletes the emoticons for every client. Decided: packs without stickers are left out of that list, starting on Desktop. (TL-STK-021)
 42. **Room emoticons in reactions.** Deferred with iOS. Element's iOS app offers a room's custom emoticons in its reaction picker; Desktop doesn't. Recommendation: keep it on iOS and add it nowhere else for now. (TL-STK-021)
-43. **Copied packs and Update.** A copy keeps its original's `imported_from`, so re-importing that Telegram set may offer to update the copy. Recommendation: drop `imported_from` from copies, starting on Desktop. (TL-DAT-003)
+43. **Copied packs and Update.** A copy keeps its original's `imported_from`, so re-importing that Telegram set may offer to update the copy. Decided: ports do as Desktop does; copies keep `imported_from`. (TL-DAT-003)
 
 ### Rooms
 

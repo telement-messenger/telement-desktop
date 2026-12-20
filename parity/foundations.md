@@ -884,7 +884,7 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 **On phones:**
 
 - Controls draw at these sizes but take touches over at least 44pt on iOS and 48dp on Android.
-- Open, decided from mockups: chat rows as large as in Telegram's phone apps ([open question 19](porting-guide.md#open-questions)). The one-edge and concentric rules stay.
+- Chat rows keep Desktop's sizes on phones, not Telegram's phone metrics ([open question 19](porting-guide.md#open-questions)). The one-edge and concentric rules stay.
 
 **Priority:** P1
 

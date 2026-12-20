@@ -134,7 +134,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 **On phones:**
 
 - A chat opens full screen, so rows have pressed and focused states but no lasting selection.
-- The inset plate or a full-width highlight is open question 19, decided from mockups. The 72 and 48 sizes stay unless the owner picks Telegram's phone metrics.
+- Phones shade a pressed row across its full width, without the inset plate, and keep the 72 and 48 sizes and two preview lines; tablets keep the selection plate for the open chat ([open question 19](porting-guide.md#open-questions)).
 - The row's menu actions are also accessibility actions, as there is no hover button.
 
 **Priority:** P1
@@ -599,8 +599,8 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 **On phones:**
 
-- The header is the top bar, with the title or sync status, the sort menu and compose. Telegram for iOS has compose at the bar's end, Telegram for Android a floating pencil button; either works.
-- Whether Dial pad and Explore rooms move into the compose menu is open question 23, decided from mockups.
+- The header is the top bar, with the title or sync status, the sort menu and compose. Telegram for iOS has compose at the bar's end, Telegram for Android a floating pencil button, which Android follows.
+- On Android, a floating pencil button opens a "New message" screen, as in Telegram for Android: New room, Explore rooms and Dial pad (only when the server supports calls) sit above the recent people there, not in the top bar ([open question 23](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
