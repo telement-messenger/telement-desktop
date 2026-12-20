@@ -23,7 +23,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 
 - Pointer gestures (right-click, double-click, hover, opening as the button goes down) need touch equivalents, which the entry's On phones part names.
 - The same part says where Telegram's phone apps differ from Telegram for macOS. Example: a double-click replies on macOS; on phones a double tap reacts and a swipe left replies.
-- Open: whether the phone apps must have the Element Web features that Element's phone apps lack ([open question 1](porting-guide.md#open-questions)).
+- The phone apps don't have the Element Web features that Element's phone apps lack, such as widgets, slash commands and multiple accounts; threads are on by default ([open question 1](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -92,7 +92,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 **Data and interop:**
 
 - The scheme must be the reverse-DNS form of the registered `client_uri` host (`https://telement.hloth.dev`), or the homeserver rejects the client registration and login fails (TL-SEC-001).
-- Web links that open the phone apps need `telement.hloth.dev` to serve `apple-app-site-association` and `.well-known/assetlinks.json` naming `dev.hloth.telement`. Telement's web build ships neither (TL-FND-007, [open question 9](porting-guide.md#open-questions)).
+- Web links that open the phone apps need `telement.hloth.dev` to serve `apple-app-site-association` and `.well-known/assetlinks.json` naming `dev.hloth.telement`. Telement's web build ships neither; `telement.hloth.dev` is to serve them (TL-FND-007, [open question 9](porting-guide.md#open-questions)).
 - A separate app ID needs its own push gateway and credentials (TL-NTF-016).
 - Other clients see only the client name and URL that the client information toggle records (TL-SEC-009).
 
@@ -166,7 +166,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 - Login with a QR code says "Open your Matrix client on your mobile device" (or "…on your other device").
 - Element X is the only Element app Telement names, and only the mobile guide keeps an App Store banner, Element X's (`app-id=id1631335820`). A test fails if a file the web app ships names Element Classic or Element Pro (`id1083446067`, `im.vector.app`, `id6502951615`, `io.element.enterprise`).
 - Removed: the `mobile_guide_app_variant` config (Element Classic or Element Pro), the Element Classic App Store banner on the static error pages, the web manifest's `related_applications`, and `apple-app-site-association` and `.well-known/assetlinks.json`, which tied the web app's domain to Element's apps. Desktop packs neither of the last two, not even stale copies (TL-NTF-008).
-- To do once Telement's phone apps exist: point these prompts, `mobile_builds`, the App Store banner and the manifest's `related_applications` to them, and decide whether the mobile guide's sign-in button opens them ([open question 9](porting-guide.md#open-questions)).
+- To do once Telement's phone apps exist: point these prompts, `mobile_builds`, the App Store banner and the manifest's `related_applications` to them, and let the mobile guide's sign-in button open them ([open question 9](porting-guide.md#open-questions)).
 
 **Data and interop:**
 
@@ -210,7 +210,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 
 - The icon fills the square with the gradient, and the system masks it. Never ship Element's icon.
 - Android's themed icon and notification icon are the "T" alone. Recommended tint for notifications: the light accent, `#2481cc` (TL-FND-021).
-- Open: iOS's dark and tinted icons ([open question 10](porting-guide.md#open-questions)).
+- Deferred with iOS: its dark and tinted icons ([open question 10](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -293,7 +293,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **On phones:**
 
-- Added: Telement's own push gateway, with push credentials for its app ID (TL-NTF-016), and a map tile service where a port's maps need one (TL-FND-009).
+- Added: Telement's own push gateway, with push credentials for its app ID (TL-NTF-016), and OpenFreeMap's tiles, which need no key or account, where the homeserver advertises no tile server (TL-FND-009).
 - The phone apps have no Jitsi, and Element Call doesn't interoperate with Jitsi calls.
 
 **Priority:** P1
@@ -323,7 +323,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **On phones:**
 
-- A map key is a build-time key too. A build whose maps need one and lack it has no maps and no location sharing.
+- Maps need no key: the homeserver's advertised tile server, else OpenFreeMap, which needs no account (TL-FND-009).
 
 **Priority:** P1
 
@@ -350,7 +350,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **On phones:**
 
-- Recommended, and followed until the owner decides ([open question 5](porting-guide.md#open-questions)): "Element's version" is that of Element's phone app the port is based on, not Element Web's, so 26.12.3 gives 26.12.3-1, and tags take a platform prefix so they don't collide, `telement-android-v26.12.3-1` and `telement-ios-v26.12.3-1`.
+- Decided ([open question 5](porting-guide.md#open-questions)): "Element's version" is that of Element's phone app the port is based on, not Element Web's, so 26.12.3 gives 26.12.3-1, and tags take a platform prefix so they don't collide, `telement-android-v26.12.3-1` and `telement-ios-v26.12.3-1`.
 - iOS allows only three numbers in an app's version, so there the version is 26.12.3 and the release number goes in the build number.
 
 **Priority:** P1
@@ -392,7 +392,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 - A licenses screen shows each text.
 - The AGPL's source offer is a "Source code" link in About (recommended key `telement|about|source_code`) to the port's own repository (Android: https://git.hloth.dev/telement/telement-android).
-- Open: whether a third party may ship an AGPL app in the App Store ([open question 3](porting-guide.md#open-questions)).
+- Android ships on Google Play and as a build without Google services for F-Droid or Forgejo. The App Store, and whether a third party may ship an AGPL app there, is settled with iOS ([open question 3](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -407,7 +407,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 - Each CI job costs money, so lint and tests run locally before pushing.
 - Forgejo Actions uses the first of `.forgejo/workflows/`, `.gitea/workflows/` and `.github/workflows/` that exists, even an empty one. `.forgejo/workflows/.gitkeep` keeps that folder present; every port's repository needs the same.
 - Desktop's only workflow is `apt.yml`, which puts each published release's deb in the apt repository after checking its signed checksum (TL-NTF-004).
-- Telement's update signing key is never in CI. Open: where the app stores' signing keys live ([open question 7](porting-guide.md#open-questions)).
+- Telement's update signing key is never in CI. The app stores' signing keys are kept offline like it ([open question 7](porting-guide.md#open-questions)).
 
 **Settings:** None.
 
@@ -458,7 +458,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 **On phones:**
 
-- Open: whether the app stores' own crash reports, sent only when the user's device shares them, are acceptable ([open question 6](porting-guide.md#open-questions)).
+- The app stores' own crash reports, sent only when the user's device shares them, are the store's: Telement never looks at them and its privacy text doesn't mention them ([open question 6](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -800,7 +800,7 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 **On phones:**
 
 - Text follows the system's text size, not an in-app font size setting.
-- Open: the system font, as Telegram uses, or Desktop's Inter ([open question 12](porting-guide.md#open-questions)).
+- Phones use the system font, as Telegram does, following the system's text size; Desktop keeps Inter ([open question 12](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -884,7 +884,7 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 **On phones:**
 
 - Controls draw at these sizes but take touches over at least 44pt on iOS and 48dp on Android.
-- Open: chat rows as large as in Telegram's phone apps ([open question 19](porting-guide.md#open-questions)). The one-edge and concentric rules stay.
+- Open, decided from mockups: chat rows as large as in Telegram's phone apps ([open question 19](porting-guide.md#open-questions)). The one-edge and concentric rules stay.
 
 **Priority:** P1
 
@@ -1025,7 +1025,7 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 **On phones:**
 
 - Rows are at least 44pt tall on iOS and 48dp on Android; the other proportions stay.
-- Open: the system's menus, whose check on iOS is at the start, or ones drawn to this spec, as Telegram for iOS does ([open question 13](porting-guide.md#open-questions)).
+- Phones use the system's native menus; Android's takes the trailing check ([open question 13](porting-guide.md#open-questions)).
 - A value menu of more than 20 options becomes a list screen with search.
 
 **Priority:** P1
@@ -1136,7 +1136,7 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 
 **On phones:**
 
-- Open: Desktop's field, or on iOS Telegram's grouped rows with the label above or inside ([open question 15](porting-guide.md#open-questions)).
+- Android uses native fields styled like Telegram for Android's, not Desktop's field; iOS is settled later ([open question 15](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -1164,7 +1164,7 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 
 - On iOS, a Cancel button beside the active field closes the search and the keyboard, as in Telegram for iOS.
 - Tapping the clear button keeps the keyboard up, as Telegram does.
-- Telegram for Android opens search from a toolbar icon instead. Open: the pill at the top of the chat list on both phones ([open question 15](porting-guide.md#open-questions)).
+- Telegram for Android opens search from a toolbar icon instead. Android's search is native and styled like Telegram for Android's ([open question 15](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -1306,7 +1306,7 @@ searchWords = (text) =>
 
 **On phones:**
 
-- Telegram's phone apps show a dot only for people who are online. Open: whether the phone apps show presence at all ([open question 16](porting-guide.md#open-questions)).
+- Telegram's phone apps show a dot only for people who are online. Phones show the dot for people who are online when the server delivers presence, never polling for it, as Desktop does ([open question 16](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -1454,7 +1454,7 @@ searchWords = (text) =>
 
 **On phones:**
 
-- Long press opens the message menu, so Telegram's phone apps select message text from that menu ("Select"). Open: the same in Telement ([open question 31](porting-guide.md#open-questions)).
+- Long press opens the message menu, so Telegram's phone apps select message text from that menu ("Select"). Telement's message menu has a "Select text" item that opens the text where it can be selected ([open question 31](porting-guide.md#open-questions)).
 
 **Priority:** P2
 
@@ -1559,7 +1559,7 @@ searchWords = (text) =>
 **On phones:**
 
 - iOS may draw Apple's emoji through the system font, as Telegram for iOS does.
-- Open: Android's system emoji font, usually Noto Color Emoji, or bundled Twemoji to match Desktop at the cost of app size ([open question 14](porting-guide.md#open-questions)).
+- Android uses the system's emoji font, Noto Color Emoji, not bundled Twemoji ([open question 14](porting-guide.md#open-questions)).
 
 **Priority:** P1
 

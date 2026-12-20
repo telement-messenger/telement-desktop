@@ -85,7 +85,7 @@ Both ports follow the same order, so the two stay comparable. P2 entries wait fo
 5. **Stickers and GIFs.** The drawer, packs and GIFs, writing packs by milestone 2's rules: TL-CMP-007, TL-CMP-008, TL-CMP-014, TL-STK-002, TL-STK-004, TL-STK-005, TL-STK-007, TL-STK-008, TL-STK-009, TL-STK-011, TL-STK-012, TL-STK-013 (adding WebM), TL-STK-015, TL-STK-016, TL-STK-017, TL-STK-018, TL-STK-019, TL-STK-020, TL-STK-021, TL-DAT-003, TL-DAT-004, TL-DAT-005, TL-DAT-011, TL-SET-017, TL-TGM-006, TL-TGM-007, TL-TGM-009 (keeping `origin`).
 6. **Voice, video messages and media.** The record button and round videos, the players and the viewers: TL-CMP-010, TL-CMP-011, TL-CMP-012, TL-CMP-013, TL-MED-002, TL-MED-003, TL-MED-006, TL-MED-011, TL-MED-013, TL-MED-014, TL-MED-015, TL-MED-016, TL-MED-017, TL-MED-018, TL-MED-019, TL-MED-020, TL-MED-022, TL-MED-023.
 7. **Rooms, settings and security.** The rest of P1, which completes parity: TL-FND-001 (the parity check itself), TL-ROM-001, TL-ROM-003, TL-ROM-004, TL-ROM-014, TL-ROM-018, TL-ROM-019, TL-ROM-020, TL-SET-001, TL-SET-003, TL-SET-004, TL-SET-005, TL-SET-009, TL-SET-011, TL-SET-012, TL-SET-013, TL-SET-021, TL-SET-023, TL-SET-026, TL-DAT-012, TL-SEC-004, TL-SEC-005, TL-SEC-006, TL-SEC-007, TL-SEC-008, TL-SEC-009, TL-SEC-013, TL-SEC-014, TL-NTF-014 (sounds).
-8. **P2 and the rest.** Every P2 entry and the P2 counterparts of Desktop-only entries (TL-FND-050, TL-SEC-012), in any order, and the Telegram account import (TL-TGM-001 to TL-TGM-005, TL-TGM-008, TL-TGM-010) only if the owner wants it on phones (open question 11).
+8. **P2 and the rest.** Every P2 entry and the P2 counterparts of Desktop-only entries (TL-FND-050, TL-SEC-012), in any order, and the Telegram account import (TL-TGM-001 to TL-TGM-005, TL-TGM-008, TL-TGM-010; open question 11).
 
 Strings that tell Desktop users to right-click (TL-ROM-004, TL-ROM-007 and others) need touch wording under new `telement|…` keys; add them as the screens come.
 
@@ -122,67 +122,67 @@ Desktop and the browser sync while they run and notify locally. Phones need push
 
 ## Open questions
 
-Decisions the owner hasn't made, collected from the entries, each with a recommendation. Until one is decided, ports follow Desktop or the entry's stated default.
+Questions the entries raised: the owner's decisions, and those still open with a recommendation. Until one is decided, ports follow Desktop or the entry's stated default.
 
 ### Product, distribution and services
 
-1. **Mobile baseline.** Must the phone apps have Element Web's features Element's phone apps lack (widgets, slash commands, multiple accounts)? Recommendation: no, not until asked. Threads are on by default, since the threads pane and reply rules assume them. (TL-FND-001, TL-CMP-006)
+1. **Mobile baseline.** Decided: none of Element Web's features Element's phone apps lack (widgets, slash commands, multiple accounts) for now. Threads are on by default, since the threads pane and reply rules assume them. (TL-FND-001, TL-CMP-006)
 2. **Approach.** Decided: each port is a fork of Element's phone app in its own repository.
-3. **Where the apps ship.** Recommendation: Google Play, plus a build without Google services for F-Droid or Forgejo; the App Store once it's settled whether a third party may ship an AGPL app there.
+3. **Where the apps ship.** Decided: Google Play, plus a build without Google services for F-Droid or Forgejo. The App Store is settled with iOS.
 4. **Mobile app IDs.** Decided: `dev.hloth.telement` on every platform, Desktop's app ID and URL scheme. (TL-FND-004, TL-SEC-001)
-5. **Version numbers.** Recommendation: the version of Element's app the port is based on, then Telement's release number (26.12.3-1), in the app and in tags with a platform prefix (`telement-android-v26.12.3-1`, `telement-ios-v26.12.3-1`). (TL-FND-012)
-6. **Store crash reports.** The stores pass on crash reports from devices whose users agreed to share them. Recommendation: accept them, since Telement adds no code, and say so in the privacy text. (TL-FND-016)
-7. **Store signing keys.** Recommendation: kept offline like the minisign key, never in CI. (TL-FND-014, TL-NTF-007)
-8. **Push design and gateway.** Confirm the design in [Push notifications](#push-notifications) and where the gateway runs. Recommendation: as written there. (TL-NTF-016, TL-DAT-018)
-9. **Links to the apps.** Should `telement.hloth.dev` serve `apple-app-site-association` and `assetlinks.json`, so links on it, and the mobile guide's sign-in button, open the app? Recommendation: yes; sign-in doesn't need it, as it returns through the app's own scheme. Fix the site root's 404 first, as the consent page links to it. (TL-FND-007, TL-NTF-015, TL-SEC-001)
-10. **iOS icon variants.** Recommendation: the dark icon keeps the blue gradient; the tinted icon is the "T" alone. (TL-FND-008)
-11. **Telegram account import on phones.** Recommendation: not in the first releases; imports made on Desktop already reach the phones through sync. Revisit later, with its own questions: one Telegram API ID for every app, gifski and libimagequant licenses in an App Store build, and a session kept only in memory. (TL-TGM-001, TL-TGM-010)
+5. **Version numbers.** Decided: the version of Element's app the port is based on, then Telement's release number (26.12.3-1), in the app and in tags with a platform prefix (`telement-android-v26.12.3-1`, `telement-ios-v26.12.3-1`). (TL-FND-012)
+6. **Store crash reports.** The stores pass on crash reports from devices whose users agreed to share them. Decided: Telement never looks at them, and its privacy text doesn't mention them, as they are the store's responsibility. (TL-FND-016)
+7. **Store signing keys.** Decided: kept offline like the minisign key, never in CI. (TL-FND-014, TL-NTF-007)
+8. **Push design and gateway.** Decided: the design in [Push notifications](#push-notifications), with payloads in the newest encrypted push format of an MSC that homeservers can support, where possible. The gateway runs at `telement.hloth.dev`. (TL-NTF-016, TL-DAT-018)
+9. **Links to the apps.** Decided: yes. `telement.hloth.dev` serves `assetlinks.json` (Apple's file once iOS is settled), and its root, which the consent page links to, stops returning 404. Sign-in doesn't need it, as it returns through the app's own scheme. (TL-FND-007, TL-NTF-015, TL-SEC-001)
+10. **iOS icon variants.** Deferred with iOS. Recommendation: the dark icon keeps the blue gradient; the tinted icon is the "T" alone. (TL-FND-008)
+11. **Telegram account import on phones.** Decided: build it. Its own questions are settled when it's built: one Telegram API ID for every app, gifski and libimagequant licenses in an App Store build, and a session kept only in memory. (TL-TGM-001, TL-TGM-010)
 
 ### Look and platform
 
-12. **Font.** Telegram uses the system font (SF Pro, Roboto); Desktop uses Inter. Recommendation: the system font on phones, which follows Dynamic Type and the system font scale. (TL-FND-027)
-13. **Menus.** Recommendation: native menus on both platforms, accepting the leading check and the system's look on iOS; Android's menu takes the trailing check. (TL-FND-035, TL-FND-025)
-14. **Emoji artwork on Android.** Recommendation: the system's Noto Color Emoji ; bundling Twemoji would match Desktop but costs app size, and iOS uses Apple's emoji anyway. (TL-FND-055)
-15. **Fields and search.** Recommendation: on iOS, grouped rows with labels as in Telegram for iOS; on Android, Desktop's field. Both put the search pill at the top of the chat list. (TL-FND-039, TL-FND-040)
-16. **Presence dot.** Recommendation: show the online-only dot when the server delivers presence; don't poll for it. (TL-FND-045)
+12. **Font.** Decided: the system font on phones (SF Pro, Roboto), as Telegram uses, following Dynamic Type and the system font scale. Desktop keeps Inter. (TL-FND-027)
+13. **Menus.** Decided: native menus; Android's menu takes the trailing check. (TL-FND-035, TL-FND-025)
+14. **Emoji artwork on Android.** Decided: the system's Noto Color Emoji. (TL-FND-055)
+15. **Fields and search.** Decided: on Android, native fields and search, styled like Telegram for Android's, not Desktop's field. iOS is settled later. (TL-FND-039, TL-FND-040)
+16. **Presence dot.** Decided: phones show the dot for people who are online when the server delivers presence, never polled, as Desktop does. (TL-FND-045)
 
 ### Chat list and spaces
 
-17. **Spaces on phones.** Recommendation: a strip of space tabs over the chat list, as Telegram shows folders, with "All chats" first and the selected tab in the selection color. (TL-LST-024, TL-ROM-008)
-18. **Filters.** Recommendation: keep the filter chips under the space tabs; Telegram's folder tabs don't fit fixed filters. (TL-LST-002)
-19. **Rows.** Recommendation: a full-width pressed highlight on phones and the selection plate only for the open chat on tablets; keep the 72 and 48 sizes, then compare with Telegram on a device. (TL-LST-004, TL-LST-005)
-20. **12 or 24 hours.** Recommendation: the account's `showTwelveHourTimestamps` when set, else the system's choice. (TL-LST-010)
-21. **Long press and swipes on a chat.** Recommendation: long press opens the room menu on both platforms (on iOS with the chat's preview above it), without Android's selection mode, as Telement has no bulk actions. Swiping right offers Mark as read or unread and Pin, swiping left offers Mute, as in Telegram for iOS without Archive and Delete. (TL-LST-014)
-22. **Toasts while the list is hidden.** Recommendation: incoming calls ring as system calls; other toasts show only at the top of the chat list. (TL-LST-016)
-23. **Compose menu.** Recommendation: move the dial pad and Explore rooms into the compose menu on phones. (TL-LST-018)
-24. **Encrypted search notice.** Recommendation: "Encrypted messages are found from the time this device started indexing them." (TL-LST-022)
+17. **Spaces on phones.** Decided: a strip of space tabs over the chat list, as Telegram shows folders, with "All chats" first and the selected tab in the selection color. (TL-LST-024, TL-ROM-008)
+18. **Filters.** Decided: the filter chips stay under the space tabs; Telegram's folder tabs don't fit fixed filters. (TL-LST-002)
+19. **Rows.** Undecided; the owner decides from rendered mockups. Recommendation: a full-width pressed highlight on phones and the selection plate only for the open chat on tablets; keep the 72 and 48 sizes, then compare with Telegram on a device. (TL-LST-004, TL-LST-005)
+20. **12 or 24 hours.** Decided: the account's `showTwelveHourTimestamps` when set, else the system's choice. (TL-LST-010)
+21. **Long press and swipes on a chat.** Decided, on Android as in Telegram for Android: long press selects chats, with actions for all selected chats in the top bar; swiping left runs one action the user picks in Settings (Mute, Pin or Mark as read). (TL-LST-014)
+22. **Toasts while the list is hidden.** Decided: incoming calls ring as system calls; other toasts show only at the top of the chat list. (TL-LST-016)
+23. **Compose menu.** Undecided; the owner decides from rendered mockups. Recommendation: move the dial pad and Explore rooms into the compose menu on phones. (TL-LST-018)
+24. **Encrypted search notice.** Decided: "Encrypted messages are found from the time this device started indexing them." (TL-LST-022)
 
 ### Composer and timeline
 
-25. **Slash commands.** Recommendation: none on phones. (TL-CMP-006)
-26. **Recording gestures.** Recommendation: the platform's touch slop instead of Desktop's 4px, and haptics on start, lock and cancel, as in Telegram's apps. (TL-CMP-011)
-27. **Sender names.** Above the bubble (Desktop) or inside it (Telegram's mobile apps)? Recommendation: above, as on Desktop, until the owner moves it inside on every platform at once. (TL-TML-002)
-28. **Bubble width on phones.** Recommendation: compare with Telegram on a 360dp Android phone and a 390pt iPhone and use Telegram's phone measure on phones; tablets keep Desktop's rule. (TL-TML-003)
-29. **Voice waveform.** Recommendation: fit the bars to the bubble's width on every platform, so the whole recording shows; Desktop clips it at 39 bars. (TL-TML-011)
-30. **Typing.** Recommendation: on phones, show it in the header's subtitle as Telegram's mobile apps do, instead of the timeline row; tablets keep the row. (TL-TML-017)
-31. **Selecting part of a message.** Recommendation: a "Select text" item in the message menu that opens the text where it can be selected. (TL-TML-019)
-32. **Double tap.** Recommendation: double tap sends the first quick reaction. (TL-TML-020)
-33. **Reading while the chat is open.** Desktop counts a message as read only after the user touches the mouse or keyboard. Recommendation: on phones, an open chat in the foreground counts as read, since it fills the screen. (TL-TML-026)
-34. **Notification text.** Notifications still use Element's text for stickers and verification requests, while the chat list says "😺 Sticker" and "Verification request". Recommendation: use the chat list's wording in notifications too, built by one function, starting on Desktop. (TL-NTF-001)
-35. **Upload a file shortcut.** Ctrl/Cmd+Shift+U does nothing, in Telement and in Element. Recommendation: fix it upstream, as Telement's rule says; ports don't list it until then. (TL-CMP-018)
-36. **App badge color on Windows and the browser tab.** The overlay and favicon badges are still Element's red. Recommendation: keep red, like the system badges on macOS, iOS and Android, and record it. (TL-NTF-002)
+25. **Slash commands.** Decided: none on phones. (TL-CMP-006)
+26. **Recording gestures.** Decided: the platform's touch slop instead of Desktop's 4px, and haptics on start, lock and cancel, as in Telegram's apps. (TL-CMP-011)
+27. **Sender names.** Decided: inside the bubble, as in Telegram's mobile apps, on every app; Desktop moves them inside too. (TL-TML-002)
+28. **Bubble width on phones.** Decided: Telegram's phone measure on phones, measured on a 360dp Android phone and a 390pt iPhone; tablets keep Desktop's rule. (TL-TML-003)
+29. **Voice waveform.** Decided: the bars fit the bubble's width on every app, so the whole recording shows; Desktop drops its clip at 39 bars. (TL-TML-011)
+30. **Typing.** Decided: on phones, it shows in the header's subtitle as in Telegram's mobile apps, instead of the timeline row; tablets keep the row. (TL-TML-017)
+31. **Selecting part of a message.** Decided: a "Select text" item in the message menu that opens the text where it can be selected. (TL-TML-019)
+32. **Double tap.** Decided: double tap sends a quick reaction the user picks in Settings, the heart by default, as in Telegram. (TL-TML-020)
+33. **Reading while the chat is open.** Desktop counts a message as read only after the user touches the mouse or keyboard. Decided: on phones, an open chat in the foreground counts as read, since it fills the screen. (TL-TML-026)
+34. **Notification text.** Notifications still use Element's text for stickers and verification requests, while the chat list says "😺 Sticker" and "Verification request". Decided: notifications use the chat list's wording, built by one function, starting on Desktop. (TL-NTF-001)
+35. **Upload a file shortcut.** Ctrl/Cmd+Shift+U does nothing, in Telement and in Element. Decided: fix it upstream, as Telement's rule says; ports don't list it until then. (TL-CMP-018)
+36. **App badge color on Windows and the browser tab.** The overlay and favicon badges are Element's red. Decided: they stay red, like the system badges on macOS, iOS and Android. (TL-NTF-002)
 
 ### Media, stickers and GIFs
 
-37. **Tapping a GIF with autoplay off.** Recommendation: the first tap plays it in place, the next opens the viewer. (TL-MED-010)
-38. **Recording a video message on a phone.** Recommendation: start on the front camera, offer a flip button, and allow review of a locked recording, as Telegram's mobile apps do. (TL-MED-013)
-39. **A playing video message when the app goes to the background.** Recommendation: pause it. (TL-MED-023)
-40. **Stickers in reply quotes.** A quoted sticker follows "Autoplay GIFs" instead of the sticker looping modes. Recommendation: apply the sticker modes to quotes too, starting on Desktop. (TL-STK-010)
-41. **Emoticon-only room packs.** Room settings › Stickers shows such a pack as "0 stickers", and its "Delete pack" deletes the emoticons for every client. Recommendation: leave packs without stickers out of that list, starting on Desktop. (TL-STK-021)
-42. **Room emoticons in reactions.** Element's iOS app offers a room's custom emoticons in its reaction picker; Desktop doesn't. Recommendation: keep it on iOS and add it nowhere else for now. (TL-STK-021)
+37. **Tapping a GIF with autoplay off.** Decided: the first tap plays it in place, the next opens the viewer. (TL-MED-010)
+38. **Recording a video message on a phone.** Decided: start on the front camera, offer a flip button, and allow review of a locked recording, as Telegram's mobile apps do. (TL-MED-013)
+39. **A playing video message when the app goes to the background.** Decided: it keeps playing its sound, like a voice message. (TL-MED-023)
+40. **Stickers in reply quotes.** A quoted sticker follows "Autoplay GIFs" instead of the sticker looping modes. Decided: the sticker modes apply to quotes too, starting on Desktop. (TL-STK-010)
+41. **Emoticon-only room packs.** Room settings › Stickers shows such a pack as "0 stickers", and its "Delete pack" deletes the emoticons for every client. Decided: packs without stickers are left out of that list, starting on Desktop. (TL-STK-021)
+42. **Room emoticons in reactions.** Deferred with iOS. Element's iOS app offers a room's custom emoticons in its reaction picker; Desktop doesn't. Recommendation: keep it on iOS and add it nowhere else for now. (TL-STK-021)
 43. **Copied packs and Update.** A copy keeps its original's `imported_from`, so re-importing that Telegram set may offer to update the copy. Recommendation: drop `imported_from` from copies, starting on Desktop. (TL-DAT-003)
 
 ### Rooms
 
-44. **Room header on phones.** Recommendation: the title and avatar open Room info; the bar shows the call button and an overflow menu with Search, Threads and People. (TL-ROM-005)
-45. **New group order.** Telegram asks for members first. Recommendation: keep Element's order (name, topic, privacy, then invites). (TL-ROM-020)
+44. **Room header on phones.** Decided: the title and avatar open Room info; the bar shows the call button and an overflow menu with Search, Threads and People. (TL-ROM-005)
+45. **New group order.** Telegram asks for members first. Decided: Element's order (name, topic, privacy, then invites). (TL-ROM-020)

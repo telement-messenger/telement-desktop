@@ -439,7 +439,7 @@ Other clients ignore the source field (TL-DAT-003).
     - still: the system asks for reduced motion; first frame, hovered or not.
 - The first frame is the still a sticker carries as its thumbnail, as Telement's own always do (TL-STK-012). Without one, an animated image shows the server's 128×128 thumbnail in the pickers and sheets and a frame drawn from the image in chats; a video sticker pauses on its first frame.
 - Video stickers pause while off screen and resume where they were; when they stop playing (the pointer leaves in the hover mode) they go back to their first frame.
-- Animated stickers get no "GIF" badge, except in reply quotes. A quoted sticker follows "Autoplay GIFs" (TL-MED-010) instead of these modes: with that on (the default) it loops; with it off, or under reduced motion, it shows its still with Element's bordered "GIF" label and plays while hovered. Open question: this looks unintended; should quotes follow the three modes too?
+- Animated stickers get no "GIF" badge, except in reply quotes. A quoted sticker follows "Autoplay GIFs" (TL-MED-010) instead of these modes: with that on (the default) it loops; with it off, or under reduced motion, it shows its still with Element's bordered "GIF" label and plays while hovered. Quotes are to follow the three modes too, starting on Desktop ([open question 40](porting-guide.md#open-questions)).
 - Under reduced motion the switch is disabled and treated as off, with "Off while your system is set to reduce motion." under its label. Changes apply at once.
 
 **Data and interop:** `Stickers.loopAnimated` in `im.vector.web.settings`.
@@ -927,12 +927,12 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 **Behavior:**
 
 - Pack images whose usage is only `emoticon` are never offered in the Stickers tab, the suggestions or a pack's sheet. An emoticon-only pack doesn't show in Settings › Stickers either, so Telement can't disable one another client enabled. The editor keeps a mixed pack's emoticons (TL-STK-011).
-- One exception: Room settings › Stickers shows an emoticon-only room pack as "0 stickers" with Edit to whoever may change it (TL-STK-015). Its editor opens empty and can't save, but its "Delete pack" deletes the emoticons for every client in the room. Open question: prevent this, or say what the pack holds.
+- One exception: Room settings › Stickers shows an emoticon-only room pack as "0 stickers" with Edit to whoever may change it (TL-STK-015). Its editor opens empty and can't save, but its "Delete pack" deletes the emoticons for every client in the room. Packs without stickers are to be left out of that list, starting on Desktop ([open question 41](porting-guide.md#open-questions)).
 - Every pack Telement creates, copies or imports has `usage: ["sticker"]`. Editing another app's pack keeps its `pack.usage`.
 - Inline emoticons in a message's `formatted_body` render through the server's thumbnail at the size the tag asks (at most 800×600), animated when "Autoplay GIFs" is on (the default); with it off, they play while hovered.
 - Image reactions (an `mxc://` URL as the reaction key) show only with upstream's Labs flag "Render custom images in reactions", off by default. Copy image skips custom reactions (TL-TML-019).
 - Telegram custom emoji sets: the zip import brings one in as an ordinary sticker pack, its 100px images kept at that size and shown at 208px in chats (TL-TGM-005); the account import lists them but doesn't import them (TL-TGM-001).
-- Open question: where an app's upstream offers a room's custom emoticons in the reaction picker, keep that, add it to every app, or drop it?
+- Where an app's upstream offers a room's custom emoticons in the reaction picker, as Element's iOS app does, is settled with iOS ([open question 42](porting-guide.md#open-questions)).
 
 **Data and interop:** `pack.usage` and `images.<shortcode>.usage` values `emoticon` and `sticker` (TL-DAT-001). Inline emoticons in `formatted_body` as MSC2545 clients such as Cinny and FluffyChat send them, for example `<img data-mx-emoticon src="mxc://example.org/blob" alt=":blob:" title=":blob:" height="32">`. Showing them is the part to match: without it those messages show `:blob:` text.
 

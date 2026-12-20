@@ -42,11 +42,11 @@ A Priority line can split an entry, for example "P1 (the edit format is P0)"; th
 
 ### Parity legend
 
-| Mark | Meaning                                              |
-| ---- | ---------------------------------------------------- |
-| ✓    | Shipped on that platform as the entry describes it.  |
-| ☐    | Not shipped yet, or the specification changed since. |
-| n/a  | Doesn't apply on that platform.                      |
+| Mark | Meaning                                                                     |
+| ---- | --------------------------------------------------------------------------- |
+| ✓    | Merged and tested on that platform's main branch as the entry describes it. |
+| ☐    | Not shipped yet, or the specification changed since.                        |
+| n/a  | Doesn't apply on that platform.                                             |
 
 A Desktop-only entry is n/a on phones unless a port builds a counterpart under the same entry; its Priority line then names the counterpart, and the boxes track it.
 

@@ -217,7 +217,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 **On phones:**
 
 - The same list with rows tall enough to touch; a tap completes.
-- Whether phones offer `/` commands is undecided ([open questions](porting-guide.md#open-questions)).
+- Phones offer no `/` commands ([open question 25](porting-guide.md#open-questions)).
 
 **Priority:** P2
 
@@ -394,7 +394,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 **On phones:**
 
 - The same gestures and distances by touch. A tap outside the round button, or the system's back gesture where there is one, asks to discard a locked recording.
-- Undecided: the system's own touch slop instead of 4px, and haptics on start, lock and cancel ([open questions](porting-guide.md#open-questions)).
+- The system's own touch slop instead of 4px, and haptics on start, lock and cancel ([open question 26](porting-guide.md#open-questions)).
 - Telegram's phone apps also pause and continue a recording, trim it, and preview a locked video; Telement doesn't.
 
 **Priority:** P1
@@ -621,7 +621,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
     5. the room or thread: Ctrl+Alt+V (Cmd+Option+V) switches the record mode (TL-CMP-010).
 - Removed: Element's Ctrl/Cmd+; sticker picker shortcut and its "Send a sticker" row.
 - In Settings > Keyboard the two reply shortcuts come after "Cancel replying to a message" under Composer, and "Switch between voice and video messages" after "Upload a file" under Room.
-- Known gap, an Element bug: Ctrl/Cmd+Shift+U "Upload a file" is listed under Room but does nothing. Ports don't list it until that is decided ([open questions](porting-guide.md#open-questions)).
+- Known gap, an Element bug: Ctrl/Cmd+Shift+U "Upload a file" is listed under Room but does nothing. It is to be fixed upstream; ports don't list it until then ([open question 35](porting-guide.md#open-questions)).
 
 **Data and interop:** None. Key binding IDs as in TL-FND-049.
 

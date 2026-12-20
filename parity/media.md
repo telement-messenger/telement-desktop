@@ -324,7 +324,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Defaults.
 - Tests: `ImageBodyViewModel.test.ts`, `ImageBodyViewGifBadge.test.tsx`, `animationMode.test.ts`.
 
-**On phones:** Open question: with autoplay off, a first tap could play the GIF in place and a second open the viewer.
+**On phones:** With autoplay off, the first tap plays the GIF in place and the next opens the viewer ([open question 37](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -418,7 +418,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes) › The record button, While recording.
 - Tests: `VideoNoteRecorder.test.ts`, `VideoNoteCameraView.test.tsx`, `ComposerRecorderViewModel.test.ts`; Playwright `video-notes/video-notes.spec.ts`.
 
-**On phones:** Open question: Telegram's phone apps let the user review a locked recording before sending. Should Telement, and should it start on the front camera with a flip button?
+**On phones:** Recording starts on the front camera, with a flip button, and a locked recording can be reviewed before sending, as in Telegram's phone apps ([open question 38](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -733,7 +733,7 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 **On phones:**
 
 - The pane sits under the chat's top bar, and at the top of the chat list and the other tabs.
-- Voice messages keep playing while the app is in the background. Open question: does a round video message play on as sound there, or pause?
+- Voice messages keep playing while the app is in the background. A round video message keeps playing its sound there too ([open question 39](porting-guide.md#open-questions)).
 
 **Priority:** P1
 

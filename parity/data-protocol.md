@@ -758,7 +758,7 @@ nor the `io.element.performance_metrics` key inside a message's content.
 - Markers inside Telement's own lists: `telegram:<document id>` as a saved GIF's `source` and a favorite sticker's `origin` (TL-TGM-004, TL-TGM-009).
 - Device storage: Telement's keys in `mx_local_settings` (TL-DAT-012).
 - Config: `giphy.api_key`; Desktop's `telegram_api_id` and `telegram_api_hash` (TL-DAT-014).
-- Pushers, not yet confirmed: Telement's `app_id` per platform, with the device's push key in `data` (TL-NTF-016).
+- Pushers: Telement's `app_id` per platform, with the device's push key in `data` (TL-NTF-016).
 - OAuth client registration: `client_name` `Telement`, `client_uri` and `logo_uri` on `telement.hloth.dev`, and the redirect on the scheme `dev.hloth.telement` (TL-SEC-001), which SSO and CAS returns use too (TL-SEC-002).
 - Never sent: `io.element.performance_metric` and the `io.element.performance_metrics` content key (TL-DAT-015); `im.vector.analytics` (TL-DAT-019).
 - `dev.hloth.telement.*` is Telement's namespace, the reverse of `telement.hloth.dev`. Every app uses exactly these names; a new one belongs in this list before it ships.
@@ -838,7 +838,7 @@ A pin: `PUT /_matrix/client/v3/user/{userId}/rooms/{roomId}/tags/m.favourite` wi
         - Media is downloaded only from `https` URLs on `giphy.com` or `*.giphy.com`.
     - Telegram, only during an account import, logged out when it ends (TL-TGM-002).
     - Telement's Forgejo, Desktop only: `https://git.hloth.dev/api/v1/repos/telement/telement-desktop/releases/latest`, 30 seconds after start, then hourly, with minisign-checked downloads (TL-NTF-004).
-    - Phones only: Telement's own push gateway, with Apple's and Google's push services or the user's UnifiedPush distributor behind it (TL-NTF-016, not yet confirmed), and a map tile service with Telement's own key where the app can't use the homeserver's tile server (TL-FND-009, TL-FND-011).
+    - Phones only: Telement's own push gateway, with Apple's and Google's push services or the user's UnifiedPush distributor behind it (TL-NTF-016), and OpenFreeMap's tiles, which need no key or account, where the homeserver advertises no tile server (TL-FND-009, TL-FND-011).
 - Kept from Element on purpose, to revisit (TL-FND-010): the identity server `https://vector.im`, the Scalar integration manager (`scalar.vector.im`), Jitsi at `meet.element.io`, Element Call (the embedded package unless `Developer.elementCallUrl` is set), Element's help pages, `web_base_url` `app.element.io`, and the mobile guide's sign-in through `mobile.element.io`. An app without widgets needs neither Scalar nor Jitsi.
 - Opened in the browser, never fetched by the app: `t.me` links (a bridged sticker's pack, `t.me/stickerszipbot`), `matrix.to` links (Telement routes them itself, TL-DAT-005), Telement's site and releases page.
 - Removed; no Telement app should contact them:

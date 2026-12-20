@@ -1071,6 +1071,15 @@ Deferred work:
 | 2026-12-18 | The splash screen leaves once the first sync completes and says "Waiting for network…" or "Updating…" under its spinner.                    | [Behavior changes](#behavior-changes)                                                |
 | 2026-12-18 | The Android app's pusher app ID is `dev.hloth.telement.android`.                                                                            | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-20 | The user's GIFs hold 400, as many as Telegram keeps with Premium, so any Telegram account's fit.                                            | [GIFs](#gifs)                                                                        |
+| 2026-12-20 | Sender names go inside the first bubble on every app; Desktop moves them there too.                                                         | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | Voice message waveforms fit the bubble's width on every app; Desktop stops clipping them at 39 bars.                                        | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | Notifications use the chat list's wording for stickers and verification requests, built by one function, Desktop first.                     | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | Reply quotes follow the sticker looping modes, and Room settings › Stickers leaves out packs without stickers, Desktop first.               | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | The Windows overlay and browser badges stay red; Ctrl/Cmd+Shift+U is fixed upstream first.                                                  | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | Phone push goes through Telement's gateway at telement.hloth.dev, in the newest encrypted push format homeservers support.                  | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | Phone maps use the homeserver's tile server, else OpenFreeMap; Telement has no map key.                                                     | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | A port ticks a parity box once the entry is merged and tested on its main branch.                                                           | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-20 | The phone apps get the Telegram account import; Telement never looks at the stores' crash reports.                                          | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 
 ## Upstream merge log
 

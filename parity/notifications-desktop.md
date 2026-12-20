@@ -22,7 +22,7 @@ How Telement tells the user about new messages outside the open chat (notificati
     - a location: "`<sender>` has shared their location";
     - an audio file or voice message: "`<sender>`: `<body>`";
     - an event without a body: Element's sentence for it, such as "`<sender>` sent a sticker.".
-- Undecided: whether notifications should follow the room list's wording (TL-LST-006), which shows "`<first emoji>` Sticker" and "Verification request". Until then match Desktop, and build both texts with one function so they change together.
+- Notifications are to follow the room list's wording (TL-LST-006), "`<first emoji>` Sticker" and "Verification request", built by one function so both change together, starting on Desktop ([open question 34](porting-guide.md#open-questions)). Until Desktop changes, match it.
 - "Show message in desktop notification" (`notificationBodyEnabled`) off: only the title shows.
 - Icon: the sender's avatar, cropped to 40×40, unless low bandwidth mode is on.
 - The system notification is silent; Telement plays its own sound (TL-NTF-014).
@@ -80,7 +80,7 @@ How Telement tells the user about new messages outside the open chat (notificati
     - Click: hides the window when it is visible and focused, else brings it forward. Menu: "Show/Hide", a separator, "Quit".
 - Closing the window: macOS hides the app, as ⌘H does; Windows and Linux hide the window to the tray while the tray icon is on, and quit otherwise.
 - Browser build: the favicon badge and the page title; an installed PWA sets the same number on its app icon instead of the favicon, where the browser can.
-- The overlay and favicon badges stay Element's red and the Dock badge the system's, as Telegram's is; Telement's own counters use the accent (TL-LST-013).
+- The overlay and favicon badges stay Element's red ([open question 36](porting-guide.md#open-questions)) and the Dock badge the system's, as Telegram's is; Telement's own counters use the accent (TL-LST-013).
 - Telegram's Badge Counter settings have no counterpart: Telement always counts chats, never muted ones, as Telegram does with Include Muted Chats and Count Unread Messages off.
 
 **Data and interop:** Derived from the server's unread counts (`unread_notifications` and `unread_thread_notifications` in sync), `m.push_rules`, invites, local unsent messages and the room type in `m.room.create`. Nothing is written.
@@ -536,7 +536,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 **Behavior:**
 
-- Status: the recommended design, not yet confirmed ([porting guide › Push notifications](porting-guide.md#push-notifications); [open question 8](porting-guide.md#open-questions)). The pusher fields and the payload format are one contract between both phone apps and the gateway; change them only through this entry.
+- Status: decided, with payloads in the newest encrypted push format of an MSC that homeservers can support, where possible ([porting guide › Push notifications](porting-guide.md#push-notifications); [open question 8](porting-guide.md#open-questions)). The pusher fields and the payload format are one contract between both phone apps and the gateway; change them only through this entry.
 - Each signed-in device registers an HTTP pusher, and removes it at sign-out:
     - `app_id`: Telement's own, one per platform, never Element's: `dev.hloth.telement.android` on Android, for every build type; on iOS for example `dev.hloth.telement.ios.prod`;
     - `pushkey`: the APNs device token, the FCM registration token or the UnifiedPush endpoint;
@@ -564,7 +564,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 - `POST /_matrix/client/v3/pushers/set` with `kind: "http"`, `app_id`, `pushkey`, `app_display_name`, `device_display_name`, `lang`, `data: {"url": "https://<gateway>/_matrix/push/v1/notify", "format": "event_id_only", …}` plus the public push key under MSC3013's field names, and `device_id` and `enabled` (stable names, or `org.matrix.msc3881.*` while unstable).
 - The gateway receives `{"notification": {"event_id", "room_id", "counts": {"unread"}, "prio", "devices": [{"app_id", "pushkey", "pushkey_ts", "data"}]}}`, where each device's `data` is its pusher's `data` without `url`.
 - What reaches APNs, FCM or the UnifiedPush endpoint: the ciphertext of `{"room_id", "event_id", "unread"}` padded to one fixed size, for example 1024 bytes of plaintext (a room ID and an event ID are each at most 255 bytes), which fits the 4 KB payload limits of APNs and FCM. On iOS the APNs payload adds only the constant placeholder alert and `mutable-content`.
-- Where the gateway runs is undecided (TL-DAT-018, open question 8).
+- The gateway runs at `telement.hloth.dev` (TL-DAT-018, open question 8).
 
 **Settings:** On Desktop, "Enable notifications for this device" (`deviceNotificationsEnabled`) writes `is_silenced` for its own session, and the Devices tab's push notification toggle for another session sets its pusher's `enabled` (found by the pusher's `device_id`), or its `is_silenced` when it has no pusher (upstream). On a phone the same switch should also turn its own pusher off.
 

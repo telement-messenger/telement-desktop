@@ -66,7 +66,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **On phones:**
 
-- Telegram's phone apps put the name inside the first bubble. Keep it above until the owner decides ([open questions](porting-guide.md#open-questions)).
+- The name goes inside the first bubble on every app, as in Telegram's phone apps; Desktop is to move it there too ([open question 27](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -94,7 +94,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **On phones:**
 
-- On a 390pt screen a text bubble's text gets about 250pt. Telegram's phone bubbles are wider; whether to follow them is undecided ([open questions](porting-guide.md#open-questions)).
+- On a 390pt screen a text bubble's text gets about 250pt. Telegram's phone bubbles are wider: phones use Telegram's phone measure, measured on a device; tablets keep Desktop's rule ([open question 28](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -347,7 +347,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 - On a 390pt screen the audio and voice limit is 274pt for other people, which leaves the player about 216pt.
 - A file bubble must end inside the screen: don't copy Desktop's overrun.
-- Whether to fit the waveform's bars to the width instead of clipping them is undecided ([open questions](porting-guide.md#open-questions)).
+- The waveform's bars fit the bubble's width on every app, so the whole recording shows; Desktop is to stop clipping them ([open question 29](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -514,7 +514,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **On phones:**
 
-- Telegram's phone apps show typing in the chat header instead. Which to follow is undecided ([open questions](porting-guide.md#open-questions)).
+- Telegram's phone apps show typing in the chat header instead, and so do Telement's on phones; tablets keep the row ([open question 30](porting-guide.md#open-questions)).
 
 **Priority:** P2
 
@@ -588,7 +588,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 **On phones:**
 
 - Long press opens the menu, with a haptic tick. Telegram for iOS lifts the message over a blurred chat; Telegram for Android shows a popup.
-- How to select part of a message's text is undecided ([open questions](porting-guide.md#open-questions)).
+- Part of a message's text is selected through a "Select text" item in the message menu, which opens the text where it can be selected ([open question 31](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -625,7 +625,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 **On phones:**
 
 - The chevron opens the emoji picker as a sheet.
-- Double-tapping a message reacts, as in Telegram. Which emoji it sends is undecided ([open questions](porting-guide.md#open-questions)).
+- Double-tapping a message reacts, as in Telegram. It sends a quick reaction the user picks in Settings, the heart by default ([open question 32](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
@@ -793,7 +793,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **On phones:**
 
-- "Focused and visible" means the app in the foreground with the chat on screen; any touch or scroll is activity. Whether that chat counts as read without a touch is undecided ([open questions](porting-guide.md#open-questions)); on Desktop it doesn't.
+- "Focused and visible" means the app in the foreground with the chat on screen; any touch or scroll is activity. On phones an open chat in the foreground counts as read without a touch, as it fills the screen ([open question 33](porting-guide.md#open-questions)); on Desktop it doesn't.
 
 **Priority:** P1
 

@@ -183,7 +183,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 **On phones:**
 
-- The bar fits two or three actions. Recommended (open question 44): the title and avatar open Room info; the bar shows the call button and an overflow menu with Search, Threads and People. Telegram for iOS shows the name in the middle and the avatar at the end, with calls and search in the info page and its "…" menu; Telegram for Android shows a call button and a "⋮" menu.
+- The bar fits two or three actions. Decided (open question 44): the title and avatar open Room info; the bar shows the call button and an overflow menu with Search, Threads and People. Telegram for iOS shows the name in the middle and the avatar at the end, with calls and search in the info page and its "…" menu; Telegram for Android shows a call button and a "⋮" menu.
 - Recommended: calls use the system's picture-in-picture.
 
 **Priority:** P1
@@ -294,7 +294,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 **On phones:**
 
-- Recommended (open question 17): spaces are a horizontal tab strip over the chat list, as Telegram's phone apps show folders, the selected tab in the selection color with an inverted badge. Counters on the tabs should keep a fixed size at large text sizes, or the strip overflows.
+- Decided (open question 17): spaces are a horizontal tab strip over the chat list, as Telegram's phone apps show folders, the selected tab in the selection color with an inverted badge. Counters on the tabs should keep a fixed size at large text sizes, or the strip overflows.
 - A space opens on tap, and its menu on long press.
 - Tablets can keep a narrow space column.
 
@@ -672,7 +672,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 **On phones:**
 
-- Recommended (open question 45): creating a room is a form screen in Element's order (name, topic, privacy, then invites). Telegram's New Group asks for members first, then the name and photo.
+- Decided (open question 45): creating a room is a form screen in Element's order (name, topic, privacy, then invites). Telegram's New Group asks for members first, then the name and photo.
 
 **Priority:** P1
 
@@ -771,7 +771,7 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 **On phones:**
 
 - The apps do offer Location, in the attachment sheet, with the system's location permission. Recommended: a live share keeps updating while the app is in the background.
-- Maps use Telement's own map key or the homeserver's tile server (TL-FND-009, TL-FND-011).
+- Maps use the homeserver's advertised tile server, else OpenFreeMap, which needs no key or account; check its terms before building (TL-FND-009, TL-FND-011).
 - The viewer has the same parts. Recommended: a full-screen map with the list of sharers in a sheet over it, much as in Telegram's phone apps (not checked in their current versions), and the user's own status with Stop.
 
 **Priority:** P0

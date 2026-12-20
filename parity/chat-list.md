@@ -65,7 +65,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 **On phones:**
 
 - One row of chips that scrolls sideways, without the chevron.
-- Recommended (open question 18): the filters stay chips, under the space tabs. Telegram's phone apps show the user's own folders as tabs there, and these filters are fixed.
+- Decided (open question 18): the filters stay chips, under the space tabs. Telegram's phone apps show the user's own folders as tabs there, and these filters are fixed.
 
 **Priority:** P1
 
@@ -134,7 +134,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 **On phones:**
 
 - A chat opens full screen, so rows have pressed and focused states but no lasting selection.
-- The inset plate or a full-width highlight is open question 19. The 72 and 48 sizes stay unless the owner picks Telegram's phone metrics.
+- The inset plate or a full-width highlight is open question 19, decided from mockups. The 72 and 48 sizes stay unless the owner picks Telegram's phone metrics.
 - The row's menu actions are also accessibility actions, as there is no hover button.
 
 **Priority:** P1
@@ -340,7 +340,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 **On phones:**
 
-- Whether the 12 or 24 hours follow the account's setting or the system's is open question 20.
+- The 12 or 24 hours follow the account's `showTwelveHourTimestamps` when set, else the system's setting (open question 20).
 
 **Priority:** P1
 
@@ -477,9 +477,9 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 **On phones:**
 
-- Long press opens the same actions in the same order. Telegram for iOS shows a preview of the chat above its menu; Telegram for Android instead selects the chat and shows actions in the toolbar, and which of the two Android follows is open question 21.
+- Long press opens the same actions in the same order. Telegram for iOS shows a preview of the chat above its menu; Telegram for Android instead selects the chat and shows actions in the toolbar. Android follows Telegram for Android: long press selects chats, with actions for all selected chats in the top bar (open question 21).
 - The notification levels are a nested menu or a second sheet, with a check on the current one.
-- Recommended (open question 21): swipe actions for Mark as read or unread, Pin and Mute. Telegram's usual swipe archives, which Telement doesn't have; Telegram for Android lets the user choose among Pin, Read, Archive, Mute, Delete and Change Folder.
+- On Android, swiping left runs one action the user picks in Settings: Mute, Pin or Mark as read (open question 21). Telegram's usual swipe archives, which Telement doesn't have; Telegram for Android lets the user choose among Pin, Read, Archive, Mute, Delete and Change Folder.
 
 **Priority:** P1
 
@@ -539,7 +539,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 **On phones:**
 
 - Verification, backup and similar prompts are cards at the top of the chat list, where Telegram's phone apps show their suggestions.
-- Incoming calls use the system's call screen, with the card as a fallback (open question 22). There are no update toasts (TL-NTF-006).
+- Incoming calls use the system's call screen, with the card as a fallback; other toasts show only at the top of the chat list (open question 22). There are no update toasts (TL-NTF-006).
 
 **Priority:** P2
 
@@ -600,7 +600,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 **On phones:**
 
 - The header is the top bar, with the title or sync status, the sort menu and compose. Telegram for iOS has compose at the bar's end, Telegram for Android a floating pencil button; either works.
-- Whether Dial pad and Explore rooms move into the compose menu is open question 23.
+- Whether Dial pad and Explore rooms move into the compose menu is open question 23, decided from mockups.
 
 **Priority:** P1
 
@@ -738,7 +738,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 **On phones:**
 
-- The notice gets wording of its own. Recommended (open question 24): it says that encrypted messages are found from the time indexing started.
+- The notice gets wording of its own (open question 24): "Encrypted messages are found from the time this device started indexing them."
 - The server's results for unencrypted chats are merged in as on Desktop.
 
 **Priority:** P1
@@ -796,7 +796,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 **On phones:**
 
-- The chat list is the app's root screen, in the same order. Where the spaces go is open question 17 (TL-ROM-008).
+- The chat list is the app's root screen, in the same order. The spaces are a strip of tabs over it, "All chats" first (open question 17, TL-ROM-008).
 - Tablets in landscape can keep spaces, chat list and chat side by side.
 
 **Priority:** P1
