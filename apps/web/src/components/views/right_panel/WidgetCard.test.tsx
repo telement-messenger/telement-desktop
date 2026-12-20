@@ -11,13 +11,14 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "test-utils-rtl";
 import { type MatrixClient, Room } from "matrix-js-sdk/src/matrix";
-import { MatrixWidgetType } from "matrix-widget-api";
+import { MatrixWidgetType, WidgetKind } from "matrix-widget-api";
 import { clientAndSDKContextRenderOptions, stubClient, TestSDKContext } from "test-utils";
 
 import WidgetCard from "./WidgetCard";
 import { type IApp } from "../../../stores/WidgetStore";
 import WidgetUtils, { useWidgets } from "../../../utils/WidgetUtils";
 import { type WidgetLayoutStore } from "../../../stores/widgets/WidgetLayoutStore";
+import { ElementWidget } from "../../../stores/widgets/WidgetMessaging";
 
 vi.mock("../../../utils/WidgetUtils");
 // The widget's iframe has nothing to do with the card's header
@@ -27,6 +28,7 @@ describe("<WidgetCard />", () => {
     let client: MatrixClient;
     let room: Room;
     let sdkContext: TestSDKContext;
+    let etherpad: IApp;
 
     beforeEach(() => {
         client = stubClient();
@@ -37,20 +39,21 @@ describe("<WidgetCard />", () => {
         } as unknown as WidgetLayoutStore;
         room = new Room("!room:server", client, client.getSafeUserId());
         vi.mocked(WidgetUtils.getWidgetName).mockReturnValue("Etherpad");
-        vi.mocked(useWidgets).mockReturnValue([
-            {
-                id: "etherpad",
-                roomId: room.roomId,
-                eventId: "$event",
-                creatorUserId: client.getSafeUserId(),
-                type: MatrixWidgetType.Custom,
-                name: "Etherpad",
-                url: "https://example.org/etherpad",
-            },
-        ] satisfies IApp[]);
+        etherpad = {
+            id: "etherpad",
+            roomId: room.roomId,
+            eventId: "$event",
+            creatorUserId: client.getSafeUserId(),
+            type: MatrixWidgetType.Custom,
+            name: "Etherpad",
+            url: "https://example.org/etherpad",
+        };
+        vi.mocked(useWidgets).mockReturnValue([etherpad]);
     });
 
     it("shows the options button with the overflow icon the other card headers' options buttons have", () => {
+        // A widget the user allowed to load, so that its menu offers to revoke that
+        sdkContext.widgetPermissionStore.grantLoadPermission(new ElementWidget(etherpad), WidgetKind.Room, room.roomId);
         render(<WidgetCard room={room} widgetId="etherpad" />, clientAndSDKContextRenderOptions(client, sdkContext));
 
         const options = screen.getByRole("button", { name: "Options" });
