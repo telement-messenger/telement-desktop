@@ -12,8 +12,7 @@ import type BasePlatform from "../../BasePlatform";
 import type { TelegramImportConnection, TelegramImportEvent } from "../../BasePlatform";
 import PlatformPeg from "../../PlatformPeg";
 import { filterBoolean } from "../../utils/arrays";
-import { importTelegramGifs } from "../gifs/importGifs";
-import { savedGifSources } from "../gifs/savedGifs";
+import { importTelegramGifs, planTelegramGifs } from "../gifs/importGifs";
 import { saveImportedSet } from "../stickers/saveImportedSet";
 import type { StickerEntry } from "../stickers/stickerCollections";
 import { importTelegramFavorites, planTelegramFavorites } from "./telegramFavorites";
@@ -27,7 +26,6 @@ import {
     type TelegramImportState,
     type TelegramLibrary,
     type TelegramSetEntry,
-    telegramImportKey,
 } from "./TelegramImportState";
 
 function text(value: unknown): string | undefined {
@@ -193,14 +191,13 @@ export class TelegramImport {
 
     /**
      * Downloads and imports what the user chose: saved GIFs, then each set as new packs without review, then favorite
-     * stickers, which may be of those sets. Skips GIFs and favorites imported before; logs out when done. Once the
-     * import ends, as when the dialog closes, it stops before the next set or the favorites.
+     * stickers, which may be of those sets. Skips GIFs and favorites imported before and GIFs that don't fit; logs out
+     * when done. Once the import ends, as when the dialog closes, it stops before the next set or the favorites.
      */
     public async importChosen(choice: TelegramImportChoice): Promise<void> {
         const library = this.library;
         if (this.current.step !== "choosing" || !library) return;
-        const known = savedGifSources(this.client);
-        const gifs = choice.gifs ? library.gifs.filter((gif) => !known.has(telegramImportKey(gif.id))) : [];
+        const { gifs, leftOut } = choice.gifs ? planTelegramGifs(this.client, library.gifs) : { gifs: [], leftOut: 0 };
         const sets = library.stickerSets.filter((set) => choice.sets.includes(set.id));
         const favorites = choice.favorites ? planTelegramFavorites(this.client, library, sets) : undefined;
         const wanted = [...gifs, ...sets.flatMap((set) => set.stickers ?? []), ...(favorites?.single ?? [])];
@@ -222,7 +219,7 @@ export class TelegramImport {
         }
 
         const result: TelegramImportResult = {
-            gifs: { added: 0, failed: 0, repeated: 0 },
+            gifs: { added: 0, failed: 0, repeated: 0, leftOut },
             favorites: { added: 0, failed: 0, leftOut: 0 },
             sets: { imported: 0, failed: 0 },
         };
@@ -237,9 +234,10 @@ export class TelegramImport {
         };
         try {
             if (gifs.length > 0) {
-                result.gifs = await importTelegramGifs(this.client, gifs, take, (gifsDone) =>
+                const imported = await importTelegramGifs(this.client, gifs, take, (gifsDone) =>
                     this.set({ step: "importing", done: gifsDone, total }),
                 );
+                result.gifs = { ...imported, leftOut };
                 done = gifs.length;
             }
             for (const set of sets) {

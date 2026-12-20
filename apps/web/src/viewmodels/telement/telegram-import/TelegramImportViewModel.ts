@@ -17,16 +17,13 @@ import { toDataURL } from "qrcode";
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { COUNTRIES } from "../../../phonenumber";
-import { savedGifSources } from "../../../telement/gifs/savedGifs";
+import { planTelegramGifs } from "../../../telement/gifs/importGifs";
+import { MAX_SAVED_GIFS } from "../../../telement/gifs/savedGifs";
 import { findImportedPacks } from "../../../telement/stickers/importStickerPack";
 import { MAX_FAVORITE_STICKERS } from "../../../telement/stickers/stickerCollections";
 import { newTelegramFavorites } from "../../../telement/telegram-import/telegramFavorites";
 import type { TelegramImport } from "../../../telement/telegram-import/TelegramImport";
-import {
-    type TelegramImportState,
-    type TelegramLibrary,
-    telegramImportKey,
-} from "../../../telement/telegram-import/TelegramImportState";
+import { type TelegramImportState, type TelegramLibrary } from "../../../telement/telegram-import/TelegramImportState";
 
 /** The checklist's line of the saved GIFs. */
 const GIFS_ID = "gifs";
@@ -131,8 +128,7 @@ export class TelegramImportViewModel
         const { client } = this.props;
         const items: TelegramImportViewItem[] = [];
         if (library.gifs.length > 0) {
-            const known = savedGifSources(client);
-            const imported = library.gifs.every((gif) => known.has(telegramImportKey(gif.id)));
+            const imported = planTelegramGifs(client, library.gifs).gifs.length === 0;
             items.push({
                 id: GIFS_ID,
                 kind: "gifs",
@@ -236,6 +232,8 @@ export class TelegramImportViewModel
                 return {
                     name: "done",
                     gifsAdded: state.result.gifs.added,
+                    gifsLeftOut: state.result.gifs.leftOut,
+                    gifsLimit: MAX_SAVED_GIFS,
                     favoritesAdded: state.result.favorites.added,
                     favoritesLeftOut: state.result.favorites.leftOut,
                     favoritesLimit: MAX_FAVORITE_STICKERS,

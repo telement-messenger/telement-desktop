@@ -14,7 +14,7 @@ import type BasePlatform from "../../BasePlatform";
 import type { TelegramImportConnection, TelegramImportEvent } from "../../BasePlatform";
 import { accountDataClient } from "../../test/telement/accountDataClient";
 import { importTelegramGifs } from "../gifs/importGifs";
-import { SAVED_GIFS_EVENT_TYPE } from "../gifs/savedGifs";
+import { MAX_SAVED_GIFS, SAVED_GIFS_EVENT_TYPE } from "../gifs/savedGifs";
 import { saveImportedSet } from "../stickers/saveImportedSet";
 import { importTelegramFavorites } from "./telegramFavorites";
 import { TelegramImport } from "./TelegramImport";
@@ -118,7 +118,7 @@ describe("TelegramImport", () => {
         vi.restoreAllMocks();
     });
 
-    async function signedIn(): Promise<void> {
+    async function signedIn(library = LIBRARY): Promise<void> {
         await telegram.start();
         emit({ event: "ready" });
         telegram.usePhone();
@@ -126,7 +126,7 @@ describe("TelegramImport", () => {
         emit({ event: "codeSent", via: "app", length: 5 });
         telegram.submitCode("12345");
         emit({ event: "signedIn", phone: "491511234417" });
-        emit(LIBRARY);
+        emit(library);
     }
 
     it("says why a platform can't import", async () => {
@@ -299,12 +299,32 @@ describe("TelegramImport", () => {
         expect(telegram.state).toEqual({
             step: "done",
             result: {
-                gifs: { added: 1, failed: 0, repeated: 0 },
+                gifs: { added: 1, failed: 0, repeated: 0, leftOut: 0 },
                 favorites: { added: 0, failed: 0, leftOut: 0 },
                 sets: { imported: 1, failed: 0 },
             },
         });
         expect(connection.end).toHaveBeenCalledTimes(1);
+    });
+
+    it("takes only the newest GIFs that fit, without downloading the rest, and counts those", async () => {
+        const gifs = Array.from({ length: MAX_SAVED_GIFS + 3 }, (_, index) => ({
+            id: `gif${index}`,
+            mimetype: "video/mp4",
+            size: 1,
+            hasThumb: false,
+        }));
+        const fitting = gifs.slice(0, MAX_SAVED_GIFS).map(({ id }) => id);
+        await signedIn({ ...LIBRARY, gifs });
+        emit({ event: "libraryDone" });
+
+        const imported = telegram.importChosen({ gifs: true, favorites: false, sets: [] });
+        expect(sent.at(-1)).toEqual({ cmd: "download", ids: fitting });
+        emit({ event: "downloaded" });
+        await imported;
+
+        expect(vi.mocked(importTelegramGifs).mock.calls[0][1].map((gif) => gif.id)).toEqual(fitting);
+        expect(telegram.state).toMatchObject({ step: "done", result: { gifs: { added: MAX_SAVED_GIFS, leftOut: 3 } } });
     });
 
     it("downloads only the favorites of no chosen set, and imports them all after the sets", async () => {

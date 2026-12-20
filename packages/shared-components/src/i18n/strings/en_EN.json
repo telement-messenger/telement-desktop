@@ -395,6 +395,10 @@
                 "one": "%(count)s GIF added to your GIFs.",
                 "other": "%(count)s GIFs added to your GIFs."
             },
+            "done_gifs_full": {
+                "one": "%(count)s GIF didn't fit: Telement keeps %(max)s.",
+                "other": "%(count)s GIFs didn't fit: Telement keeps %(max)s."
+            },
             "done_nothing": "Nothing new to import.",
             "done_sets": {
                 "one": "%(count)s sticker set imported.",

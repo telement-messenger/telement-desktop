@@ -190,6 +190,8 @@ export const Done: Story = {
         screen: {
             name: "done",
             gifsAdded: 120,
+            gifsLeftOut: 0,
+            gifsLimit: 200,
             favoritesAdded: 5,
             favoritesLeftOut: 0,
             favoritesLimit: 20,

@@ -14,8 +14,8 @@ import { mockPlatformPeg, unmockPlatformPeg } from "test-utils";
 import type { GifFrame } from "../../BasePlatform";
 import { accountDataClient } from "../../test/telement/accountDataClient";
 import { decodeMp4Frames } from "./decodeMp4Frames";
-import { importTelegramGifs, type TelegramGif } from "./importGifs";
-import { getSavedGifs, SAVED_GIFS_EVENT_TYPE } from "./savedGifs";
+import { importTelegramGifs, planTelegramGifs, type TelegramGif } from "./importGifs";
+import { getSavedGifs, MAX_SAVED_GIFS, SAVED_GIFS_EVENT_TYPE } from "./savedGifs";
 import { telegramImportKey } from "../telegram-import/TelegramImportState";
 
 vi.mock("./decodeMp4Frames", () => ({ decodeMp4Frames: vi.fn() }));
@@ -126,5 +126,38 @@ describe("importTelegramGifs", () => {
     it("counts a GIF whose MP4 can't be decoded as failed", async () => {
         vi.mocked(decodeMp4Frames).mockRejectedValue(new Error("Can't decode"));
         expect(await importTelegramGifs(client, [mp4("1")], take)).toEqual({ added: 0, failed: 1, repeated: 0 });
+    });
+});
+
+describe("planTelegramGifs", () => {
+    const gifs = Array.from({ length: MAX_SAVED_GIFS + 3 }, (_, index) => ({
+        id: `${index}`,
+        mimetype: "video/mp4",
+    }));
+    const ids = (from: number, to: number): string[] => gifs.slice(from, to).map(({ id }) => id);
+
+    it("takes the newest GIFs that the user's GIFs hold, and counts the older ones", () => {
+        const plan = planTelegramGifs(accountDataClient().client, gifs);
+
+        expect(plan.gifs.map(({ id }) => id)).toEqual(ids(0, MAX_SAVED_GIFS));
+        expect(plan.leftOut).toBe(3);
+    });
+
+    it("doesn't put older GIFs in the place of those imported before", () => {
+        const { client, setContent } = accountDataClient();
+        setContent(SAVED_GIFS_EVENT_TYPE, {
+            gifs: ids(2, MAX_SAVED_GIFS + 1).map((id) => ({
+                url: `mxc://example.org/${id}`,
+                body: "GIF",
+                info: {},
+                source: telegramImportKey(id),
+            })),
+        });
+
+        const plan = planTelegramGifs(client, gifs);
+
+        expect(plan.gifs.map(({ id }) => id)).toEqual(["0", "1"]);
+        // One of the three older ones is among the user's GIFs already
+        expect(plan.leftOut).toBe(2);
     });
 });

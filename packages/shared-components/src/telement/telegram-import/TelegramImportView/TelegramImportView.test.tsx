@@ -218,10 +218,12 @@ describe("TelegramImportView", () => {
         );
     });
 
-    it("says which favorites found no room, rather than that there was nothing to import", () => {
+    it("says which GIFs and favorites found no room, rather than that there was nothing to import", () => {
         renderView({
             name: "done",
             gifsAdded: 0,
+            gifsLeftOut: 1,
+            gifsLimit: 200,
             favoritesAdded: 0,
             favoritesLeftOut: 2,
             favoritesLimit: 20,
@@ -229,7 +231,7 @@ describe("TelegramImportView", () => {
             failed: 0,
         });
         expect(screen.getByRole("status")).toHaveTextContent(
-            "2 favorite stickers didn't fit: Telement keeps 20.Telement signed out of Telegram.",
+            "1 GIF didn't fit: Telement keeps 200.2 favorite stickers didn't fit: Telement keeps 20.Telement signed out of Telegram.",
         );
     });
 

@@ -84,7 +84,8 @@ export interface FavoriteImportResult {
 
 /** How an import went. */
 export interface TelegramImportResult {
-    gifs: GifImportResult;
+    /** `leftOut` counts the older GIFs that the user's GIFs had no room for. */
+    gifs: GifImportResult & { leftOut: number };
     favorites: FavoriteImportResult;
     /** Sticker sets saved, and those that couldn't be read or saved. */
     sets: { imported: number; failed: number };

@@ -11,6 +11,7 @@ import { type MatrixClient, MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { findImportedPacks } from "../../../telement/stickers/importStickerPack";
 import { FAVORITE_STICKERS_EVENT_TYPE } from "../../../telement/stickers/stickerCollections";
 import type { TelegramImport } from "../../../telement/telegram-import/TelegramImport";
+import { MAX_SAVED_GIFS, SAVED_GIFS_EVENT_TYPE } from "../../../telement/gifs/savedGifs";
 import type { TelegramImportState, TelegramLibrary } from "../../../telement/telegram-import/TelegramImportState";
 import { localeCallingCode, maskPhone, TelegramImportViewModel } from "./TelegramImportViewModel";
 
@@ -208,6 +209,25 @@ describe("TelegramImportViewModel", () => {
         });
     });
 
+    it("marks the saved GIFs imported once the user's GIFs have the newest that fit, whatever the account has more", () => {
+        const gifs = Array.from({ length: MAX_SAVED_GIFS + 1 }, (_, index) => ({ ...LIBRARY.gifs[1], id: `${index}` }));
+        const saved = gifs.slice(0, MAX_SAVED_GIFS).map(({ id }) => ({
+            url: `mxc://example.org/${id}`,
+            body: "GIF",
+            info: {},
+            source: `telegram:${id}`,
+        }));
+        vi.spyOn(client, "getAccountData").mockReturnValue(
+            new MatrixEvent({ type: SAVED_GIFS_EVENT_TYPE, content: { gifs: saved } }) as never,
+        );
+        telegram.set({ step: "choosing", library: { ...LIBRARY, gifs } });
+
+        expect(screen()).toMatchObject({
+            items: expect.arrayContaining([expect.objectContaining({ id: "gifs", imported: true, checked: false })]),
+        });
+        vi.mocked(client.getAccountData).mockRestore();
+    });
+
     it("marks the favorites imported once the user's own have them all", () => {
         const stickers = [{ url: "mxc://example.org/a", body: "😺", info: {}, origin: "telegram:501" }];
         vi.spyOn(client, "getAccountData").mockReturnValue(
@@ -262,7 +282,7 @@ describe("TelegramImportViewModel", () => {
         telegram.set({
             step: "done",
             result: {
-                gifs: { added: 2, failed: 1, repeated: 0 },
+                gifs: { added: 2, failed: 1, repeated: 0, leftOut: 4 },
                 favorites: { added: 3, failed: 1, leftOut: 2 },
                 sets: { imported: 1, failed: 0 },
             },
@@ -270,6 +290,8 @@ describe("TelegramImportViewModel", () => {
         expect(screen()).toEqual({
             name: "done",
             gifsAdded: 2,
+            gifsLeftOut: 4,
+            gifsLimit: 200,
             favoritesAdded: 3,
             favoritesLeftOut: 2,
             favoritesLimit: 20,
@@ -293,7 +315,7 @@ describe("TelegramImportViewModel", () => {
         telegram.set({
             step: "done",
             result: {
-                gifs: { added: 0, failed: 0, repeated: 0 },
+                gifs: { added: 0, failed: 0, repeated: 0, leftOut: 0 },
                 favorites: { added: 0, failed: 0, leftOut: 0 },
                 sets: { imported: 2, failed: 0 },
             },

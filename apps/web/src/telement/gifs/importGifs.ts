@@ -12,7 +12,7 @@ import PlatformPeg from "../../PlatformPeg";
 import type { CompressedMedia } from "../../BasePlatform";
 import { decodeMp4Frames } from "./decodeMp4Frames";
 import { GIF_BODY } from "./downloadGifFile";
-import { addSavedGifs, type SavedGif, savedGifSources } from "./savedGifs";
+import { addSavedGifs, MAX_SAVED_GIFS, type SavedGif, savedGifSources } from "./savedGifs";
 import { telegramImportKey } from "../telegram-import/TelegramImportState";
 
 /** A saved GIF of the user's Telegram account, as the desktop app's Telegram session lists it. */
@@ -23,6 +23,28 @@ export interface TelegramGif {
     mimetype: string;
     width?: number;
     height?: number;
+}
+
+/** Which of the account's saved GIFs an import takes, decided before anything is downloaded. */
+export interface TelegramGifsPlan<T extends TelegramGif> {
+    /** The GIFs to import, the newest first. */
+    gifs: T[];
+    /** Older GIFs, which the user's GIFs have no room for. */
+    leftOut: number;
+}
+
+/**
+ * Plans the import of the account's saved GIFs, which Telegram lists newest first. Only the newest
+ * {@link MAX_SAVED_GIFS} are looked at, as an account with Premium has more than the user's GIFs hold: an older one
+ * would be made and uploaded for nothing, or take the place of a newer one imported before.
+ */
+export function planTelegramGifs<T extends TelegramGif>(client: MatrixClient, gifs: T[]): TelegramGifsPlan<T> {
+    const known = savedGifSources(client);
+    const isNew = ({ id }: T): boolean => !known.has(telegramImportKey(id));
+    return {
+        gifs: gifs.slice(0, MAX_SAVED_GIFS).filter(isNew),
+        leftOut: gifs.slice(MAX_SAVED_GIFS).filter(isNew).length,
+    };
 }
 
 /** How an import of GIFs went. */

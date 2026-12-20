@@ -70,6 +70,9 @@ export type TelegramImportScreen =
     | {
           name: "done";
           gifsAdded: number;
+          /** Older GIFs that didn't fit among the user's GIFs, which hold `gifsLimit`. */
+          gifsLeftOut: number;
+          gifsLimit: number;
           favoritesAdded: number;
           /** Favorites that didn't fit among the user's own, which hold `favoritesLimit`. */
           favoritesLeftOut: number;
@@ -519,6 +522,8 @@ function Progress({
 function Done({
     vm,
     gifsAdded,
+    gifsLeftOut,
+    gifsLimit,
     favoritesAdded,
     favoritesLeftOut,
     favoritesLimit,
@@ -529,10 +534,11 @@ function Done({
         gifsAdded > 0 && _t("telement|telegram_import|done_gifs", { count: gifsAdded }),
         favoritesAdded > 0 && _t("telement|telegram_import|done_favorites", { count: favoritesAdded }),
         setsImported > 0 && _t("telement|telegram_import|done_sets", { count: setsImported }),
+        gifsLeftOut > 0 && _t("telement|telegram_import|done_gifs_full", { count: gifsLeftOut, max: gifsLimit }),
         favoritesLeftOut > 0 &&
             _t("telement|telegram_import|done_favorites_full", { count: favoritesLeftOut, max: favoritesLimit }),
         failed > 0 && _t("telement|telegram_import|done_failed", { count: failed }),
-        gifsAdded + favoritesAdded + favoritesLeftOut + setsImported + failed === 0 &&
+        gifsAdded + gifsLeftOut + favoritesAdded + favoritesLeftOut + setsImported + failed === 0 &&
             _t("telement|telegram_import|done_nothing"),
         _t("telement|telegram_import|done_signed_out"),
     ].filter((line): line is string => typeof line === "string");
