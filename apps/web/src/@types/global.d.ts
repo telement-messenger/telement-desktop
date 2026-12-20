@@ -56,6 +56,8 @@ type ElectronChannel =
     | "homeserverUrl"
     | "serverSupportedVersions"
     | "showToast"
+    | "widgetPermissionRequest"
+    | "widgetPermissionResponse"
     // Telement: what the desktop app's Telegram session tells the web app
     | "telegramEvent"
     // Telement: Desktop's Edit › Search All Chats

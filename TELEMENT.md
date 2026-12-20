@@ -29,8 +29,8 @@ Useful views of the fork:
 # Last upstream release merged into main
 git -c versionsort.suffix=-rc tag --merged main --sort=-v:refname --list 'v[0-9]*' | head -1
 # Every Telement commit, and the total Telement diff, relative to that release
-git log --no-merges v1.12.37-rc.1..main
-git diff v1.12.37-rc.1 main
+git log --no-merges v1.12.38..main
+git diff v1.12.38 main
 ```
 
 ### Why release tags and not upstream `develop`
@@ -286,7 +286,7 @@ Faster builds would all mean editing upstream's `apps/web/webpack.config.ts` (we
 
 ### Tooling that assumes upstream branch names
 
-- `diff-cover.toml` compares against `origin/develop`, which doesn't exist here. Pass the branch explicitly, for example `pnpm coverage:diff --compare-branch=v1.12.37-rc.1`.
+- `diff-cover.toml` compares against `origin/develop`, which doesn't exist here. Pass the branch explicitly, for example `pnpm coverage:diff --compare-branch=v1.12.38`.
 - `nx.json` sets `defaultBase` to `develop`, which only matters for `nx affected`; the scripts don't use it.
 
 ## Desktop
@@ -1079,3 +1079,4 @@ Deferred work:
 - `v1.12.35`: upstream's fallback to the synchronous safeStorage API on Linux (#35804) is separate from Telement's macOS keychain check.
 - `v1.12.36`: Stays deleted: PostHog and Sentry, which upstream now loads lazily, `posthog-js`, the search dialog's metrics and the Introducing Sections screenshot. The sign out dialog's Check recovery key (#35404) and the recovery key dialog's confirmation (#35553) take the shared dialog footer. The knocked room fix (#35791) refreshes the flat list's room ids. Keep Telement's encryption badge, not upstream's loading one (#35708). New upstream e2e tests must not set the removed message preview setting. This release brings Telement's #35834, #35852 and #35853; Telement keeps its own rules for all three, as its layouts differ.
 - `v1.12.37-rc.1`: Stays deleted: room list sections and their release announcement, the composer's location and emoji buttons, rageshake with its new worker and Desktop log collection, the analytics toast and PostHog's calls. The room list store is a prop now that its singleton is gone (#34089). Compound 10.8's menu items always end with a hidden chevron and make icons 24px, so Telement's menu rules reset the size and color and must not look for an item's last `svg`. The upload dialog's `onFinished` takes both upstream's metadata option (#35639) and Compress images. The widget permission dialog (#36147) and the recovery key's confirmation (#35931) take the shared dialog footer. Telement's attach button must also send a location as the reply (#36156). The offline device moved to the Encryption tab. Electron is now 45. `matrix-sdk-crypto-wasm` 19.1.0 and Element Call 0.30.1 needed new third-party notices; Element Call's background blur is now in the web app's own bundle too.
+- `v1.12.38` (with `v1.12.37`): Element's security release for widgets and integration managers, with `matrix-sdk-crypto-wasm` 19.3.1, whose crates needed new third-party notices. Stays deleted: the analytics settings, the sticker widget's end-to-end test and Desktop log collection's import in `ipc.ts`. Upstream dropped the `allowedWidgets` setting for its `WidgetPermissionStore`; `ElementWidgetDriver` still refuses the bug report capability after the remembered ones are added. `AppTile` has no `userWidget` prop since the sticker picker went, so a tile without a room is an account widget. The widget permission dialog keeps the shared footer and takes upstream's remember label (the camera and microphone prompt's). The new Widget permission section sits last on Security & Privacy, after the integration manager. Upstream's integration manager invite dialog takes the shared dialog footer, Cancel focused first.

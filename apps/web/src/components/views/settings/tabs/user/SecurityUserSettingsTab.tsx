@@ -38,6 +38,8 @@ import { DiscoverySettings } from "../../discovery/DiscoverySettings";
 import SetIntegrationManager from "../../SetIntegrationManager";
 import { InviteAvatarsAccountSetting, MediaPreviewAccountSettings } from "./MediaPreviewAccountSettings.tsx";
 import { InviteRulesAccountSetting } from "./InviteRulesAccountSettings.tsx";
+import { WidgetMediaPermissionsSettings } from "../../WidgetMediaPermissionsSettings";
+import PlatformPeg from "../../../../../PlatformPeg";
 
 interface IIgnoredUserProps {
     userId: string;
@@ -356,6 +358,7 @@ export default class SecurityUserSettingsTab extends React.Component<EmptyObject
                 <SettingsSection>{eventIndex}</SettingsSection>
                 {advancedSection}
                 <SetIntegrationManager />
+                {PlatformPeg.get()?.supportsWidgetMediaPermissions() && <WidgetMediaPermissionsSettings />}
             </SettingsTab>
         );
     }

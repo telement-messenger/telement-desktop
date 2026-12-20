@@ -298,7 +298,6 @@ export interface Settings {
     "SpotlightSearch.showNsfwPublicRooms": IBaseSetting<boolean>;
     "room_directory_servers": IBaseSetting<string[]>;
     "integrationProvisioning": IBaseSetting<boolean>;
-    "allowedWidgets": IBaseSetting<{ [eventId: string]: boolean }>;
     "deviceClientInformationOptIn": IBaseSetting<boolean>;
     "Registration.mobileRegistrationHelper": IBaseSetting<boolean>;
     "autocompleteDelay": IBaseSetting<number>;
@@ -1086,11 +1085,6 @@ export const SETTINGS: Settings = {
         supportedLevels: [SettingLevel.ACCOUNT],
         default: true,
     },
-    "allowedWidgets": {
-        supportedLevels: [SettingLevel.ROOM_ACCOUNT, SettingLevel.ROOM_DEVICE],
-        supportedLevelsAreOrdered: true,
-        default: {}, // none allowed
-    },
     "deviceClientInformationOptIn": {
         supportedLevels: [SettingLevel.ACCOUNT],
         displayName: _td("settings|security|record_session_details"),
@@ -1195,6 +1189,7 @@ export const SETTINGS: Settings = {
         displayName: _td("settings|prompt_invite"),
         default: true,
     },
+    // Legacy, only read by WidgetPermissionStore to carry over choices remembered by older versions
     "widgetOpenIDPermissions": {
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS,
         default: {

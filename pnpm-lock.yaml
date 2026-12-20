@@ -507,8 +507,8 @@ importers:
         specifier: ^7.12.5
         version: 7.29.16
       '@element-hq/element-call-component':
-        specifier: 0.30.1
-        version: 0.30.1(@vector-im/compound-design-tokens@11.3.0)(@vector-im/compound-web@10.8.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: 0.30.2
+        version: 0.30.2(@vector-im/compound-design-tokens@11.3.0)(@vector-im/compound-web@10.8.0)(react-dom@19.3.1)(react@19.3.1)
       '@element-hq/element-web-module-api':
         specifier: workspace:*
         version: link:../../packages/module-api
@@ -627,8 +627,8 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3
       matrix-js-sdk:
-        specifier: 45.3.0-rc.1
-        version: 45.3.0-rc.1
+        specifier: 45.4.0
+        version: 45.4.0
       matrix-widget-api:
         specifier: ^1.20.0
         version: 1.20.0
@@ -733,8 +733,8 @@ importers:
         specifier: ^7.12.7
         version: 7.29.16(@babel/core@7.29.16)(supports-color@10.2.2)
       '@element-hq/element-call-embedded':
-        specifier: 0.30.1
-        version: 0.30.1
+        specifier: 0.30.2
+        version: 0.30.2
       '@element-hq/element-web-playwright-common':
         specifier: workspace:*
         version: link:../../packages/playwright-common
@@ -2760,16 +2760,16 @@ packages:
     engines: {node: '>=14.14'}
     hasBin: true
 
-  '@element-hq/element-call-component@0.30.1':
-    resolution: {integrity: sha512-ppXsM1sOkfB2HaeNxd0r4idE8PcEr+SRZJS15WgcH3ElShxnaL92dAt+Xtc6OGHjtd/voK9lpwqRndfs7OGOJQ==}
+  '@element-hq/element-call-component@0.30.2':
+    resolution: {integrity: sha512-+Y7S3/qrHyWudbi8B9sf8G22Bhuq/xrnRVtUi1bnejtpRrt3+85jKd8FdIcmgLpo3IVrLKGu6W9RCaciixkqcg==}
     peerDependencies:
       '@vector-im/compound-design-tokens': ^11.0.0
       '@vector-im/compound-web': ^10.5.0
       react: ^19
       react-dom: ^19
 
-  '@element-hq/element-call-embedded@0.30.1':
-    resolution: {integrity: sha512-CBc8pgiic99csGrjCffIYFGud5wf9bBu8NI70dNJfrvvpH5wYqIhhLuSitGaLpZjvFebUuQIXOBvt0oO6z1RRQ==}
+  '@element-hq/element-call-embedded@0.30.2':
+    resolution: {integrity: sha512-jAkOtvWTe+PQzOdQ7kPS/k9XzmnmifhX8h9pw5CMljy7TUhEgHru+YSR5iH0vOjFPXlACTz6YuU3A3SjhnSTOA==}
 
   '@emnapi/core@1.11.0':
     resolution: {integrity: sha512-l9Oo58x0HOP5znGzVhYW9U3e5wVuA4LAZU2AGezTmkhO1CgQRFDhDg4nneHsu/t3WniXg9QrG2nIXL/ZS8ln8Q==}
@@ -3443,8 +3443,8 @@ packages:
   '@matrix-org/emojibase-bindings@1.5.0':
     resolution: {integrity: sha512-+W9/ow2Z3iQa7ZOF698PBhwNcgGkn36B5Sr8VDPx8N8CH7+Uw+7TrtbtKPZVdgf4m/THmgmfX40jS5YDBsLaYg==}
 
-  '@matrix-org/matrix-sdk-crypto-wasm@19.1.0':
-    resolution: {integrity: sha512-MVK6KQN/Mk19KFGJYL7kjvwlikl0dfjf7GSHrFttgSDQiRXOsVtqk4avzW8VggNZhLTR5JskGHh3t6zLbMmqMw==}
+  '@matrix-org/matrix-sdk-crypto-wasm@19.3.1':
+    resolution: {integrity: sha512-642AbUqe8QNccsorXyrylCKIRKQaN70KTEO8Gtgs787Y4ESu40bYNwld6JwTy/yHXEO/b1ErFbziz7naoJ5d3g==}
     engines: {node: '>= 18'}
 
   '@matrix-org/seshat-darwin-arm64@6.0.1':
@@ -9306,8 +9306,8 @@ packages:
   matrix-events-sdk@0.0.1:
     resolution: {integrity: sha512-1QEOsXO+bhyCroIe2/A5OwaxHvBm7EsSQ46DEDn8RBIfQwN5HWBpFvyWWR4QY0KHPPnnJdI99wgRiAl7Ad5qaA==}
 
-  matrix-js-sdk@45.3.0-rc.1:
-    resolution: {integrity: sha512-U/dDiuvH09goxg6c5ZnEGK7ZTGhLdMjMGJw+iqkA2jjDv2foQWQFq0+Und3DPDtPJfEMwbav/qVrMC1X91g44w==}
+  matrix-js-sdk@45.4.0:
+    resolution: {integrity: sha512-gwOHtDC8jMfxj/aHxYXwMhEO8mY7gDsOYrQwf+z7872W6/rMwgHgvsNygA+oFqTkhrKe/8aJWJ49hshScht59w==}
     engines: {node: '>=22.0.0'}
 
   matrix-web-i18n@3.6.0:
@@ -14696,14 +14696,14 @@ snapshots:
       - supports-color
     optional: true
 
-  '@element-hq/element-call-component@0.30.1(@vector-im/compound-design-tokens@11.3.0)(@vector-im/compound-web@10.8.0)(react-dom@19.3.1)(react@19.3.1)':
+  '@element-hq/element-call-component@0.30.2(@vector-im/compound-design-tokens@11.3.0)(@vector-im/compound-web@10.8.0)(react-dom@19.3.1)(react@19.3.1)':
     dependencies:
       '@vector-im/compound-design-tokens': 11.3.0(@types/react@19.3.3)(react@19.3.1)
       '@vector-im/compound-web': 10.8.0(@fontsource/inconsolata@5.3.0)(@fontsource/inter@5.3.0)(@types/react-dom@19.3.0)(@types/react@19.3.3)(@vector-im/compound-design-tokens@11.3.0)(react-dom@19.3.1)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@element-hq/element-call-embedded@0.30.1': {}
+  '@element-hq/element-call-embedded@0.30.2': {}
 
   '@emnapi/core@1.11.0':
     dependencies:
@@ -15379,7 +15379,7 @@ snapshots:
       emojibase: 17.0.0
       emojibase-data: 17.0.0(emojibase@17.0.0)
 
-  '@matrix-org/matrix-sdk-crypto-wasm@19.1.0': {}
+  '@matrix-org/matrix-sdk-crypto-wasm@19.3.1': {}
 
   '@matrix-org/seshat-darwin-arm64@6.0.1':
     optional: true
@@ -21466,10 +21466,10 @@ snapshots:
 
   matrix-events-sdk@0.0.1: {}
 
-  matrix-js-sdk@45.3.0-rc.1:
+  matrix-js-sdk@45.4.0:
     dependencies:
       '@babel/runtime': 8.0.7
-      '@matrix-org/matrix-sdk-crypto-wasm': 19.1.0
+      '@matrix-org/matrix-sdk-crypto-wasm': 19.3.1
       another-json: 0.2.0
       bs58: 6.0.0
       content-type: 3.1.1
