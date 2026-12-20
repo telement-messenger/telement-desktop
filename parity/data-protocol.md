@@ -1,6 +1,6 @@
 # Data and protocol contract
 
-The wire contract: every event type, content field, account data key, setting key, config key and external service Telement uses beyond upstream Element, the upstream formats it depends on, and the data flows it removed. Telegram's sticker sets, recent and favorite stickers, saved GIFs, `t.me/addstickers/<set>` links and round videos map onto Matrix image packs (MSC2545, spec v1.19), account data, `matrix.to` links and MSC4546 circles. Limits follow Telegram's: 120 stickers a pack, 1 to 20 emoji a sticker, 20 recent stickers and 200 saved GIFs (Telegram's count with Premium). The 20 favorites are Telement's own number (Telegram keeps 5 without Premium). Related entries: stickers and GIFs (TL-STK-001 to TL-STK-021), video and voice messages (TL-MED-013 to TL-MED-025), settings (TL-SET-001 to TL-SET-026), Telegram import (TL-TGM-001 to TL-TGM-010), the removed analytics (TL-FND-015 to TL-FND-017).
+The wire contract: every event type, content field, account data key, setting key, config key and external service Telement uses beyond upstream Element, the upstream formats it depends on, and the data flows it removed. Telegram's sticker sets, recent and favorite stickers, saved GIFs, `t.me/addstickers/<set>` links and round videos map onto Matrix image packs (MSC2545, spec v1.19), account data, `matrix.to` links and MSC4546 circles. Limits follow Telegram's: 120 stickers a pack, 1 to 20 emoji a sticker, 20 recent stickers and 400 saved GIFs (Telegram's count with Premium). The 20 favorites are Telement's own number (Telegram keeps 5 without Premium). Related entries: stickers and GIFs (TL-STK-001 to TL-STK-021), video and voice messages (TL-MED-013 to TL-MED-025), settings (TL-SET-001 to TL-SET-026), Telegram import (TL-TGM-001 to TL-TGM-010), the removed analytics (TL-FND-015 to TL-FND-017).
 
 Conventions: "both names" means a type's stable and unstable names, written with the same content. Examples use `example.org`. Lengths are UTF-8 bytes of the JSON as sent, compact unless stated; an encoder that writes `/` as `\/` makes it longer. Whoever rewrites an event keeps the keys it doesn't know, unless the entry says otherwise, so read content into a generic JSON tree, not into fixed types.
 
@@ -528,7 +528,7 @@ No other shipping client reads or sends either key: Element X, Cinny, FluffyChat
 - Every write reads the newest synced copy of its event, applies the change to the list read from it, and writes `{...the event's other top-level keys, <key>: newList}`.
 - Writes of one type are queued: each waits until the previous write of that type has come back in sync, so two GIFs saved in a row both stay. (Where a write returns before its sync, the next one may start from the content just written instead.) A failed write doesn't stop the next one; its own caller is told.
 - Reading keeps only items that are objects with an `mxc://` `url`. Each is read as `url`, `body` (a string, else `""`) and `info` (an object, else `{}`), plus `source` and `origin` where the list has them. A rewrite drops other per-item keys and unreadable items.
-- Limits apply on read and when adding: 20 recent stickers, 20 favorites, 200 saved GIFs; newest first.
+- Limits apply on read and when adding: 20 recent stickers, 20 favorites, 400 saved GIFs; newest first.
 
 **Data and interop:** An item, as in all three lists:
 

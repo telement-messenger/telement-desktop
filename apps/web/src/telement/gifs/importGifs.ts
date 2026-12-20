@@ -35,8 +35,8 @@ export interface TelegramGifsPlan<T extends TelegramGif> {
 
 /**
  * Plans the import of the account's saved GIFs, which Telegram lists newest first. Only the newest
- * {@link MAX_SAVED_GIFS} are looked at, as an account with Premium has more than the user's GIFs hold: an older one
- * would be made and uploaded for nothing, or take the place of a newer one imported before.
+ * {@link MAX_SAVED_GIFS} are looked at, as the user's GIFs hold no more: an older one would be made and uploaded for
+ * nothing, or take the place of a newer one imported before.
  */
 export function planTelegramGifs<T extends TelegramGif>(client: MatrixClient, gifs: T[]): TelegramGifsPlan<T> {
     const known = savedGifSources(client);

@@ -92,8 +92,8 @@ describe("the user's GIFs", () => {
         expect(names(getSavedGifs(client))).toEqual(["b"]);
     });
 
-    it("keeps as many GIFs as Telegram does without Premium", () => {
-        expect(MAX_SAVED_GIFS).toBe(200);
+    it("keeps as many GIFs as Telegram does with Premium", () => {
+        expect(MAX_SAVED_GIFS).toBe(400);
     });
 
     it("adds imported GIFs first, in their order and in one write, keeping where each came from", async () => {

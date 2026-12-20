@@ -236,9 +236,9 @@ What Telement does with Telegram itself: importing saved GIFs, favorite stickers
     - Encoded with gifski (quality 80, lossy 60, motion 60), looping forever.
 - Desktop's web app decodes the video (at most 8 frames waiting in the queue and 8 in the decoder) and sends the frames to the media helper in parts of about 16 MiB, each part whole records. Desktop writes them to one raw frames file: width and height from 1 to 4096, at most 640 MiB in all. A session not fed for 120 seconds is dropped, and encoding may take 180 seconds.
 - Upload: unencrypted, as account data can't hold encrypted media; type `image/gif`, no file name. The entry in the user's GIFs: the URL, body "GIF", `info` with `mimetype`, `w`, `h` and `size` (no thumbnail or animated flags), and `source` "telegram:" with the document's ID.
-- Only the account's newest 200 GIFs are considered, as the user's GIFs hold no more and Telegram lists the newest first (an account with Premium has up to 400). Older ones are neither downloaded nor uploaded, and the summary counts them (TL-TGM-008).
-- One GIF at a time, in Telegram's order. GIFs whose source is already among the user's GIFs (the whole stored list, not only the 200 shown) are left out before downloading and again before their file is taken; a GIF that fails anywhere is counted as failed and left out.
-- The new ones go first among the user's GIFs in one write (TL-DAT-011), each replacing any copy of the same GIF (the same URL, or the same type, size, width and height); past 200 the oldest drop off (TL-STK-020). A failed write stops the import with an error (TL-TGM-008).
+- Only the account's newest 400 GIFs are considered, as the user's GIFs hold no more and Telegram lists the newest first (it keeps 200, or 400 with Premium). Older ones are neither downloaded nor uploaded, and the summary counts them (TL-TGM-008).
+- One GIF at a time, in Telegram's order. GIFs whose source is already among the user's GIFs (the whole stored list, not only the 400 shown) are left out before downloading and again before their file is taken; a GIF that fails anywhere is counted as failed and left out.
+- The new ones go first among the user's GIFs in one write (TL-DAT-011), each replacing any copy of the same GIF (the same URL, or the same type, size, width and height); past 400 the oldest drop off (TL-STK-020). A failed write stops the import with an error (TL-TGM-008).
 - The bot's zips (TL-TGM-005) bring in no GIFs; only the account import does.
 
 **Data and interop:** A saved GIF entry in `dev.hloth.telement.saved_gifs` (TL-STK-020):
@@ -446,7 +446,7 @@ Telement only reads the bridge's fields. Strings `telement|stickers|open_pack_el
     - each installed sticker set, in Telegram's order: its title (else its short name), "N stickers" (the stickers listed once known, else Telegram's count), with " · Animated" or " · Video" for a set all TGS or all WebM; its thumbnail is its cover, fitted into the 40px box.
 - Previews fill in as they come (TL-TGM-003); a missing one leaves the box empty.
 - Rows are at least 56px; the whole row toggles its item, and each checkbox is named by the item's title. The list, named "What to import", scrolls past 360px.
-- Imported before: the saved GIFs, when every one of the newest 200 has its `telegram:` source already among the user's GIFs; the favorites, when every one's `telegram:` origin is already among the user's favorites; a set, when any of the user's packs records it (TL-TGM-006).
+- Imported before: the saved GIFs, when every one of the newest 400 has its `telegram:` source already among the user's GIFs; the favorites, when every one's `telegram:` origin is already among the user's favorites; a set, when any of the user's packs records it (TL-TGM-006).
 - An item imported before has no checkbox, can't be ticked and says "Imported" at its end; every other item starts ticked. "Select all" shows when two or more items can be ticked, and turns into "Deselect all" once all are.
 - The footer: Cancel and "Import N" for N ticked items, disabled with nothing ticked, and disabled with a spinner until every set's stickers are listed. An account with nothing to import says "Your Telegram account has no stickers or saved GIFs." with Close only. When everything was imported before, "Import 0" stays disabled.
 - Importing:
@@ -458,7 +458,7 @@ Telement only reads the bridge's fields. Strings `telement|stickers|open_pack_el
         - The set counts as imported only when every one of its packs was written; otherwise it counts as failed, even when some of its packs were saved.
     - Favorite stickers last (TL-TGM-009).
     - Then it signs out and shows the summary.
-- The summary, one line each, only those that apply: "N GIFs added to your GIFs.", "N stickers added to your favorites.", "N sticker sets imported.", "N GIFs didn't fit: Telement keeps 200.", "N favorite stickers didn't fit: Telement keeps 20.", "N items couldn't be imported." (failed GIFs, failed favorites and sets that couldn't be read or saved), else "Nothing new to import."; and always "Telement signed out of Telegram." Done closes the dialog.
+- The summary, one line each, only those that apply: "N GIFs added to your GIFs.", "N stickers added to your favorites.", "N sticker sets imported.", "N GIFs didn't fit: Telement keeps 400.", "N favorite stickers didn't fit: Telement keeps 20.", "N items couldn't be imported." (failed GIFs, failed favorites and sets that couldn't be read or saved), else "Nothing new to import."; and always "Telement signed out of Telegram." Done closes the dialog.
 - Failures:
     - a download that stops with an error (a flood wait too long to sit out, which says how long to wait, or the session revoked meanwhile, which says "Something went wrong with Telegram. Try again.") goes back to the checklist with its error line, the ticks kept, so Import can be pressed again;
     - a single file that fails to download is only left out;

@@ -191,7 +191,7 @@ export const Done: Story = {
             name: "done",
             gifsAdded: 120,
             gifsLeftOut: 0,
-            gifsLimit: 200,
+            gifsLimit: 400,
             favoritesAdded: 5,
             favoritesLeftOut: 0,
             favoritesLimit: 20,

@@ -22,10 +22,10 @@ import {
 export const SAVED_GIFS_EVENT_TYPE = "dev.hloth.telement.saved_gifs";
 
 /**
- * GIFs kept, as many as Telegram keeps without Premium (400 with it). At about 300 bytes a GIF, the list stays near
- * 60 KB of account data.
+ * GIFs kept, as many as Telegram keeps with Premium (200 without it). At about 300 bytes a GIF, the list stays near
+ * 120 KB of account data, which every change sends to all the user's devices.
  */
-export const MAX_SAVED_GIFS = 200;
+export const MAX_SAVED_GIFS = 400;
 
 /**
  * One of the user's GIFs: an unencrypted copy on their homeserver with the info its `m.image` had, so that it shows and

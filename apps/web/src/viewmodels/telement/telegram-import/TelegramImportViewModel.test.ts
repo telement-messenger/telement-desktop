@@ -291,7 +291,7 @@ describe("TelegramImportViewModel", () => {
             name: "done",
             gifsAdded: 2,
             gifsLeftOut: 4,
-            gifsLimit: 200,
+            gifsLimit: 400,
             favoritesAdded: 3,
             favoritesLeftOut: 2,
             favoritesLimit: 20,

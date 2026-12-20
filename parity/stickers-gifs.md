@@ -880,7 +880,7 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 
 **Behavior:**
 
-- Newest first, at most 200; the oldest drops off, with "GIF saved in place of the oldest one" when saving from a chat.
+- Newest first, at most 400; the oldest drops off, with "GIF saved in place of the oldest one" when saving from a chat.
 - A GIF in a chat is an `m.image` (not redacted, with `url` or `file`) whose animated flag says so, else whose mimetype is `image/gif`. Its message menu has "Save GIF" or "Remove from GIFs" first among its items (TL-TML-019), with the toasts "GIF saved", "GIF removed", "Couldn't save the GIF", "Couldn't remove the GIF". Clicking the GIF still opens the picture viewer.
 - No GIPHY URL is ever stored (GIPHY's terms).
 - Every entry is an unencrypted upload, as account data isn't encrypted: a GIF from an unencrypted chat keeps its `url` and `info`, thumbnail included; one from an encrypted chat is uploaded again, unencrypted and without a file name, its `info` without the encrypted thumbnail.
@@ -888,7 +888,7 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 - GIFs sent go first (TL-STK-019). GIFs imported from Telegram record their source and are added first, in one write (TL-TGM-001, TL-TGM-004).
 - Writes and unusable entries follow the same rules as stickers (TL-STK-007, TL-DAT-011).
 
-**Data and interop:** Account data `dev.hloth.telement.saved_gifs`, about 300 bytes a GIF (about 60 KB at 200). Other clients don't read it.
+**Data and interop:** Account data `dev.hloth.telement.saved_gifs`, about 300 bytes a GIF (about 120 KB at 400). Other clients don't read it.
 
 ```json
 {

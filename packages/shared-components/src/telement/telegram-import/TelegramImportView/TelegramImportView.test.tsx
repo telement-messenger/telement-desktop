@@ -223,7 +223,7 @@ describe("TelegramImportView", () => {
             name: "done",
             gifsAdded: 0,
             gifsLeftOut: 1,
-            gifsLimit: 200,
+            gifsLimit: 400,
             favoritesAdded: 0,
             favoritesLeftOut: 2,
             favoritesLimit: 20,
@@ -231,7 +231,7 @@ describe("TelegramImportView", () => {
             failed: 0,
         });
         expect(screen.getByRole("status")).toHaveTextContent(
-            "1 GIF didn't fit: Telement keeps 200.2 favorite stickers didn't fit: Telement keeps 20.Telement signed out of Telegram.",
+            "1 GIF didn't fit: Telement keeps 400.2 favorite stickers didn't fit: Telement keeps 20.Telement signed out of Telegram.",
         );
     });
 

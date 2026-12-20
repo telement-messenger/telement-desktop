@@ -49,7 +49,7 @@ Lists in account data:
 
 - [TL-DAT-011](data-protocol.md#tl-dat-011-account-data-list-writes): the saved GIFs and the recent and favorite stickers are read, changed and written one write at a time per type, keeping other keys, within Desktop's limits.
 - [TL-STK-007](stickers-gifs.md#tl-stk-007-recent-and-favorite-stickers): 20 recent and 20 favorite stickers under `dev.hloth.telement.recent_stickers` and `dev.hloth.telement.favorite_stickers`, each entry the whole image.
-- [TL-STK-020](stickers-gifs.md#tl-stk-020-saved-gifs-the-users-gifs): the user's GIFs under `dev.hloth.telement.saved_gifs`, at most 200, as unencrypted copies on the homeserver.
+- [TL-STK-020](stickers-gifs.md#tl-stk-020-saved-gifs-the-users-gifs): the user's GIFs under `dev.hloth.telement.saved_gifs`, at most 400, as unencrypted copies on the homeserver.
 
 Messages:
 
