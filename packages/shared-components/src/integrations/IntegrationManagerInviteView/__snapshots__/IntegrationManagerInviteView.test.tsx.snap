@@ -90,24 +90,17 @@ exports[`IntegrationManagerInviteView > Storybook snapshots > renders in a narro
           </div>
         </div>
         <div
-          class="Flex-module_flex IntegrationManagerInviteView-module_buttons"
-          style="--mx-flex-display: flex; --mx-flex-direction: row; --mx-flex-align: start; --mx-flex-justify: start; --mx-flex-gap: var(--cpd-space-4x); --mx-flex-wrap: wrap;"
+          class="DialogFooterView-module_footer"
         >
           <button
-            class="_button_1nw83_8"
-            data-kind="secondary"
-            data-size="lg"
-            role="button"
-            tabindex="0"
+            class="DialogFooterView-module_button"
+            type="button"
           >
             Cancel
           </button>
           <button
-            class="_button_1nw83_8"
-            data-kind="primary"
-            data-size="lg"
-            role="button"
-            tabindex="0"
+            class="DialogFooterView-module_button"
+            type="button"
           >
             Invite and share history
           </button>
@@ -205,24 +198,17 @@ exports[`IntegrationManagerInviteView > Storybook snapshots > renders in an unen
         </div>
       </div>
       <div
-        class="Flex-module_flex IntegrationManagerInviteView-module_buttons"
-        style="--mx-flex-display: flex; --mx-flex-direction: row; --mx-flex-align: start; --mx-flex-justify: start; --mx-flex-gap: var(--cpd-space-4x); --mx-flex-wrap: wrap;"
+        class="DialogFooterView-module_footer"
       >
         <button
-          class="_button_1nw83_8"
-          data-kind="secondary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Cancel
         </button>
         <button
-          class="_button_1nw83_8"
-          data-kind="primary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Invite and share history
         </button>
@@ -319,24 +305,17 @@ exports[`IntegrationManagerInviteView > Storybook snapshots > renders the defaul
         </div>
       </div>
       <div
-        class="Flex-module_flex IntegrationManagerInviteView-module_buttons"
-        style="--mx-flex-display: flex; --mx-flex-direction: row; --mx-flex-align: start; --mx-flex-justify: start; --mx-flex-gap: var(--cpd-space-4x); --mx-flex-wrap: wrap;"
+        class="DialogFooterView-module_footer"
       >
         <button
-          class="_button_1nw83_8"
-          data-kind="secondary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Cancel
         </button>
         <button
-          class="_button_1nw83_8"
-          data-kind="primary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Invite and share history
         </button>
@@ -425,24 +404,17 @@ exports[`IntegrationManagerInviteView > Storybook snapshots > renders while load
         </div>
       </div>
       <div
-        class="Flex-module_flex IntegrationManagerInviteView-module_buttons"
-        style="--mx-flex-display: flex; --mx-flex-direction: row; --mx-flex-align: start; --mx-flex-justify: start; --mx-flex-gap: var(--cpd-space-4x); --mx-flex-wrap: wrap;"
+        class="DialogFooterView-module_footer"
       >
         <button
-          class="_button_1nw83_8"
-          data-kind="secondary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Cancel
         </button>
         <button
-          class="_button_1nw83_8"
-          data-kind="primary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Invite and share history
         </button>
@@ -539,24 +511,17 @@ exports[`IntegrationManagerInviteView > Storybook snapshots > renders without a 
         </div>
       </div>
       <div
-        class="Flex-module_flex IntegrationManagerInviteView-module_buttons"
-        style="--mx-flex-display: flex; --mx-flex-direction: row; --mx-flex-align: start; --mx-flex-justify: start; --mx-flex-gap: var(--cpd-space-4x); --mx-flex-wrap: wrap;"
+        class="DialogFooterView-module_footer"
       >
         <button
-          class="_button_1nw83_8"
-          data-kind="secondary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Cancel
         </button>
         <button
-          class="_button_1nw83_8"
-          data-kind="primary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Invite and share history
         </button>
@@ -617,24 +582,17 @@ exports[`IntegrationManagerInviteView > Storybook snapshots > renders without hi
         </div>
       </div>
       <div
-        class="Flex-module_flex IntegrationManagerInviteView-module_buttons"
-        style="--mx-flex-display: flex; --mx-flex-direction: row; --mx-flex-align: start; --mx-flex-justify: start; --mx-flex-gap: var(--cpd-space-4x); --mx-flex-wrap: wrap;"
+        class="DialogFooterView-module_footer"
       >
         <button
-          class="_button_1nw83_8"
-          data-kind="secondary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Cancel
         </button>
         <button
-          class="_button_1nw83_8"
-          data-kind="primary"
-          data-size="lg"
-          role="button"
-          tabindex="0"
+          class="DialogFooterView-module_button"
+          type="button"
         >
           Invite
         </button>

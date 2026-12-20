@@ -6,12 +6,13 @@ Please see LICENSE in the repository root for full details.
 */
 
 import React, { type JSX } from "react";
-import { Alert, Avatar, Button, InlineSpinner, Text } from "@vector-im/compound-web";
+import { Alert, Avatar, InlineSpinner, Text } from "@vector-im/compound-web";
 
 import styles from "./IntegrationManagerInviteView.module.css";
 import { type ViewModel, useViewModel } from "../../core/viewmodel";
 import { Flex } from "../../core/utils/Flex";
 import { useI18n } from "../../core/i18n/i18nContext";
+import { DialogFooterButton, DialogFooterView } from "../../telement/core/DialogFooterView";
 
 /** Snapshot data for the prompt confirming an invite requested by an integration manager. */
 export interface IntegrationManagerInviteViewSnapshot {
@@ -110,15 +111,16 @@ export function IntegrationManagerInviteView({ vm }: Readonly<IntegrationManager
                     {_t("integration_manager|invite_history_warning_description")}
                 </Alert>
             )}
-            <Flex wrap="wrap" gap="var(--cpd-space-4x)" className={styles.buttons}>
+            {/* Telement: the shared dialog footer */}
+            <DialogFooterView>
                 {/* Focused first, so that a click or key press meant for the integration manager cannot invite */}
-                <Button kind="secondary" size="lg" onClick={vm.cancel} autoFocus>
+                <DialogFooterButton onClick={vm.cancel} autoFocus>
                     {_t("action|cancel")}
-                </Button>
-                <Button kind="primary" size="lg" onClick={vm.invite}>
+                </DialogFooterButton>
+                <DialogFooterButton onClick={vm.invite}>
                     {sharesHistory ? _t("integration_manager|invite_and_share_history") : _t("action|invite")}
-                </Button>
-            </Flex>
+                </DialogFooterButton>
+            </DialogFooterView>
         </Flex>
     );
 }

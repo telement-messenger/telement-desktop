@@ -43,14 +43,3 @@ Please see LICENSE in the repository root for full details.
 .warning {
     color: var(--cpd-color-text-primary);
 }
-
-.buttons {
-    margin-top: var(--cpd-space-2x);
-
-    /* The buttons share the row equally, but never squeeze their labels onto two lines: when both labels do not fit,
-       e.g. in a narrow window or a longer translation, the buttons stack instead. */
-    > * {
-        flex: 1 1 0;
-        min-inline-size: max-content;
-    }
-}
