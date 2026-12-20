@@ -30,3 +30,7 @@ codegen-units = 1
 lto = true
 panic = "abort"
 strip = true
+
+# Build scripts and proc macros run on the build machine, and macOS 27 refuses to load a stripped proc macro
+[profile.release.build-override]
+strip = false
