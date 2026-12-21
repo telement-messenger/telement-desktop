@@ -16,6 +16,9 @@ Please see LICENSE files in the repository root for full details.
 
     overflow: hidden; /* this is cheaper than a `max-height: calc(100% - 4px)` in the bar's CSS. */
 
+    /* Telement: takes the room its row leaves it, which decides how many bars fit */
+    flex: 1 1 auto;
+
     /* A bar is meant to be a 2x2 circle when at zero height, and otherwise a 2px wide line */
     /* with rounded caps. */
     .mx_Waveform_bar {

@@ -325,7 +325,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 - **Picture, video or sticker without a caption:** no bubble. The time is a badge over the media's bottom end corner, 8px in: a 20px tall pill with 2px 8px padding on `rgb(0 0 0 / 55%)`, 11px medium white text on a 16px line. A small picture grows to fit it. Location maps carry the badge too; the text of a map that failed has the plain time.
 - **File, audio and voice message:** a bubble with or without a caption. The card has no frame of its own, 8px from the bubble's start, top and bottom.
 - **Audio and voice width** (`m.audio`, voice messages included): at most the same sender's widest text bubble, TL-TML-003's text limit plus 12px on each side. That includes 8px before the player and, after it, the time's column (8px, the time with its pin and checks, 12px), or 12px when a caption or reactions carry the time.
-    - In a narrow timeline (a thread, or the room beside the right panel) the player shrinks to fit: an audio file's name ends in an ellipsis and its seek bar shortens, and a voice message's waveform is clipped at its end. The play button and the voice message's duration keep their size, the player never runs under the time, and the bubble never past the timeline's end.
+    - In a narrow timeline (a thread, or the room beside the right panel) the player shrinks to fit: an audio file's name ends in an ellipsis and its seek bar shortens, and a voice message's waveform draws fewer bars. The play button and the voice message's duration keep their size, the player never runs under the time, and the bubble never past the timeline's end.
     - In a wide room upstream's 243px player limit comes first.
 - **File width:** as wide as the name needs, from Telegram's 268px minimum to the time's width plus 4px more than the audio and voice limit, where the name is cut short. The time ends the size line or the caption rather than taking a column; the end padding is 12px. A file's buttons are 36px.
 - **Known gap:** someone else's file with a long name ends 34px past their text bubbles, and the user's own runs past the end of a timeline narrower than 317px (by 7px at 310px, 25px at 280px). The right limit is undecided; once set, file bubbles will fit the timeline as audio does.
@@ -347,7 +347,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 - On a 390pt screen the audio and voice limit is 274pt for other people, which leaves the player about 216pt.
 - A file bubble must end inside the screen: don't copy Desktop's overrun.
-- The waveform's bars fit the bubble's width on every app, so the whole recording shows; Desktop is to stop clipping them ([open question 29](porting-guide.md#open-questions)).
+- The waveform's bars fit the bubble's width on every app, as on Desktop, so the whole recording shows ([open question 29](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
