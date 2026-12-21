@@ -136,13 +136,14 @@ describe("userStatus utils", () => {
             client = stubClient();
         });
 
-        it("sets the call status with the current time if onCall is true", async () => {
-            vi.useFakeTimers().setSystemTime(12345);
+        // Telement: MSC4426 gives the time in seconds
+        it("sets the call status with the current time in seconds if onCall is true", async () => {
+            vi.useFakeTimers().setSystemTime(1765900000987);
 
             await setUserOnCall(client, true);
 
             expect(client.setExtendedProfileProperty).toHaveBeenCalledWith("org.matrix.msc4426.call", {
-                call_joined_ts: 12345,
+                call_joined_ts: 1765900000,
             });
 
             vi.useRealTimers();

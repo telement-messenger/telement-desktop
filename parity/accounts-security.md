@@ -417,7 +417,7 @@ This area covers getting into Telement and keeping the account safe: the welcome
 { "org.matrix.msc4426.status": { "emoji": "🏖️", "text": "On holiday" } }
 ```
 
-- `org.matrix.msc4426.call`: `{ "call_joined_ts": 1765900000000 }` while on a call.
+- `org.matrix.msc4426.call`: `{ "call_joined_ts": 1765900000 }` while on a call, a Unix time in seconds as MSC4426 defines it. Desktop wrote milliseconds before 2026-12-21, so readers take any positive number as "on a call".
 - `emoji` is one grapheme; `text` at most 256 bytes of UTF-8. Clearing deletes both fields.
 - Emoji history: `m.recent_emoji` account data, reading `io.element.recent_emoji` as legacy (TL-TML-020).
 

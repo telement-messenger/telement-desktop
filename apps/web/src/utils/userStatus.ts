@@ -169,5 +169,8 @@ export function setUserOnCall(client: MatrixClient, onCall: boolean): Promise<vo
         return client.deleteExtendedProfileProperty("org.matrix.msc4426.call");
     }
 
-    return client.setExtendedProfileProperty("org.matrix.msc4426.call", { call_joined_ts: Date.now() });
+    // Telement: a Unix time in seconds, as MSC4426 defines it, rather than milliseconds
+    return client.setExtendedProfileProperty("org.matrix.msc4426.call", {
+        call_joined_ts: Math.floor(Date.now() / 1000),
+    });
 }
