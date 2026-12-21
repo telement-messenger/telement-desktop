@@ -11,7 +11,7 @@ Please see LICENSE files in the repository root for full details.
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from "vitest";
 import { act, fireEvent, render, waitFor } from "test-utils-rtl";
-import { type MatrixClient, MsgType } from "matrix-js-sdk/src/matrix";
+import { type EventTimeline, MatrixEvent, type MatrixClient, MsgType } from "matrix-js-sdk/src/matrix";
 import userEvent from "@testing-library/user-event";
 import { createTestClient, mkEvent, mkStubRoom, stubClient, mockPlatformPeg, tearDownAfterTest } from "test-utils";
 import { addTextToComposer } from "./__mocks__/composer.ts";
@@ -370,6 +370,35 @@ describe("<SendMessageComposer/>", () => {
                 parts: [{ type: "plain", text: "This is a message" }],
                 replyEventId: mockEvent.getId(),
             });
+        });
+
+        // Telement
+        it("reacts to the last message with the picker's form of an emoji typed after a plus, once", () => {
+            mockPlatformPeg({ overrideBrowserShortcuts: vi.fn().mockReturnValue(false) });
+            vi.spyOn(MatrixClientPeg, "safeGet").mockReturnValue(mockClient);
+            const ownReactions = new Set<MatrixEvent>();
+            mockRoom.relations = {
+                getChildEventsForEvent: () => ({
+                    getAnnotationsBySender: () => ({ [mockClient.getSafeUserId()]: ownReactions }),
+                }),
+            };
+            const { container } = getComponent(
+                {},
+                { ...defaultRoomContext, liveTimeline: { getEvents: () => [mockEvent] } as unknown as EventTimeline },
+            );
+            const react = (): void => {
+                addTextToComposer(container, "+👍");
+                fireEvent.keyDown(container.querySelector(".mx_SendMessageComposer")!, { key: "Enter" });
+            };
+            const relation = { rel_type: "m.annotation", event_id: mockEvent.getId(), key: "👍\uFE0F" };
+
+            react();
+            expect(mockClient.sendEvent).toHaveBeenCalledExactlyOnceWith("myfakeroom", "m.reaction", {
+                "m.relates_to": relation,
+            });
+            ownReactions.add(new MatrixEvent({ type: "m.reaction", content: { "m.relates_to": relation } }));
+            react();
+            expect(mockClient.sendEvent).toHaveBeenCalledOnce();
         });
 
         it("correctly sends a message", async () => {

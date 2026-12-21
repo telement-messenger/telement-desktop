@@ -68,7 +68,7 @@ import { linksIn } from "../../../utils/UrlUtils";
 import { notifyDraftChanged } from "../../../telement/room-list/roomDrafts";
 import { replyWalkEventId, WALK_REPLY_TARGET, type WalkReplyTargetPayload } from "../../../telement/room/replyWalk";
 import { type MessageComposerUrlPreviewSnapshot } from "@element-hq/web-shared-components";
-import { emojiKey } from "../../../telement/emoji/emojiKey";
+import { emojiKey, toPickerEmoji } from "../../../telement/emoji/emojiKey";
 import { getOwnReactions } from "../../../telement/emoji/getOwnReactions";
 
 // The prefix used when persisting editor drafts to localstorage.
@@ -344,7 +344,8 @@ export class SendMessageComposer extends React.Component<ISendMessageComposerPro
                         "m.relates_to": {
                             rel_type: RelationType.Annotation,
                             event_id: lastMessage.getId()!,
-                            key: reaction,
+                            // Telement: the picker's form, so that it joins other people's reactions
+                            key: toPickerEmoji(reaction),
                         },
                     });
                     dis.dispatch({ action: "message_sent" });

@@ -555,7 +555,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 - The confirmations are titled "Leave %(roomName)s?" and "Leave %(spaceName)s?", as is the space leave dialog.
 - The room confirmation keeps upstream's warnings (the last person here, the only administrator or moderator, a private or restricted room that can't be rejoined without an invite) and its "Leave" button, red when there is a warning, in the shared footer (TL-FND-037).
-- The space leave dialog is a 480px form as tall as its content: its list of rooms to leave too scrolls between the title and the footer; its notes are 13px with the icon on the first line; its primary button is red.
+- The space leave dialog is a 480px form as tall as its content: its list of rooms to leave too scrolls between the title and the footer, and neither it nor "Leave all rooms" includes sticker pack rooms (TL-LST-023); its notes are 13px with the icon on the first line; its primary button is red.
 - Leave room and Leave space are red text rows alone on their card in room and space settings (TL-SET-005, TL-SET-023, TL-SET-025), red rows in Room info (TL-ROM-002), and the last, red item of the chat list's menus (TL-LST-014).
 
 **Data and interop:** Upstream leaving (`m.room.member` with `membership: "leave"`). Overridden strings: `leave_room_dialog|leave_room_title`, `leave_room_dialog|leave_space_title`, `space|leave_dialog_title`.
