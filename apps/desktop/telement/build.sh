@@ -8,7 +8,9 @@ web_dir="$desktop_dir/../web"
 if [ "${1:-}" = "--reuse-web" ]; then
     shift
 else
-    pnpm --dir "$web_dir" build
+    # An empty directory for the build, as webpack never clears it and webapp.ts refuses one with an earlier build
+    rm -rf "$web_dir/webapp"
+    NX_SKIP_NX_CACHE=true pnpm --dir "$web_dir" build
 fi
 
 rm -rf "$desktop_dir/webapp" "$desktop_dir/webapp.asar"

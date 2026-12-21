@@ -148,14 +148,24 @@ function findElementCall(webDir: string): string {
 }
 
 /**
- * Copies the web app that `webDir` has built to `destination`. Webpack never clears the build's directory, so it keeps
- * what every earlier build has written there. This copies only the bundle that index.html loads, the translations that
- * languages.json names, and the files of the Element Call widget that the installed version has. It leaves out hidden
- * files and folders, and the apple-app-site-association that earlier builds left behind.
+ * Copies the web app that `webDir` has built to `destination`. Webpack never clears the build's directory, so a build
+ * there next to an earlier one mixes in that one's files, which nothing tells apart: this refuses it, and build.sh
+ * builds into an empty one. It copies the translations that languages.json names and the files of the Element Call
+ * widget that the installed version has, and leaves out hidden files and folders, and the apple-app-site-association
+ * that builds before 2026-12-17 wrote.
  */
 export function copyWebapp(webDir: string, destination: string): void {
     const build = path.join(webDir, "webapp");
     const bundle = findBundle(build);
+    const earlier = fs
+        .readdirSync(path.join(build, "bundles"))
+        .filter((name) => name !== bundle && !name.startsWith("."));
+    if (earlier.length > 0) {
+        throw new Error(
+            `${build} also has the bundles of earlier builds (${earlier.join(", ")}), whose other files would ship too. ` +
+                "Delete it and build the web app again.",
+        );
+    }
     const translations = listTranslations(build);
     const elementCall = findElementCall(webDir);
 
@@ -164,7 +174,6 @@ export function copyWebapp(webDir: string, destination: string): void {
         const [entry, child] = file.split(path.sep);
         if (entry.startsWith(".")) return false;
         if (child === undefined) return entry !== ELEMENT_APP_ASSOCIATION;
-        if (entry === "bundles") return child === bundle;
         if (entry === "i18n") return translations.has(child);
         const fileInElementCall = path.relative(ELEMENT_CALL, file);
         return fileInElementCall.startsWith("..") || fs.existsSync(path.join(elementCall, fileInElementCall));

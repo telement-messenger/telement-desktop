@@ -57,7 +57,6 @@ describe("web app of Desktop", () => {
         beforeEach(() => {
             write("web/webapp/index.html", '<script src="bundles/0b3e/bundle.js"></script>');
             write("web/webapp/bundles/0b3e/bundle.js");
-            write("web/webapp/bundles/1d91/bundle.js");
             write("web/webapp/.well-known/matrix/client");
             write("web/webapp/.DS_Store");
             write("web/webapp/apple-app-site-association");
@@ -77,7 +76,7 @@ describe("web app of Desktop", () => {
             write("web/webapp/widgets/element-call/config.json");
         });
 
-        it("takes only the bundle that index.html loads of the bundles of earlier builds", () => {
+        it("takes the bundle that index.html loads and the build's other files", () => {
             copyWebapp(webDir, destination);
             expect(list(destination).filter((file) => !/^(i18n|widgets)\//.test(file))).toEqual([
                 "bundles/0b3e/bundle.js",
@@ -114,6 +113,13 @@ describe("web app of Desktop", () => {
             );
         });
 
+        it("refuses a build next to an earlier one, whose other files it can't tell from the build's", () => {
+            write("web/webapp/bundles/1d91/bundle.js");
+            expect(() => copyWebapp(webDir, destination)).toThrow(
+                `${path.join(webDir, "webapp")} also has the bundles of earlier builds (1d91)`,
+            );
+        });
+
         it("fails if index.html loads no bundle", () => {
             write("web/webapp/index.html", "<p></p>");
             expect(() => copyWebapp(webDir, destination)).toThrow("No bundle referenced by");
@@ -125,6 +131,9 @@ describe("web app of Desktop", () => {
                 'node "$desktop_dir/telement/webapp.ts" copy "$web_dir" "$desktop_dir/webapp"',
             );
             expect(copy).toBeGreaterThan(commands.indexOf('rm -rf "$desktop_dir/webapp" "$desktop_dir/webapp.asar"'));
+            const build = commands.findIndex((command) => command.includes('pnpm --dir "$web_dir" build'));
+            expect(commands[build]).toContain("NX_SKIP_NX_CACHE=true");
+            expect(commands.slice(0, build)).toContain('    rm -rf "$web_dir/webapp"');
 
             const { status, stderr } = spawnSync(process.execPath, [script, "copy", webDir, destination], {
                 encoding: "utf8",
