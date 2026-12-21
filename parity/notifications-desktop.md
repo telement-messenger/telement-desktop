@@ -16,13 +16,11 @@ How Telement tells the user about new messages outside the open chat (notificati
 - Encrypted events wait for decryption, at most 20 at a time (the oldest is dropped); one that fails to decrypt doesn't notify. An invite notifies once, after the sync response that carried it has been applied (`.m.rule.invite_for_me`).
 - Shown only when the platform allows it, desktop notifications are on for this device (`notificationsEnabled`) and this device isn't silenced (`is_silenced`, see Data).
 - Title: the room's name when the room is named after the sender (as one-to-one chats are), when the event has no sender, or for member events (an invite, or a knock with the ask-to-join lab, whose body is Element's sentence for it); else `<sender> (<room>)`, such as "Alice (Design)".
-- Body: the text of a non-empty `formatted_body`, each `data-mx-spoiler` element replaced by "[Spoiler]"; otherwise the plain `body` (an image or file its file name, an emote its text without the sender, a sticker its `body`, TL-DAT-007). The reply fallback is stripped. Special cases:
-    - a round video note (`m.video` with `org.interferolog.circle` or `m.circle` true, TL-DAT-009): "Video message" (`telement|video_note|preview`), Telement's change; the room list, thread summaries and the pinned banner say so too. With the flag false it keeps its body;
-    - a verification request: "`<name>` is requesting verification";
+- Body: the text of a non-empty `formatted_body`, each `data-mx-spoiler` element replaced by "[Spoiler]"; otherwise the plain `body` (an image or file its file name, an emote its text without the sender). The reply fallback is stripped. Special cases:
+    - a sticker, a round video note (`m.video` with `org.interferolog.circle` or `m.circle` true, TL-DAT-009) and a verification request take the chat list's names (TL-LST-006), from the same function (`eventShortName`): "😺 Sticker" from the sticker's first emoji, else "Sticker"; "Video message"; "Verification request". A video with the flag false keeps its body;
     - a location: "`<sender>` has shared their location";
     - an audio file or voice message: "`<sender>`: `<body>`";
-    - an event without a body: Element's sentence for it, such as "`<sender>` sent a sticker.".
-- Notifications are to follow the room list's wording (TL-LST-006), "`<first emoji>` Sticker" and "Verification request", built by one function so both change together, starting on Desktop ([open question 34](porting-guide.md#open-questions)). Until Desktop changes, match it.
+    - an event without a body: Element's sentence for it.
 - "Show message in desktop notification" (`notificationBodyEnabled`) off: only the title shows.
 - Icon: the sender's avatar, cropped to 40×40, unless low bandwidth mode is on.
 - The system notification is silent; Telement plays its own sound (TL-NTF-014).

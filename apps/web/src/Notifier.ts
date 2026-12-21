@@ -47,7 +47,7 @@ import ToastStore from "./stores/ToastStore";
 import { stripPlainReply } from "./utils/Reply";
 import { BackgroundAudio } from "./audio/BackgroundAudio";
 import { type MatrixDispatcher } from "./dispatcher/dispatcher.ts";
-import { isVideoNote } from "./telement/video-notes/isVideoNote";
+import { eventShortName } from "./telement/room-list/eventShortName";
 import { shouldShowComponent } from "./customisations/helpers/UIComponents";
 import { UIComponent } from "./settings/UIFeature";
 
@@ -90,8 +90,9 @@ export const NOTIFICATION_SOUND_THROTTLE_MS = 1000;
  */
 function getNotificationBodyWithoutSpoilers(ev: MatrixEvent): string {
     const content = ev.getContent();
-    // Telement: a round video note's body is the file name other apps need, so it is named as the room list names it
-    if (isVideoNote(content)) return _t("telement|video_note|preview");
+    // Telement: stickers, round video notes and verification requests are named as the chat list names them
+    const shortName = eventShortName(ev);
+    if (shortName) return shortName;
     const plainBody = content.body ?? "";
     const formattedBody = content.formatted_body;
 
@@ -199,10 +200,6 @@ export default class Notifier extends TypedEventEmitter<keyof EmittedEvents, Emi
         type of tile.
         */
         this.msgTypeHandlers = {
-            [MsgType.KeyVerificationRequest]: (event: MatrixEvent) => {
-                const name = event.sender?.name;
-                return _t("notifier|m.key.verification.request", { name });
-            },
             [M_LOCATION.name]: (event: MatrixEvent) => {
                 return TextForEvent.textForLocationEvent(event)();
             },
@@ -217,6 +214,9 @@ export default class Notifier extends TypedEventEmitter<keyof EmittedEvents, Emi
 
     public notificationMessageForEvent(ev: MatrixEvent): string | null {
         if (!this.sdkContext.client) return null;
+        // Telement: stickers, round video notes and verification requests are named as the chat list names them
+        const shortName = eventShortName(ev);
+        if (shortName) return shortName;
         const msgType = ev.getContent().msgtype;
         if (msgType && this.msgTypeHandlers.hasOwnProperty(msgType)) {
             return this.msgTypeHandlers[msgType](ev);

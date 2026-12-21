@@ -1643,9 +1643,6 @@
         "mentions_keywords": "Mentions and keywords",
         "mute_description": "You won't get any notifications"
     },
-    "notifier": {
-        "m.key.verification.request": "%(name)s is requesting verification"
-    },
     "onboarding": {
         "create_room": "Create a Group Chat",
         "explore_rooms": "Explore Public Rooms",

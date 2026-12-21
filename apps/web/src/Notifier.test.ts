@@ -609,6 +609,48 @@ describe("Notifier", () => {
                     event,
                 );
             });
+
+            describe("in the chat list's words", () => {
+                const mk = (type: string, content: Record<string, unknown>): MatrixEvent =>
+                    mkEvent({ event: true, type, user: mockClient.getSafeUserId(), room: testRoom.roomId, content });
+
+                it.each([
+                    [
+                        "a sticker by its first emoji",
+                        { body: "A cat waving", info: { "dev.hloth.telement.emoji": ["😺", "👋"] } },
+                        "😺 Sticker",
+                    ],
+                    ["a sticker without emoji or body", {}, "Sticker"],
+                ])("names %s, as the chat list does", (_name, content, expected) => {
+                    const sticker = mk(EventType.Sticker, { url: "mxc://server/sticker", ...content });
+                    notifier.displayPopupNotification(sticker, testRoom);
+                    expect(MockPlatform.displayNotification).toHaveBeenCalledWith(
+                        "@bob:example.org (!room1:server)",
+                        expected,
+                        expect.any(String),
+                        testRoom,
+                        sticker,
+                    );
+                });
+
+                it("names a verification request as the chat list does", () => {
+                    const request = mk(EventType.RoomMessage, {
+                        msgtype: MsgType.KeyVerificationRequest,
+                        body: "@bob:example.org is requesting to verify your key, but your client does not support it.",
+                        from_device: "BOBDEVICE",
+                        methods: ["m.sas.v1"],
+                        to: mockClient.getSafeUserId(),
+                    });
+                    notifier.displayPopupNotification(request, testRoom);
+                    expect(MockPlatform.displayNotification).toHaveBeenCalledWith(
+                        "@bob:example.org (!room1:server)",
+                        "Verification request",
+                        expect.any(String),
+                        testRoom,
+                        request,
+                    );
+                });
+            });
         });
 
         describe("knocks", () => {

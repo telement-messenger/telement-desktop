@@ -14,7 +14,7 @@ import { _t, sanitizeForTranslation } from "../../../languageHandler";
 import { getSenderName, isSelf, shouldPrefixMessagesIn } from "./utils";
 import { sanitizeHtmlText } from "../../../HtmlUtils";
 import { stripHTMLReply, stripPlainReply } from "../../../utils/Reply";
-import { isVideoNote } from "../../../telement/video-notes/isVideoNote";
+import { eventShortName } from "../../../telement/room-list/eventShortName";
 
 export class MessageEventPreview implements Preview {
     public getTextFor(event: MatrixEvent, tagId?: TagID, isThread?: boolean): string | null {
@@ -59,14 +59,9 @@ export class MessageEventPreview implements Preview {
 
         body = sanitizeForTranslation(body);
 
-        // Telement: a round video note's body is the file name other apps need, so it is named as Telegram names it
-        if (isVideoNote(eventContent)) {
-            body = _t("telement|video_note|preview");
-        }
-        // Telement: a verification request's body is a fallback for apps that can't verify in the chat
-        if (msgtype === MsgType.KeyVerificationRequest) {
-            body = _t("telement|room_list|verification_request_preview");
-        }
+        // Telement: a round video note's and a verification request's bodies are fallbacks for other apps, so they
+        // are named as Telegram names them
+        body = eventShortName(event) ?? body;
 
         if (msgtype === MsgType.Emote) {
             return _t("event_preview|m.emote", { senderName: getSenderName(event), emote: body });
