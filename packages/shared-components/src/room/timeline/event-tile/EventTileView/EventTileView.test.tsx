@@ -188,6 +188,18 @@ const bubbleLineSlotOrder = [
     "event-tile-slot-timestamp",
 ];
 
+/** Telement: other people's name heads their bubble, as in Telegram's phone apps. */
+const otherBubbleLineSlotOrder = [
+    "styling-contract-contextMenu",
+    "event-tile-slot-sender",
+    "event-tile-slot-padlock",
+    "event-tile-slot-replyChain",
+    "event-tile-slot-body",
+    "event-tile-slot-actionBar",
+    "event-tile-slot-footer",
+    "event-tile-slot-timestamp",
+];
+
 /** In bubbles an informational row's time follows its text, at the end of its last line. */
 const bubbleInfoLineSlotOrder = [
     "styling-contract-contextMenu",
@@ -201,6 +213,14 @@ const bubbleInfoLineSlotOrder = [
 /** In bubbles a message's avatar sits beside the bottom of its bubble, so it follows the line. */
 const bubbleMessageRootSlotOrder = [
     "event-tile-slot-sender",
+    "event-tile-line",
+    "event-tile-slot-avatar",
+    "event-tile-slot-threadInfo",
+    "event-tile-slot-receipt",
+];
+
+/** Someone else's bubble, whose name is inside it. */
+const otherBubbleMessageRootSlotOrder = [
     "event-tile-line",
     "event-tile-slot-avatar",
     "event-tile-slot-threadInfo",
@@ -346,8 +366,8 @@ const shellPlacementMatrix = [
         lineState: {},
         layout: "bubble",
         isOwnEvent: false,
-        lineSlotOrder: bubbleLineSlotOrder,
-        rootSlotOrder: bubbleMessageRootSlotOrder,
+        lineSlotOrder: otherBubbleLineSlotOrder,
+        rootSlotOrder: otherBubbleMessageRootSlotOrder,
     },
 ] satisfies ReadonlyArray<{
     name: string;
@@ -1469,13 +1489,17 @@ describe("EventTileView placement", () => {
             expect(text.top - quote.bottom).toBeCloseTo(4, 1);
         });
 
-        it("keeps the sender's name level with the bubble's text", () => {
+        it("heads someone else's bubble with their name, level with its text", () => {
             renderTiles("bubble", {
                 slots: { sender: <span data-testid="sender">Alice</span>, body: textBody("Hello") },
             });
             const text = lastLineOf(document.querySelector(".mx_EventTile_body")!);
+            const sender = screen.getByTestId("sender");
+            const name = sender.getBoundingClientRect();
 
-            expect(screen.getByTestId("sender").getBoundingClientRect().left).toBeCloseTo(text.left, 1);
+            expect(sender.closest('[data-testid="event-tile-line"]')).not.toBeNull();
+            expect(name.left).toBeCloseTo(text.left, 1);
+            expect(name.bottom).toBeLessThanOrEqual(text.top);
         });
 
         describe("in a run of one sender's messages", () => {

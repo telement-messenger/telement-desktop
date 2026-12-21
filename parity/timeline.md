@@ -50,7 +50,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 - Corners are 12px. On the sender's side (the start for other people, the end for the user's own) the corners where two bubbles of a run meet are 4px, and the last bubble's bottom corner is square and runs into the tail. A message alone in its run has three 12px corners and the tail.
 - The tail is 6px wide and 16px tall, the path `M6 0C6 7.5 4.5 12.5.9 14.9a.6.6 0 0 0 .3 1.1H6Z` in a `0 0 6 16` box. It sits outside the bubble on the sender's side, bottoms level, in the bubble's fill, mirrored for the user's own messages and in right-to-left text. Messages without a fill (a picture without a caption, a sticker, emoji alone, an emote) have no tail. The tail doesn't take clicks.
 - Other people's 32px avatar sits outside the last bubble of their run only, 8px before its start, bottoms level. Beside text without a bubble (an emote, the text of a failed map) the avatar is centered on the last line instead. Clicking it opens the user's info. The user's own have none.
-- The sender's name stands above other people's runs: 15px semibold in Element's username color, level with the start of the bubble's text. It is a button, with the pointer cursor, only where clicking it does something.
+- The sender's name heads the first bubble of other people's runs, as in Telegram's phone apps: a line of its own above the text, any reply quote and a captioned picture, 15px semibold in Element's username color, level with the text. It widens the bubble up to its widest, then ends in an ellipsis. A message without a bubble (a picture without a caption, a sticker, emoji alone) keeps it above. It is a button, with the pointer cursor, only where clicking it does something.
 - The timeline's content, in threads too, is inset 12px on both sides. Other people's avatars start on that inset and their bubbles 40px further in; the user's own tails end on it.
 - Hovering a message draws no band (upstream: gray).
 
@@ -66,7 +66,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **On phones:**
 
-- The name goes inside the first bubble on every app, as in Telegram's phone apps; Desktop is to move it there too ([open question 27](porting-guide.md#open-questions)).
+- The name goes inside the first bubble on every app, as on Desktop ([open question 27](porting-guide.md#open-questions)).
 
 **Priority:** P1
 

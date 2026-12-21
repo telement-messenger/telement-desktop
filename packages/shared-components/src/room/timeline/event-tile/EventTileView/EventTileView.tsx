@@ -94,6 +94,9 @@ export function EventTileView({
         layout === "bubble" && !root.state.info && !root.state.bubbleContainer && !root.state.leftAlignedBubble;
     // Reactions sit inside the bubble, before the time; bubble-less messages keep them below
     const footerInLine = avatarFollowsLine && !root.state.noBubble && !timestampOverMedia;
+    // Telement: other people's name heads their bubble, as in Telegram's phone apps. Messages without one keep it above:
+    // bubble-less events, and pictures, videos and stickers without a caption, whose time sits over the media
+    const senderInLine = avatarFollowsLine && !root.state.noBubble && !root.state.isOwnEvent && !timestampOverMedia;
     // Informational bubble rows put the time right after their text; elsewhere it ends the line so Tab reaches it last
     const timestampEndsText = layout === "bubble" && !!root.state.info;
 
@@ -199,10 +202,10 @@ export function EventTileView({
             <>
                 <div className={classNames(styles.senderDetails, classNameOverrides?.senderDetails)}>
                     {!avatarFollowsLine && renderSlot("avatar")}
-                    {renderSlot("sender")}
+                    {!senderInLine && renderSlot("sender")}
                 </div>
                 <div id={root.id} data-testid="event-tile-line" className={lineClassName}>
-                    {renderSlots("contextMenu", "replyChain")}
+                    {[renderSlot("contextMenu"), senderInLine && renderSlot("sender"), renderSlot("replyChain")]}
                     {renderBody()}
                     {renderSlot("actionBar")}
                     {footerInLine && renderSlot("footer")}
@@ -305,10 +308,16 @@ export function EventTileView({
     // Group and bubble layouts: sender details precede the line content. The whole row opens the context menu.
     return renderRoot(
         <>
-            {renderSlot("sender")}
+            {!senderInLine && renderSlot("sender")}
             {!avatarFollowsLine && renderSlot("avatar")}
             <div key="line" id={root.id} data-testid="event-tile-line" className={lineClassName}>
-                {renderSlots("contextMenu", "padlock", "replyChain")}
+                {/* One list, as in the IRC line, so a layout switch doesn't remount the body after it */}
+                {[
+                    renderSlot("contextMenu"),
+                    senderInLine && renderSlot("sender"),
+                    renderSlot("padlock"),
+                    renderSlot("replyChain"),
+                ]}
                 {renderBody()}
                 {timestampEndsText && renderLineTimestamp()}
                 {renderSlot("actionBar")}

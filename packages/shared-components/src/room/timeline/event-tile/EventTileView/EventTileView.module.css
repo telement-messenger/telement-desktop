@@ -1610,6 +1610,32 @@
         max-width: 100%;
     }
 
+    /* Telement: other people's name heads their bubble, as in Telegram's phone apps: a line of its own at the top,
+       which widens the bubble up to its widest and then ends in an ellipsis. */
+    .line:has(> .slotSender) {
+        flex-direction: column;
+    }
+
+    .line > .slotSender {
+        inset: auto;
+        width: auto;
+        /* Level with the text, which the body pads by 1px */
+        padding-inline: var(--event-tile-body-padding, 1px);
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        /* A row of its own where the line is a grid */
+        grid-column: 1 / -1;
+        /* 2px over what comes under it, as in Telegram, rather than the line's gap between its parts */
+        margin-block-end: calc(var(--cpd-space-0-5x) - var(--event-tile-bubble-gap));
+    }
+
+    /* A captioned picture's bubble has no padding of its own, so the name takes a text bubble's. */
+    .lineMedia > .slotSender {
+        padding: var(--event-tile-bubble-padding-block) var(--event-tile-bubble-padding-inline) 0;
+    }
+
     /* Slots. Keep the bubble body content as a direct flex item, matching the
        legacy line geometry while retaining the slot boundary in the DOM. */
     .slotBody {
