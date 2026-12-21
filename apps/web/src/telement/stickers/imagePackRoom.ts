@@ -21,13 +21,17 @@ export const ImagePackRoomType = {
     Unstable: "com.beeper.image_pack",
 } as const;
 
+/** Whether a room's type is an image pack room's (MSC4476), for rooms known only from a server's list. */
+export function isImagePackRoomType(type: string | null | undefined): boolean {
+    return type === ImagePackRoomType.Stable || type === ImagePackRoomType.Unstable;
+}
+
 /**
  * Whether a room is an image pack room (MSC4476), such as the user's own pack room. Telement keeps these out of the
- * chat list and the room pickers.
+ * chat list, room lists, pickers and searches, and they never notify.
  */
 export function isImagePackRoom(room: Room | null | undefined): boolean {
-    const type = room?.getType();
-    return type === ImagePackRoomType.Stable || type === ImagePackRoomType.Unstable;
+    return isImagePackRoomType(room?.getType());
 }
 
 /**

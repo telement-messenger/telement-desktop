@@ -583,6 +583,19 @@ describe("SpaceStore", () => {
                 });
             });
 
+            // Telement
+            it("sticker pack rooms are added to no Notification State", async () => {
+                const packRoom = client.getRoom(orphan2)!;
+                vi.spyOn(packRoom, "getType").mockReturnValue("com.beeper.image_pack");
+                await setShowAllRooms(false);
+                await testUtils.resetAsyncStoreWithClient(store);
+                await run();
+
+                const roomIds = store.getNotificationState(MetaSpace.Home).rooms.map((r) => r.roomId);
+                expect(roomIds).toContain(orphan1);
+                expect(roomIds).not.toContain(orphan2);
+            });
+
             it("favourites are added to Notification States for all spaces containing the room inc Home", () => {
                 // XXX: All rooms space is forcibly enabled, as part of a future PR test Home space better
                 // [fav1, fav2, fav3].forEach(d => {

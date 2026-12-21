@@ -13,6 +13,7 @@ import { RoomHierarchy } from "matrix-js-sdk/src/room-hierarchy";
 import { normalize } from "matrix-js-sdk/src/utils";
 
 import { MatrixClientPeg } from "../MatrixClientPeg";
+import { isImagePackRoomType } from "../telement/stickers/imagePackRoom";
 
 export const useSpaceResults = (space: Room | undefined, query: string): [HierarchyRoom[], boolean] => {
     const [rooms, setRooms] = useState<HierarchyRoom[]>([]);
@@ -51,6 +52,7 @@ export const useSpaceResults = (space: Room | undefined, query: string): [Hierar
         return rooms?.filter((r) => {
             return (
                 r.room_type !== RoomType.Space &&
+                !isImagePackRoomType(r.room_type) &&
                 cli.getRoom(r.room_id)?.getMyMembership() !== KnownMembership.Join &&
                 (normalize(r.name || "").includes(normalizedQuery) || (r.canonical_alias || "").includes(lcQuery))
             );

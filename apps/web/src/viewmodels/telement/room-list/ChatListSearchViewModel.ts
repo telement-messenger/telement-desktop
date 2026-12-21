@@ -38,7 +38,7 @@ import DMRoomMap from "../../../utils/DMRoomMap";
 import { isLocalRoom } from "../../../utils/localRoom/isLocalRoom";
 import { compareRoomsByRecency } from "../../../utils/room/sortRoomsByRecency";
 import { DirectoryMember, startDmOnFirstMessage } from "../../../utils/direct-messages";
-import { isImagePackRoom } from "../../../telement/stickers/imagePackRoom";
+import { isImagePackRoom, isImagePackRoomType } from "../../../telement/stickers/imagePackRoom";
 import { formatChatListTimestamp } from "../../../telement/room-list/formatChatListTimestamp";
 
 /** The id of the search results' list, which the field controls. */
@@ -441,7 +441,7 @@ export class ChatListSearchViewModel
         // The public rooms come from the user's server's directory, so that server can join them
         const directoryServer = client.getDomain();
         const roomEntries: Entry[] = rooms
-            .filter((room) => !joined.has(room.room_id))
+            .filter((room) => !joined.has(room.room_id) && !isImagePackRoomType(room.room_type))
             .map((room) => {
                 const name = room.name || room.canonical_alias || room.room_id;
                 return {
@@ -488,7 +488,7 @@ export class ChatListSearchViewModel
             const eventId = event.getId();
             const room = client.getRoom(event.getRoomId());
             // The server also finds rooms' names and topics, which Telegram's search leaves out
-            if (!eventId || !room || !MESSAGE_TYPES.has(event.getType())) return [];
+            if (!eventId || !room || isImagePackRoom(room) || !MESSAGE_TYPES.has(event.getType())) return [];
             const text = MessagePreviewStore.instance.generatePreviewForEvent(event);
             const sender = event.sender?.name ?? event.getSender() ?? "";
             return [

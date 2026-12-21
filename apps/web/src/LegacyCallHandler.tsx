@@ -53,6 +53,7 @@ import { isNotNull } from "./Typeguards";
 import { BackgroundAudio } from "./audio/BackgroundAudio";
 import { Jitsi } from "./widgets/Jitsi.ts";
 import { type SDKContextClass } from "./contexts/SDKContextClass.ts";
+import { isImagePackRoom } from "./telement/stickers/imagePackRoom";
 
 export const PROTOCOL_PSTN = "m.protocol.pstn";
 export const PROTOCOL_PSTN_PREFIXED = "im.vector.protocol.pstn";
@@ -257,6 +258,8 @@ export default class LegacyCallHandler extends TypedEventEmitter<LegacyCallHandl
 
         const mappedRoomId = this.roomIdForCall(call);
         if (!mappedRoomId) return;
+        // Telement: sticker pack rooms aren't chats, so they never ring
+        if (isImagePackRoom(MatrixClientPeg.safeGet().getRoom(mappedRoomId))) return;
         if (this.getCallForRoom(mappedRoomId)) {
             logger.log(
                 "Got incoming call for room " + mappedRoomId + " but there's already a call for this room: ignoring",

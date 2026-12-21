@@ -48,6 +48,7 @@ import { stripPlainReply } from "./utils/Reply";
 import { BackgroundAudio } from "./audio/BackgroundAudio";
 import { type MatrixDispatcher } from "./dispatcher/dispatcher.ts";
 import { eventShortName } from "./telement/room-list/eventShortName";
+import { isImagePackRoom } from "./telement/stickers/imagePackRoom";
 import { shouldShowComponent } from "./customisations/helpers/UIComponents";
 import { UIComponent } from "./settings/UIFeature";
 
@@ -612,6 +613,9 @@ export default class Notifier extends TypedEventEmitter<keyof EmittedEvents, Emi
             // Seen in the Playwright lazy-loading test.
             return;
         }
+
+        // Telement: sticker pack rooms aren't chats
+        if (isImagePackRoom(room)) return;
 
         const actions = this.sdkContext.client.getPushActionsForEvent(ev);
 

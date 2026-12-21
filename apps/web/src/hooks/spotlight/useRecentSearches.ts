@@ -13,12 +13,14 @@ import { MatrixClientPeg } from "../../MatrixClientPeg";
 import { SettingLevel } from "../../settings/SettingLevel";
 import SettingsStore from "../../settings/SettingsStore";
 import { filterBoolean } from "../../utils/arrays";
+import { isImagePackRoom } from "../../telement/stickers/imagePackRoom";
 
 export const useRecentSearches = (): [Room[], () => void] => {
     const [rooms, setRooms] = useState(() => {
         const cli = MatrixClientPeg.safeGet();
         const recents = SettingsStore.getValue("SpotlightSearch.recentSearches", null);
-        return filterBoolean(recents.map((r) => cli.getRoom(r)));
+        // Telement: without sticker pack rooms, which other apps, sharing this list, show as chats
+        return filterBoolean(recents.map((r) => cli.getRoom(r))).filter((room) => !isImagePackRoom(room));
     });
 
     return [

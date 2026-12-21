@@ -318,6 +318,17 @@ describe("SpaceHierarchy", () => {
             expect(asFragment()).toMatchSnapshot();
         });
 
+        // Telement
+        it("leaves out sticker pack rooms", async () => {
+            vi.mocked(client.getRoomHierarchy).mockResolvedValueOnce({
+                rooms: [hierarchyRoot, { ...hierarchyRoom1, room_type: "m.image_pack" }, hierarchyKnockRoom1],
+            });
+            render(getComponent());
+
+            await screen.findByText("Knock room");
+            expect(screen.getAllByRole("treeitem")).toHaveLength(1);
+        });
+
         it("should join subspace when joining nested room", async () => {
             vi.mocked(client.joinRoom).mockResolvedValue({} as Room);
 

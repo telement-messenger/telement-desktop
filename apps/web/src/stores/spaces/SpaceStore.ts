@@ -60,6 +60,7 @@ import { type SwitchSpacePayload } from "../../dispatcher/payloads/SwitchSpacePa
 import { type AfterLeaveRoomPayload } from "../../dispatcher/payloads/AfterLeaveRoomPayload";
 import { type SDKContextClass } from "../../contexts/SDKContextClass";
 import { ModuleApi } from "../../modules/Api.ts";
+import { isImagePackRoom, isImagePackRoomType } from "../../telement/stickers/imagePackRoom";
 
 const ACTIVE_SPACE_LS_KEY = "mx_active_space";
 
@@ -321,6 +322,7 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
                 .filter((roomInfo) => {
                     return (
                         roomInfo.room_type !== RoomType.Space &&
+                        !isImagePackRoomType(roomInfo.room_type) &&
                         this.matrixClient?.getRoom(roomInfo.room_id)?.getMyMembership() !== KnownMembership.Join
                     );
                 })
@@ -671,6 +673,8 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
             this.getNotificationState(s).setRooms(
                 visibleRooms.filter((room) => {
                     if (room.isSpaceRoom() || !flattenedRoomsForSpace.has(room.roomId)) return false;
+                    // Telement: sticker pack rooms aren't chats, so they count in no badge
+                    if (isImagePackRoom(room)) return false;
 
                     if (dmBadgeSpace && DMRoomMap.shared().getUserIdForRoomId(room.roomId)) {
                         return s === dmBadgeSpace;

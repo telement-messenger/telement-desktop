@@ -747,11 +747,12 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 ### TL-LST-023 Sticker pack rooms are not chats
 
-**What:** Rooms that hold sticker packs, such as the user's private pack room, never show as chats.
+**What:** Rooms that hold sticker packs, such as the user's private pack room, never show as chats and never notify.
 
 **Behavior:**
 
-- A room whose create event has an image pack room type (MSC4476) is left out of: the chat list, its row badges and the app badge's count, the threads popup, the search dialog, the chat list search, the Forward dialog, `#` room autocomplete, a space's Add existing rooms, and any other room picker an app has, such as a share sheet's.
+- A room whose create event has an image pack room type (MSC4476) is left out of: the chat list, its row badges and the app badge's count, the threads popup, the search dialog, the chat list search, the Forward dialog, `#` room autocomplete, a space's Add existing rooms, and any other room picker an app has, such as a share sheet's; also a space's room list and suggested rooms, the room directory and public room search (by the `room_type` the server gives), and message search's results.
+- Nothing in such a room notifies, plays a sound or counts toward a badge, whatever the push rules say. On phones a push for one is dropped.
 - This covers the user's private pack room (TL-STK-004) and public shared-pack rooms joined later (TL-STK-016).
 - The private pack room is named "Telement stickers" with the topic "Your sticker packs from Telement. Leaving this room deletes them.", has no avatar and is tagged `m.lowpriority`, so clients that list it show it at the bottom with a warning.
 

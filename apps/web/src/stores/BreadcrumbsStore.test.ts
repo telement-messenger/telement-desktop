@@ -57,6 +57,18 @@ describe("BreadcrumbsStore", () => {
         expect(store.rooms.map((r) => r.roomId)).toEqual([room.roomId]);
     });
 
+    // Telement
+    it("Leaves out a sticker pack room", async () => {
+        const room = fakeRoom();
+        vi.spyOn(room, "getType").mockReturnValue("com.beeper.image_pack");
+        vi.mocked(client.getRoom).mockReturnValue(room);
+        vi.mocked(client.getRoomUpgradeHistory).mockReturnValue([]);
+
+        await dispatchJoinRoom(room.roomId);
+
+        expect(store.rooms).toEqual([]);
+    });
+
     it("Replaces the old room when a newer one joins", async () => {
         // Given an old room and a new room
         const oldRoom = fakeRoom();

@@ -73,6 +73,7 @@ import { filterBoolean } from "../../utils/arrays.ts";
 import { type RoomViewStore } from "../../stores/RoomViewStore.tsx";
 import RoomContext from "../../contexts/RoomContext.ts";
 import { SpaceHomeEmptyState } from "../../telement/spaces/SpaceHomeEmptyState";
+import { isImagePackRoomType } from "../../telement/stickers/imagePackRoom";
 
 interface IProps {
     space: Room;
@@ -582,6 +583,10 @@ export const HierarchyLevel: React.FC<IHierarchyLevelProps> = ({
 
 const INITIAL_PAGE_SIZE = 20;
 
+/** Telement: the hierarchy's rooms without sticker pack rooms, which aren't chats. */
+const listedRooms = (hierarchy: RoomHierarchy): HierarchyRoom[] =>
+    (hierarchy.rooms ?? []).filter((room) => !isImagePackRoomType(room.room_type));
+
 export const useRoomHierarchy = (
     space: Room,
 ): {
@@ -600,7 +605,7 @@ export const useRoomHierarchy = (
         const hierarchy = new RoomHierarchy(space, INITIAL_PAGE_SIZE);
         hierarchy.load().then(() => {
             if (space !== hierarchy.root) return; // discard stale results
-            setRooms(hierarchy.rooms ?? []);
+            setRooms(listedRooms(hierarchy));
         }, setError);
         setHierarchy(hierarchy);
     }, [space]);
@@ -617,7 +622,7 @@ export const useRoomHierarchy = (
         async (pageSize?: number): Promise<void> => {
             if (!hierarchy || hierarchy.loading || !hierarchy.canLoadMore || hierarchy.noSupport || error) return;
             await hierarchy.load(pageSize).catch(setError);
-            setRooms(hierarchy.rooms ?? []);
+            setRooms(listedRooms(hierarchy));
         },
         [error, hierarchy],
     );

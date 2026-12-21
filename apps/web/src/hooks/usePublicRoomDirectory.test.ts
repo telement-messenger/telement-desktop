@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 
 // @vitest-environment happy-dom
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { waitFor, renderHook, act } from "test-utils-rtl";
 import { type IRoomDirectoryOptions, type MatrixClient } from "matrix-js-sdk/src/matrix";
 import { stubClient } from "test-utils/test-utils";
@@ -65,6 +65,23 @@ describe("usePublicRoomDirectory", () => {
         });
 
         expect(result.current.publicRooms[0].name).toBe(query);
+    });
+
+    // Telement
+    it("should leave out sticker pack rooms", async () => {
+        const room = { world_readable: true, guest_can_join: true, num_joined_members: 1 };
+        cli.publicRooms = vi.fn().mockResolvedValue({
+            chunk: [
+                { ...room, room_id: "!pack:example.org", name: "Cats", room_type: "m.image_pack" },
+                { ...room, room_id: "!chat:example.org", name: "Cat lovers" },
+            ],
+        });
+        const { result } = render();
+        await act(async () => {
+            await result.current.search({ limit: 2, query: "cat" });
+        });
+
+        expect(result.current.publicRooms.map((found) => found.room_id)).toEqual(["!chat:example.org"]);
     });
 
     it("should work with empty queries", async () => {

@@ -14,6 +14,8 @@ import { MatrixEvent, type RoomMember } from "matrix-js-sdk/src/matrix";
 import { vi, describe, it, expect } from "vitest";
 
 import LeaveSpaceDialog from "./LeaveSpaceDialog";
+import userEvent from "@testing-library/user-event";
+import { SDKContextClass } from "../../../contexts/SDKContextClass";
 
 describe("LeaveSpaceDialog", () => {
     it("should warn about not being able to rejoin non-public space", () => {
@@ -49,5 +51,24 @@ describe("LeaveSpaceDialog", () => {
         expect(
             screen.getByText(/You're the only admin of this space. Leaving it will mean no one has control over it./),
         ).toBeInTheDocument();
+    });
+
+    // Telement
+    it("neither lists nor leaves sticker pack rooms, whose stickers leaving would delete", async () => {
+        const client = createTestClient();
+        const space = mkStubRoom("!space:example.org", "Space", client);
+        const chat = mkStubRoom("!chat:example.org", "Chat", client);
+        const pack = mkStubRoom("!pack:example.org", "Telement stickers", client);
+        vi.mocked(pack.getType).mockReturnValue("com.beeper.image_pack");
+        const rooms = [chat, pack];
+        vi.mocked(client.getRoom).mockImplementation((id) => rooms.find(({ roomId }) => roomId === id) ?? null);
+        const { spaceStore } = SDKContextClass.instance;
+        vi.spyOn(spaceStore, "getSpaceFilteredRoomIds").mockReturnValue(new Set(rooms.map(({ roomId }) => roomId)));
+        const onFinished = vi.fn();
+        render(<LeaveSpaceDialog space={space} onFinished={onFinished} />);
+
+        await userEvent.click(screen.getByRole("radio", { name: "Leave all rooms" }));
+        await userEvent.click(screen.getByRole("button", { name: "Leave space" }));
+        expect(onFinished).toHaveBeenCalledWith(true, [chat]);
     });
 });

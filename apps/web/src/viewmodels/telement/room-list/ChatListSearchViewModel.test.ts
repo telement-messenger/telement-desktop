@@ -149,6 +149,7 @@ describe("ChatListSearchViewModel", () => {
             chunk: [
                 { room_id: "!trip:example.org", num_joined_members: 4, name: "Holiday trip" },
                 { room_id: "!spain:example.org", num_joined_members: 1204, name: "Holidays in Spain" },
+                { room_id: "!pack:example.org", num_joined_members: 2, name: "Holidays", room_type: "m.image_pack" },
             ],
         } as never);
         vm.setQuery("h");
@@ -218,6 +219,19 @@ describe("ChatListSearchViewModel", () => {
             scroll_into_view: true,
         });
         expect(vm.getSnapshot()).toMatchObject({ open: true, query: "holiday" });
+    });
+
+    it("leaves out messages in sticker pack rooms", async () => {
+        vi.spyOn(rooms[0], "getType").mockReturnValue("com.beeper.image_pack");
+        vi.mocked(eventSearch).mockResolvedValue({
+            results: [message(rooms[0], "$pack", "holiday", 2000), message(rooms[1], "$chat", "holiday", 1000)],
+            highlights: [],
+            count: 2,
+        } as unknown as ISearchResults);
+        vm.setQuery("holiday");
+        await vi.advanceTimersByTimeAsync(SERVER_SEARCH_DELAY_MS);
+
+        expect(ids("messages")).toEqual(["message-$chat"]);
     });
 
     it("drops an answer to an earlier query", async () => {

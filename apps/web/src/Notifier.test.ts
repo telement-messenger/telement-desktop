@@ -1130,6 +1130,16 @@ describe("Notifier", () => {
             expect(notifier.displayPopupNotification).toHaveBeenCalledTimes(1);
         });
 
+        // Telement
+        it("should stay silent in a sticker pack room", () => {
+            const event = mkAudioEvent();
+            const packRoom = new Room("!packs:example.org", mockClient, mockClient.getSafeUserId());
+            vi.spyOn(packRoom, "getType").mockReturnValue("com.beeper.image_pack");
+            mockClient.getRoom.mockReturnValueOnce(packRoom);
+            notifier.evaluateEvent(event);
+            expect(notifier.displayPopupNotification).not.toHaveBeenCalled();
+        });
+
         it("should show a pop-up for an audio message", () => {
             notifier.evaluateEvent(mkAudioEvent());
             expect(notifier.displayPopupNotification).toHaveBeenCalledTimes(1);

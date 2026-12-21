@@ -18,6 +18,7 @@ import { Action } from "../dispatcher/actions";
 import { type SettingUpdatedPayload } from "../dispatcher/payloads/SettingUpdatedPayload";
 import { type ViewRoomPayload } from "../dispatcher/payloads/ViewRoomPayload";
 import { type JoinRoomPayload } from "../dispatcher/payloads/JoinRoomPayload";
+import { isImagePackRoom } from "../telement/stickers/imagePackRoom";
 
 const MAX_ROOMS = 20; // arbitrary
 const AUTOJOIN_WAIT_THRESHOLD_MS = 90000; // 90s, the time we wait for an autojoined room to show up
@@ -45,8 +46,9 @@ export class BreadcrumbsStore extends AsyncStoreWithClient<IState> {
         return BreadcrumbsStore.internalInstance;
     }
 
+    // Telement: without sticker pack rooms, which other apps, sharing this list, show as chats
     public get rooms(): Room[] {
-        return this.state.rooms || [];
+        return (this.state.rooms || []).filter((room) => !isImagePackRoom(room));
     }
 
     protected async onAction(payload: SettingUpdatedPayload | ViewRoomPayload | JoinRoomPayload): Promise<void> {

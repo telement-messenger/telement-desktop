@@ -17,6 +17,7 @@ import SpaceChildrenPicker from "../spaces/SpaceChildrenPicker";
 import { filterBoolean } from "../../../utils/arrays";
 import { isOnlyAdmin } from "../../../utils/membership";
 import { SDKContextClass } from "../../../contexts/SDKContextClass.ts";
+import { isImagePackRoom } from "../../../telement/stickers/imagePackRoom";
 
 interface IProps {
     space: Room;
@@ -34,7 +35,10 @@ const LeaveSpaceDialog: React.FC<IProps> = ({ space, onFinished }) => {
             },
             false,
         );
-        return filterBoolean(Array.from(roomSet).map((roomId) => space.client.getRoom(roomId)));
+        // Telement: without sticker pack rooms, as leaving the user's own would delete their stickers
+        return filterBoolean(Array.from(roomSet).map((roomId) => space.client.getRoom(roomId))).filter(
+            (room) => !isImagePackRoom(room),
+        );
     }, [space]);
     const [roomsToLeave, setRoomsToLeave] = useState<Room[]>([]);
     const selectedRooms = useMemo(() => new Set(roomsToLeave), [roomsToLeave]);

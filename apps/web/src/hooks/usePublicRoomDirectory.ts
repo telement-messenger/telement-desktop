@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { type IPublicRoomDirectoryConfig } from "../components/views/directory/NetworkDropdown";
 import { MatrixClientPeg } from "../MatrixClientPeg";
+import { isImagePackRoomType } from "../telement/stickers/imagePackRoom";
 import SdkConfig from "../SdkConfig";
 import SettingsStore from "../settings/SettingsStore";
 import { type Protocols } from "../utils/DirectoryUtils";
@@ -113,7 +114,9 @@ export const usePublicRoomDirectory = (): {
             setError(undefined);
             try {
                 const { chunk } = await MatrixClientPeg.safeGet().publicRooms(opts);
-                updateResult(opts, showNsfwPublicRooms ? chunk : chunk.filter(cheapNsfwFilter));
+                // Telement: sticker pack rooms aren't chats
+                const rooms = chunk.filter((room) => !isImagePackRoomType(room.room_type));
+                updateResult(opts, showNsfwPublicRooms ? rooms : rooms.filter(cheapNsfwFilter));
                 return true;
             } catch (e) {
                 setError(e instanceof Error ? e : true);

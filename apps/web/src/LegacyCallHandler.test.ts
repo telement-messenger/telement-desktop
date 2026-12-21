@@ -516,6 +516,17 @@ describe("LegacyCallHandler without third party protocols", () => {
             expect(callHandler.getCallForRoom(roomId)).toEqual(call);
         });
 
+        // Telement
+        it("ignores calls in sticker pack rooms", () => {
+            const cli = MatrixClientPeg.safeGet();
+            const getRoom = vi.spyOn(cli, "getRoom");
+            getRoom.mockReturnValue({ getType: () => "com.beeper.image_pack" } as Room);
+            cli.emit(CallEventHandlerEvent.Incoming, new MatrixCall({ client: cli, roomId }));
+
+            expect(callHandler.getCallForRoom(roomId)).toBeNull();
+            getRoom.mockRestore();
+        });
+
         it("rings when incoming call state is ringing and notifications set to ring", async () => {
             // remove local notification silencing mock for this test
             vi.spyOn(MatrixClientPeg.safeGet(), "getAccountData").mockReturnValue(undefined);
