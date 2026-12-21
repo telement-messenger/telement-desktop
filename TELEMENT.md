@@ -330,7 +330,7 @@ The script builds the web app, the [media helper](#media-helper) and the third-p
 - `apps/desktop/telement/release/config.json` is the web app config embedded in Desktop. Compared with Element's (`element.io/release/config.json`):
     - It keeps the matrix.org homeserver, Element's identity server (`vector.im`) and integration manager (Scalar).
     - It replaces Element's update feed with Telement's (`update_base_url`, see [updates](#updates)).
-    - It drops crash report upload (`bug_report_endpoint_url`, so no "submit debug logs"), PostHog analytics, Element's terms and privacy links, and the map tile key, so location sharing maps only work on homeservers that advertise a tile server.
+    - It drops crash report upload (`bug_report_endpoint_url`, so no "submit debug logs"), PostHog analytics, Element's terms and privacy links, and Element's map tile key: `map_style_url` is OpenFreeMap's `https://tiles.openfreemap.org/styles/liberty`, which needs no key, and a homeserver's tile server wins over it. The web app's `config.sample.json` has it too.
     - Like Element's, it names the homeserver with both `default_server_name` and `default_server_config`. The first is deprecated and logs a console warning on every start, but without it a start with no session and no network names the server `matrix-client.matrix.org` on the login page instead of matrix.org.
 - `web_base_url` and `help_url` keep Element's defaults (`app.element.io`, Element's help center) until Telement hosts its own. `web_base_url` is used for Jitsi widget links and links copied from inside the app.
 - `apps/desktop/package.json` sets the product name, so `pnpm start` in `apps/desktop` uses the Telement profile and never opens Element Desktop's data. It also sets the publisher, homepage and repository shown in installer metadata.
@@ -799,6 +799,8 @@ Kept:
 
 Still contacting Element by design, to revisit: the identity server and integration manager (Scalar) defaults, and the Jitsi default `meet.element.io`.
 
+Contacted only while a map shows, when the homeserver advertises no tile server: OpenFreeMap (`tiles.openfreemap.org`), which needs no key, account or cookies and keeps no IP addresses in its access logs.
+
 ## Open questions
 
 Answered (see the decision log):
@@ -1081,6 +1083,7 @@ Deferred work:
 | 2026-12-20 | A port ticks a parity box once the entry is merged and tested on its main branch.                                                           | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-20 | The phone apps get the Telegram account import; Telement never looks at the stores' crash reports.                                          | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-20 | Copied sticker packs keep `imported_from`, on every app.                                                                                    | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
+| 2026-12-21 | Maps come from OpenFreeMap, which needs no key, wherever the homeserver advertises no tile server, on every app.                            | [What makes it Telement](#what-makes-it-telement)                                    |
 
 ## Upstream merge log
 

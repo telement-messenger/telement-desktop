@@ -224,8 +224,8 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 
 - The default homeserver is matrix.org on every platform. Desktop keeps the deprecated `default_server_name` beside `default_server_config`: without it, a start with no session and no network shows `matrix-client.matrix.org` on the login page.
 - Kept: Element's identity server, the Scalar integration manager, the room directory servers, presence turned off for matrix.org, and video rooms with Element Call video rooms on.
-- Dropped from Element's Desktop config: `bug_report_endpoint_url`, `uisi_autorageshake_app`, `posthog`, `show_labs_settings`, Element's `terms_and_conditions_links` and `privacy_policy_url`, `setting_defaults` (`RustCrypto.staged_rollout_percent` 60) and `map_style_url`, Element's MapTiler key.
-- Without a map key, location maps render only on homeservers that advertise a tile server (`m.tile_server` in `.well-known`).
+- Dropped from Element's Desktop config: `bug_report_endpoint_url`, `uisi_autorageshake_app`, `posthog`, `show_labs_settings`, Element's `terms_and_conditions_links` and `privacy_policy_url`, `setting_defaults` (`RustCrypto.staged_rollout_percent` 60), and Element's MapTiler key; its `map_style_url` is OpenFreeMap's instead.
+- `map_style_url` is OpenFreeMap's `https://tiles.openfreemap.org/styles/liberty`, which needs no key or account; a homeserver's tile server (`m.tile_server` in `.well-known`) wins over it.
 - `update_base_url` points at Forgejo's latest release API (TL-NTF-004). Added: `branding` and `oidc_metadata`.
 
 **Data and interop:** `apps/desktop/telement/release/config.json`:
@@ -267,7 +267,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **On phones:**
 
-- Maps need no key: the homeserver's advertised tile server, else OpenFreeMap, which needs no account. Never use Element's MapTiler key.
+- Maps come from the homeserver's tile server, else OpenFreeMap, as on Desktop. Never use Element's MapTiler key.
 
 **Priority:** P1
 
@@ -293,7 +293,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **On phones:**
 
-- Added: Telement's own push gateway, with push credentials for its app ID (TL-NTF-016), and OpenFreeMap's tiles, which need no key or account, where the homeserver advertises no tile server (TL-FND-009).
+- Added: Telement's own push gateway, with push credentials for its app ID (TL-NTF-016).
 - The phone apps have no Jitsi, and Element Call doesn't interoperate with Jitsi calls.
 
 **Priority:** P1
@@ -323,7 +323,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **On phones:**
 
-- Maps need no key: the homeserver's advertised tile server, else OpenFreeMap, which needs no account (TL-FND-009).
+- Maps need no key, as on Desktop (TL-FND-009). Never use Element's MapTiler key.
 
 **Priority:** P1
 

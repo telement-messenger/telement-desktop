@@ -59,7 +59,7 @@ Everything below a chat's timeline: the composer's layout and text field, the re
 - Picked files take the same path as pasted and dropped ones: Element's upload confirmation dialog (with TL-CMP-015's compression choice), the upload bar, encryption in encrypted rooms.
 - The paperclip isn't shown when the user can't send messages.
 - Ctrl+click on the paperclip skips the menu and runs "Photo or video".
-- Location maps need a tile server advertised by the homeserver, as Telement's builds carry no map key.
+- Location maps come from the homeserver's tile server, else OpenFreeMap (TL-FND-009).
 
 **Data and interop:** Element's unchanged events: media messages, MSC3381 poll starts, static and live locations. The poll item checks that the user may send poll start events. Strings `telement|composer|photo_or_video`, `telement|composer|file`, Element's `composer|poll_button`, `common|location`, `common|attachment`.
 

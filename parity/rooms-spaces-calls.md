@@ -735,14 +735,14 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 
 ### TL-ROM-022 Location and live location
 
-**What:** Location sharing is Element's: a static location or pin from the paperclip menu, and live location behind a Labs switch, drawn in bubbles, with Element's live location viewer. Desktop ships no map key, so its maps need the homeserver's tile server.
+**What:** Location sharing is Element's: a static location or pin from the paperclip menu, and live location behind a Labs switch, drawn in bubbles, with Element's live location viewer. Maps come from the homeserver's tile server, else OpenFreeMap, which needs no key.
 
 **Behavior:**
 
 - "Location" in the paperclip menu (TL-CMP-002) offers "My current location", "My live location" and "Drop a pin". It shows only where location sharing is available and the user is a member. Like Element, the desktop app hides it, so only Telement in a browser shares locations.
 - A static location replies to what the composer replies to and goes into its thread. A live location can't have a relation: it isn't offered in a thread's composer, and one started while replying isn't sent as a reply.
 - Live location is upstream's Labs feature "Live location sharing"; while it is off, the live option offers to turn it on. A share lasts 15 minutes (the default), 1 hour or 8 hours.
-- Maps: the style is the homeserver's `.well-known` `m.tile_server` (`org.matrix.msc3488.tile_server`) `map_style_url`, else the config's `map_style_url`, which Desktop doesn't set. Without either, maps show upstream's error.
+- Maps: the style is the homeserver's `.well-known` `m.tile_server` (`org.matrix.msc3488.tile_server`) `map_style_url`, else the config's `map_style_url`, OpenFreeMap's `https://tiles.openfreemap.org/styles/liberty` in Desktop's and the web sample config. Without either, maps show upstream's error. MapLibre shows OpenFreeMap's attribution, which its terms require.
 - In the timeline, a map in a bubble carries the time badge like media, and its zoom buttons are round. Maps and the live list's rows use the arrow cursor. Reply previews say "Reply to <name>" for locations too (TL-CMP-003).
 - Live location viewer: clicking an active live location in the timeline opens a dialog with every live share in the room on one map, a "View list" button, and the user's own sharing status while they share in that room. If the map fails to load, the list opens by itself; with no live shares left, the map gives way to "No live locations" and Close.
 - Live location list: a 265px panel over the map's left edge, headed "View list", with a close button ("Close sidebar"). Each share is a row: the sharer's avatar; the name in semibold with "Live until <time>"; a link that opens the latest position in OpenStreetMap and a button that copies it as `lat,lon`; then "Updated <relative time>" in 10px tertiary text. Clicking the rest of a row centers the map on that share. Empty: "No live locations".
@@ -765,13 +765,13 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 
 - [AttachButton.tsx](../apps/web/src/telement/composer/AttachButton.tsx), [MessageComposer.tsx](../apps/web/src/components/views/rooms/MessageComposer.tsx) (hides it in the desktop app), [LocationShareMenu.tsx](../apps/web/src/components/views/location/LocationShareMenu.tsx), [findMapStyleUrl.ts](../apps/web/src/utils/location/findMapStyleUrl.ts), [MBeaconBody.tsx](../apps/web/src/components/views/messages/MBeaconBody.tsx), [_MLocationBody.pcss](../apps/web/res/css/views/messages/_MLocationBody.pcss)
 - Viewer: [BeaconViewDialog.tsx](../apps/web/src/components/views/beacon/BeaconViewDialog.tsx), [BeaconListItem.tsx](../apps/web/src/components/views/beacon/BeaconListItem.tsx), [DialogOwnBeaconStatus.tsx](../apps/web/src/components/views/beacon/DialogOwnBeaconStatus.tsx), [_BeaconListItem.pcss](../apps/web/res/css/components/views/beacon/_BeaconListItem.pcss), [_DialogOwnBeaconStatus.pcss](../apps/web/res/css/components/views/beacon/_DialogOwnBeaconStatus.pcss)
-- TELEMENT.md [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (the dropped map key), [Open questions](../TELEMENT.md#open-questions) (the map in reply quotes), [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Letter avatars).
+- TELEMENT.md [What makes it Telement](../TELEMENT.md#what-makes-it-telement) (maps from OpenFreeMap), [Open questions](../TELEMENT.md#open-questions) (the map in reply quotes), [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Letter avatars).
 - Tests: [AttachMenuViewModel.test.ts](../apps/web/src/viewmodels/telement/composer/AttachMenuViewModel.test.ts), [LiveLocationAvatars.test.browser.ts](../apps/web/src/components/views/beacon/LiveLocationAvatars.test.browser.ts), [BeaconListItem.test.tsx](../apps/web/src/components/views/beacon/BeaconListItem.test.tsx), [BeaconViewDialog.test.tsx](../apps/web/src/components/views/beacon/BeaconViewDialog.test.tsx), [location.spec.ts](../apps/web/playwright/e2e/location/location.spec.ts).
 
 **On phones:**
 
 - The apps do offer Location, in the attachment sheet, with the system's location permission. Recommended: a live share keeps updating while the app is in the background.
-- Maps use the homeserver's advertised tile server, else OpenFreeMap, which needs no key or account; check its terms before building (TL-FND-009, TL-FND-011).
+- Maps use the homeserver's advertised tile server, else OpenFreeMap, as on Desktop (TL-FND-009).
 - The viewer has the same parts. Recommended: a full-screen map with the list of sharers in a sheet over it, much as in Telegram's phone apps (not checked in their current versions), and the user's own status with Stop.
 
 **Priority:** P0

@@ -256,8 +256,8 @@ describe("Telement desktop variant", () => {
         expect(branding?.logo_link_url).toBe(config.oidc_metadata.client_uri);
     });
 
-    it("does not use Element's map_style_url", () => {
-        expect(config.map_style_url).toBeUndefined();
+    it("shows maps from OpenFreeMap, which needs no key, where the homeserver names no tile server", () => {
+        expect(config.map_style_url).toBe("https://tiles.openfreemap.org/styles/liberty");
     });
 
     it("takes updates from Telement's releases, not Element's", () => {

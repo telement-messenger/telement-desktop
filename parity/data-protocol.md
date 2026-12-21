@@ -663,7 +663,7 @@ Here `alwaysShowTimestamps` came from Element Web: Telement ignores it and keeps
 - Desktop's shipped config (`apps/desktop/telement/release/config.json`) against Element Desktop's:
     - changed: `brand` `Telement`; `update_base_url` `https://git.hloth.dev/api/v1/repos/telement/telement-desktop/releases/latest`, Forgejo's latest-release API instead of Element's package server (TL-NTF-004);
     - added: `branding` (`auth_header_logo_url` `vector-icons/1024.png`, `logo_link_url` `https://telement.hloth.dev`) and `oidc_metadata` (`client_uri` `https://telement.hloth.dev`, `logo_uri` `https://telement.hloth.dev/logo.png`);
-    - dropped: `bug_report_endpoint_url`, `posthog` and `uisi_autorageshake_app` (which Element Web no longer read), plus `terms_and_conditions_links`, `privacy_policy_url`, `map_style_url`, `show_labs_settings` and `setting_defaults`, which are still read when a deployment sets them.
+    - dropped: `bug_report_endpoint_url`, `posthog` and `uisi_autorageshake_app` (which Element Web no longer read), plus `terms_and_conditions_links`, `privacy_policy_url`, `show_labs_settings` and `setting_defaults`, which are still read when a deployment sets them; `map_style_url` is OpenFreeMap's (TL-FND-009).
 - OAuth client registration takes `policy_uri` from `oidc_metadata.policy_uri`, else `privacy_policy_url`, and `tos_uri` from `oidc_metadata.tos_uri`, else the first terms link; Telement ships none, so it registers neither (TL-SEC-001).
 - Unchanged on purpose: `help_url` and the other help links, `integrations_ui_url` and `integrations_rest_url` (Scalar), `jitsi.preferred_domain` `meet.element.io`, `element_call.brand` `Element Call`, and the default homeserver and identity server (TL-FND-009).
 
@@ -838,7 +838,8 @@ A pin: `PUT /_matrix/client/v3/user/{userId}/rooms/{roomId}/tags/m.favourite` wi
         - Media is downloaded only from `https` URLs on `giphy.com` or `*.giphy.com`.
     - Telegram, only during an account import, logged out when it ends (TL-TGM-002).
     - Telement's Forgejo, Desktop only: `https://git.hloth.dev/api/v1/repos/telement/telement-desktop/releases/latest`, 30 seconds after start, then hourly, with minisign-checked downloads (TL-NTF-004).
-    - Phones only: Telement's own push gateway, with Apple's and Google's push services or the user's UnifiedPush distributor behind it (TL-NTF-016), and OpenFreeMap's tiles, which need no key or account, where the homeserver advertises no tile server (TL-FND-009, TL-FND-011).
+    - OpenFreeMap (`tiles.openfreemap.org`), only while a map shows, where the homeserver advertises no tile server: no key, account or cookies; its access logs keep no IP addresses (TL-FND-009).
+    - Phones only: Telement's own push gateway, with Apple's and Google's push services or the user's UnifiedPush distributor behind it (TL-NTF-016).
 - Kept from Element on purpose, to revisit (TL-FND-010): the identity server `https://vector.im`, the Scalar integration manager (`scalar.vector.im`), Jitsi at `meet.element.io`, Element Call (the embedded package unless `Developer.elementCallUrl` is set), Element's help pages, `web_base_url` `app.element.io`, and the mobile guide's sign-in through `mobile.element.io`. An app without widgets needs neither Scalar nor Jitsi.
 - Opened in the browser, never fetched by the app: `t.me` links (a bridged sticker's pack, `t.me/stickerszipbot`), `matrix.to` links (Telement routes them itself, TL-DAT-005), Telement's site and releases page.
 - Removed; no Telement app should contact them:
@@ -846,7 +847,7 @@ A pin: `PUT /_matrix/client/v3/user/{userId}/rooms/{roomId}/tags/m.favourite` wi
     - rageshake upload (`rageshakes.element.io`), PostHog (`posthog.element.io`, `posthog.element.dev`) and Sentry (`sentry.tools.element.io`) (TL-DAT-019);
     - Element's push gateway (`https://matrix.org/_matrix/push/v1/notify`) and Firebase project, which Telement's own replace on phones (TL-NTF-016);
     - Element Pro's probe of `<server>/.well-known/element/element.json` (TL-FND-018);
-    - Element's MapTiler key. On Desktop, location maps render only where the homeserver's `.well-known` names a tile server (`m.tile_server`, else the unstable `org.matrix.msc3488.tile_server`; its `map_style_url` wins over the config's) or a deployment's config sets `map_style_url`.
+    - Element's MapTiler key. The homeserver's `.well-known` tile server (`m.tile_server`, else the unstable `org.matrix.msc3488.tile_server`) wins over the config's `map_style_url`, OpenFreeMap.
 - Also removed: the web app's `apple-app-site-association` and `.well-known/assetlinks.json`, which tied its domain to Element's mobile apps, and Element's apps in its web manifest (TL-FND-007, TL-NTF-008). Verified links or an https OAuth redirect for Telement's phone apps would need files of their own on `telement.hloth.dev` (TL-SEC-001).
 
 **Data and interop:** A GIPHY search as sent:
