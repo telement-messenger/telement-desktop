@@ -47,7 +47,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-003 Design rules carried over from the Matrogram review
 
@@ -102,7 +102,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 
 **Priority:** P0 (a scheme that doesn't match `client_uri` breaks OAuth login)
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-005 Brand name and wording
 
@@ -128,7 +128,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-006 Links: Telement site, repository and Element help
 
@@ -214,7 +214,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-009 Default client configuration
 
@@ -271,7 +271,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-010 Services still contacted by design
 
@@ -298,7 +298,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-011 Build-time keys kept out of git
 
@@ -355,7 +355,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-013 License and third-party notices
 
@@ -439,7 +439,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-016 No crash reporting (Sentry removed)
 
@@ -462,7 +462,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-017 No bug reports, rageshake or feedback
 
@@ -489,7 +489,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-018 Upstream pieces removed (index)
 
@@ -516,7 +516,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-FND-019 English text overrides: sentence case and Telement wording
 

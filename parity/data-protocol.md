@@ -692,7 +692,7 @@ Desktop merges the user's own `config.json` in its profile folder over the shipp
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-DAT-015 Send-time performance events removed
 
@@ -725,7 +725,7 @@ nor the `io.element.performance_metrics` key inside a message's content.
 
 **Priority:** P1 (nothing to build; must never ship)
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-DAT-016 Telement wire keys index
 
@@ -865,7 +865,7 @@ GET https://api.giphy.com/v1/gifs/search?api_key=<key>&q=cat&lang=en&limit=50&of
 
 **Priority:** P1
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-DAT-019 Analytics, crash and bug-report data flows removed
 
@@ -894,4 +894,4 @@ GET https://api.giphy.com/v1/gifs/search?api_key=<key>&q=cat&lang=en&limit=50&of
 
 **Priority:** P0 (nothing to build; a fork of an Element app ships all of this by default)
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐

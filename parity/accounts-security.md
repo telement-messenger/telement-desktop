@@ -104,7 +104,7 @@ This area covers getting into Telement and keeping the account safe: the welcome
 
 **Priority:** P0 (sign-in callbacks must return to Telement)
 
-**Parity:** Desktop ✓ · Android ☐ · iOS ☐
+**Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
 ### TL-SEC-003 Sign-in pages
 
