@@ -582,6 +582,7 @@ Sticker items may add `source` (`{room_id, state_key, shortcode}`) and `origin` 
     - `theme` (account): a custom (`custom-…`) or other unknown theme reads as `light`.
     - `deviceClientInformationOptIn` (account, default `false`) and `recent_emoji`: TL-DAT-017.
 - Removed: `alwaysShowTimestamps`, `ctrlFForSearch`, `MessageComposerInput.showStickersButton`, `useCustomFontSize`, `custom_themes`, `RoomList.showMessagePreview`, `RoomList.showSections`, `RoomList.showPeopleSection`, `RoomList.CustomSectionData`, `RoomList.OrderedCustomSections`, `RoomList.SectionExpansionState`, `analyticsOptIn`, `pseudonymousAnalyticsOptIn`, `Performance.addSendMessageTimingMetadata` and `UIFeature.feedback` (set through `setting_defaults`), plus the setting property `shouldExportToRageshake`. Stored values are ignored and left in place, so Element Web on the same account keeps them.
+- Phones follow the account's `sendReadReceipts` and `sendTypingNotifications` in `im.vector.web.settings`, so a choice made on Desktop holds on the phone (decided 2026-12-21; Android in milestone 7).
 
 **Data and interop:** Device: `localStorage["mx_local_settings"]`, for example `{"VoiceMessages.playbackSpeed": 1.5, "ChatWallpaper.preset": "blue", "VideoNotes.recordVideo": true}`. Account: keys of `im.vector.web.settings`, for example `{"layout": "bubble", "Stickers.suggestByEmoji": false}`. Element Web ignores the `Stickers.*` and `Gifs.*` keys.
 
