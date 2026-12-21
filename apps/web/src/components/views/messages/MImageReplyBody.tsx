@@ -11,7 +11,7 @@ import { Blurhash } from "react-blurhash";
 import classNames from "classnames";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 import { logger } from "matrix-js-sdk/src/logger";
-import { ClientEvent } from "matrix-js-sdk/src/matrix";
+import { ClientEvent, EventType } from "matrix-js-sdk/src/matrix";
 import { type ImageContent } from "matrix-js-sdk/src/types";
 import { ImageErrorIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { HiddenMediaPlaceholder, StickerVideo } from "@element-hq/web-shared-components";
@@ -33,7 +33,8 @@ import { DecryptError, DownloadError } from "../../../utils/DecryptFile";
 import { useMediaVisible } from "../../../hooks/useMediaVisible";
 import { isMimeTypeAllowed } from "../../../utils/blobs.ts";
 import { FileBodyFactory, renderMBody } from "./MBodyFactory";
-import { isVideoStickerEvent, stickerStill } from "../../../telement/stickers/stickerAnimation";
+import { isAnimatedSticker, isVideoStickerEvent, stickerStill } from "../../../telement/stickers/stickerAnimation";
+import { animationMode, watchAnimationMode } from "../../../telement/media/animationMode";
 
 enum Placeholder {
     NoImage,
@@ -623,6 +624,44 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
 const FORCED_IMAGE_HEIGHT = 44;
 
 class MImageReplyBodyInner extends ImageBodyBaseInner {
+    private stopWatchingAnimation?: () => void;
+
+    public componentDidMount(): void {
+        super.componentDidMount();
+        if (this.isSticker) {
+            this.stopWatchingAnimation = watchAnimationMode("Stickers.loopAnimated", () => this.forceUpdate());
+        }
+    }
+
+    public componentWillUnmount(): void {
+        super.componentWillUnmount();
+        this.stopWatchingAnimation?.();
+    }
+
+    /** Telement: a quoted sticker moves as stickers do everywhere else, by their own setting, without a GIF label. */
+    private get isSticker(): boolean {
+        return this.props.mxEvent.getType() === EventType.Sticker;
+    }
+
+    protected get autoplaysAnimation(): boolean {
+        return this.isSticker ? animationMode("Stickers.loopAnimated") === "loop" : super.autoplaysAnimation;
+    }
+
+    protected get playsAnimationOnHover(): boolean {
+        return this.isSticker ? animationMode("Stickers.loopAnimated") === "hover" : super.playsAnimationOnHover;
+    }
+
+    protected get labelsAnimation(): boolean {
+        return !this.isSticker && super.labelsAnimation;
+    }
+
+    // Telement: as in the timeline, an animated sticker's still is the first frame it carries as its thumbnail
+    protected get thumbnailIsStill(): boolean {
+        if (!this.isSticker) return super.thumbnailIsStill;
+        const content = this.props.mxEvent.getContent<ImageContent>();
+        return !!content.info && !!stickerStill(content) && isAnimatedSticker(content.info);
+    }
+
     public onClick = (ev: React.MouseEvent): void => {
         ev.preventDefault();
     };
@@ -637,8 +676,13 @@ class MImageReplyBodyInner extends ImageBodyBaseInner {
         }
 
         const content = this.props.mxEvent.getContent<ImageContent>();
+        // Telement: a looping sticker shows its file rather than its still, as in the timeline
+        const thumbUrl =
+            this.isSticker && this.state.isAnimated && this.autoplaysAnimation
+                ? this.state.contentUrl
+                : this.state.thumbUrl;
         const thumbnail = this.state.contentUrl
-            ? this.messageContent(this.state.contentUrl, this.state.thumbUrl, content, FORCED_IMAGE_HEIGHT)
+            ? this.messageContent(this.state.contentUrl, thumbUrl, content, FORCED_IMAGE_HEIGHT)
             : undefined;
 
         return <div className="mx_MImageReplyBody">{thumbnail}</div>;

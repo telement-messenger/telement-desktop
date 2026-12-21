@@ -433,13 +433,13 @@ Other clients ignore the source field (TL-DAT-003).
 
 **Behavior:**
 
-- Three modes, wherever a sticker shows except reply quotes:
+- Three modes, wherever a sticker shows, reply quotes included:
     - loop: "Loop animated stickers" is on (the default) and the system doesn't ask for reduced motion;
     - hover: the switch is off; stickers show their first frame and play while hovered, or while focused in the pickers, sheets and editor;
     - still: the system asks for reduced motion; first frame, hovered or not.
 - The first frame is the still a sticker carries as its thumbnail, as Telement's own always do (TL-STK-012). Without one, an animated image shows the server's 128×128 thumbnail in the pickers and sheets and a frame drawn from the image in chats; a video sticker pauses on its first frame.
 - Video stickers pause while off screen and resume where they were; when they stop playing (the pointer leaves in the hover mode) they go back to their first frame.
-- Animated stickers get no "GIF" badge, except in reply quotes. A quoted sticker follows "Autoplay GIFs" (TL-MED-010) instead of these modes: with that on (the default) it loops; with it off, or under reduced motion, it shows its still with Element's bordered "GIF" label and plays while hovered. Quotes are to follow the three modes too, starting on Desktop ([open question 40](porting-guide.md#open-questions)).
+- Animated stickers get no "GIF" badge, in reply quotes neither; a quoted sticker shows the still it carries like any other ([open question 40](porting-guide.md#open-questions)).
 - Under reduced motion the switch is disabled and treated as off, with "Off while your system is set to reduce motion." under its label. Changes apply at once.
 
 **Data and interop:** `Stickers.loopAnimated` in `im.vector.web.settings`.
@@ -448,7 +448,7 @@ Other clients ignore the source field (TL-DAT-003).
 
 **Desktop reference:**
 
-- Code: [animationMode.ts](../apps/web/src/telement/media/animationMode.ts), [stickerAnimation.ts](../apps/web/src/telement/stickers/stickerAnimation.ts), [StickerImage.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerImage.tsx), [MImageReplyBody.tsx](../apps/web/src/components/views/messages/MImageReplyBody.tsx).
+- Code: [animationMode.ts](../apps/web/src/telement/media/animationMode.ts), [stickerAnimation.ts](../apps/web/src/telement/stickers/stickerAnimation.ts), [StickerImage.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerImage.tsx), [MImageReplyBody.tsx](../apps/web/src/components/views/messages/MImageReplyBody.tsx) (quotes).
 - TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("In chats"), [GIFs](../TELEMENT.md#gifs) (reduced motion).
 - Tests: [animationMode.test.ts](../apps/web/src/telement/media/animationMode.test.ts), [stickerAnimation.test.ts](../apps/web/src/telement/stickers/stickerAnimation.test.ts), [StickerImage.test.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerImage.test.tsx), [ReducedMotionController.test.ts](../apps/web/src/settings/controllers/ReducedMotionController.test.ts).
 

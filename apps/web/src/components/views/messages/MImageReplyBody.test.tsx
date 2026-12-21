@@ -607,7 +607,8 @@ describe("<MImageReplyBody />", () => {
         expect(screen.getByRole("img", { name: "demo image" })).toBeInTheDocument();
     });
 
-    // Telement: a video sticker quoted in a reply shows the still it carries, and plays as a video while hovered
+    // Telement: with looping off, a video sticker quoted in a reply shows the still it carries, and plays as a video
+    // while hovered
     it("quotes a video sticker by its still, playing its video while hovered", async () => {
         const mxEvent = new MatrixEvent({
             type: EventType.Sticker,
@@ -628,6 +629,11 @@ describe("<MImageReplyBody />", () => {
             },
         });
 
+        vi.mocked(SettingsStore.getValue).mockImplementation(((setting, ...args) => {
+            if (setting === "Images.size") return ImageSize.Normal;
+            if (setting === "autoplayGifs" || setting === "Stickers.loopAnimated") return false;
+            return (originalGetValue as any)(setting, ...args);
+        }) as typeof SettingsStore.getValue);
         const { container } = render(<MImageReplyBody {...props} mxEvent={mxEvent} />);
 
         const still = (await screen.findByRole("img", { name: "💃" })) as HTMLImageElement;
@@ -639,6 +645,60 @@ describe("<MImageReplyBody />", () => {
         const video = container.querySelector<HTMLVideoElement>("video.mx_MImageBody_thumbnail")!;
         expect(video.src).toBe("https://server/full.png");
         expect(video.getAttribute("poster")).toBe("https://server/dance-still.webp");
+    });
+
+    // Telement: a quoted sticker moves as stickers do everywhere else, by "Loop animated stickers", not "Autoplay GIFs"
+    describe("quoting an animated sticker", () => {
+        const animatedSticker = (): MatrixEvent =>
+            new MatrixEvent({
+                type: EventType.Sticker,
+                room_id: "!room:server",
+                event_id: "$party:server",
+                sender: userId,
+                content: {
+                    body: "🥳",
+                    url: "mxc://server/party",
+                    info: {
+                        w: 256,
+                        h: 128,
+                        mimetype: "image/gif",
+                        is_animated: true,
+                        thumbnail_url: "mxc://server/party-still",
+                        thumbnail_info: { w: 256, h: 128, mimetype: "image/png" },
+                    },
+                },
+            });
+
+        const mockSettings = (loopStickers: boolean, autoplayGifs: boolean): void => {
+            vi.mocked(SettingsStore.getValue).mockImplementation(((setting, ...args) => {
+                if (setting === "Images.size") return ImageSize.Normal;
+                if (setting === "autoplayGifs") return autoplayGifs;
+                if (setting === "Stickers.loopAnimated") return loopStickers;
+                return (originalGetValue as any)(setting, ...args);
+            }) as typeof SettingsStore.getValue);
+        };
+
+        it("loops it while stickers loop, even with Autoplay GIFs off, without a GIF label", async () => {
+            mockSettings(true, false);
+            render(<MImageReplyBody {...props} mxEvent={animatedSticker()} />);
+
+            const image = (await screen.findByRole("img", { name: "🥳" })) as HTMLImageElement;
+            fireEvent.load(image);
+            await waitFor(() => expect(image.src).toBe("https://server/full.png"));
+            expect(screen.queryByText("GIF")).toBeNull();
+        });
+
+        it("keeps it still until hovered while stickers don't loop, even with Autoplay GIFs on, without a GIF label", async () => {
+            mockSettings(false, true);
+            render(<MImageReplyBody {...props} mxEvent={animatedSticker()} />);
+
+            const image = (await screen.findByRole("img", { name: "🥳" })) as HTMLImageElement;
+            fireEvent.load(image);
+            await waitFor(() => expect(image.src).toBe("https://server/party-still.webp"));
+            expect(screen.queryByText("GIF")).toBeNull();
+            fireEvent.mouseEnter(image);
+            await waitFor(() => expect(image.src).toBe("https://server/full.png"));
+        });
     });
 
     it("cleans up settings watchers, listeners and generated animated thumbnails on unmount", async () => {
