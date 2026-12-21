@@ -16,6 +16,8 @@ import { Action } from "../../../dispatcher/actions";
 import RoomContext from "../../../contexts/RoomContext";
 import { type FocusComposerPayload } from "../../../dispatcher/payloads/FocusComposerPayload";
 import { EmojiPickerWithRecents } from "../../../emojipicker/EmojiPickerWithRecents";
+import { emojiKey, toPickerEmoji } from "../../../telement/emoji/emojiKey";
+import { getOwnReactions } from "../../../telement/emoji/getOwnReactions";
 
 interface IProps {
     mxEvent: MatrixEvent;
@@ -40,7 +42,7 @@ class ReactionPicker extends React.Component<IProps, IState> {
         super(props);
 
         this.state = {
-            selectedEmojis: new Set(Object.keys(this.getReactions())),
+            selectedEmojis: this.getSelectedEmojis(),
         };
     }
 
@@ -71,33 +73,31 @@ class ReactionPicker extends React.Component<IProps, IState> {
         }
     }
 
-    private getReactions(): Record<string, string> {
-        if (!this.props.reactions) {
-            return {};
-        }
-        const userId = MatrixClientPeg.safeGet().getSafeUserId();
-        const myAnnotations = this.props.reactions.getAnnotationsBySender()?.[userId] ?? new Set<MatrixEvent>();
-        return Object.fromEntries(
-            [...myAnnotations]
-                .filter((event) => !event.isRedacted())
-                .map((event) => [event.getRelation()?.key, event.getId()]),
-        );
+    /** Telement: the user's own reactions, by emoji whether it has U+FE0F or not. */
+    private getReactions(): Map<string, MatrixEvent[]> {
+        return getOwnReactions(this.props.reactions, MatrixClientPeg.safeGet().getSafeUserId());
+    }
+
+    private getSelectedEmojis(): Set<string> {
+        return new Set([...this.getReactions().keys()].map(toPickerEmoji));
     }
 
     private onReactionsChange = (): void => {
         this.setState({
-            selectedEmojis: new Set(Object.keys(this.getReactions())),
+            selectedEmojis: this.getSelectedEmojis(),
         });
     };
 
     private onChoose = (reaction: string): boolean => {
         this.componentWillUnmount();
         this.props.onFinished();
-        const myReactions = this.getReactions();
-        if (myReactions.hasOwnProperty(reaction)) {
+        const myReactions = this.getReactions().get(emojiKey(reaction));
+        if (myReactions) {
             if (this.props.mxEvent.isRedacted() || !this.context.canSelfRedact) return false;
 
-            void MatrixClientPeg.safeGet().redactEvent(this.props.mxEvent.getRoomId()!, myReactions[reaction]);
+            for (const event of myReactions) {
+                void MatrixClientPeg.safeGet().redactEvent(this.props.mxEvent.getRoomId()!, event.getId()!);
+            }
             dis.dispatch<FocusComposerPayload>({
                 action: Action.FocusAComposer,
                 context: this.context.timelineRenderingType,
@@ -122,7 +122,7 @@ class ReactionPicker extends React.Component<IProps, IState> {
     };
 
     private isEmojiDisabled = (unicode: string): boolean => {
-        if (!this.getReactions()[unicode]) return false;
+        if (!this.getReactions().has(emojiKey(unicode))) return false;
         if (this.context.canSelfRedact) return false;
 
         return true;

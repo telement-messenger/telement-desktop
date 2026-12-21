@@ -71,7 +71,7 @@ describe("MessageQuickReactions", () => {
 
     it("marks a reaction the user adds from another session while the menu is open, and removes it when chosen", async () => {
         renderReactions();
-        const thumbsUp = screen.getByRole("menuitemcheckbox", { name: "👍" });
+        const thumbsUp = screen.getByRole("menuitemcheckbox", { name: "👍\uFE0F" });
         expect(thumbsUp).toHaveAttribute("aria-checked", "false");
 
         const reaction = ownReaction("👍");
@@ -81,6 +81,17 @@ describe("MessageQuickReactions", () => {
 
         expect(client.redactEvent).toHaveBeenCalledWith(roomId, reaction.getId());
         expect(client.sendEvent).not.toHaveBeenCalled();
+    });
+
+    it("marks the user's own reactions with and without U+FE0F as one, and removes both", async () => {
+        const own = [ownReaction("❤"), ownReaction("❤\uFE0F")];
+        for (const reaction of own) await reactions.addEvent(reaction);
+        renderReactions();
+        const heart = screen.getByRole("menuitemcheckbox", { name: "❤️" });
+
+        expect(heart).toHaveAttribute("aria-checked", "true");
+        fireEvent.click(heart);
+        expect(vi.mocked(client.redactEvent).mock.calls).toEqual(own.map((reaction) => [roomId, reaction.getId()]));
     });
 
     it.each([

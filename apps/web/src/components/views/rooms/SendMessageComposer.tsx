@@ -68,6 +68,8 @@ import { linksIn } from "../../../utils/UrlUtils";
 import { notifyDraftChanged } from "../../../telement/room-list/roomDrafts";
 import { replyWalkEventId, WALK_REPLY_TARGET, type WalkReplyTargetPayload } from "../../../telement/room/replyWalk";
 import { type MessageComposerUrlPreviewSnapshot } from "@element-hq/web-shared-components";
+import { emojiKey } from "../../../telement/emoji/emojiKey";
+import { getOwnReactions } from "../../../telement/emoji/getOwnReactions";
 
 // The prefix used when persisting editor drafts to localstorage.
 export const EDITOR_STATE_STORAGE_PREFIX = "mx_cider_state_";
@@ -326,7 +328,6 @@ export class SendMessageComposer extends React.Component<ISendMessageComposerPro
         const reaction = this.model.parts[1].text;
         for (let i = events.length - 1; i >= 0; i--) {
             if (events[i].getType() === EventType.RoomMessage) {
-                let shouldReact = true;
                 const lastMessage = events[i];
                 const userId = MatrixClientPeg.safeGet().getSafeUserId();
                 const messageReactions = this.props.room.relations.getChildEventsForEvent(
@@ -336,14 +337,8 @@ export class SendMessageComposer extends React.Component<ISendMessageComposerPro
                 );
 
                 // if we have already sent this reaction, don't redact but don't re-send
-                if (messageReactions) {
-                    const myReactionEvents =
-                        messageReactions.getAnnotationsBySender()?.[userId] || new Set<MatrixEvent>();
-                    const myReactionKeys = [...myReactionEvents]
-                        .filter((event) => !event.isRedacted())
-                        .map((event) => event.getRelation()?.key);
-                    shouldReact = !myReactionKeys.includes(reaction);
-                }
+                // Telement: nor with the same emoji with or without U+FE0F
+                const shouldReact = !getOwnReactions(messageReactions, userId).has(emojiKey(reaction));
                 if (shouldReact) {
                     void MatrixClientPeg.safeGet().sendEvent(lastMessage.getRoomId()!, EventType.Reaction, {
                         "m.relates_to": {

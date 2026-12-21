@@ -12,6 +12,7 @@ import { type AccountDataEvents } from "matrix-js-sdk/src/matrix";
 
 import SettingsStore from "../settings/SettingsStore";
 import { SettingLevel } from "../settings/SettingLevel";
+import { emojiKey, toPickerEmoji } from "../telement/emoji/emojiKey";
 
 export type RecentEmojiData = AccountDataEvents["m.recent_emoji"]["recent_emoji"];
 export type LegacyRecentEmojiData = [emoji: string, count: number][];
@@ -29,8 +30,21 @@ const SETTING_NAME = "recent_emoji";
 // even if you haven't used your typically favourite emoji for a little while.
 const STORAGE_LIMIT = 100;
 
+/**
+ * Telement: the history with each emoji once, in the picker's form and with its totals added up, as other apps may have
+ * added it both with and without U+FE0F.
+ */
+function combineForms(data: RecentEmojiData): RecentEmojiData {
+    const combined = new Map<string, RecentEmojiData[number]>();
+    for (const { emoji, total } of data) {
+        const previous = combined.get(emojiKey(emoji))?.total ?? 0;
+        combined.set(emojiKey(emoji), { emoji: toPickerEmoji(emoji), total: previous + total });
+    }
+    return [...combined.values()];
+}
+
 function getRecentEmoji(): RecentEmojiData {
-    return SettingsStore.getValue(SETTING_NAME) || [];
+    return combineForms(SettingsStore.getValue(SETTING_NAME) || []);
 }
 
 export function translateLegacyEmojiData(legacyData: LegacyRecentEmojiData): RecentEmojiData {
@@ -43,26 +57,21 @@ export function translateLegacyEmojiData(legacyData: LegacyRecentEmojiData): Rec
 export function mergeEmojiData(data1: RecentEmojiData, data2?: RecentEmojiData): RecentEmojiData {
     if (!data2) return data1;
 
-    return Object.values(
-        [...data1, ...data2].reduce(
-            (acc, item) => {
-                const existing = acc[item.emoji];
+    const merged = new Map(combineForms(data1).map((item) => [emojiKey(item.emoji), item]));
+    for (const item of combineForms(data2)) {
+        const existing = merged.get(emojiKey(item.emoji));
 
-                // If it doesn't exist or the current total is higher, update it
-                if (!existing || item.total > existing.total) {
-                    acc[item.emoji] = item;
-                }
-
-                return acc;
-            },
-            {} as Record<string, RecentEmojiData[number]>,
-        ),
-    );
+        // If it doesn't exist or the current total is higher, update it
+        if (!existing || item.total > existing.total) {
+            merged.set(emojiKey(item.emoji), item);
+        }
+    }
+    return [...merged.values()];
 }
 
 export function add(emoji: string): void {
     const recents = getRecentEmoji();
-    const i = recents.findIndex((entry) => entry.emoji === emoji);
+    const i = recents.findIndex((entry) => emojiKey(entry.emoji) === emojiKey(emoji));
 
     let newEntry: RecentEmojiData[number];
     if (i >= 0) {
@@ -70,7 +79,7 @@ export function add(emoji: string): void {
         [newEntry] = recents.splice(i, 1);
         newEntry.total++; // increment the usage count
     } else {
-        newEntry = { emoji, total: 1 };
+        newEntry = { emoji: toPickerEmoji(emoji), total: 1 };
     }
 
     void SettingsStore.setValue(

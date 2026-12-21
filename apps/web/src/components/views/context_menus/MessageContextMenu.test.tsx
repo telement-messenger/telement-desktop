@@ -902,7 +902,7 @@ describe("MessageContextMenu", () => {
 
             createRightClickMenuWithContent(createMessageEventContent("hello"), { canReact: true });
 
-            expect(quickReactionKeys()).toEqual(["🎉", "👍", "❤️", "🔥", "🥰", "👏"]);
+            expect(quickReactionKeys()).toEqual(["🎉", "👍\uFE0F", "❤️", "🔥", "🥰", "👏"]);
             const group = screen.getByRole("group", { name: "Quick reactions" });
             expect(group.lastElementChild).toBe(screen.getByRole("menuitem", { name: "React" }));
         });
@@ -934,7 +934,7 @@ describe("MessageContextMenu", () => {
                 { rightClick: true, onFinished, reactions },
                 { canReact: true, canSelfRedact: true },
             );
-            const thumbsUp = screen.getByRole("menuitemcheckbox", { name: "👍" });
+            const thumbsUp = screen.getByRole("menuitemcheckbox", { name: "👍\uFE0F" });
             expect(thumbsUp).toHaveAttribute("aria-checked", "true");
             expect(screen.getByRole("menuitemcheckbox", { name: "❤️" })).toHaveAttribute("aria-checked", "false");
             fireEvent.click(thumbsUp);
@@ -950,7 +950,7 @@ describe("MessageContextMenu", () => {
             const { reactions } = await ownThumbsUp();
 
             createMenu(createMessage(), { rightClick: true, reactions }, { canReact: true, canSelfRedact: false });
-            const thumbsUp = screen.getByRole("menuitemcheckbox", { name: "👍" });
+            const thumbsUp = screen.getByRole("menuitemcheckbox", { name: "👍\uFE0F" });
             fireEvent.click(thumbsUp);
 
             expect(thumbsUp).toHaveAttribute("aria-disabled", "true");

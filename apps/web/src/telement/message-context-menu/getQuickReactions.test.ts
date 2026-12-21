@@ -20,13 +20,19 @@ describe("getQuickReactions", () => {
     it("is Telegram's default reactions for a user who hasn't used any emoji", () => {
         vi.mocked(recent.get).mockReturnValue([]);
 
-        expect(getQuickReactions()).toEqual(["👍", "❤️", "🔥", "🥰", "👏", "😁"]);
+        expect(getQuickReactions()).toEqual(["👍\uFE0F", "❤️", "🔥", "🥰", "👏", "😁"]);
     });
 
     it("puts the user's most used emoji first and fills the rest with Telegram's, each once", () => {
         vi.mocked(recent.get).mockReturnValue(["😂", "🔥", "🙏"]);
 
-        expect(getQuickReactions()).toEqual(["😂", "🔥", "🙏", "👍", "❤️", "🥰"]);
+        expect(getQuickReactions()).toEqual(["😂", "🔥", "🙏", "👍\uFE0F", "❤️", "🥰"]);
+    });
+
+    it("offers an emoji in the history without its U+FE0F once, in the picker's form", () => {
+        vi.mocked(recent.get).mockReturnValue(["❤"]);
+
+        expect(getQuickReactions()).toEqual(["❤\uFE0F", "👍\uFE0F", "🔥", "🥰", "👏", "😁"]);
     });
 
     it("is only the user's own six most used once they have used six or more emoji", () => {

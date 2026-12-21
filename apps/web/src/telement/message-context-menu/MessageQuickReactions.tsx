@@ -20,6 +20,8 @@ import { KeyBindingAction } from "../../accessibility/KeyboardShortcuts";
 import { MenuItem, MenuItemCheckbox } from "../../components/structures/ContextMenu";
 import { useTypedEventEmitter } from "../../hooks/useEventEmitter";
 import * as recent from "../../emojipicker/recent";
+import { emojiKey } from "../emoji/emojiKey";
+import { getOwnReactions } from "../emoji/getOwnReactions";
 import { getQuickReactions } from "./getQuickReactions";
 
 const MENU_ITEM = '[role^="menuitem"]';
@@ -39,16 +41,6 @@ interface Props {
     onFinished: () => void;
     /** The row, where the full reaction picker opens. */
     ref?: Ref<HTMLDivElement>;
-}
-
-/** The user's own reactions to the message, by key. */
-function getOwnReactions(reactions: Relations | null | undefined, userId: string): Map<string, MatrixEvent> {
-    const own = new Map<string, MatrixEvent>();
-    for (const event of reactions?.getAnnotationsBySender()?.[userId] ?? []) {
-        const key = event.getRelation()?.key;
-        if (key && !event.isRedacted()) own.set(key, event);
-    }
-    return own;
 }
 
 /**
@@ -74,9 +66,9 @@ export function MessageQuickReactions({
     const ownReactions = getOwnReactions(reactions, client.getSafeUserId());
 
     const onReact = (key: string): void => {
-        const ownReaction = ownReactions.get(key);
-        if (ownReaction) {
-            void client.redactEvent(mxEvent.getRoomId()!, ownReaction.getId()!);
+        const own = ownReactions.get(emojiKey(key));
+        if (own) {
+            for (const reaction of own) void client.redactEvent(mxEvent.getRoomId()!, reaction.getId()!);
         } else {
             void client.sendEvent(mxEvent.getRoomId()!, EventType.Reaction, {
                 "m.relates_to": {
@@ -124,7 +116,7 @@ export function MessageQuickReactions({
             onKeyDown={onKeyDown}
         >
             {keys.map((key) => {
-                const isOwn = ownReactions.has(key);
+                const isOwn = ownReactions.has(emojiKey(key));
                 return (
                     <MenuItemCheckbox
                         key={key}

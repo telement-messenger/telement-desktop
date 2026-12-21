@@ -1092,6 +1092,7 @@ Deferred work:
 | 2026-12-21 | Phones follow the account's read receipt and typing switches in `im.vector.web.settings`.                                                                         | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-21 | Sticker pack rooms never notify, and are hidden from space room lists, room search and message search, on every app.                                              | [Stickers pane](#stickers-pane)                                                      |
 | 2026-12-21 | A room's media previews can follow the account ("Same as account"); the stable `m.media_preview_config` is read first, and the unstable type still written.       | [parity/media.md](./parity/media.md)                                                 |
+| 2026-12-21 | The user's reactions and recent emoji are matched without U+FE0F; what is sent keeps the picker's form.                                                           | [parity/data-protocol.md](./parity/data-protocol.md)                                 |
 
 ## Upstream merge log
 

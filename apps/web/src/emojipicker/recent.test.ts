@@ -5,11 +5,44 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 
-import { translateLegacyEmojiData, mergeEmojiData } from "./recent.ts";
+import SettingsStore from "../settings/SettingsStore";
+import { add, get, translateLegacyEmojiData, mergeEmojiData } from "./recent.ts";
 
 describe("recent", () => {
+    // Telement
+    describe("an emoji with and without U+FE0F", () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it("counts as one in the picker's form, with both totals", () => {
+            vi.spyOn(SettingsStore, "getValue").mockReturnValue([
+                { emoji: "👍", total: 4 },
+                { emoji: "❤", total: 3 },
+                { emoji: "❤\uFE0F", total: 2 },
+            ]);
+            const setValue = vi.spyOn(SettingsStore, "setValue").mockResolvedValue();
+
+            expect(get()).toEqual(["❤\uFE0F", "👍\uFE0F"]);
+            add("❤\uFE0F");
+            expect(setValue.mock.calls[0][3]).toEqual([
+                { emoji: "❤\uFE0F", total: 6 },
+                { emoji: "👍\uFE0F", total: 4 },
+            ]);
+        });
+
+        it("keeps both totals when the legacy history is merged, whose copy doesn't count twice", () => {
+            const history = [
+                { emoji: "❤", total: 3 },
+                { emoji: "❤\uFE0F", total: 2 },
+            ];
+            expect(mergeEmojiData(history, [{ emoji: "❤", total: 4 }])).toEqual([{ emoji: "❤\uFE0F", total: 5 }]);
+            expect(mergeEmojiData(history, [{ emoji: "❤", total: 6 }])).toEqual([{ emoji: "❤\uFE0F", total: 6 }]);
+        });
+    });
+
     describe("translateLegacyEmojiData", () => {
         it("should correctly translate to the new format", () => {
             expect(
