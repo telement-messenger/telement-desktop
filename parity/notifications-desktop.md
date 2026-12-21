@@ -475,7 +475,7 @@ How Telement tells the user about new messages outside the open chat (notificati
     - "Match default settings" (`all_messages`): deletes the room rule;
     - "Mentions and keywords" (`mentions_only`): a room rule with `["dont_notify"]`;
     - "Mute room" (`mute`): deletes the room rule and adds an override rule (rule ID = room ID) with the single condition `event_match` on `room_id` and `["dont_notify"]`, which also leaves the room without server counts.
-    - Reading, an empty `actions` list counts as `["dont_notify"]` for both, as the Matrix spec makes them equal; writing uses `["dont_notify"]`.
+    - Reading, an empty `actions` list counts as `["dont_notify"]` for both, as the Matrix spec makes them equal. Apps may write either: Desktop writes `["dont_notify"]`, matrix-rust-sdk an empty list.
 - Silent and On in the Notifications tab change the actions of the predefined rules: notify without, or with, the sound tweak (Element's `VectorState` On and Loud).
 - Custom sound: room account data `im.vector.web.settings` with `notificationSound: {"name", "type", "size", "url": "mxc://…"}`, or `null` after Reset. Element Web reads the same; other clients ignore it.
 - Other clients read the same push rules, so every app writes identical rules.
