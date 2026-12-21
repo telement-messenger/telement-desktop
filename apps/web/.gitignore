@@ -1,4 +1,6 @@
 /webapp
+# Telement: the release file of `pnpm dist`
+/dist
 /config.json
 /config.json.*
 /config.local*.json

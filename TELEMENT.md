@@ -116,7 +116,7 @@ git merge-tree --write-tree --name-only main upstream/develop
     ```
 
 - Plain `vX.Y.Z` names belong to upstream: `git fetch upstream` puts its tags in the same local namespace, where a same-named Telement tag would collide. Push tags by name; `git push --tags` would also push every upstream tag to origin.
-- The web packaging scripts (`apps/web/scripts/package.sh`, `scripts/docker-package.sh`) name the build after `git describe`. Pass the version explicitly, for example `DIST_VERSION=v1.12.34 pnpm --filter element-web dist`.
+- The web app's release file: `DIST_VERSION=1.12.38-1 pnpm --filter element-web dist` builds it from an empty `apps/web/webapp` and writes `apps/web/dist/telement-v1.12.38-1-web.tar.gz`, with `config.sample.json`, no `config.json`, and the license, `COPYRIGHT` and the web app's own third-party notices (`generate.ts --web`). Without `DIST_VERSION` it takes the version from `git describe`, dropping a `telement-v`. Whoever hosts it adds their own `config.json`, with their own GIPHY key for GIF search. `scripts/docker-package.sh` still names its build after upstream's tags.
 
 ### Upstream pull requests
 
@@ -361,7 +361,7 @@ Desktop updates itself from Forgejo's latest release. From the version after 1.1
     Publishing a release runs `.forgejo/workflows/apt.yml` on a single-use [CI](#ci) machine. It builds nothing: it reads the release's PGP-signed checksums from the release text, checks them against the key pinned by fingerprint in `.forgejo/release-signing-key.asc`, checks the deb's SHA-256, package name and version, and uploads it unless the repository already lists that version. A release runs the workflow as it is at the release's tag, not on `main`, so the tagged commit names the apt repository the deb goes to. The workflow's Run workflow button reruns it for a tag, as it is on the branch picked there. Only the upload step gets `PACKAGES_TOKEN`, the `write:package` token of a bot user in a telement team that may write packages; a personal token could write to every package namespace its owner reaches. Forgejo gives an account that can't sign in no access to packages, so the bot stays active, without Prohibit login, and with 2FA if the server requires it for everyone.
 
 - **Releasing:**
-    1. Put the release's files, under release names (`telement-v<version>-macos-arm64.zip` and so on), in one directory, with electron-builder's `<setup>.exe.blockmap`, if any, as `telement-v<version>-windows-x86_64-setup.exe.blockmap`.
+    1. Put the release's files, under release names (`telement-v<version>-macos-arm64.zip` and so on, and the web app's `telement-v<version>-web.tar.gz`), in one directory, with electron-builder's `<setup>.exe.blockmap`, if any, as `telement-v<version>-windows-x86_64-setup.exe.blockmap`.
     2. Run `node apps/desktop/telement/release.ts <directory> --notes <file>`. It refuses a version without the release number or a missing file, signs every file with minisign (`--minisign-key`, default `~/.minisign/telement.key`, password asked once), checks each signature against `telement/release/minisign.pub`, and writes the three feeds for older installs.
     3. Attach what it lists: the files and their `.minisig`s, then the feeds last, so `latest` never names a file that isn't there yet.
     4. The apt workflow uploads the deb once the release is published; the script ends with the `curl` that does it by hand.

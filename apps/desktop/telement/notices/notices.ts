@@ -33,6 +33,8 @@ export interface NoticesInput {
     noticesDir: string;
     overrides: Overrides;
     crates: Crates;
+    /** Only the web app, for its own release file: without the desktop app's packages and its media helper. */
+    webOnly?: boolean;
 }
 
 /** What collectNotices finds. */
@@ -106,7 +108,7 @@ class NoticeCollector {
             ...bundled,
             ...this.listUntracedDependencies(bundled),
             ...this.listOrigins(),
-            ...listDesktopPackages(this.input.desktopDir),
+            ...(this.input.webOnly ? [] : listDesktopPackages(this.input.desktopDir)),
         ];
         const works = [...outer, ...this.listContents(mergeWorks(outer))];
         const merged = mergeWorks(works);
@@ -116,7 +118,10 @@ class NoticeCollector {
             return notice ? { ...notice, within: this.describeContainers(work, works) } : [];
         });
         return {
-            notices: [...notices, ...this.listCrates([...merged, ...listMediaHelper(this.input.desktopDir)])],
+            notices: [
+                ...notices,
+                ...this.listCrates([...merged, ...(this.input.webOnly ? [] : listMediaHelper(this.input.desktopDir))]),
+            ],
             problems: this.problems,
             unusedOverrides: this.listOverrides().filter((override) => !this.appliedOverrides.has(override)),
         };

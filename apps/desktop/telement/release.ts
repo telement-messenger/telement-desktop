@@ -65,6 +65,8 @@ export function releaseFiles(version: string): {
     windowsZip: string;
     deb: string;
     tarGz: string;
+    /** The web app, to serve from one's own server. */
+    web: string;
 } {
     const prefix = `telement-v${version}`;
     return {
@@ -77,6 +79,7 @@ export function releaseFiles(version: string): {
         windowsZip: `${prefix}-windows-x86_64.zip`,
         deb: `${prefix}-linux-x86_64.deb`,
         tarGz: `${prefix}-linux-x86_64.tar.gz`,
+        web: `${prefix}-web.tar.gz`,
     };
 }
 
@@ -191,6 +194,7 @@ export function prepareRelease(
         files.windowsZip,
         files.deb,
         files.tarGz,
+        files.web,
     ];
     const missing = assets.filter((file) => !fs.existsSync(path.join(dir, file)));
     if (missing.length > 0) throw new Error(`Missing from ${dir}: ${missing.join(", ")}`);

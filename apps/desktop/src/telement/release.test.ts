@@ -182,14 +182,16 @@ describe("release", () => {
         it("names every file the release lacks before it writes a feed or signs anything", () => {
             expect(() =>
                 prepareRelease(dir, { version: "1.12.37-1", date: DATE }, path.join(dir, "absent.key"), "absent.pub"),
-            ).toThrow(`Missing from ${dir}: ${files.macDmg}, ${files.windowsZip}, ${files.deb}, ${files.tarGz}`);
+            ).toThrow(
+                `Missing from ${dir}: ${files.macDmg}, ${files.windowsZip}, ${files.deb}, ${files.tarGz}, ${files.web}`,
+            );
             expect(fs.readdirSync(dir).sort()).toEqual([...updateFiles].sort());
         });
 
         it.skipIf(!hasMinisign)("signs every file, the blockmap too, and writes the feeds", () => {
             spawnSync("minisign", ["-G", "-W", "-f", "-p", "test.pub", "-s", "test.key"], { cwd: dir });
             const blockmap = `${files.windowsSetup}.blockmap`;
-            for (const file of [files.macDmg, blockmap, files.windowsZip, files.deb, files.tarGz]) {
+            for (const file of [files.macDmg, blockmap, files.windowsZip, files.deb, files.tarGz, files.web]) {
                 fs.writeFileSync(path.join(dir, file), file);
             }
 
@@ -209,6 +211,7 @@ describe("release", () => {
                 files.windowsZip,
                 files.deb,
                 files.tarGz,
+                files.web,
             ]);
             expect(signatures).toEqual(assets.map((file) => `${file}.minisig`));
             expect(feeds).toEqual(["telement-macos-arm64.json", "telement-macos-x86_64.json", WINDOWS_FEED_ASSET]);

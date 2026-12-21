@@ -72,8 +72,9 @@ describe("third-party notices", () => {
         write("webapp/bundles/abc/bundle.js.map", { sources, sourcesContent });
     }
 
-    function collect(overrides: Partial<Overrides> = {}, crates: Partial<Crates> = {}): NoticesResult {
+    function collect(overrides: Partial<Overrides> = {}, crates: Partial<Crates> = {}, webOnly = false): NoticesResult {
         return collectNotices({
+            webOnly,
             webappDir: path.join(repositoryDir, "webapp"),
             desktopDir: path.join(repositoryDir, "apps", "desktop"),
             noticesDir: path.join(repositoryDir, "notices"),
@@ -167,6 +168,29 @@ describe("third-party notices", () => {
         expect(listTitles(collect({ notices: { "native-linux": { license: "MIT", texts: ["native.txt"] } } }))).toEqual(
             ["runtime 1.0.0", "native-linux 5.0.0"],
         );
+    });
+
+    it("leave out the desktop app's dependencies and its media helper for the web app alone", () => {
+        write("apps/desktop/package.json", { name: "desktop", dependencies: { runtime: "^1.0.0" } });
+        install("runtime", "1.0.0", { LICENSE: "License of runtime" });
+        link("apps/desktop", "runtime", "1.0.0");
+        write(
+            "apps/desktop/native/telement-media/Cargo.toml",
+            '[package]\nname = "telement-media"\nversion = "0.3.0"\n',
+        );
+        const crates = {
+            packages: { "telement-media@0.3.0": ["gifski@1.34.0"] },
+            crates: { "gifski@1.34.0": { license: "AGPL-3.0-or-later", texts: ["5678abcd"] } },
+            texts: { "5678abcd": "GNU Affero General Public License" },
+        };
+
+        expect(listTitles(collect({ rustPackages: ["telement-media"] }, crates))).toEqual([
+            "runtime 1.0.0",
+            "gifski 1.34.0",
+        ]);
+        const web = collect({ rustPackages: ["telement-media"] }, crates, true);
+        expect(listTitles(web)).toEqual([]);
+        expect(web.problems).toEqual([]);
     });
 
     describe("without a license file", () => {

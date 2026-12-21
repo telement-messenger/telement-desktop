@@ -7,7 +7,13 @@ if [ -n "$DIST_VERSION" ]; then
 else
     version=`git describe --dirty --tags || echo unknown`
 fi
+# Telement: the version without a tag's "telement-v", and the names of Telement's other release files
+version=${version#telement-}
+version=${version#v}
+name=telement-v$version
 
+# Telement: webpack never clears webapp, so the package starts from an empty one, without files of earlier builds
+rm -rf webapp
 VERSION=$version pnpm build
 
 # include the sample config in the tarball. Arguably this should be done by
@@ -15,15 +21,19 @@ VERSION=$version pnpm build
 cp config.sample.json webapp/
 
 mkdir -p dist
-cp -r webapp element-$version
+cp -r webapp $name
 
 # Just in case you have a local config, remove it before packaging
-rm element-$version/config.json || true
+rm $name/config.json || true
+
+# Telement: the license, the copyright notice and the third-party notices, as the desktop app ships them
+node ../desktop/telement/notices/generate.ts --web --webapp webapp --output $name/THIRD-PARTY-NOTICES.txt
+cp ../../LICENSE-AGPL-3.0 ../desktop/telement/release/COPYRIGHT $name/
 
 # GNU/BSD compatibility workaround
 tar_perms=(--owner=0 --group=0) && [ "$(uname)" == "Darwin" ] && tar_perms=(--uid=0 --gid=0)
-tar "${tar_perms[@]}" -chvzf dist/element-$version.tar.gz element-$version
-rm -r element-$version
+tar "${tar_perms[@]}" -chvzf dist/$name-web.tar.gz $name
+rm -r $name
 
 echo
-echo "Packaged dist/element-$version.tar.gz"
+echo "Packaged dist/$name-web.tar.gz"
