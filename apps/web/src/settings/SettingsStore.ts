@@ -40,7 +40,7 @@ import { Action } from "../dispatcher/actions";
 import PlatformSettingsHandler from "./handlers/PlatformSettingsHandler";
 import ReloadOnChangeController from "./controllers/ReloadOnChangeController";
 import { MatrixClientPeg } from "../MatrixClientPeg";
-import { MediaPreviewValue } from "../@types/media_preview";
+import { MEDIA_PREVIEW_ACCOUNT_DATA_TYPES, MediaPreviewValue } from "../@types/media_preview";
 import SettingController, { getSettingDisabled, toControllers } from "./controllers/SettingController.ts";
 
 // Convert the settings to easier to manage objects for the handlers
@@ -729,7 +729,7 @@ export default class SettingsStore {
             await new Promise((r) => client.once(ClientEvent.Sync, r));
         }
         // Never migrate if the config already exists.
-        if (client.getAccountData("io.element.msc4278.media_preview_config")) {
+        if (MEDIA_PREVIEW_ACCOUNT_DATA_TYPES.some((type) => client.getAccountData(type))) {
             return;
         }
         logger.info("Performing one-time settings migration of show images and invite avatars to account data");

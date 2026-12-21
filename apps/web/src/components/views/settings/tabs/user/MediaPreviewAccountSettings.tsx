@@ -8,9 +8,11 @@ Please see LICENSE files in the repository root for full details.
 import React, { type ChangeEventHandler, useCallback } from "react";
 import { Field, InlineField, Label, RadioInput, Root, SettingsToggleInput } from "@vector-im/compound-web";
 
-import { type MediaPreviewConfig, MediaPreviewValue } from "../../../../../@types/media_preview";
+import { MediaPreviewValue } from "../../../../../@types/media_preview";
 import { _t } from "../../../../../languageHandler";
 import { useSettingValue } from "../../../../../hooks/useSettings";
+import { MatrixClientPeg } from "../../../../../MatrixClientPeg";
+import MediaPreviewConfigController from "../../../../../settings/controllers/MediaPreviewConfigController";
 import SettingsStore from "../../../../../settings/SettingsStore";
 import { SettingLevel } from "../../../../../settings/SettingLevel";
 import { SettingsSubsection } from "../../shared/SettingsSubsection";
@@ -46,64 +48,63 @@ export const InviteAvatarsAccountSetting: React.FC = () => {
     );
 };
 
+function choiceLabel(value: MediaPreviewValue): string {
+    switch (value) {
+        case MediaPreviewValue.Off:
+            return _t("settings|media_preview|hide_media");
+        case MediaPreviewValue.Private:
+            return _t("settings|media_preview|show_in_private");
+        case MediaPreviewValue.On:
+            return _t("settings|media_preview|show_media");
+    }
+}
+
 /**
- * The choices of media to show in the timeline, for the account or for one room. Telement: they are a group of their
- * own, labelled above their card, so the group's label ("Show media in timeline") and help are its subsection's heading
- * and description.
+ * The choices of media to show in the timeline, for the account, or for one room, which can follow the account's.
+ * Telement: they are a group of their own, labelled above their card, so the group's label ("Show media in timeline")
+ * and help are its subsection's heading and description.
  */
 export const MediaPreviewAccountSettings: React.FC<{ roomId?: string }> = ({ roomId }) => {
-    const currentMediaPreview = useSettingValue("mediaPreviewConfig", roomId);
+    const accountMediaPreview = useSettingValue("mediaPreviewConfig");
+    // Watches the room's account data, which tells the room's own choice from the account's
+    useSettingValue("mediaPreviewConfig", roomId);
+    const current = roomId
+        ? MediaPreviewConfigController.getRoomChoice(MatrixClientPeg.safeGet().getRoom(roomId))
+        : accountMediaPreview.media_previews;
 
-    const changeSetting = useCallback(
-        (newValue: MediaPreviewConfig) => {
+    const choose = (choice?: MediaPreviewValue): void => {
+        if (roomId) {
             void SettingsStore.setValue(
                 "mediaPreviewConfig",
-                roomId ?? null,
-                roomId ? SettingLevel.ROOM_ACCOUNT : SettingLevel.ACCOUNT,
-                newValue,
+                roomId,
+                SettingLevel.ROOM_ACCOUNT,
+                choice ? { media_previews: choice } : {},
             );
-        },
-        [roomId],
-    );
-
-    const mediaPreviewOnChangeOff = useCallback<ChangeEventHandler<HTMLInputElement>>(
-        (event) => {
-            if (!event.target.checked) {
-                return;
-            }
-            changeSetting({
-                ...currentMediaPreview,
-                media_previews: MediaPreviewValue.Off,
+        } else {
+            void SettingsStore.setValue("mediaPreviewConfig", null, SettingLevel.ACCOUNT, {
+                ...accountMediaPreview,
+                media_previews: choice,
             });
-        },
-        [changeSetting, currentMediaPreview],
-    );
+        }
+    };
 
-    const mediaPreviewOnChangePrivate = useCallback<ChangeEventHandler<HTMLInputElement>>(
-        (event) => {
-            if (!event.target.checked) {
-                return;
-            }
-            changeSetting({
-                ...currentMediaPreview,
-                media_previews: MediaPreviewValue.Private,
-            });
-        },
-        [changeSetting, currentMediaPreview],
-    );
-
-    const mediaPreviewOnChangeOn = useCallback<ChangeEventHandler<HTMLInputElement>>(
-        (event) => {
-            if (!event.target.checked) {
-                return;
-            }
-            changeSetting({
-                ...currentMediaPreview,
-                media_previews: MediaPreviewValue.On,
-            });
-        },
-        [changeSetting, currentMediaPreview],
-    );
+    const choices: Array<{ id: string; label: string; value?: MediaPreviewValue }> = [
+        { id: "off", label: choiceLabel(MediaPreviewValue.Off), value: MediaPreviewValue.Off },
+        { id: "on", label: choiceLabel(MediaPreviewValue.On), value: MediaPreviewValue.On },
+    ];
+    if (roomId) {
+        const account = choiceLabel(accountMediaPreview.media_previews ?? MediaPreviewValue.On);
+        choices.unshift({
+            id: "account",
+            label: _t("telement|room_settings|media_same_as_account", { choice: account }),
+        });
+    } else {
+        choices.splice(1, 0, {
+            id: "private",
+            label: choiceLabel(MediaPreviewValue.Private),
+            value: MediaPreviewValue.Private,
+        });
+    }
 
     return (
         <SettingsSubsection
@@ -119,49 +120,22 @@ export const MediaPreviewAccountSettings: React.FC<{ roomId?: string }> = ({ roo
                     name="media_previews"
                     aria-label={_t("settings|media_preview|media_preview_label")}
                 >
-                    <InlineField
-                        name="media_preview_off"
-                        className="mx_MediaPreviewAccountSetting_Radio"
-                        control={
-                            <RadioInput
-                                id="mx_media_previews_off"
-                                checked={currentMediaPreview.media_previews === MediaPreviewValue.Off}
-                                onChange={mediaPreviewOnChangeOff}
-                            />
-                        }
-                    >
-                        <Label htmlFor="mx_media_previews_off">{_t("settings|media_preview|hide_media")}</Label>
-                    </InlineField>
-                    {!roomId && (
+                    {choices.map(({ id, label, value }) => (
                         <InlineField
-                            name="mx_media_previews_private"
+                            key={id}
+                            name={`media_preview_${id}`}
                             className="mx_MediaPreviewAccountSetting_Radio"
                             control={
                                 <RadioInput
-                                    id="mx_media_previews_private"
-                                    checked={currentMediaPreview.media_previews === MediaPreviewValue.Private}
-                                    onChange={mediaPreviewOnChangePrivate}
+                                    id={`mx_media_previews_${id}`}
+                                    checked={current === value}
+                                    onChange={(event) => event.target.checked && choose(value)}
                                 />
                             }
                         >
-                            <Label htmlFor="mx_media_previews_private">
-                                {_t("settings|media_preview|show_in_private")}
-                            </Label>
+                            <Label htmlFor={`mx_media_previews_${id}`}>{label}</Label>
                         </InlineField>
-                    )}
-                    <InlineField
-                        name="media_preview_on"
-                        className="mx_MediaPreviewAccountSetting_Radio"
-                        control={
-                            <RadioInput
-                                id="mx_media_previews_on"
-                                checked={currentMediaPreview.media_previews === MediaPreviewValue.On}
-                                onChange={mediaPreviewOnChangeOn}
-                            />
-                        }
-                    >
-                        <Label htmlFor="mx_media_previews_on">{_t("settings|media_preview|show_media")}</Label>
-                    </InlineField>
+                    ))}
                 </Field>
             </Root>
         </SettingsSubsection>

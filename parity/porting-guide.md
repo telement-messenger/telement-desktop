@@ -28,7 +28,7 @@ Shared settings and upstream data:
 
 - [TL-DAT-013](data-protocol.md#tl-dat-013-imvectorwebsettings-is-shared-with-element-web): `im.vector.web.settings` is shared with Element Web; change one key at a time, keep every unknown key, and apply Telement's defaults only to absent keys.
 - [TL-DAT-017](data-protocol.md#tl-dat-017-upstream-data-telement-relies-on): upstream formats Telement builds on, such as `m.recent_emoji`, the `m.favourite` and `m.lowpriority` tags, `m.direct`, read receipts, push rules, breadcrumbs and `m.mentions`.
-- [TL-MED-009](media.md#tl-med-009-hidden-media-and-show-media-per-room): hidden media follows MSC4278's `io.element.msc4278.media_preview_config`, global and per room, so the user's choice holds on every device.
+- [TL-MED-009](media.md#tl-med-009-hidden-media-and-show-media-per-room): hidden media follows MSC4278's `m.media_preview_config`, else `io.element.msc4278.media_preview_config`, global and per room, so the user's choice holds on every device.
 - [TL-SEC-011](accounts-security.md#tl-sec-011-custom-status-emoji-feeds-the-emoji-history) (P0 part): a port that shows custom statuses reads and writes the MSC4426 profile fields as Element does.
 
 Sticker packs:

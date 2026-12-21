@@ -692,7 +692,7 @@ The pattern is Telegram Web A's `pattern.svg` under GPL-3.0-or-later with a noti
 - Manage integrations: its toggle on a card, its texts as help.
 - The Ignored users lab tab (`feature_mjolnir`) draws rules as rows with a red Remove, and lists with "View rules" in the accent and a red Unsubscribe.
 
-**Data and interop:** Element's, unchanged: read receipts and typing (`sendReadReceipts`, `sendTypingNotifications`, account); time zone publishing (`userTimezonePublish`, device; while on, the app writes the chosen or the system's time zone to the profile fields `m.tz` and `us.cloke.msc4175.tz`, and deletes both when turned off); media previews and invite avatars (`mediaPreviewConfig`, account data `io.element.msc4278.media_preview_config`); invite rules (`inviteRules`, account data `org.matrix.msc4155.invite_permission_config`); ignored users (`m.ignored_user_list` account data).
+**Data and interop:** Media previews and invite avatars (`mediaPreviewConfig`): account data `m.media_preview_config`, else `io.element.msc4278.media_preview_config` (TL-MED-009). Element's, unchanged: read receipts and typing (`sendReadReceipts`, `sendTypingNotifications`, account); time zone publishing (`userTimezonePublish`, device; while on, the app writes the chosen or the system's time zone to the profile fields `m.tz` and `us.cloke.msc4175.tz`, and deletes both when turned off); invite rules (`inviteRules`, account data `org.matrix.msc4155.invite_permission_config`); ignored users (`m.ignored_user_list` account data).
 
 **Desktop reference:**
 

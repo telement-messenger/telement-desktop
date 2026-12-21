@@ -1091,6 +1091,7 @@ Deferred work:
 | 2026-12-21 | Phone push goes through `telement-push`, a temporary Go gateway behind telement.hloth.dev, with RFC 8291 keys, until Synapse and matrix-rust-sdk support MSC4174. | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-21 | Phones follow the account's read receipt and typing switches in `im.vector.web.settings`.                                                                         | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-21 | Sticker pack rooms never notify, and are hidden from space room lists, room search and message search, on every app.                                              | [Stickers pane](#stickers-pane)                                                      |
+| 2026-12-21 | A room's media previews can follow the account ("Same as account"); the stable `m.media_preview_config` is read first, and the unstable type still written.       | [parity/media.md](./parity/media.md)                                                 |
 
 ## Upstream merge log
 

@@ -12,7 +12,7 @@ import { describe, it, expect, beforeEach, afterEach, vi, type MockedObject } fr
 import { render } from "test-utils-rtl";
 import { getMockClientWithEventEmitter, mockClientMethodsServer, mockClientMethodsUser } from "test-utils";
 import userEvent from "@testing-library/user-event";
-import { type MatrixClient, MatrixEvent } from "matrix-js-sdk/src/matrix";
+import { type MatrixClient, MatrixEvent, type Room } from "matrix-js-sdk/src/matrix";
 
 import { InviteAvatarsAccountSetting, MediaPreviewAccountSettings } from "./MediaPreviewAccountSettings";
 import MatrixClientBackedController from "../../../../../settings/controllers/MatrixClientBackedController";
@@ -108,5 +108,51 @@ describe("MediaPreviewAccountSettings", () => {
         });
         // Ensure we don't double set the account data.
         expect(client.setAccountData).toHaveBeenCalledTimes(1);
+    });
+
+    // Telement
+    describe("for a room", () => {
+        const ROOM_ID = "!room:example.org";
+        const mockRoom = (content?: MediaPreviewConfig): void => {
+            client.setRoomAccountData = vi.fn();
+            client.getAccountData.mockImplementation((type) =>
+                type === MEDIA_PREVIEW_ACCOUNT_DATA_TYPE
+                    ? new MatrixEvent({ content: { media_previews: MediaPreviewValue.Private } })
+                    : undefined,
+            );
+            client.getRoom.mockReturnValue({
+                getAccountData: (type: string) =>
+                    content && type === MEDIA_PREVIEW_ACCOUNT_DATA_TYPE ? new MatrixEvent({ content }) : undefined,
+            } as unknown as Room);
+        };
+
+        it("follows the account, saying its choice, until the room has one of its own", async () => {
+            mockRoom();
+            const { getAllByRole, getByLabelText } = render(<MediaPreviewAccountSettings roomId={ROOM_ID} />);
+
+            expect(getAllByRole("radio")).toHaveLength(3);
+            expect(getByLabelText("Same as account (In private rooms)")).toBeChecked();
+            await userEvent.click(getByLabelText("Always hide"));
+            expect(client.setRoomAccountData).toHaveBeenCalledExactlyOnceWith(
+                ROOM_ID,
+                MEDIA_PREVIEW_ACCOUNT_DATA_TYPE,
+                {
+                    media_previews: MediaPreviewValue.Off,
+                },
+            );
+        });
+
+        it("goes back to following the account", async () => {
+            mockRoom({ media_previews: MediaPreviewValue.On, invite_avatars: MediaPreviewValue.On });
+            const { getByLabelText } = render(<MediaPreviewAccountSettings roomId={ROOM_ID} />);
+
+            expect(getByLabelText("Always show")).toBeChecked();
+            await userEvent.click(getByLabelText("Same as account (In private rooms)"));
+            expect(client.setRoomAccountData).toHaveBeenCalledExactlyOnceWith(
+                ROOM_ID,
+                MEDIA_PREVIEW_ACCOUNT_DATA_TYPE,
+                {},
+            );
+        });
     });
 });

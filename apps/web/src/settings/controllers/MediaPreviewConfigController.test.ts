@@ -14,7 +14,11 @@ import { getMockClientWithEventEmitter, mockClientMethodsServer } from "test-uti
 import MatrixClientBackedController from "./MatrixClientBackedController";
 import MediaPreviewConfigController from "./MediaPreviewConfigController";
 import { SettingLevel } from "../SettingLevel";
-import { MEDIA_PREVIEW_ACCOUNT_DATA_TYPE, MediaPreviewValue } from "../../@types/media_preview";
+import {
+    MEDIA_PREVIEW_ACCOUNT_DATA_TYPE,
+    MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE,
+    MediaPreviewValue,
+} from "../../@types/media_preview";
 
 describe("MediaPreviewConfigController", () => {
     afterEach(() => {
@@ -164,4 +168,53 @@ describe("MediaPreviewConfigController", () => {
             expect(roomValue[key]).toEqual(MediaPreviewValue.Off);
         },
     );
+
+    // Telement
+    it("reads the stable config over the unstable one, and writes both once there is a stable one", async () => {
+        const configs: Record<string, MediaPreviewValue> = { [MEDIA_PREVIEW_ACCOUNT_DATA_TYPE]: MediaPreviewValue.Off };
+        const client = getMockClientWithEventEmitter({
+            ...mockClientMethodsServer(),
+            getAccountData: vi.fn((type: string) =>
+                configs[type] ? new MatrixEvent({ type, content: { media_previews: configs[type] } }) : undefined,
+            ),
+            setAccountData: vi.fn(),
+        });
+        MatrixClientBackedController.matrixClient = client;
+        const controller = new MediaPreviewConfigController();
+        const newValue = { media_previews: MediaPreviewValue.On };
+
+        expect(controller.getValueOverride(SettingLevel.ACCOUNT, null).media_previews).toBe(MediaPreviewValue.Off);
+        await controller.beforeChange(SettingLevel.ACCOUNT, null, newValue);
+        expect(client.setAccountData.mock.calls).toEqual([[MEDIA_PREVIEW_ACCOUNT_DATA_TYPE, newValue]]);
+
+        client.setAccountData.mockClear();
+        configs[MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE] = MediaPreviewValue.Private;
+        expect(controller.getValueOverride(SettingLevel.ACCOUNT, null).media_previews).toBe(MediaPreviewValue.Private);
+        await controller.beforeChange(SettingLevel.ACCOUNT, null, newValue);
+        expect(client.setAccountData.mock.calls).toEqual([
+            [MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE, newValue],
+            [MEDIA_PREVIEW_ACCOUNT_DATA_TYPE, newValue],
+        ]);
+    });
+
+    it("lets a room with a stable config follow the account again", async () => {
+        const configs: Record<string, MediaPreviewValue> = {
+            [MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE]: MediaPreviewValue.Off,
+        };
+        const client = getMockClientWithEventEmitter({
+            ...mockClientMethodsServer(),
+            getRoom: vi.fn().mockReturnValue({
+                getAccountData: (type: string) =>
+                    configs[type] && new MatrixEvent({ type, content: { media_previews: configs[type] } }),
+            }),
+            setRoomAccountData: vi.fn(),
+        });
+        MatrixClientBackedController.matrixClient = client;
+
+        await new MediaPreviewConfigController().beforeChange(SettingLevel.ROOM_ACCOUNT, ROOM_ID, {});
+        expect(client.setRoomAccountData.mock.calls).toEqual([
+            [ROOM_ID, MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE, {}],
+            [ROOM_ID, MEDIA_PREVIEW_ACCOUNT_DATA_TYPE, {}],
+        ]);
+    });
 });

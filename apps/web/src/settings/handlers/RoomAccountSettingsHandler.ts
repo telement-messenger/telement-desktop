@@ -19,7 +19,7 @@ import MatrixClientBackedSettingsHandler from "./MatrixClientBackedSettingsHandl
 import { objectClone, objectKeyChanges } from "../../utils/objects";
 import { SettingLevel } from "../SettingLevel";
 import { type WatchManager } from "../WatchManager";
-import { MEDIA_PREVIEW_ACCOUNT_DATA_TYPE } from "../../@types/media_preview";
+import { MEDIA_PREVIEW_ACCOUNT_DATA_TYPES } from "../../@types/media_preview";
 
 const DEFAULT_SETTINGS_EVENT_TYPE = "im.vector.web.settings";
 
@@ -66,7 +66,7 @@ export default class RoomAccountSettingsHandler extends MatrixClientBackedSettin
                 const val = event.getContent()[settingName];
                 this.watchers.notifyUpdate(settingName, roomId, SettingLevel.ROOM_ACCOUNT, val);
             }
-        } else if (event.getType() === MEDIA_PREVIEW_ACCOUNT_DATA_TYPE) {
+        } else if (MEDIA_PREVIEW_ACCOUNT_DATA_TYPES.some((type) => type === event.getType())) {
             this.watchers.notifyUpdate("mediaPreviewConfig", roomId, SettingLevel.ROOM_ACCOUNT, event.getContent());
         }
     };

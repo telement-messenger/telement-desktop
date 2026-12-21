@@ -38,6 +38,18 @@ describe("AccountSettingsHandler", () => {
         expect(fn).toHaveBeenCalledWith(null, "account", [{ emoji: "🤒", total: 1 }]);
     });
 
+    // Telement
+    it("should notify watchers of the media preview config when its stable account data updates", () => {
+        const fn = vi.fn();
+        handler.watchers.watchSetting("mediaPreviewConfig", null, fn);
+        handler.client.emit(
+            ClientEvent.AccountData,
+            new MatrixEvent({ type: "m.media_preview_config", content: { media_previews: "off" } }),
+        );
+
+        expect(fn).toHaveBeenCalledOnce();
+    });
+
     it("should write value to account data correctly", async () => {
         void handler.setValue("integrationProvisioning", null, true);
 

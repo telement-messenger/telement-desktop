@@ -610,7 +610,7 @@ Sticker items may add `source` (`{room_id, state_key, shortcode}`) and `origin` 
 - A write reads the newest content right before writing, changes one key and writes the whole object back, keeping every key it doesn't know; it resolves once the change comes back in sync (upstream behavior). Write only keys the user changed, never a set of defaults. One exception, upstream's: reading `MessageComposerInput.insertTrailingColon` while it is absent writes `true` into `im.vector.web.settings` (`AccountSettingsHandler`).
 - A key either app writes applies to both. Defaults are per app and apply only while a key is absent.
 - Keys Element Web writes for settings Telement removed (TL-DAT-012) are ignored and kept. A `theme` naming a custom theme reads as `light` and is not rewritten.
-- Some account settings have events of their own, as in Element: `m.recent_emoji` (`recent_emoji`, TL-DAT-017), `im.vector.setting.breadcrumbs` (`breadcrumb_rooms`), `im.vector.setting.integration_provisioning`, `org.matrix.preview_urls` (`urlPreviewsEnabled`) and `io.element.msc4278.media_preview_config`.
+- Some account settings have events of their own, as in Element: `m.recent_emoji` (`recent_emoji`, TL-DAT-017), `im.vector.setting.breadcrumbs` (`breadcrumb_rooms`), `im.vector.setting.integration_provisioning`, `org.matrix.preview_urls` (`urlPreviewsEnabled`) and `m.media_preview_config`, else `io.element.msc4278.media_preview_config` (TL-MED-009).
 - No longer read or written: `im.vector.analytics` (TL-DAT-019).
 
 **Data and interop:**
@@ -793,7 +793,7 @@ nor the `io.element.performance_metrics` key inside a message's content.
 - `m.direct` tells direct messages from group rooms: a DM's chat list preview has no sender prefix (TL-LST-006), and only group rooms offer packs of their own (TL-STK-015).
 - Read receipts: an own message shows two checks once any other member's `m.read` receipt is at or after it, one once the server has it, a clock while sending (TL-LST-009, TL-TML-007). `m.fully_read` and receipt timing are Element's (TL-TML-026).
 - `m.push_rules`: unchanged. Telement's per-rule columns are Off, Silent (notify, no `sound` tweak) and On (notify with the `sound` tweak, Element's "Noisy") (TL-SET-011). Muted chats' gray counters evaluate the user's push rules on the device without the room's mute override rule (TL-LST-012).
-- `io.element.msc4278.media_preview_config`, global and room account data: `{"media_previews": "on" | "private" | "off", "invite_avatars": "on" | "off"}`. Telement's player skips video messages whose media is hidden, and a sticker opens its pack only once its media may show (TL-MED-009).
+- `m.media_preview_config`, else `io.element.msc4278.media_preview_config`, global and room account data: `{"media_previews": "on" | "private" | "off", "invite_avatars": "on" | "off"}`. Telement's player skips video messages whose media is hidden, and a sticker opens its pack only once its media may show (TL-MED-009).
 - `im.vector.setting.breadcrumbs` (`recent_rooms`): the chat list search's recent chats (TL-LST-020).
 - `io.element.matrix_client_information.<device_id>`: `{name, version, url}`, written only when the user turns on the Devices tab's toggle (`deviceClientInformationOptIn`, default off); `name` is the brand, `Telement`, and Desktop writes no `url` (TL-SEC-009).
 - Replies, threads and mentions as Element sends them: `m.relates_to.m.in_reply_to`; `rel_type: "m.thread"` with `is_falling_back`; `m.mentions` on every message, Telement's stickers and GIFs included (TL-DAT-007).

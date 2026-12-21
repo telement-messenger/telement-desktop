@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 // @vitest-environment happy-dom
 
 import { vi, describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
-import { ClientEvent, type MatrixClient, type Room, SyncState } from "matrix-js-sdk/src/matrix";
+import { ClientEvent, type MatrixClient, type MatrixEvent, type Room, SyncState } from "matrix-js-sdk/src/matrix";
 import { waitFor } from "test-utils-rtl";
 import { mkStubRoom, mockPlatformPeg, stubClient } from "test-utils";
 
@@ -270,6 +270,18 @@ describe("SettingsStore", () => {
             it("does not migrate media preview configuration if the session is fresh", async () => {
                 client.setAccountData = vi.fn();
                 SettingsStore.runMigrations(true);
+                client.emit(ClientEvent.Sync, SyncState.Prepared, null);
+                expect(client.setAccountData).not.toHaveBeenCalled();
+            });
+
+            // Telement
+            it("does not migrate media preview configuration over a stable one", async () => {
+                client.setAccountData = vi.fn();
+                const getAccountData = client.getAccountData;
+                client.getAccountData = vi.fn((type) =>
+                    type === "m.media_preview_config" ? ({} as MatrixEvent) : getAccountData(type),
+                );
+                SettingsStore.runMigrations(false);
                 client.emit(ClientEvent.Sync, SyncState.Prepared, null);
                 expect(client.setAccountData).not.toHaveBeenCalled();
             });

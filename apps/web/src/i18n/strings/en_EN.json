@@ -3224,6 +3224,7 @@
         },
         "room_settings": {
             "dialog_title": "<strong>%(roomName)s:</strong> %(tabName)s",
+            "media_same_as_account": "Same as account (%(choice)s)",
             "remove_local_address_description": "This address will be deleted from %(server)s, and people won't be able to join with it anymore.",
             "remove_published_address_description": "This address won't be published anymore. It isn't deleted from its server."
         },

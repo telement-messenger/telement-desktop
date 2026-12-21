@@ -272,20 +272,20 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 
 - Rules (upstream), first that applies: a choice made for one message on this device; the user's own media always show; the room's choice; the account's: `Always hide`, `In private rooms` (join rule `invite`, `knock`, `restricted` or `knock_restricted`; an unknown join rule isn't private) or `Always show`, the default. Hidden media show a placeholder (`Show image`, `Show video` and so on); clicking it shows that message's media on this device.
 - Account choice: Settings › Security & privacy, a group titled `Show media in timeline` with the help `Hidden media can always be shown by selecting it` and three radios, under `Moderation and safety`, which keeps `Hide avatars of room and inviter`.
-- Room choice: room settings › Notifications, after Sounds, as the same group with `Always hide` and `Always show` only; gone from the room's General tab. The Notifications tab's own radio group has no section heading any more.
+- Room choice: room settings › Notifications, after Sounds, as the same group with `Same as account (<the account's choice>)`, such as `Same as account (In private rooms)`, `Always hide` and `Always show`; gone from the room's General tab. The first is selected while the room has no valid choice of its own, and choosing it removes the room's. The Notifications tab's own radio group has no section heading any more.
 - Message menu: `Hide` (eye with a slash) on a picture or video message whose media shows, stored for that message on this device.
 - Placeholder: fills the media's box in gray (`bg-subtle-secondary`), with a 13px medium label in the accent's step for gray (TL-FND-023) and its icon 8px before it. Hover and keyboard focus switch the fill to the page color and the label to the page's accent. The focus ring is drawn inside.
 - Telement's features obey it: the player skips hidden round video messages (TL-MED-023); a hidden one neither loops nor plays, and one hidden while it plays stops; its reply quote is a plain circle (TL-MED-019); the user's own note shows while it uploads; a sticker opens its pack only once its media may show.
 
 **Data and interop:**
 
-- Account data `io.element.msc4278.media_preview_config` (MSC4278, upstream), global and, for a room's choice, as room account data of the same type. Default when absent: `media_previews` `on`, `invite_avatars` `on`.
+- Account data `m.media_preview_config` (MSC4278's stable type), else `io.element.msc4278.media_preview_config`, global and, for a room's choice, as room account data of the same types. The stable event wins as a whole when it exists, as in matrix-rust-sdk. Writes go to the unstable type, the only one Element reads, and also to the stable one where it exists, so that it doesn't override the change. Default when absent: `media_previews` `on`, `invite_avatars` `on`.
 
     ```json
     { "media_previews": "private", "invite_avatars": "off" }
     ```
 
-    `media_previews` is `on`, `private` or `off`; `invite_avatars` is `on` or `off`. A room's account data lacking a key takes it from the global one, then from the default. The room setting writes only `on` or `off` for `media_previews`, and writes the whole object, so `invite_avatars` is copied in from the effective value.
+    `media_previews` is `on`, `private` or `off`; `invite_avatars` is `on` or `off`. A room's account data lacking a key takes it from the global one, then from the default. The room setting writes `{"media_previews": "on"}` or `"off"`, and `{}` to follow the account again, as account data can't be deleted. Desktop before 2026-12-21 copied `invite_avatars` into the room's.
 
 - Device setting `showMediaEventIds` (upstream) in local storage: `{ [eventId]: boolean }`, the per-message choices. Never synced.
 - Other MSC4278 clients read the same account data, so a choice made in Telement applies there too.
@@ -297,6 +297,8 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - Code: [MediaPreviewAccountSettings.tsx](../apps/web/src/components/views/settings/tabs/user/MediaPreviewAccountSettings.tsx), [NotificationSettingsTab.tsx](../apps/web/src/components/views/settings/tabs/room/NotificationSettingsTab.tsx), [mediaVisibility.ts](../apps/web/src/utils/media/mediaVisibility.ts), [media_preview.ts](../apps/web/src/@types/media_preview.ts).
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs, Player.
 - Tests: `MediaPreviewAccountSettings.test.tsx`, `NotificationSettingsTab.test.tsx`, `HiddenMediaPlaceholder.test.tsx`.
+
+**On phones:** While a room's choice isn't known yet, as before its account data has loaded on a new or offline device, its media are hidden unless the message is the user's own; the last known choice is kept on the device.
 
 **Priority:** P0 (the user's choice to hide media must hold on every device)
 

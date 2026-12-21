@@ -78,6 +78,7 @@ declare module "matrix-js-sdk/src/types" {
         [INVITE_RULES_ACCOUNT_DATA_TYPE]: InviteConfigAccountData;
 
         "io.element.msc4278.media_preview_config": MediaPreviewConfig;
+        "m.media_preview_config": MediaPreviewConfig;
 
         // Indicate whether recovery is enabled or disabled
         "io.element.recovery": { enabled: boolean };

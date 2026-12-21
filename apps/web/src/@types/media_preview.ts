@@ -21,6 +21,13 @@ export enum MediaPreviewValue {
 }
 
 export const MEDIA_PREVIEW_ACCOUNT_DATA_TYPE = "io.element.msc4278.media_preview_config";
+/** Telement: MSC4278's stable type, which matrix-rust-sdk reads first. */
+export const MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE = "m.media_preview_config";
+/** Telement: the types a config is read from, the first present winning. */
+export const MEDIA_PREVIEW_ACCOUNT_DATA_TYPES = [
+    MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE,
+    MEDIA_PREVIEW_ACCOUNT_DATA_TYPE,
+] as const;
 export interface MediaPreviewConfig extends Record<string, unknown> {
     /**
      * Media preview setting for thumbnails of media in rooms.

@@ -5,11 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import { type IContent } from "matrix-js-sdk/src/matrix";
+import { type IContent, type MatrixClient, type Room } from "matrix-js-sdk/src/matrix";
 import { type AccountDataEvents } from "matrix-js-sdk/src/types";
 
 import {
     MEDIA_PREVIEW_ACCOUNT_DATA_TYPE,
+    MEDIA_PREVIEW_ACCOUNT_DATA_TYPES,
+    type MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE,
     type MediaPreviewConfig,
     MediaPreviewValue,
 } from "../../@types/media_preview.ts";
@@ -19,6 +21,7 @@ import MatrixClientBackedController from "./MatrixClientBackedController.ts";
 declare module "matrix-js-sdk/src/types" {
     interface RoomAccountDataEvents {
         [MEDIA_PREVIEW_ACCOUNT_DATA_TYPE]: MediaPreviewConfig;
+        [MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE]: MediaPreviewConfig;
     }
 }
 
@@ -47,12 +50,25 @@ export default class MediaPreviewConfigController extends MatrixClientBackedCont
         super();
     }
 
+    /** Telement: the config in the account data of the account or of a room: the stable one, else the unstable. */
+    private static getContent(source: MatrixClient | Room | null | undefined): MediaPreviewConfig {
+        for (const type of MEDIA_PREVIEW_ACCOUNT_DATA_TYPES) {
+            const event = source?.getAccountData(type);
+            if (event) return event.getContent<MediaPreviewConfig>();
+        }
+        return {};
+    }
+
+    /** Telement: the choice of media that a room has of its own, if any, rather than following the account. */
+    public static getRoomChoice(room: Room | null | undefined): MediaPreviewValue | undefined {
+        return this.getValidSettingData(this.getContent(room)).media_previews;
+    }
+
     private getValue = (roomId?: string): MediaPreviewConfig => {
         const source = roomId ? this.client?.getRoom(roomId) : this.client;
-        const accountData =
-            source?.getAccountData(MEDIA_PREVIEW_ACCOUNT_DATA_TYPE)?.getContent<MediaPreviewConfig>() ?? {};
-
-        const calculatedConfig = MediaPreviewConfigController.getValidSettingData(accountData);
+        const calculatedConfig = MediaPreviewConfigController.getValidSettingData(
+            MediaPreviewConfigController.getContent(source),
+        );
 
         // Save an account data fetch if we have all the values.
         if (calculatedConfig.invite_avatars && calculatedConfig.media_previews) {
@@ -96,11 +112,15 @@ export default class MediaPreviewConfigController extends MatrixClientBackedCont
         if (!this.client) {
             return false;
         }
-        if (roomId) {
-            await this.client.setRoomAccountData(roomId, MEDIA_PREVIEW_ACCOUNT_DATA_TYPE, newValue);
-            return true;
+        // Telement: Element reads only the unstable type; a stable copy, which is read first, is kept the same
+        const source = roomId ? this.client.getRoom(roomId) : this.client;
+        const types = MEDIA_PREVIEW_ACCOUNT_DATA_TYPES.filter(
+            (type) => type === MEDIA_PREVIEW_ACCOUNT_DATA_TYPE || source?.getAccountData(type),
+        );
+        for (const type of types) {
+            if (roomId) await this.client.setRoomAccountData(roomId, type, newValue);
+            else await this.client.setAccountData(type, newValue);
         }
-        await this.client.setAccountData(MEDIA_PREVIEW_ACCOUNT_DATA_TYPE, newValue);
         return true;
     }
 }
