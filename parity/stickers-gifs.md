@@ -654,7 +654,7 @@ Other clients ignore the source field (TL-DAT-003).
 - Group rooms only: Room settings has a "Stickers" tab after Roles & permissions; direct messages and spaces have none. Packs another app put in a direct message still show in that chat's Stickers tab.
 - The tab: a section "Packs in this room" whose description says who may change them ("Admins can change this room's packs." at 100, "Moderators can change this room's packs." at 50, else "People with power level N or more can change this room's packs."; the lower of the two event names' levels), then, for whoever may change them, "Set who can in Roles & permissions. People here see these packs in their Stickers tab while they're in this room.", else "Add one to use it in your other chats too.".
 - The list, in TL-SET-017's rows:
-    - whoever may send the pack event under either name gets "Create a pack for this room" at the top and "Edit" on every pack, empty and emoticon-only ones included (TL-STK-021), both opening the editor (TL-STK-011);
+    - whoever may send the pack event under either name gets "Create a pack for this room" at the top and "Edit" on every pack, empty ones included but not emoticon-only ones (TL-STK-021), both opening the editor (TL-STK-011);
     - everyone else sees the packs with stickers, with "Add to my stickers" (TL-STK-005), or "Remove" once added; "This room has no sticker packs." when none;
     - clicking a pack with stickers opens its sheet.
 - No account data enables a room's packs. Deleting one deletes it for everyone in the room (the editor asks first).
@@ -927,7 +927,7 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 **Behavior:**
 
 - Pack images whose usage is only `emoticon` are never offered in the Stickers tab, the suggestions or a pack's sheet. An emoticon-only pack doesn't show in Settings › Stickers either, so Telement can't disable one another client enabled. The editor keeps a mixed pack's emoticons (TL-STK-011).
-- One exception: Room settings › Stickers shows an emoticon-only room pack as "0 stickers" with Edit to whoever may change it (TL-STK-015). Its editor opens empty and can't save, but its "Delete pack" deletes the emoticons for every client in the room. Packs without stickers are to be left out of that list, starting on Desktop ([open question 41](porting-guide.md#open-questions)).
+- Room settings › Stickers leaves out a room pack of emoticons only, which Telement can't show or edit and whose "Delete pack" would delete them for every client in the room; a pack without any images still shows to whoever may change it, to fill or delete it (TL-STK-015, [open question 41](porting-guide.md#open-questions)).
 - Every pack Telement creates, copies or imports has `usage: ["sticker"]`. Editing another app's pack keeps its `pack.usage`.
 - Inline emoticons in a message's `formatted_body` render through the server's thumbnail at the size the tag asks (at most 800×600), animated when "Autoplay GIFs" is on (the default); with it off, they play while hovered.
 - Image reactions (an `mxc://` URL as the reaction key) show only with upstream's Labs flag "Render custom images in reactions", off by default. Copy image skips custom reactions (TL-TML-019).

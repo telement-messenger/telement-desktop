@@ -60,6 +60,11 @@ describe("RoomStickerPacksViewModel", () => {
                 stateEvent(HIKES, EventType.RoomPowerLevels, "", { users: { [ME]: level }, state_default: 50, events }),
                 packEvent(HIKES, "trail", trail),
                 packEvent(HIKES, "empty", { images: {}, pack: { display_name: "Empty" } }),
+                // Another app's custom emoji, which Telement neither shows nor edits
+                packEvent(HIKES, "faces", {
+                    images: { grin: { url: "mxc://example.org/grin" } },
+                    pack: { display_name: "Faces", usage: ["emoticon"] },
+                }),
             ],
         });
 
@@ -105,7 +110,7 @@ describe("RoomStickerPacksViewModel", () => {
             hikes = hikesAt(50);
         });
 
-        it("offers Create a pack for this room and Edit on every pack, empty ones too", () => {
+        it("offers Create a pack for this room and Edit on every pack, empty ones too, but not on custom emoji", () => {
             createVm();
 
             expect(vm.getSnapshot().createLabel).toBe("Create a pack for this room");

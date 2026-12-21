@@ -90,10 +90,15 @@ export class RoomStickerPacksViewModel
     private update = (): void => {
         const { client, room } = this.props;
         this.canEdit = mayEditRoomPacks(room, client.getSafeUserId());
-        // Members see packs with stickers; whoever may change them, the empty ones too, to fill them
+        // Members see packs with stickers; whoever may change them, the empty ones too, to fill or delete them. A pack of
+        // only another app's custom emoji is left out: Telement neither shows nor edits those, and its Delete pack would
+        // delete them for everyone
         const packs = this.store
             .getRoomPacks(room.roomId)
-            .filter((pack) => this.canEdit || pack.stickers.length > 0)
+            .filter(
+                (pack) =>
+                    pack.stickers.length > 0 || (this.canEdit && Object.keys(pack.content.images ?? {}).length === 0),
+            )
             .map((pack) => ({ pack, status: this.store.getPackStatus(pack) }));
         this.packs = new Map(packs.map((entry) => [entry.pack.key, entry]));
         this.snapshot.merge({
