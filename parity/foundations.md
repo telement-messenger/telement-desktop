@@ -364,7 +364,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 **Behavior:**
 
 - Many upstream files are "AGPL-3.0-only OR LicenseRef-Element-Commercial", so the GPL-3.0 option of other files isn't available for the whole app.
-- Telement's own files carry the author as holder and no commercial option, which covers only agreements with Element.
+- Telement's own files carry the author as holder and no commercial option, which covers only agreements with Element. No app ships Element's `LICENSE-COMMERCIAL`, and the repositories don't have it; upstream's headers keep naming it.
 - Names and links alone don't meet MIT's or Apache-2.0's notice terms, so every app ships the full texts, and its build fails if a bundled work has none. Works that aren't packages (fonts, emoji artwork, the wallpaper pattern, native libraries) are listed by hand.
 - Desktop's packages hold `LICENSE-AGPL-3.0`, `COPYRIGHT`, `THIRD-PARTY-NOTICES.txt` and `THIRD-PARTY-LICENSES` (the LGPL-3.0 and GPL-3.0 texts diff-dom needs). `COPYRIGHT` names Telement's author and upstream's holders.
 - `notices/generate.ts` builds the notices from what the web and desktop apps bundle, plus Telegram Web A's `pattern.svg` (GPL-3.0-or-later, with its `NOTICE.md`), the default cover photo (CC-BY-SA-4.0), the Twemoji Mozilla font (Apache-2.0 and CC-BY-4.0), KaTeX and other fonts. Rust crates are used under Apache-2.0 where they offer it.

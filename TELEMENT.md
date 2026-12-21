@@ -336,6 +336,7 @@ The script builds the web app, the [media helper](#media-helper) and the third-p
 - `apps/desktop/package.json` sets the product name, so `pnpm start` in `apps/desktop` uses the Telement profile and never opens Element Desktop's data. It also sets the publisher, homepage and repository shown in installer metadata.
 - `apps/desktop/telement/packaging.ts`, called from `electron-builder.ts` for the `telement-desktop` variant, sets what the variant JSON can't, such as the deb's metadata and revision (see [versions](#versions-and-release-tags)), the license files, the text of macOS's camera and microphone prompts, and an `afterPack` that runs before upstream's and adds the [media helper](#media-helper).
 - Telement as a whole is licensed under AGPL-3.0-only: many upstream files are "AGPL-3.0-only OR LicenseRef-Element-Commercial", so the GPL-3.0 option of other files isn't available for the app. The packages ship `LICENSE-AGPL-3.0`, `COPYRIGHT`, `THIRD-PARTY-NOTICES.txt` (Rust crates are used under Apache-2.0 where they offer it) and `THIRD-PARTY-LICENSES` with the LGPL-3.0 and GPL-3.0 that diff-dom needs, which the credits in Help & about name (LGPL-3.0 section 4c).
+- The repository has no `LICENSE-COMMERCIAL`: Element's commercial option covers only agreements with Element, and Telement is AGPL-3.0-only. Upstream's file headers keep naming it.
 - Upstream merges must keep `electron-builder.ts`'s `libasound2t64 | libasound2` line (otherwise apt takes OSS's emulation on Ubuntu 24.04 and the app doesn't start), its `afterPack` and the call to `configureTelementPackaging`, and `updater.ts`'s and `ipc.ts`'s updater from `src/telement/autoUpdater.ts`. The desktop file in `telement/release` must follow the one electron-builder makes for the deb. `apps/desktop/src/telement/variant.test.ts` checks the variant, the config, the OAuth rules below and the packaging.
 
 ### Updates
@@ -1084,6 +1085,7 @@ Deferred work:
 | 2026-12-20 | The phone apps get the Telegram account import; Telement never looks at the stores' crash reports.                                          | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-20 | Copied sticker packs keep `imported_from`, on every app.                                                                                    | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-21 | Maps come from OpenFreeMap, which needs no key, wherever the homeserver advertises no tile server, on every app.                            | [What makes it Telement](#what-makes-it-telement)                                    |
+| 2026-12-21 | Element's `LICENSE-COMMERCIAL` is deleted from both apps; upstream's file headers stay as they are.                                         | [What makes it Telement](#what-makes-it-telement)                                    |
 
 ## Upstream merge log
 
