@@ -437,6 +437,7 @@ Clients with MSC4459 (Beeper's) can offer the pack.
 - The note's local echo has the content without files until the uploads finish.
 - Reading: a circle when `msgtype` is `m.video` and either `org.interferolog.circle` or the future stable `m.circle` is exactly `true` (not `"true"`), whatever the body says. For such a note, `info.mimetype` is trusted when it is `video/*` and the thumbnail's when it is `image/*`, skipping Element's check that the body's file extension matches (other clients may send "Video message" as the body).
 - Ignored: mautrix-telegram's `info["fi.mau.telegram.round_message"]: true`, so bridged round videos stay ordinary videos.
+- An edited video note is judged by its `m.new_content`, as the timeline and chat list show the edit; a notification judges the event as it arrived.
 
 **Data and interop:**
 
@@ -480,6 +481,7 @@ No other shipping client reads or sends either key: Element X, Cinny, FluffyChat
 **Behavior:**
 
 - Sent content: `msgtype` `m.audio`, `body` `Voice message.ogg`, Opus in Ogg (`audio/ogg`), `info` with `duration` (ms), `mimetype` and `size`; MSC1767's `org.matrix.msc1767.text`, `org.matrix.msc1767.file` and `org.matrix.msc1767.audio` (`duration` and `waveform`); and MSC3245's `org.matrix.msc3245.voice: {}`, the rendering hint. `url`, or `file` in encrypted rooms, in both places.
+- Read: a voice message without `org.matrix.msc1767.file`, as every matrix-rust-sdk client sends it, plays from its `url` or `file`; Desktop does. Ports send the field where their SDK lets them.
 - The waveform is integers from 0 to 1024; Telement's player divides each by 1024.
 - A message is a voice message when it has `org.matrix.msc3245.voice`, or the legacy `org.matrix.msc2516.voice`.
 - Telement changes how recording starts and stops (TL-CMP-011) and how playback works (TL-MED-020 to TL-MED-024), but nothing in the event. No "listened" or "played" event or receipt is sent, and there is no unplayed mark.
@@ -605,7 +607,7 @@ Sticker items may add `source` (`{room_id, state_key, shortcode}`) and `origin` 
 **Behavior:**
 
 - Event: global account data `im.vector.web.settings`, a flat object of setting name → value.
-- A write reads the newest content right before writing, changes one key and writes the whole object back, keeping every key it doesn't know; it resolves once the change comes back in sync (upstream behavior). Write only keys the user changed, never a set of defaults.
+- A write reads the newest content right before writing, changes one key and writes the whole object back, keeping every key it doesn't know; it resolves once the change comes back in sync (upstream behavior). Write only keys the user changed, never a set of defaults. One exception, upstream's: reading `MessageComposerInput.insertTrailingColon` while it is absent writes `true` into `im.vector.web.settings` (`AccountSettingsHandler`).
 - A key either app writes applies to both. Defaults are per app and apply only while a key is absent.
 - Keys Element Web writes for settings Telement removed (TL-DAT-012) are ignored and kept. A `theme` naming a custom theme reads as `light` and is not rewritten.
 - Some account settings have events of their own, as in Element: `m.recent_emoji` (`recent_emoji`, TL-DAT-017), `im.vector.setting.breadcrumbs` (`breadcrumb_rooms`), `im.vector.setting.integration_provisioning`, `org.matrix.preview_urls` (`urlPreviewsEnabled`) and `io.element.msc4278.media_preview_config`.

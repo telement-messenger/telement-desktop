@@ -627,7 +627,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
     - The status's emoji goes into the emoji history, which feeds the quick reactions (TL-TML-020).
 - Presence is off for matrix.org in Desktop's config (`enable_presence_by_hs_url`), as in Element's.
 
-**Data and interop:** Extended profile fields (MSC4133): `org.matrix.msc4426.status` with `{"emoji": "🌴", "text": "On holiday"}`, and `org.matrix.msc4426.call` with `{"call_joined_ts": 1765900000000}` (cleared by deleting the field). Both are synced through MSC4429, which needs the server to advertise `org.matrix.msc4429` or `org.matrix.msc4429.stable` in `/versions`. Presence is upstream `m.presence`; busy is MSC3026's `org.matrix.msc3026.busy` (or `busy`).
+**Data and interop:** Extended profile fields (MSC4133): `org.matrix.msc4426.status` with `{"emoji": "🌴", "text": "On holiday"}`, and `org.matrix.msc4426.call` with `{"call_joined_ts": 1765900000}` (cleared by deleting the field). Both are synced through MSC4429, which needs the server to advertise `org.matrix.msc4429` or `org.matrix.msc4429.stable` in `/versions`. Presence is upstream `m.presence`; busy is MSC3026's `org.matrix.msc3026.busy` (or `busy`).
 
 **Settings:** Labs "User status" (`feature_user_status`, device, default on, needs MSC4429).
 
@@ -718,7 +718,8 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 }
 ```
 
-- Ending: an `org.matrix.msc3381.poll.end` event related to the start by `m.reference`. Who may end a poll is upstream's rule.
+- Ending: an `org.matrix.msc3381.poll.end` event related to the start by `m.reference`. Who may end a poll is upstream's rule. Its text, in `body` and `org.matrix.msc1767.text` with `msgtype` `m.text`, is "The poll has ended. Top answer: <answer>" (tied answers joined as a list) or "The poll has ended. No votes were cast.", in the sender's language.
+- Votes: one answer per vote, on every app, whatever another client's `max_selections` says; a new vote replaces the last. Other people's votes with several answers count up to the poll's `max_selections`.
 - The stable names are `m.poll.start`, `m.poll.response`, `m.poll.end` and `m.text`.
 
 **Settings:** `MessageComposerInput.showPollsButton` (account, default true, not shown in Settings) hides "Poll" when off.
@@ -758,6 +759,7 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 - Live location (MSC3672): a state event `org.matrix.msc3672.beacon_info` whose state key is the sharer's own Matrix ID, with `{"description", "timeout", "live": true, "org.matrix.msc3488.ts", "org.matrix.msc3488.asset"}` (`timeout` in milliseconds: 900000, 3600000 or 28800000), and position events `org.matrix.msc3672.beacon` with `org.matrix.msc3488.location`, `org.matrix.msc3488.ts` and an `m.reference` relation to the beacon info. Stop sends a new `beacon_info` with `live: false`.
 - The stable names are `m.location`, `m.asset`, `m.ts`, `m.beacon_info` and `m.beacon`.
 - The viewer's name is the sharer's room member name, else the beacon info's `description`, else the sharer's Matrix ID. "Live until" and the time left are its `org.matrix.msc3488.ts` plus `timeout`; "Updated" is the latest position's `org.matrix.msc3488.ts`.
+- Read: a static location without `org.matrix.msc3488.ts` takes the event's time, and a live share without `description` the sharer's member name, as matrix-rust-sdk clients send neither; Desktop does. Ports send them where their SDK lets them.
 
 **Settings:** Labs `feature_location_share_live` (device, default off). `UIFeature.LocationSharing` (default on).
 

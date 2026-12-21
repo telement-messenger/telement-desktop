@@ -49,6 +49,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 **On phones:**
 
 - Notifications come by push while the app is in the background or not running (TL-NTF-016), with the same titles and bodies. In the foreground Desktop's rules apply: nothing for the chat on screen, the usual notification for others.
+- An audio file or voice message drops Desktop's "`<sender>`: " prefix from its body where the notification already shows the sender, as a phone's conversation notification does.
 - Notifications are grouped by chat and show the sender's avatar. "Show message" off keeps only the title; the system's lock-screen privacy comes on top. Telegram's phone apps add switches Telement lacks (Names on lock-screen, In-App Preview, Sounds and Vibrate).
 - Permission is asked once after sign-in and, if dismissed, again after the first message sent in a chat with others. Tapping a notification opens the room, or the thread for a thread event.
 
@@ -474,6 +475,7 @@ How Telement tells the user about new messages outside the open chat (notificati
     - "Match default settings" (`all_messages`): deletes the room rule;
     - "Mentions and keywords" (`mentions_only`): a room rule with `["dont_notify"]`;
     - "Mute room" (`mute`): deletes the room rule and adds an override rule (rule ID = room ID) with the single condition `event_match` on `room_id` and `["dont_notify"]`, which also leaves the room without server counts.
+    - Reading, an empty `actions` list counts as `["dont_notify"]` for both, as the Matrix spec makes them equal; writing uses `["dont_notify"]`.
 - Silent and On in the Notifications tab change the actions of the predefined rules: notify without, or with, the sound tweak (Element's `VectorState` On and Loud).
 - Custom sound: room account data `im.vector.web.settings` with `notificationSound: {"name", "type", "size", "url": "mxc://…"}`, or `null` after Reset. Element Web reads the same; other clients ignore it.
 - Other clients read the same push rules, so every app writes identical rules.
