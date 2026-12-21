@@ -144,7 +144,7 @@ Questions the entries raised: the owner's decisions, and those still open with a
 13. **Menus.** Decided: native menus; Android's menu takes the trailing check. (TL-FND-035, TL-FND-025)
 14. **Emoji artwork on Android.** Decided: the system's Noto Color Emoji. (TL-FND-055)
 15. **Fields and search.** Decided: on Android, native fields and search, styled like Telegram for Android's, not Desktop's field. iOS is settled later. (TL-FND-039, TL-FND-040)
-16. **Presence dot.** Decided: phones show the dot for people who are online when the server delivers presence, never polled, as Desktop does. (TL-FND-045)
+16. **Presence dot.** Decided: phones show Element's online, away and busy dots, as Desktop does, when the server delivers presence, never polled; nothing for offline or unknown. (TL-FND-045)
 
 ### Chat list and spaces
 

@@ -1086,6 +1086,7 @@ Deferred work:
 | 2026-12-20 | Copied sticker packs keep `imported_from`, on every app.                                                                                    | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 | 2026-12-21 | Maps come from OpenFreeMap, which needs no key, wherever the homeserver advertises no tile server, on every app.                            | [What makes it Telement](#what-makes-it-telement)                                    |
 | 2026-12-21 | Element's `LICENSE-COMMERCIAL` is deleted from both apps; upstream's file headers stay as they are.                                         | [What makes it Telement](#what-makes-it-telement)                                    |
+| 2026-12-21 | Every app shows the online, away and busy dots, and none for offline or unknown presence.                                                   | [parity/porting-guide.md](./parity/porting-guide.md#open-questions)                  |
 
 ## Upstream merge log
 

@@ -1306,7 +1306,7 @@ searchWords = (text) =>
 
 **On phones:**
 
-- Telegram's phone apps show a dot only for people who are online. Phones show the dot for people who are online when the server delivers presence, never polling for it, as Desktop does ([open question 16](porting-guide.md#open-questions)).
+- Telegram's phone apps show a dot only for people who are online. Phones show the online, away and busy dots, as Desktop does, when the server delivers presence, never polling for it ([open question 16](porting-guide.md#open-questions)).
 
 **Priority:** P1
 
