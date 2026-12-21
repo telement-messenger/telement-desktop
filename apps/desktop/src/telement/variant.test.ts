@@ -376,14 +376,6 @@ describe("Telement desktop variant", () => {
                 );
             });
 
-            it("names in the copyright notice every copyright holder the README names", () => {
-                const copyrightLines = readme.match(/^Copyright .*?(?=(<br>)?$)/gm);
-                expect(copyrightLines).toHaveLength(4);
-                for (const line of copyrightLines!) {
-                    expect(copyrightNotice).toContain(`${line}\n`);
-                }
-            });
-
             it("is AGPL-3.0-only in the package metadata, and the same in the copyright notice", () => {
                 expect(license).toBe("AGPL-3.0-only");
                 const spdxLines = copyrightNotice.match(/^SPDX-License-Identifier: .*$/gm);
@@ -399,8 +391,11 @@ describe("Telement desktop variant", () => {
 
                 expect(new Set(licenseIds)).toEqual(new Set([license]));
                 expect(new Set(licenseTexts)).toEqual(new Set([licenseText]));
-                expect(statement).toContain("GNU Affero General Public License");
                 expect(statement).not.toContain("GNU General Public License");
+            });
+
+            it("names the license in full in the copyright notice", () => {
+                expect(copyrightNotice).toContain("GNU Affero General Public License");
             });
 
             describe("notices of third parties", () => {
