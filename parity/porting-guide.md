@@ -21,7 +21,7 @@ Privacy:
 
 Push and notification rules:
 
-- [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile): pushers with Telement's app IDs to Telement's gateway, `event_id_only`, with a per-device public key, and encrypted payloads of one fixed size (open question 8).
+- [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile): pushers with Telement's app IDs to Telement's gateway, `event_id_only`, with the device's Web Push keys and client secret in `data.default_payload`, and RFC 8291 payloads of one fixed size (open question 8).
 - [TL-NTF-014](notifications-desktop.md#tl-ntf-014-notification-sounds) (P0 part): each chat notification level writes exactly Element's push rules (room rules, the mute override, the sound tweak), which every client reads.
 
 Shared settings and upstream data:
@@ -118,7 +118,7 @@ Also follow the platform for accessibility (VoiceOver and TalkBack labels matchi
 
 ## Push notifications
 
-Desktop and the browser sync while they run and notify locally. Phones need push through Telement's own gateway: pushers with `event_id_only`, payloads encrypted to a per-device key and padded to a fixed size, UnifiedPush on Android, and no cover traffic. [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile) is the contract.
+Desktop and the browser sync while they run and notify locally. Phones need push through Telement's own gateway: pushers with `event_id_only`, payloads encrypted to the device's Web Push keys (RFC 8291) and padded to a fixed size, UnifiedPush on Android, and no cover traffic. [TL-NTF-016](notifications-desktop.md#tl-ntf-016-background-push-on-mobile) is the contract.
 
 ## Open questions
 
@@ -133,7 +133,7 @@ Questions the entries raised: the owner's decisions, and those still open with a
 5. **Version numbers.** Decided: the version of Element's app the port is based on, then Telement's release number (26.12.3-1), in the app and in tags with a platform prefix (`telement-android-v26.12.3-1`, `telement-ios-v26.12.3-1`). (TL-FND-012)
 6. **Store crash reports.** The stores pass on crash reports from devices whose users agreed to share them. Decided: Telement never looks at them, and its privacy text doesn't mention them, as they are the store's responsibility. (TL-FND-016)
 7. **Store signing keys.** Decided: kept offline like the minisign key, never in CI. (TL-FND-014, TL-NTF-007)
-8. **Push design and gateway.** Decided: the design in [Push notifications](#push-notifications), with payloads in the newest encrypted push format of an MSC that homeservers can support, where possible. The gateway runs at `telement.hloth.dev`. (TL-NTF-016, TL-DAT-018)
+8. **Push design and gateway.** Decided: the design in [Push notifications](#push-notifications), with the device keys MSC4174 uses (RFC 8291), as MSC3013 was rejected, so homeserver-encrypted pushers can use them later. The gateway runs at `telement.hloth.dev`. (TL-NTF-016, TL-DAT-018)
 9. **Links to the apps.** Decided: yes. `telement.hloth.dev` serves `assetlinks.json` (Apple's file once iOS is settled), and its root, which the consent page links to, stops returning 404. Sign-in doesn't need it, as it returns through the app's own scheme. (TL-FND-007, TL-NTF-015, TL-SEC-001)
 10. **iOS icon variants.** Deferred with iOS. Recommendation: the dark icon keeps the blue gradient; the tinted icon is the "T" alone. (TL-FND-008)
 11. **Telegram account import on phones.** Decided: build it. Its own questions are settled when it's built: one Telegram API ID for every app, gifski and libimagequant licenses in an App Store build, and a session kept only in memory. (TL-TGM-001, TL-TGM-010)
