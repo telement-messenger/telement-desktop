@@ -34,7 +34,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 **Data and interop:**
 
 - Reads `m.push_rules` and the server's unread counts; writes only the per-device silence below.
-- Per-device silence (MSC3890): account data `m.local_notification_settings.<device_id>` with `{ "is_silenced": false }`. A session without it writes it after its first sync from the server (not from cache), `true` only if all three device toggles (`notificationsEnabled`, `notificationBodyEnabled`, `audioNotificationsEnabled`) are off. "Enable notifications for this device" writes it for this session, and other sessions' device managers toggle it to silence a session without a pusher.
+- Per-device silence (MSC3890): account data `org.matrix.msc3890.local_notification_settings.<device_id>` (the unstable name, the only one Element Web, Desktop and matrix-js-sdk read and write; the stable one is `m.local_notification_settings`) with `{ "is_silenced": false }`. A session without it writes it after its first sync from the server (not from cache), `true` only if all three device toggles (`notificationsEnabled`, `notificationBodyEnabled`, `audioNotificationsEnabled`) are off. "Enable notifications for this device" writes it for this session, and other sessions' device managers toggle it to silence a session without a pusher.
 
 - Local storage `notifications_hidden` is `"true"` once the permission toast was answered.
 
@@ -49,8 +49,9 @@ How Telement tells the user about new messages outside the open chat (notificati
 **On phones:**
 
 - Notifications come by push while the app is in the background or not running (TL-NTF-016), with the same titles and bodies. In the foreground Desktop's rules apply: nothing for the chat on screen, the usual notification for others.
-- An audio file or voice message drops Desktop's "`<sender>`: " prefix from its body where the notification already shows the sender, as a phone's conversation notification does.
+- Where the notification already shows the sender, as a phone's conversation notification does, the body doesn't repeat the name: an audio file is its `body` without Desktop's "`<sender>`: " prefix, a voice message "Voice message", a poll "Poll: `<question>`", a location "Shared their location".
 - Notifications are grouped by chat and show the sender's avatar. "Show message" off keeps only the title; the system's lock-screen privacy comes on top. Telegram's phone apps add switches Telement lacks (Names on lock-screen, In-App Preview, Sounds and Vibrate).
+- Accepted: a deleted message's text can stay in its notification until the next push or until the chat is read, as no push rule matches a redaction; a silence set in another session while the app is closed can miss one push.
 - Permission is asked once after sign-in and, if dismissed, again after the first message sent in a chat with others. Tapping a notification opens the room, or the thread for a thread event.
 
 **Priority:** P1
@@ -548,7 +549,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 - Keys: one key set per push registration (each UnifiedPush instance, and one for FCM), made on the device; the private key and the auth secret stay in the platform's secure storage, where the code that receives pushes can read them.
 - Gateway, for each device in a notify:
     - reads `cs`, `p256dh` and `auth` from `data.default_payload`, and answers `rejected` for a device without them;
-    - builds the plaintext `{"cs", "room_id", "event_id", "unread"}`, without `room_id` and `event_id` for a count-only notify, pads it to 1024 bytes and encrypts it as one RFC 8188 `aes128gcm` record (1126 bytes), so every push has the same size;
+    - builds the plaintext `{"cs", "room_id", "event_id", "unread"}`, without `room_id` and `event_id` for a count-only notify, and encrypts it as one RFC 8188 `aes128gcm` record, so every push has the same size. The record's content is the JSON (at most 1023 bytes), one 0x02 byte, then zeros to exactly 1024 bytes; `rs` in the header is 4096, not the padded size, as UnifiedPush's Android connector refuses less than the record's length (1040) and Tink anything but 4096. The body is 16 salt + 4 `rs` + 1 key length + 65 key + 1024 + 16 tag = 1126 bytes. `webpush-go` pads a body to its record size, so it can't make this one;
     - delivers it: to an `https://` pushkey (UnifiedPush) as a POST with `Content-Encoding: aes128gcm`, `TTL`, `Urgency` and VAPID; to an FCM FID as an HTTP v1 data message `{"fid", "data": {"c": "<base64url body>"}}` targeting `fid`; to APNs as below;
     - priority: the notify's `prio` when the homeserver sends one, else high with an event ID and normal without;
     - answers `rejected` for FCM `UNREGISTERED` or `NOT_FOUND` and for endpoint 404 or 410, so the homeserver drops the pusher;
@@ -559,14 +560,14 @@ How Telement tells the user about new messages outside the open chat (notificati
 - UnifiedPush on Android, for devices without Google services and users who want Google out of the loop: `data.url` is still Telement's gateway, so the distributor's server sees only the encrypted body. Never use the public gateway `https://matrix.gateway.unifiedpush.org/_matrix/push/v1/notify`, which forwards the homeserver's notify body as it is. A build without Firebase has only UnifiedPush.
 - Count-only updates: Synapse also sends a notify with only counts when the unread count changes, as after reading on another device. On Android it goes as the same padded message at normal priority. On iOS an alert push always shows something unless Apple grants the app its notification filtering entitlement, so until then the gateway sends a background push (`content-available: 1`), which iOS throttles: the badge may lag until the next notification or until the app opens. Apple and Google can tell these from message pushes by their push type and priority, but not which chat they concern.
 - No cover traffic (dummy pushes) in the first version: Firebase lowers the priority of high-priority messages that show no notification, iOS throttles silent pushes, and random dummies don't hide the bursts a conversation makes.
-- Honor the switches other sessions set: a pusher turned off (`enabled` false, MSC3881) and `is_silenced` in `m.local_notification_settings.<device_id>` (TL-NTF-001). Re-register a pusher only when its pushkey, keys or URL change, so a pusher another session turned off stays off.
+- Honor the switches other sessions set: a pusher turned off (`enabled` false, MSC3881) and `is_silenced` in `org.matrix.msc3890.local_notification_settings.<device_id>` (TL-NTF-001). Re-register a pusher only when its pushkey, keys or URL change, so a pusher another session turned off stays off. The Rust SDK can't list pushers, so an app may also register again after a rejected push test, or when the user turns its notifications switch off and on.
 - Telegram for Android also offers a Keep-Alive Service and Background Connection instead of push; Telement doesn't need them where UnifiedPush is available.
 
 **Data and interop:**
 
 - `POST /_matrix/client/v3/pushers/set`: `{"kind": "http", "app_id", "pushkey", "app_display_name", "device_display_name", "lang", "data": {"url": "https://telement.hloth.dev/_matrix/push/v1/notify", "format": "event_id_only", "default_payload": {"cs", "p256dh", "auth"}}}`, plus `device_id` and `enabled` (stable names, or `org.matrix.msc3881.*` while unstable) where the SDK sends them.
 - The gateway receives `{"notification": {"event_id", "room_id", "counts": {"unread"}, "prio", "devices": [{"app_id", "pushkey", "pushkey_ts", "data": {"format", "default_payload"}}]}}`; a count-only notify has no `event_id` or `room_id`.
-- What reaches FCM, APNs or the UnifiedPush endpoint: the 1126-byte `aes128gcm` body of the padded plaintext above, which fits FCM's and APNs' 4 KB limits and UnifiedPush's 4096 bytes. A room ID and an event ID are each at most 255 bytes, so the plaintext always fits 1024.
+- What reaches FCM, APNs or the UnifiedPush endpoint: the 1126-byte `aes128gcm` body of the padded plaintext above, which fits FCM's and APNs' 4 KB limits and UnifiedPush's 4096 bytes. A room ID and an event ID are each at most 255 bytes, so the JSON always fits 1023.
 - `GET /_matrix/push/v1/notify` answers `{"unifiedpush": {"gateway": "matrix"}}`, for UnifiedPush's gateway check.
 - MSC4174 has the homeserver encrypt to the same `p256dh` and `auth`, with kind `webpush`, VAPID in `/capabilities` and an ack token; Tuwunel 2.1.1 and continuwuity 26.9.1 ship it, Synapse doesn't yet. Telement moves to it once Synapse and matrix-rust-sdk support it; it hides the IDs from any gateway but loses the fixed size.
 

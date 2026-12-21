@@ -476,7 +476,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
     - Inviting people to a room uses the same rows.
 - Add existing rooms (to a space): the same rows under a 19.5px heading line, ending in the shared footer (TL-FND-037) with its prompt at the start and "Add" as a text button, disabled until a room is chosen. Sticker pack rooms are left out.
 
-**Data and interop:** Upstream: forwarding sends the message's content again as a new event in the chosen room; New message creates a DM (`m.direct` account data) or reuses one; invites are `m.room.member` with `membership: "invite"`.
+**Data and interop:** Upstream: forwarding sends the message's content again as a new event in the chosen room, without `m.relates_to` and with `m.mentions` computed again from its text, so without the forwarding user or a quoted sender; the sharer's own location, static or a live one's position, becomes an `m.pin` without its description; New message creates a DM (`m.direct` account data) or reuses one; invites are `m.room.member` with `membership: "invite"`.
 
 **Settings:** None.
 
@@ -718,9 +718,9 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 }
 ```
 
-- Ending: an `org.matrix.msc3381.poll.end` event related to the start by `m.reference`. Who may end a poll is upstream's rule. Its text, in `body` and `org.matrix.msc1767.text` with `msgtype` `m.text`, is "The poll has ended. Top answer: <answer>" (tied answers joined as a list) or "The poll has ended. No votes were cast.", in the sender's language.
-- Votes: one answer per vote, on every app, whatever another client's `max_selections` says; a new vote replaces the last. Other people's votes with several answers count up to the poll's `max_selections`.
-- The stable names are `m.poll.start`, `m.poll.response`, `m.poll.end` and `m.text`.
+- Ending: an `org.matrix.msc3381.poll.end` event related to the start by `m.reference`. Who may end a poll is upstream's rule. Its text, in `body` and `org.matrix.msc1767.text` with `msgtype` `m.text`, is "The poll has ended. Top answer: <answer>" (tied answers joined as a list; Desktop names three and then "and N others", an app may name them all) or "The poll has ended. No votes were cast.", in the sender's language.
+- Votes: one answer per vote, on every app, whatever another client's `max_selections` says; a new vote replaces the last. Other people's votes with several answers count up to the poll's `max_selections`. The user's own such vote, from another client, marks its first answer on Desktop; an app whose SDK doesn't give the order may mark all of them until the user votes again.
+- The stable names are `m.poll.start`, `m.poll.response`, `m.poll.end` and `m.text`. Accepted gaps of matrix-rust-sdk: it reads only the unstable names, which every client writes today, and its poll ends carry only `org.matrix.msc1767.text`, without `body` and `msgtype`.
 
 **Settings:** `MessageComposerInput.showPollsButton` (account, default true, not shown in Settings) hides "Poll" when off.
 
@@ -757,7 +757,7 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 
 - Static location: `m.room.message` with `msgtype: "m.location"`, `body` and `geo_uri` (`geo:51.5,-0.12;u=35`), plus `org.matrix.msc3488.location` `{"uri", "description"}`, `org.matrix.msc3488.asset` `{"type": "m.self"}` (or `m.pin`), `org.matrix.msc3488.ts` and `org.matrix.msc1767.text`.
 - Live location (MSC3672): a state event `org.matrix.msc3672.beacon_info` whose state key is the sharer's own Matrix ID, with `{"description", "timeout", "live": true, "org.matrix.msc3488.ts", "org.matrix.msc3488.asset"}` (`timeout` in milliseconds: 900000, 3600000 or 28800000), and position events `org.matrix.msc3672.beacon` with `org.matrix.msc3488.location`, `org.matrix.msc3488.ts` and an `m.reference` relation to the beacon info. Stop sends a new `beacon_info` with `live: false`.
-- The stable names are `m.location`, `m.asset`, `m.ts`, `m.beacon_info` and `m.beacon`.
+- The stable names are `m.location`, `m.asset`, `m.ts`, `m.beacon_info` and `m.beacon`; matrix-rust-sdk doesn't read the last two, an accepted gap.
 - The viewer's name is the sharer's room member name, else the beacon info's `description`, else the sharer's Matrix ID. "Live until" and the time left are its `org.matrix.msc3488.ts` plus `timeout`; "Updated" is the latest position's `org.matrix.msc3488.ts`.
 - Read: a static location without `org.matrix.msc3488.ts` takes the event's time, and a live share without `description` the sharer's member name, as matrix-rust-sdk clients send neither; Desktop does. Ports send them where their SDK lets them.
 

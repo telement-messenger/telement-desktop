@@ -753,6 +753,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 - A room whose create event has an image pack room type (MSC4476) is left out of: the chat list, its row badges and the app badge's count, the threads popup, the search dialog, the chat list search, the Forward dialog, `#` room autocomplete, a space's Add existing rooms, and any other room picker an app has, such as a share sheet's; also a space's room list and suggested rooms, the room directory and public room search (by the `room_type` the server gives), and message search's results; recently viewed rooms and recent searches; and the rooms offered to leave with a space (TL-ROM-017), as leaving the user's private pack room deletes their packs.
 - Nothing in such a room notifies, plays a sound or counts toward a badge, whatever the push rules say. On phones a push for one is dropped.
+- Accepted: a space's room count is the server's number, which includes them, and an app whose SDK gives no room type for directory results hides only the pack rooms it knows. Telement publishes none in the directory (TL-STK-016).
 - This covers the user's private pack room (TL-STK-004) and public shared-pack rooms joined later (TL-STK-016).
 - The private pack room is named "Telement stickers" with the topic "Your sticker packs from Telement. Leaving this room deletes them.", has no avatar and is tagged `m.lowpriority`, so clients that list it show it at the bottom with a warning.
 

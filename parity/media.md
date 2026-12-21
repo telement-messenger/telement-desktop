@@ -279,7 +279,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 
 **Data and interop:**
 
-- Account data `m.media_preview_config` (MSC4278's stable type), else `io.element.msc4278.media_preview_config`, global and, for a room's choice, as room account data of the same types. The stable event wins as a whole when it exists, as in matrix-rust-sdk. Writes go to the unstable type, the only one Element reads, and also to the stable one where it exists, so that it doesn't override the change. Default when absent: `media_previews` `on`, `invite_avatars` `on`.
+- Account data `m.media_preview_config` (MSC4278's stable type), else `io.element.msc4278.media_preview_config`, global and, for a room's choice, as room account data of the same types. The stable event wins as a whole when it exists, as in matrix-rust-sdk. An empty stable event counts as absent, as servers with MSC3391 delete account data set to `{}`. Writes go to the unstable type, the only one Element Web and Desktop read (Element X reads the stable one first, and writes only the unstable one), and also to the stable one where it exists, so that it doesn't override the change. Default when absent: `media_previews` `on`, `invite_avatars` `on`.
 
     ```json
     { "media_previews": "private", "invite_avatars": "off" }
