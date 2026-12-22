@@ -693,7 +693,7 @@ The composer is still a legacy class component (`MessageComposer.tsx`), with no 
     - Emoji go where the room's composer has its caret; stickers and GIFs go to the room, replying to what its composer replies to when sent.
     - It stays open after sending and from chat to chat, and closed once closed, until the emoji button, Escape, another pane or undocking closes it. Rooms the user may only read and video rooms don't show it, and a thread or verification opened from another chat takes its place.
     - A thread, or the chat beside a call or a maximized widget, fills the right panel, so its composer always opens the drawer above itself, without the dock button.
-- **Focus:** the drawer has its own focus lock, which must leave alone Compound's menus opened from the drawer (a sticker's, a GIF's), as they sit outside it and hold the focus themselves. Don't go back to Element's `ContextMenu` lock: it and a menu opened from the keyboard pulled the focus from each other endlessly, freezing the app.
+- **Focus:** a focus lock that Compound's menus open in, such as the drawer's own, a dialog's or the pack preview's, takes `isOutsideMenu` as its `whiteList`. The menus sit outside the lock and hold the focus themselves, and a lock and a menu opened from the keyboard would pull the focus from each other endlessly, freezing the app. The drawer therefore doesn't use Element's `ContextMenu` lock.
 - A message of emoji alone gets stickers carrying them suggested in a panel on the composer's top line (see [stickers pane](#stickers-pane)). While it shows, the arrow keys, Enter and Escape typed in the text field go to it first, in the plain composer and the rich text lab alike.
 
 ### Radius and spacing

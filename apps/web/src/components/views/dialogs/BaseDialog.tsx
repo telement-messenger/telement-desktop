@@ -22,6 +22,7 @@ import MatrixClientContext from "../../../contexts/MatrixClientContext";
 import Heading from "../typography/Heading";
 import { getKeyBindingsManager } from "../../../KeyBindingsManager";
 import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
+import { isOutsideMenu } from "../../../telement/isOutsideMenu";
 
 interface IProps {
     /**
@@ -192,6 +193,7 @@ export default class BaseDialog extends React.Component<IProps> {
             <MatrixClientContext.Provider value={this.matrixClient}>
                 <FocusLock
                     returnFocus={true}
+                    whiteList={isOutsideMenu}
                     lockProps={lockProps}
                     className={classNames(this.props.className, {
                         mx_Dialog_fixedWidth: this.props.fixedWidth,

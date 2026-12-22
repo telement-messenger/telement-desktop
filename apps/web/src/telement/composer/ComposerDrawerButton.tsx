@@ -18,6 +18,7 @@ import { CollapsibleButton } from "../../components/views/rooms/CollapsibleButto
 import { useSettingValue } from "../../hooks/useSettings";
 import { MainSplitContentType, TimelineRenderingType } from "../../contexts/RoomContext";
 import { useScopedRoomContext } from "../../contexts/ScopedRoomContext";
+import { isOutsideMenu } from "../isOutsideMenu";
 import { RIGHT_PANEL_ID } from "../right-panel/panes";
 import { ComposerDrawer, createComposerDrawerViewModel } from "./ComposerDrawer";
 import {
@@ -48,15 +49,6 @@ interface ComposerDrawerPopoverProps extends Omit<ComposerDrawerButtonProps, "me
 function ComposerDrawerPopover({ onClose, onDock, ...drawerProps }: ComposerDrawerPopoverProps): JSX.Element {
     const vm = useCreateAutoDisposedViewModel(() => createComposerDrawerViewModel(onDock));
     return <ComposerDrawer {...drawerProps} vm={vm} onFinished={onClose} />;
-}
-
-/**
- * Whether the drawer's focus lock manages the element: not inside a Compound menu opened from the drawer, such as a
- * sticker's, which manages the focus itself. Otherwise the lock and a menu opened from the keyboard pull the focus back
- * and forth forever, freezing the app.
- */
-function isOutsideMenu(element: HTMLElement): boolean {
-    return !element.closest("[data-radix-menu-content]");
 }
 
 /**

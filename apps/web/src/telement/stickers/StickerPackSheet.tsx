@@ -14,6 +14,7 @@ import Modal from "../../Modal";
 import { ImagePackStore } from "./ImagePackStore";
 import { stickerEntryFromContent } from "./stickerCollections";
 import { getComposerReply } from "../composer/composerReplies";
+import { isOutsideMenu } from "../isOutsideMenu";
 import { SDKContextClass } from "../../contexts/SDKContextClass";
 import type { PackLink } from "./packLink";
 import {
@@ -44,6 +45,7 @@ export function StickerPackSheet({ vm, onFinished }: Readonly<StickerPackSheetPr
     return (
         <FocusLock
             returnFocus
+            whiteList={isOutsideMenu}
             // Focusable, so that Escape still closes it after a click beside its controls
             lockProps={{ "role": "dialog", "aria-modal": true, "aria-labelledby": titleId, "tabIndex": -1, onKeyDown }}
         >

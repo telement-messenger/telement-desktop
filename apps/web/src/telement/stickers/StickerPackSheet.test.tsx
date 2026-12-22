@@ -16,6 +16,7 @@ import { mkEvent } from "test-utils";
 
 import Modal from "../../Modal";
 import { ImagePackStore } from "./ImagePackStore";
+import { ImagePackRoomType } from "./imagePackRoom";
 import {
     openStickerPackSheet,
     openStickerSheetForEvent,
@@ -27,6 +28,7 @@ import { setComposerReply } from "../composer/composerReplies";
 import { makeRoom, packEvent, setUpStickerTestClient, type StickerTestClient } from "./__mocks__/stickerTestClient";
 
 const ROOM = "!hikes:example.org";
+const MINE = "!mine:example.org";
 const fox = { url: "mxc://example.org/fox", body: "🦊", info: {} };
 
 /** A dialog that stays open. */
@@ -179,6 +181,24 @@ describe("StickerPackSheet", () => {
         expect(screen.getByRole("dialog", { name: "Sticker" })).toHaveFocus();
         await userEvent.keyboard("[Escape]");
         expect(onFinished).toHaveBeenCalledTimes(2);
+        vm.dispose();
+    });
+
+    it("leaves the focus in its options menu, opened from the keyboard, which keeps it itself", async () => {
+        makeRoom(test, MINE, {
+            type: ImagePackRoomType.Unstable,
+            state: [packEvent(MINE, "cats", { images: { cat: { url: "mxc://example.org/cat" } } })],
+        });
+        const pack = ImagePackStore.of(test.client).getPack(MINE, "cats")!;
+        const vm = new StickerPackSheetViewModel({ client: test.client, target: { pack }, onFinished: vi.fn() });
+        render(<StickerPackSheet vm={vm} onFinished={vi.fn()} />);
+
+        screen.getByRole("button", { name: "Pack options" }).focus();
+        await userEvent.keyboard("[Enter]");
+        await vi.waitFor(() => expect(screen.getByRole("menuitem", { name: "Share pack" })).toHaveFocus());
+        // The focus would go back and forth between the two forever
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(screen.getByRole("menuitem", { name: "Share pack" })).toHaveFocus();
         vm.dispose();
     });
 });
