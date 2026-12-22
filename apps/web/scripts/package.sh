@@ -31,7 +31,8 @@ node ../desktop/telement/notices/generate.ts --web --webapp webapp --output $nam
 cp ../../LICENSE-AGPL-3.0 ../desktop/telement/release/COPYRIGHT $name/
 
 # GNU/BSD compatibility workaround
-tar_perms=(--owner=0 --group=0) && [ "$(uname)" == "Darwin" ] && tar_perms=(--uid=0 --gid=0)
+# Telement: without macOS's extended attributes, which Linux unpacks as a "._" file beside every file
+tar_perms=(--owner=0 --group=0) && [ "$(uname)" == "Darwin" ] && tar_perms=(--uid=0 --gid=0 --no-xattrs --no-mac-metadata)
 tar "${tar_perms[@]}" -chvzf dist/$name-web.tar.gz $name
 rm -r $name
 
