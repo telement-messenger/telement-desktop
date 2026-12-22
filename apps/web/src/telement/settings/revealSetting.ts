@@ -131,7 +131,8 @@ function flash(row: HTMLElement): () => void {
  * @returns a function that stops waiting and takes the fill off
  */
 export function revealSetting(tabId: string, group?: string, label?: string): () => void {
-    // A tab found by its name only opens
+    // The search field has just lost the focus, and Escape only closes the dialog from inside it
+    document.querySelector<HTMLElement>(`[role="tab"][aria-controls="mx_tabpanel_${tabId}"]`)?.focus();
     if (!group && !label) return () => {};
 
     const started = Date.now();

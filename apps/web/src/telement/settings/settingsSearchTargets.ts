@@ -6,6 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { _t } from "../../languageHandler";
+import SdkConfig from "../../SdkConfig";
 import SettingsStore from "../../settings/SettingsStore";
 import { type SettingsSearchTarget } from "../../viewmodels/telement/settings/SettingsSearchViewModel";
 import { SETTINGS_SEARCH_INDEX } from "./settingsSearchIndex";
@@ -23,18 +24,20 @@ interface SettingsSearchTab {
 export function getSettingsSearchTargets(tabs: SettingsSearchTab[]): SettingsSearchTarget[] {
     const tabNames = new Map(tabs.map((tab) => [tab.id, _t(tab.label)]));
     const targets: SettingsSearchTarget[] = tabs.map((tab) => ({ tabId: tab.id, path: [_t(tab.label)] }));
+    const brand = SdkConfig.get("brand");
 
     for (const entry of SETTINGS_SEARCH_INDEX) {
         const tabName = tabNames.get(entry.tab);
-        if (!tabName) continue;
+        if (!tabName || entry.shown?.() === false) continue;
 
         const group = entry.group ? _t(entry.group) : undefined;
         let label: string | undefined;
-        if (entry.setting) {
+        if (entry.label) {
+            // Labels that name the app do so by either variable
+            label = _t(entry.label, { brand, appName: brand });
+        } else if (entry.setting) {
             label = SettingsStore.getDisplayName(entry.setting) ?? undefined;
             if (!label) continue;
-        } else if (entry.label) {
-            label = _t(entry.label);
         }
 
         const path = [tabName, group, label].filter((part): part is string => !!part);

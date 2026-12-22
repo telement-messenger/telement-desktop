@@ -202,11 +202,19 @@ describe("revealSetting", () => {
         expect(document.querySelector(`.${FOUND_CLASS}`)).toBeNull();
     });
 
-    it("only opens a tab found by its name", () => {
-        document.body.innerHTML = PANEL;
+    it("focuses the tab in the list until it shows the setting, and leaves the focus there for a tab's name", () => {
+        const tabs = `<ul><li role="tab" tabindex="-1" aria-controls="mx_tabpanel_USER_PREFERENCES_TAB" id="tab"></li></ul>`;
+        document.body.innerHTML = tabs;
+        revealSetting("USER_PREFERENCES_TAB", "Composer", "Enable Markdown");
+        expect(document.activeElement?.id).toBe("tab");
+        document.body.insertAdjacentHTML("beforeend", PANEL);
+        vi.advanceTimersByTime(100);
+        expect(document.activeElement?.id).toBe("markdown-input");
+
+        document.body.innerHTML = tabs + PANEL;
         revealSetting("USER_PREFERENCES_TAB");
         vi.advanceTimersByTime(100);
-
+        expect(document.activeElement?.id).toBe("tab");
         expect(document.querySelector(`.${FOUND_CLASS}`)).toBeNull();
     });
 });

@@ -26,6 +26,7 @@ import PreferencesUserSettingsTab from "../../components/views/settings/tabs/use
 import SidebarUserSettingsTab from "../../components/views/settings/tabs/user/SidebarUserSettingsTab";
 import VoiceUserSettingsTab from "../../components/views/settings/tabs/user/VoiceUserSettingsTab";
 import MatrixClientContext from "../../contexts/MatrixClientContext";
+import { type SettingsSearchTarget } from "../../viewmodels/telement/settings/SettingsSearchViewModel";
 import { StickersUserSettingsTab } from "./StickersUserSettingsTab";
 import { SETTINGS_SEARCH_INDEX } from "./settingsSearchIndex";
 import { getSettingsSearchTargets } from "./settingsSearchTargets";
@@ -76,6 +77,31 @@ describe("SETTINGS_SEARCH_INDEX", () => {
             expect(targets.length).toBeGreaterThan(0);
             const notFound = targets.filter((target) => !findSetting(container, target.group, target.label));
             expect(notFound.map((target) => target.path.join(" › "))).toEqual([]);
+        });
+
+        it("finds the desktop app's own settings only there", () => {
+            const places = (): SettingsSearchTarget[] =>
+                getSettingsSearchTargets([{ id: UserTab.Preferences, label: "common|preferences" }]);
+            const inBrowser = new Set(places().map((target) => target.label));
+            mockPlatformPeg({
+                supportsSetting: () => true,
+                supportsSpellCheckSettings: () => true,
+                getSpellCheckEnabled: vi.fn().mockResolvedValue(true),
+                getSpellCheckLanguages: vi.fn().mockResolvedValue(null),
+            });
+            const { container } = render(<PreferencesUserSettingsTab />);
+
+            const added = places().filter((target) => !inBrowser.has(target.label));
+            expect(added.map((target) => target.label)).toEqual([
+                "Allow spell check",
+                "Open Telement when you log in to your computer",
+                "Show tray icon and minimise window to it on close",
+                "Enable hardware acceleration (restart Telement to take effect)",
+                "Prevent the window contents from being captured by other apps",
+                "Always show the window menu bar",
+                "Warn before quitting",
+            ]);
+            expect(added.filter((target) => !findSetting(container, target.group, target.label))).toEqual([]);
         });
     });
 });

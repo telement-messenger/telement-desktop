@@ -6,7 +6,10 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { UserTab } from "../../components/views/dialogs/UserTab";
+import PlatformPeg from "../../PlatformPeg";
 import { type SettingKey } from "../../settings/Settings";
+import { SettingLevel } from "../../settings/SettingLevel";
+import SettingsStore from "../../settings/SettingsStore";
 
 /**
  * A place in the user settings that search can open: a group, or a setting in it. The label is the setting's as the
@@ -21,11 +24,24 @@ interface SettingsSearchEntry {
     label?: TranslationKey;
     /** A setting whose display name is its label. */
     setting?: SettingKey;
+    /** Whether the tab shows it, for what only the desktop app has. */
+    shown?: () => boolean;
 }
 
 /** Entries for each of a group's settings named by their display names. */
 function settingEntries(tab: UserTab, group: TranslationKey | undefined, names: SettingKey[]): SettingsSearchEntry[] {
     return names.map((setting) => ({ tab, group, setting }));
+}
+
+/** An entry for one of the desktop app's own settings, with the label the tab gives it if that isn't its display name. */
+function desktopEntry(setting: SettingKey, label?: TranslationKey): SettingsSearchEntry {
+    return {
+        tab: UserTab.Preferences,
+        group: "settings|preferences|startup_window_behaviour_label",
+        label,
+        setting,
+        shown: () => SettingsStore.canSetValue(setting, null, SettingLevel.PLATFORM),
+    };
 }
 
 /**
@@ -85,6 +101,18 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
         group: "settings|general|language_section",
         label: "settings|general|application_language",
     },
+    {
+        tab: UserTab.Preferences,
+        group: "settings|general|language_section",
+        label: "settings|general|allow_spellcheck",
+        shown: () => !!PlatformPeg.get()?.supportsSpellCheckSettings(),
+    },
+    desktopEntry("Electron.autoLaunch", "settings|start_automatically|label"),
+    desktopEntry("Electron.showTrayIcon"),
+    desktopEntry("Electron.enableHardwareAcceleration", "settings|preferences|Electron.enableHardwareAcceleration"),
+    desktopEntry("Electron.enableContentProtection", "settings|preferences|Electron.enableContentProtection"),
+    desktopEntry("Electron.alwaysShowMenuBar"),
+    desktopEntry("Electron.warnBeforeExit"),
     ...settingEntries(UserTab.Preferences, "settings|preferences|keyboard_heading", [
         "MessageComposerInput.ctrlEnterToSend",
     ]),
