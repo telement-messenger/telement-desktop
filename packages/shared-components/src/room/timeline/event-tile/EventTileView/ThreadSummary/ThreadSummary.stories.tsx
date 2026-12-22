@@ -91,7 +91,7 @@ export const Open: Story = {
 
 export const WithNotification: Story = {
     args: {
-        notificationIndicator: "critical",
+        notificationIndicator: "accent",
     },
 };
 

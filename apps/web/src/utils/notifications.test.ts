@@ -344,8 +344,12 @@ describe("notifications", () => {
             expect(notificationLevelToIndicator(NotificationLevel.Notification)).toEqual("accent");
         });
 
-        it("returns critical if notification level is Highlight", () => {
-            expect(notificationLevelToIndicator(NotificationLevel.Highlight)).toEqual("critical");
+        it("returns accent if notification level is Highlight", () => {
+            expect(notificationLevelToIndicator(NotificationLevel.Highlight)).toEqual("accent");
+        });
+
+        it("returns critical if notification level is Unsent", () => {
+            expect(notificationLevelToIndicator(NotificationLevel.Unsent)).toEqual("critical");
         });
     });
 

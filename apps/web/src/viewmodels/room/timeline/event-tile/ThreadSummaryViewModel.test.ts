@@ -298,7 +298,7 @@ describe("ThreadSummaryViewModel", () => {
 
         room.emit(RoomEvent.UnreadNotifications, {}, thread.id);
 
-        expect(vm.getSnapshot().notificationIndicator).toBe("critical");
+        expect(vm.getSnapshot().notificationIndicator).toBe("accent");
     });
 
     it("ignores unread notifications for other threads and refreshes on room notification events", () => {

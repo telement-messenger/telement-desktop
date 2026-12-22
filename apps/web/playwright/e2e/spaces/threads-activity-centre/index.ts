@@ -301,7 +301,7 @@ export class Helpers {
      * Assert that the threads activity centre button has a highlight indicator
      */
     assertHighlightIndicator() {
-        return expect(this.getTacButton().locator("[data-indicator='critical']")).toBeVisible();
+        return expect(this.getTacButton().locator("[data-indicator='accent']")).toBeVisible();
     }
 
     /**

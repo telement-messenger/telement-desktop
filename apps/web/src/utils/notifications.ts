@@ -179,7 +179,8 @@ export function notificationLevelToIndicator(
         return undefined;
     } else if (level <= NotificationLevel.Activity) {
         return "default";
-    } else if (level <= NotificationLevel.Notification) {
+    } else if (level <= NotificationLevel.Highlight) {
+        // Telement: a mention too, as red is left for messages that failed to send
         return "accent";
     } else {
         return "critical";
