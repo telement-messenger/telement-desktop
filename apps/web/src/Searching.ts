@@ -676,7 +676,11 @@ export function searchPagination(client: MatrixClient, searchResult: ISearchResu
     if (searchResult.pendingRequest) return searchResult.pendingRequest;
 
     if (eventIndex === null) return client.backPaginateRoomEventsSearch(searchResult);
-    else return eventIndexSearchPagination(client, searchResult);
+    else
+        return eventIndexSearchPagination(client, searchResult).finally(() => {
+            // Telement: a page that failed can be asked for again
+            searchResult.pendingRequest = undefined;
+        });
 }
 
 export default function eventSearch(

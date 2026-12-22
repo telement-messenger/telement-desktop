@@ -11,7 +11,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import { type IResultRoomEvents } from "matrix-js-sdk/src/matrix";
 import { createTestClient } from "test-utils";
 
-import eventSearch from "./Searching";
+import eventSearch, { type ISeshatSearchResults, searchPagination } from "./Searching";
 import EventIndexPeg from "./indexing/EventIndexPeg";
 
 describe("Searching", () => {
@@ -261,5 +261,21 @@ describe("Searching", () => {
             const thirdMainEvent = mockSearchResults.results![2].result as unknown as Record<string, unknown>;
             expect(thirdMainEvent.state_key).toBeUndefined();
         });
+    });
+
+    it("asks again for a page of results that failed to load", async () => {
+        const page: IResultRoomEvents = { count: 0, results: [], highlights: [] };
+        const search = vi.fn().mockRejectedValueOnce(new Error("The index is busy")).mockResolvedValue(page);
+        vi.spyOn(EventIndexPeg, "get").mockReturnValue({ search } as any);
+        vi.spyOn(mockClient, "processRoomEventsSearch").mockImplementation((results) => results);
+        const results: ISeshatSearchResults = {
+            results: [],
+            highlights: [],
+            seshatQuery: { search_term: "test", before_limit: 1, after_limit: 1, limit: 10, order_by_recency: true },
+        };
+
+        await expect(searchPagination(mockClient, results)).rejects.toThrow("The index is busy");
+        await expect(searchPagination(mockClient, results)).resolves.toBe(results);
+        expect(search).toHaveBeenCalledTimes(2);
     });
 });
