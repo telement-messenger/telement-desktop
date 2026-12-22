@@ -139,9 +139,10 @@ describe("sticker pack actions", () => {
         ]);
     });
 
-    it("deletes a pack the user made and a copy, and deletes the copy of an added pack", async () => {
+    it("deletes a pack the user made, saying so, and a copy, and deletes the copy of an added pack", async () => {
         await removeStickerPack(test.client, offered(MINE, "Moods"));
         await removeStickerPack(test.client, offered(MINE, "Trail"));
+        expect(toasts()).toEqual(["Moods has been deleted.", "Trail is no longer in your stickers."]);
         expect(sentTo()).toEqual([
             [MINE, `${ImagePackEventType.Stable} {}`, "moods"],
             [MINE, `${ImagePackEventType.Unstable} {}`, "moods"],

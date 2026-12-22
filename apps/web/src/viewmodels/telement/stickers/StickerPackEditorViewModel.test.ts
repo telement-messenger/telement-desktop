@@ -159,7 +159,7 @@ describe("StickerPackEditorViewModel", () => {
             canSave: true,
             maxEmoji: 20,
             note: {
-                text: "3 of 120 stickers. Drop images or animations here, or drag a sticker to move it.",
+                text: "3 of 120 stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys.",
                 kind: "default",
             },
         });
@@ -348,7 +348,7 @@ describe("StickerPackEditorViewModel", () => {
         vm.addFiles([png("hedgehog")]);
         expect(vm.getSnapshot().stickers[3].needsEmoji).toBe(false);
         expect(vm.getSnapshot().note.text).toBe(
-            "4 of 120 stickers. Drop images or animations here, or drag a sticker to move it.",
+            "4 of 120 stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys.",
         );
 
         (await upload(0)).resolve({ url: "mxc://example.org/hedgehog", info: {} });
@@ -909,7 +909,7 @@ describe("StickerPackEditorViewModel", () => {
         await vi.waitFor(() => expect(onFinished).toHaveBeenCalled());
         expect(sentContent()).toEqual({});
         expect(ImagePackStore.of(test.client).isPackEnabled(MINE, "moods")).toBe(false);
-        expect(toasts()).toEqual(["Work moods is no longer in your stickers."]);
+        expect(toasts()).toEqual(["Work moods has been deleted."]);
     });
 
     it("says a room's pack goes for everyone in the room", async () => {
@@ -947,6 +947,31 @@ describe("StickerPackEditorViewModel", () => {
         confirmWith(true);
         vm.close();
         await vi.waitFor(() => expect(onFinished).toHaveBeenCalledWith(false));
+    });
+
+    it.each([
+        ["", (write: PromiseWithResolvers<{ event_id: string }>) => write.resolve({ event_id: "$saved" }), []],
+        [
+            ", and says when the save then fails",
+            (write: PromiseWithResolvers<{ event_id: string }>) => write.reject(new Error("offline")),
+            ["Couldn't save the pack"],
+        ],
+    ])("closes at once while Done saves the changes%s", async (_, answer, said) => {
+        const write = Promise.withResolvers<{ event_id: string }>();
+        vi.mocked(test.client.sendStateEvent).mockReturnValueOnce(write.promise);
+        const createDialog = confirmWith(false);
+        editMoods();
+        vm.setName("Office moods");
+        vm.save();
+        await vi.waitFor(() => expect(test.client.sendStateEvent).toHaveBeenCalled());
+
+        vm.close();
+
+        await vi.waitFor(() => expect(onFinished).toHaveBeenCalledWith(false));
+        expect(createDialog).not.toHaveBeenCalled();
+        vm.dispose();
+        answer(write);
+        await vi.waitFor(() => expect(toasts()).toEqual(said));
     });
 
     it("asks before throwing away an icon that still uploads", async () => {

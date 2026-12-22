@@ -3289,8 +3289,8 @@
             "discard_title": "Discard your changes?",
             "edit_pack": "Edit pack",
             "editor_count": {
-                "one": "%(count)s of %(max)s stickers. Drop images or animations here, or drag a sticker to move it.",
-                "other": "%(count)s of %(max)s stickers. Drop images or animations here, or drag a sticker to move it."
+                "one": "%(count)s of %(max)s stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys.",
+                "other": "%(count)s of %(max)s stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys."
             },
             "editor_empty": "Add PNG, WebP, GIF, WebM or TGS files, or drop them here.",
             "editor_full": "%(max)s of %(max)s stickers",
@@ -3342,9 +3342,14 @@
             "move_legacy_pack": "Move to Telement's packs",
             "pack_add_failed": "Couldn't add the pack",
             "pack_added": "%(name)s has been added to your stickers.",
+            "pack_deleted": "%(name)s has been deleted.",
             "pack_description_from": {
                 "one": "%(count)s sticker · From %(name)s",
                 "other": "%(count)s stickers · From %(name)s"
+            },
+            "pack_description_shared": {
+                "one": "%(count)s sticker · Shared",
+                "other": "%(count)s stickers · Shared"
             },
             "pack_elsewhere": "This sticker comes from a pack outside Matrix.",
             "pack_in_other_room": "This pack is in a room you're not in.",
@@ -3373,7 +3378,6 @@
                 "one": "Remove %(count)s sticker",
                 "other": "Remove %(count)s stickers"
             },
-            "room_pack_deleted": "%(name)s has been deleted.",
             "room_packs": "Packs in this room",
             "room_packs_editor_note": "Set who can in Roles & permissions. People here see these packs in their Stickers tab while they're in this room.",
             "room_packs_empty": "This room has no sticker packs.",

@@ -630,7 +630,11 @@ export class ImagePackStore extends TypedEventEmitter<ImagePackStoreEvent, Image
         if (type === EventType.RoomCreate) this.ownRooms = undefined;
         if (PACK_EVENT_TYPES.has(type) || type === EventType.SpaceParent || type === EventType.RoomCreate) {
             this.emitUpdate();
-        } else if (type === EventType.RoomAvatar && this.holdsPacks(event.getRoomId())) {
+        } else if (
+            // A room's packs are shared while anyone may join it
+            (type === EventType.RoomAvatar || type === EventType.RoomJoinRules) &&
+            this.holdsPacks(event.getRoomId())
+        ) {
             this.emitUpdate();
         }
     };

@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockPlatformPeg, unmockPlatformPeg } from "test-utils";
-import { EventType } from "matrix-js-sdk/src/matrix";
+import { EventType, JoinRule } from "matrix-js-sdk/src/matrix";
 
 import Modal from "../../../Modal";
 import SettingsStore from "../../../settings/SettingsStore";
@@ -52,6 +52,7 @@ vi.mock("../../../telement/stickers/stickerPackActions", async (importOriginal) 
 const MINE = "!mine:example.org";
 const DESIGN = "!design:example.org";
 const AWAY = "!away:example.org";
+const SHARED = "!shared:example.org";
 
 const pack = (name: string, count: number, extra: object = {}): object => ({
     images: Object.fromEntries(
@@ -155,32 +156,45 @@ describe("StickerPacksSettingsViewModel", () => {
         expect(ids()).not.toContain("legacy");
     });
 
-    it("opens a pack the user made in the editor, and the others in the pack preview", () => {
+    it("opens every pack it can read in its preview, the user's own too", () => {
         createVm();
 
-        vm.openPack(item("Daily moods").id);
-        expect(openPackEditor).toHaveBeenCalledWith(test.client, { roomId: MINE, stateKey: "moods" });
-
-        vm.openPack(item("Party time").id);
-        expect(vi.mocked(openStickerPackSheet).mock.lastCall?.[0]).toEqual({
-            client: test.client,
-            target: { pack: expect.objectContaining({ key: imagePackKey(MINE, "party-copy") }) },
-        });
+        for (const [name, stateKey] of [
+            ["Daily moods", "moods"],
+            ["Party time", "party-copy"],
+        ]) {
+            vm.openPack(item(name).id);
+            expect(vi.mocked(openStickerPackSheet).mock.lastCall?.[0]).toEqual({
+                client: test.client,
+                target: { pack: expect.objectContaining({ key: imagePackKey(MINE, stateKey) }) },
+            });
+        }
 
         vm.openPack(item("Unavailable pack").id);
-        expect(openStickerPackSheet).toHaveBeenCalledTimes(1);
+        expect(openStickerPackSheet).toHaveBeenCalledTimes(2);
     });
 
-    it("opens a pack the user made under the empty state key in the editor", () => {
-        updateRoomState(test, test.rooms.get(MINE)!, [packEvent(MINE, "", pack("Default", 1))]);
+    it("says which of the user's own packs are shared, as they are shared and no longer", () => {
+        const room = makeRoom(test, SHARED, {
+            type: ImagePackRoomType.Unstable,
+            joinRule: JoinRule.Public,
+            state: [packEvent(SHARED, "waves", pack("Waves", 3))],
+        });
         setAccountData(test, ImagePackRoomsEventType.Stable, {
-            rooms: { [MINE]: { "": { "com.enovale.msc4377.order": "0" } } },
+            rooms: { [SHARED]: { waves: {} }, [MINE]: { moods: {} } },
         });
         createVm();
 
-        vm.openPack(item("Default").id);
+        expect(item("Waves").description).toBe("3 stickers · Shared");
+        expect(item("Daily moods").description).toBe("24 stickers");
 
-        expect(openPackEditor).toHaveBeenCalledWith(test.client, { roomId: MINE, stateKey: "" });
+        for (const [joinRule, description] of [
+            [JoinRule.Invite, "3 stickers"],
+            [JoinRule.Public, "3 stickers · Shared"],
+        ]) {
+            updateRoomState(test, room, [stateEvent(SHARED, EventType.RoomJoinRules, "", { join_rule: joinRule })]);
+            expect(item("Waves").description).toBe(description);
+        }
     });
 
     it("creates a pack in the editor", () => {

@@ -213,7 +213,7 @@ Then `PUT /user/{userId}/rooms/{roomId}/tags/m.lowpriority` with `{}`; a failure
 - A copy over 60,000 bytes is refused, though a first add has created the pack room by then: "This pack is too large to add". Other failures: "Couldn't add the pack". Success: "<name> has been added to your stickers.".
 - The owner's later changes don't reach the copy, which survives the owner deleting theirs.
 - Remove, without asking, with the toast "<name> is no longer in your stickers." ("Couldn't remove the pack" on failure): a Copy is deleted; an Added pack loses the user's copy; an Enabled pack's entry leaves both enabled lists, and its room with it when no pack of it is left.
-- A Created pack is deleted only after a question: "Delete <name>?", "This deletes the pack and its N stickers on all your devices. Stickers you already sent stay in their chats." and a red "Delete pack"; the toasts are Remove's. There is no archive.
+- A Created pack is deleted only after a question: "Delete <name>?", "This deletes the pack and its N stickers on all your devices. Stickers you already sent stay in their chats." and a red "Delete pack", with the toast "<name> has been deleted." (on failure Remove's). There is no archive.
 - Deleting writes `{}` under both names and disables the pack (TL-DAT-001, TL-DAT-002).
 - One action runs at a time: every button of a list, or of the sheet, is disabled meanwhile.
 
@@ -331,7 +331,7 @@ Other clients ignore the source field (TL-DAT-003).
 
 **Behavior:**
 
-- Opens from a sticker in a chat, View pack, Room settings › Stickers, Settings › Stickers (the user's own packs open the editor) and pack links (TL-DAT-005). Escape, × or a click beside it closes it.
+- Opens from a sticker in a chat, View pack, Room settings › Stickers, Settings › Stickers and pack links (TL-DAT-005). Escape, × or a click beside it closes it.
 - Geometry: 352px wide (at most the window), at most min(600px, 85vh) tall, corners 26px at the top and 34px at the bottom.
 - Header (8px padding, a separator under it): a 36px × ("Close") at the start, the title centered (17px semibold, at most 2 lines), and a 36px "…" menu ("Pack options") at the end when it has items.
 - Body: five 64px columns of 60px stickers, 8px/16px/12px padding; no sticker count. While a shared pack's snapshot loads: the title "Sticker pack" and a spinner ("Loading…"), at least 200px tall.
@@ -494,7 +494,7 @@ Other clients ignore the source field (TL-DAT-003).
     - a new pack of the user's: "<name> has been added to your stickers."; an import written over an older one: "<name> has been updated."; an edit, or a room's new pack: none;
     - an edit or update that wrote only one copy: "Saved, but some apps won't see the change: you may change only one of the pack's two copies.";
     - failures: "The pack is too large to save. Remove some stickers.", "You can't change this room's packs" or "Couldn't save the pack".
-- Closing with changes, an icon still uploading among them, asks "Discard your changes?", "Your changes to this pack haven't been saved." with a red "Discard". A question asked over the editor hides it until answered, its changes kept and its uploads going on.
+- Closing while Done saves asks nothing: the save goes on, and its toasts still show, a failure's among them. Otherwise, closing with changes, an icon still uploading among them, asks "Discard your changes?", "Your changes to this pack haven't been saved." with a red "Discard". A question asked over the editor hides it until answered, its changes kept and its uploads going on.
 - Accessibility: a tile is a button named by its emoji, described as "Uploading" while it uploads or "Needs an emoji" without one; the ring itself is hidden from screen readers.
 
 **Data and interop:** Writes the pack state event under both names (TL-DAT-001), with each sticker's emoji in `info.dev.hloth.telement.emoji` (TL-DAT-006), its first emoji as its `body`, and its order in `fi.mau.msc4389.order`. A new pack gets `usage: ["sticker"]`, a state key from its name plus six random characters, and shortcodes from each sticker's first emoji (`smiley_cat`, `smiley_cat_2`).

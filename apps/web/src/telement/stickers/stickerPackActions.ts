@@ -56,9 +56,11 @@ export function addStickerPack(client: MatrixClient, pack: ImagePack): Promise<b
  * Deleting a pack the user made can't be undone, so the caller asks first.
  */
 export function removeStickerPack(client: MatrixClient, pack: ImagePack): Promise<boolean> {
+    const name = pack.name ?? "";
+    const created = ImagePackStore.of(client).getPackStatus(pack) === StickerPackStatus.Created;
     return runPackAction(
         () => takeOutPack(client, pack),
-        _t("telement|stickers|pack_removed", { name: pack.name ?? "" }),
+        created ? _t("telement|stickers|pack_deleted", { name }) : _t("telement|stickers|pack_removed", { name }),
         () => _t("telement|stickers|pack_remove_failed"),
     );
 }

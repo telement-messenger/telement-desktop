@@ -153,7 +153,7 @@ test.describe("Stickers", () => {
                 .getByRole("dialog")
                 .filter({ has: page.getByRole("heading", { name: "Delete Test moods?" }) });
             await confirmation.getByRole("button", { name: "Delete pack" }).click();
-            await expect(page.getByText("Test moods is no longer in your stickers.")).toBeVisible();
+            await expect(page.getByText("Test moods has been deleted.")).toBeVisible();
             await expect(settings.getByText("Test moods")).toHaveCount(0);
         },
     );

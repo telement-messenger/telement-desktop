@@ -185,15 +185,19 @@ describe("StickerPackSheetViewModel", () => {
         expect(removeStickerPack).toHaveBeenCalledWith(test.client, shown);
     });
 
-    it("offers a pack the user made Edit pack, which opens the editor in place of the sheet", () => {
-        createVm({ pack: packIn(MINE, "moods") });
-        expect(vm.getSnapshot()).toMatchObject({ action: undefined, canEdit: true });
+    it.each(["moods", ""])(
+        "offers a pack the user made Edit pack, which opens the editor in place of the sheet (state key '%s')",
+        (stateKey) => {
+            updateRoomState(test, test.rooms.get(MINE)!, [packEvent(MINE, "", pack("Default", ["wave"]))]);
+            createVm({ pack: packIn(MINE, stateKey) });
+            expect(vm.getSnapshot()).toMatchObject({ action: undefined, canEdit: true });
 
-        vm.editPack();
+            vm.editPack();
 
-        expect(onFinished).toHaveBeenCalled();
-        expect(openPackEditor).toHaveBeenCalledWith(test.client, { roomId: MINE, stateKey: "moods" });
-    });
+            expect(onFinished).toHaveBeenCalled();
+            expect(openPackEditor).toHaveBeenCalledWith(test.client, { roomId: MINE, stateKey });
+        },
+    );
 
     it("offers a pack the user made Delete pack, which asks first", async () => {
         const moods = packIn(MINE, "moods");

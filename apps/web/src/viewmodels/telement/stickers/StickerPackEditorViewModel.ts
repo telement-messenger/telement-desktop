@@ -606,17 +606,12 @@ export class StickerPackEditorViewModel
         const { target, client } = this.props;
         if (!pack || target?.stateKey === undefined || this.getSnapshot().busy) return;
         const name = pack.name ?? "";
-        const roomPack = !this.inOwnPackRoom();
-        void confirmPackDeletion(name, pack.stickers.length, roomPack).then(async (confirmed) => {
+        void confirmPackDeletion(name, pack.stickers.length, !this.inOwnPackRoom()).then(async (confirmed) => {
             if (!confirmed) return;
             this.setBusy(true);
             try {
                 await ImagePackWriter.of(client).deletePack(target.roomId, target.stateKey!);
-                showShortToast(
-                    roomPack
-                        ? _t("telement|stickers|room_pack_deleted", { name })
-                        : _t("telement|stickers|pack_removed", { name }),
-                );
+                showShortToast(_t("telement|stickers|pack_deleted", { name }));
                 this.finish(false);
             } catch (e) {
                 logger.error("Failed to delete a sticker pack", e);
@@ -628,10 +623,11 @@ export class StickerPackEditorViewModel
     };
 
     /**
-     * Whether the editor may close: at once when nothing changed, else once the user agrees to lose the changes.
+     * Whether the editor may close: at once when nothing changed or while Done saves the changes, which goes on and says
+     * how it went, else once the user agrees to lose them.
      */
     public confirmClose = async (): Promise<boolean> => {
-        if (this.finishing || !this.hasChanges()) return true;
+        if (this.finishing || this.getSnapshot().busy || !this.hasChanges()) return true;
         return askQuestion({
             title: _t("telement|stickers|discard_title"),
             description: _t("telement|stickers|discard_description"),

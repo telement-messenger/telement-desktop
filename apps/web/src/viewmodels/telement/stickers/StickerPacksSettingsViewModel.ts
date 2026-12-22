@@ -52,9 +52,9 @@ type Row =
  * View model of Settings › Stickers' pack list: "Create a pack", "Import from your Telegram account" in the desktop app
  * that can sign in to Telegram, "Import a zip from @bot", then the packs the Stickers tab offers from the
  * user's packs, in its order (the packs they made, their copies and the packs other clients enabled, then the legacy
- * personal pack until it is moved). Packs the user made open in the editor and are deleted after asking; the others
- * open in the pack preview and are removed with a toast. Moving a pack writes the order of every enabled pack
- * (MSC4377), and the list keeps the new order until the account data catches up.
+ * personal pack until it is moved). A pack opens in its preview, which offers to edit and share one the user made. Packs
+ * they made are deleted after asking, and the others removed with a toast. Moving a pack writes the order of every
+ * enabled pack (MSC4377), and the list keeps the new order until the account data catches up.
  */
 export class StickerPacksSettingsViewModel
     extends BaseViewModel<StickerPackListViewSnapshot, StickerPacksSettingsViewModelProps>
@@ -100,7 +100,10 @@ export class StickerPacksSettingsViewModel
             item: {
                 id: pack.key,
                 name: pack.name ?? "",
-                description: this.description(pack, from),
+                description:
+                    created && this.store.isPackShared(pack)
+                        ? _t("telement|stickers|pack_description_shared", { count: pack.stickers.length })
+                        : this.description(pack, from),
                 iconSrc: icon.src,
                 iconRound: icon.round,
                 openable: true,
@@ -184,18 +187,7 @@ export class StickerPacksSettingsViewModel
     public openPack = (id: string): void => {
         const row = this.rows.get(id);
         if (!row || row.kind === "unreadable") return;
-        const { client } = this.props;
-        const { pack } = row;
-        if (
-            row.kind === "pack" &&
-            row.status === StickerPackStatus.Created &&
-            pack.roomId &&
-            pack.stateKey !== undefined
-        ) {
-            openPackEditor(client, { roomId: pack.roomId, stateKey: pack.stateKey });
-        } else {
-            openStickerPackSheet({ client, target: { pack } });
-        }
+        openStickerPackSheet({ client: this.props.client, target: { pack: row.pack } });
     };
 
     public movePack = (id: string, index: number): void => {
