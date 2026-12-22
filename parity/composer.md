@@ -13,7 +13,7 @@ Everything below a chat's timeline: the composer's layout and text field, the re
 - The send slot holds the first of these that applies:
     - the record button while a recording runs;
     - Send while there is text, or a stopped voice recording under review;
-    - the record button (TL-CMP-010) while the field is empty, the user may post and the room isn't replaced, unless the composer is narrow: the room is 500px wide or less, or a thread's card 400px or less. The right panel opens 320px wide, so a thread shows no record button until the panel is widened;
+    - the record button (TL-CMP-010) while the field is empty, the user may post and the room isn't replaced, unless the composer is narrow: the room is 500px wide or less, or the card of a thread, or of the chat beside a call or a maximized widget, 400px or less. The right panel opens 320px wide, so a thread shows no record button until the panel is widened; beside a call or a maximized widget it opens 420px wide, so the chat there shows one;
     - nothing.
 - Every button is 36px with a 20px glyph and a round gray hover fill, one gray step darker while pressed. Buttons stay beside the last line of text as it wraps, centered on the one-line height (7px above the bottom in the plain composer).
 - While its menu or drawer is open, the paperclip's or emoji button's glyph is in the accent, with no fill unless hovered.
@@ -30,7 +30,7 @@ Everything below a chat's timeline: the composer's layout and text field, the re
 
 **Desktop reference:**
 
-- Code: [MessageComposer.tsx](../apps/web/src/components/views/rooms/MessageComposer.tsx) (`showsRecordButton`, `render`), [TelegramComposerActions.tsx](../apps/web/src/telement/composer/TelegramComposerActions.tsx), [\_TelegramComposer.pcss](../apps/web/res/css/telement/_TelegramComposer.pcss), [\_MessageComposer.pcss](../apps/web/res/css/views/rooms/_MessageComposer.pcss), [Measured.ts](../apps/web/src/components/views/elements/Measured.ts) and [ThreadView.tsx](../apps/web/src/components/structures/ThreadView.tsx) (the narrow widths)
+- Code: [MessageComposer.tsx](../apps/web/src/components/views/rooms/MessageComposer.tsx) (`showsRecordButton`, `render`), [TelegramComposerActions.tsx](../apps/web/src/telement/composer/TelegramComposerActions.tsx), [\_TelegramComposer.pcss](../apps/web/res/css/telement/_TelegramComposer.pcss), [\_MessageComposer.pcss](../apps/web/res/css/views/rooms/_MessageComposer.pcss), [Measured.ts](../apps/web/src/components/views/elements/Measured.ts), [ThreadView.tsx](../apps/web/src/components/structures/ThreadView.tsx) and [TimelineCard.tsx](../apps/web/src/components/views/right_panel/TimelineCard.tsx) (the narrow widths)
 - TELEMENT.md: [One drawer](../TELEMENT.md#one-emoji--stickers--gif-drawer-and-the-composer); [upstream merge log](../TELEMENT.md#upstream-merge-log) `v1.12.37-rc.1` ("Stays deleted")
 - Tests: [TelegramComposerLayout.test.tsx](../apps/web/src/telement/composer/TelegramComposerLayout.test.tsx), [TelegramComposer.test.browser.ts](../apps/web/src/telement/composer/TelegramComposer.test.browser.ts), [CIDER.spec.ts](../apps/web/playwright/e2e/composer/CIDER.spec.ts), [RTE.spec.ts](../apps/web/playwright/e2e/composer/RTE.spec.ts)
 
@@ -126,7 +126,7 @@ Everything below a chat's timeline: the composer's layout and text field, the re
 - Each room's and thread's composer keeps its own reply, which every sender in that chat can read.
 - A reply mentions the replied-to sender in `m.mentions`, never the user themselves. Without a reply `m.mentions` is `{}`.
 - Inside a thread, a reply is a real reply within the thread. Without one, everything sent there (typed messages, stickers, GIFs, files, locations, voice and video messages) carries the thread's fallback reply, to the thread's latest sent message or, when it has none, its root.
-- Sending clears the composer's reply. A sticker, GIF or video message also makes its timeline jump to the bottom if `scrollToBottomOnMessageSent` is on; a voice message doesn't.
+- Sending clears the composer's reply. A sticker, GIF or video message also makes its timeline jump to the bottom if `scrollToBottomOnMessageSent` is on, as typed messages do; a voice message doesn't. The timeline is the one above the composer: the room's, a thread's, or that of the chat beside a call or a maximized widget.
 - In a direct message that doesn't exist yet, the sticker, GIF or video message is sent once the room is created; nothing shows before.
 - Guests sending a GIF are asked to register instead.
 

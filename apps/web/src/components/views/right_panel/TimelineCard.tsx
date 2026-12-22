@@ -209,7 +209,7 @@ export default class TimelineCard extends React.Component<IProps, IState> {
                     ref={this.card}
                 >
                     <RoomUploadContextProvider>
-                        <Measured sensor={this.card} onMeasurement={this.onMeasurement} />
+                        <Measured breakpoint={400} sensor={this.card} onMeasurement={this.onMeasurement} />
                         <div className="mx_TimelineCard_timeline" data-layout={layout}>
                             <FileDropTarget parent={this.card.current} />
                             {jumpToBottom}

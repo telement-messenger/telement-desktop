@@ -127,6 +127,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 - A thread in the list opens its own right-click menu, "View in room" and "Copy link to thread" (when a link can be made). Its hover toolbar shows only on keyboard focus.
 - A thread's message takes the focus when right-clicked, so closing its menu doesn't draw a focus ring around the whole room.
 - Thread view: bubbles and the chat wallpaper in the bubble layout, and the room composer's record button switch (TL-FND-049). The open thread's summary in the timeline looks selected (TL-TML-029). Polls can't be started in a thread (TL-CMP-002).
+- Each thread keeps its own unsent text and reply, also when another thread opens in its place. A link to a thread's message scrolls to it each time it is opened, and going back to the thread from a profile does so again.
 - Threads popup (the space panel's Threads button, "Threads activity", with the outline threads icon):
     - Tabs "My threads" and "Other threads" are the same chips, labels centered, 16px inside the menu. Left and Right switch them only without modifiers, and the menu stays open.
     - Rows are inset 4px, avatars 12px inside, starting 12px under the tabs; the last row stays 4px from the bottom.
@@ -586,6 +587,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 - Element Call is embedded in the app (Desktop: `@element-hq/element-call-embedded`, brand "Element Call"). It is passed none of `posthogUserId`, `posthogApiHost`, `posthogApiKey`, `sentryDsn`, `sentryEnvironment` and `rageshakeSubmitUrl`, on any platform (TL-DAT-019).
 - Element Call still asks for the capability to exchange bug report requests. Telement refuses it without a permission prompt, which would otherwise hold up every call.
+- Beside a call or a maximized widget the room's chat is a pane. A link, a search result or the player's title opens it at the message, highlighted (TL-TML-023). When it is closed and opened again, it is at the bottom, with the composer's text and reply as they were.
 - `io.element.performance_metric` events are not sent into rooms (TL-DAT-015).
 - Widget permission prompt: the "Remember my selection for this widget" switch on its own line, above the shared footer with "Decline all" and "Approve" (TL-FND-037).
 - A widget's own dialog and the screen sharing picker are 640px wide.
@@ -600,7 +602,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 **Desktop reference:**
 
-- [ElementWidgetDriver.ts](../apps/web/src/stores/widgets/ElementWidgetDriver.ts) (`BUG_REPORT_CAPABILITIES`), [Call.ts](../apps/web/src/models/Call.ts), [WidgetMessaging.ts](../apps/web/src/stores/widgets/WidgetMessaging.ts), [WidgetCapabilitiesPromptView.tsx](../packages/shared-components/src/widgets/WidgetCapabilitiesPromptView/WidgetCapabilitiesPromptView.tsx), [jitsi/index.ts](../apps/web/src/vector/jitsi/index.ts), [SdkConfig.ts](../apps/web/src/SdkConfig.ts), [config.json](../apps/desktop/telement/release/config.json)
+- [ElementWidgetDriver.ts](../apps/web/src/stores/widgets/ElementWidgetDriver.ts) (`BUG_REPORT_CAPABILITIES`), [Call.ts](../apps/web/src/models/Call.ts), [WidgetMessaging.ts](../apps/web/src/stores/widgets/WidgetMessaging.ts), [TimelineCard.tsx](../apps/web/src/components/views/right_panel/TimelineCard.tsx) (the chat beside a call), [WidgetCapabilitiesPromptView.tsx](../packages/shared-components/src/widgets/WidgetCapabilitiesPromptView/WidgetCapabilitiesPromptView.tsx), [jitsi/index.ts](../apps/web/src/vector/jitsi/index.ts), [SdkConfig.ts](../apps/web/src/SdkConfig.ts), [config.json](../apps/desktop/telement/release/config.json)
 - TELEMENT.md [Analytics and phoning home](../TELEMENT.md#analytics-and-phoning-home) (Element Call and timing metrics).
 - Tests: [ElementWidgetDriver.test.ts](../apps/web/src/stores/widgets/ElementWidgetDriver.test.ts), [Call.test.ts](../apps/web/src/models/Call.test.ts), [WidgetCapabilitiesPromptView.test.tsx](../packages/shared-components/src/widgets/WidgetCapabilitiesPromptView/WidgetCapabilitiesPromptView.test.tsx), [element-call.spec.ts](../apps/web/playwright/e2e/voip/element-call.spec.ts).
 

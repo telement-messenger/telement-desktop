@@ -128,6 +128,14 @@ Fixes that also apply to Element go upstream one problem per pull request, each 
 - Accessibility-only fixes get pull requests of their own, never inside a layout fix. Interface-only right-to-left fixes stay out: Element never sets the page's direction.
 - A Telement commit carrying the same fix keeps a plain subject and names each pull request on a body line of its own: `See https://github.com/element-hq/element-web/pull/35983`, which `git log --grep pull/35983` finds. When an upstream release brings one of these fixes, the merge meets Telement's version; keep the one Telement needs and note it in the upstream merge log.
 
+Telement also carries fixes of its own for some of Element's bugs that have no pull request yet. Each is the smallest change to Element's files, marked with a `Telement:` comment and in a commit of its own, so that it can go upstream as it is:
+
+- opening another thread keeps each thread's own text and reply (`RightPanel.tsx`, `ThreadView.tsx`);
+- a link to a thread's message scrolls to it each time (`RoomView.tsx`, `ThreadView.tsx`);
+- a message sent in a thread or in the chat beside a call scrolls its timeline to the bottom (`ThreadView.tsx`, `TimelineCard.tsx`);
+- the chat beside a call opens at the message it is opened for, each time, and keeps its highlight and the composer's reply (`RoomView.tsx`, `TimelineCard.tsx`, `TimelinePanel.tsx`);
+- the dialogs that create and edit a poll have a name (`ScrollableBaseModal.tsx`).
+
 Telement keeps its own version of three fixes Element merged: read receipt placement (#35835), disabled buttons (#35990) and the drawer button (#35993).
 
 ## Changing upstream code
@@ -674,7 +682,7 @@ The composer is still a legacy class component (`MessageComposer.tsx`), with no 
 - **Deleted, to stay deleted:** Element's `MessageComposerButtons`, `EmojiButton`, `LocationButton`, the rich-text composer's built-in emoji button and lock, and Element's integration-manager sticker picker. Element's rich-text composer lab (off by default) keeps its "Show formatting" button, now in `TelegramComposerActions`.
 - **Layout:**
     - The buttons stay beside the last line of text as it wraps. The composer bar is docked across the thread panel and the timeline card as across the room. The composer keeps its height while a voice message plays back and sends.
-    - The record button (see [video messages](#video-messages-round-video-notes)) doesn't show in narrow composers, where its controls don't fit.
+    - The record button (see [video messages](#video-messages-round-video-notes)) doesn't show in narrow composers, where its controls don't fit: in a room of 500px or less, and in a thread or the chat beside a call or a maximized widget of 400px or less.
     - The drawer's tabs sit at its bottom, as in Telegram for macOS. The emoji picker's category tabs sit at its top, with the search field below, scrolling away with the emoji; Element's quick reactions bar is left out there.
 - **Docked:** "Keep on the side" after the tabs docks the drawer in the right panel, like Telegram Desktop's sidebar toggle; each device remembers it (`ComposerDrawer.docked`).
     - The composer's emoji button then opens and closes it there as a fourth side pane (`RightPanelPhases.ComposerDrawer`), in place of Room info, Threads or People, which in turn replace it. "Show above the composer" in its header undocks it.

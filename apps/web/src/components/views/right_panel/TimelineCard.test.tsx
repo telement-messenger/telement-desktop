@@ -22,6 +22,7 @@ import { ScopedRoomContextProvider } from "../../../contexts/ScopedRoomContext";
 import { Action } from "../../../dispatcher/actions";
 import dis from "../../../dispatcher/dispatcher";
 import { RoomNotificationStateStore } from "../../../stores/notifications/RoomNotificationStateStore";
+import UIStore, { UI_EVENTS } from "../../../stores/UIStore";
 import DMRoomMap from "../../../utils/DMRoomMap";
 import { RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks";
 import ResizeNotifier from "../../../utils/ResizeNotifier";
@@ -137,5 +138,20 @@ describe("TimelineCard", () => {
 
         dis.dispatch({ action: "scroll_to_bottom", timelineRenderingType: TimelineRenderingType.Room }, true);
         expect(timeline.jumpToLiveTimeline).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the record button from the same width as a thread", () => {
+        const track = vi.spyOn(UIStore.instance, "trackElementDimensions");
+        renderCard();
+        const resizeTo = (width: number): void =>
+            act(
+                () => void UIStore.instance.emit(track.mock.lastCall![0], UI_EVENTS.Resize, { contentRect: { width } }),
+            );
+
+        resizeTo(401);
+        expect(screen.getByRole("button", { name: "Voice message" })).toBeInTheDocument();
+
+        resizeTo(400);
+        expect(screen.queryByRole("button", { name: "Voice message" })).not.toBeInTheDocument();
     });
 });

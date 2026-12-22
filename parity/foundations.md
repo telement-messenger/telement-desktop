@@ -13,7 +13,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 - The reference client is Telegram for macOS. Telegram for Android and iOS, Telegram Desktop (Windows and Linux) and Telegram Web are used where they fit better.
 - Telement adds to Element without rewriting it and keeps every Element feature. It changes, hides or removes one only when it conflicts with something Telement builds, and TELEMENT.md's decision log records each case.
 - The baseline is the upstream release Telement last merged: Element Web `v1.12.37-rc.1`, shipped as Telement 1.12.37-1. Anything these documents don't describe behaves as in that release.
-- Upstream bugs Telement didn't cause are fixed upstream, not in Telement.
+- Upstream bugs Telement didn't cause are fixed upstream, not in Telement, except those listed under [Upstream pull requests](../TELEMENT.md#upstream-pull-requests), which Telement fixes until Element does.
 
 **Settings:** None.
 
