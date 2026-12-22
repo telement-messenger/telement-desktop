@@ -40,7 +40,7 @@ describe("telegramStickerSet", () => {
             take,
         );
 
-        expect(parsed).toMatchObject({ title: "Cats at play", name: "CatsAtPlay", skipped: 0 });
+        expect(parsed).toMatchObject({ title: "Cats at play", name: "CatsAtPlay" });
         expect(parsed!.stickers.map(({ kind, emoji, width, blob }) => [kind, emoji, width, blob.type])).toEqual([
             ["still", ["😺"], 512, "image/webp"],
             ["animated", [], 512, "application/x-tgsticker"],
@@ -64,7 +64,6 @@ describe("telegramStickerSet", () => {
         );
 
         expect(parsed?.stickers).toHaveLength(1);
-        expect(parsed?.skipped).toBe(3);
     });
 
     it("has nothing to import of a set without readable stickers", async () => {

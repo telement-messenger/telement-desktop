@@ -51,8 +51,8 @@ export async function telegramSticker(
 }
 
 /**
- * A sticker set of the user's Telegram account, with its downloaded files, as the bot's zip would give it. Stickers that
- * can't be read (see {@link telegramSticker}) are counted and left out.
+ * A sticker set of the user's Telegram account, with its downloaded files, as the bot's zip would give it. Stickers
+ * that can't be read (see {@link telegramSticker}) are left out.
  *
  * @param take - Takes a sticker's downloaded file, once, or null.
  * @returns the set, or null when none of its stickers can be read
@@ -62,17 +62,10 @@ export async function telegramStickerSet(
     take: (id: string) => Promise<Blob | null>,
 ): Promise<ParsedStickerZip | null> {
     const stickers: ZipSticker[] = [];
-    let skipped = 0;
     for (const entry of set.stickers ?? []) {
         const sticker = await telegramSticker(entry, take);
         if (sticker) stickers.push(sticker);
-        else skipped++;
     }
     if (stickers.length === 0) return null;
-    return {
-        title: cleanTitle(set.title, set.shortName),
-        name: set.shortName,
-        stickers,
-        skipped,
-    };
+    return { title: cleanTitle(set.title, set.shortName), name: set.shortName, stickers };
 }

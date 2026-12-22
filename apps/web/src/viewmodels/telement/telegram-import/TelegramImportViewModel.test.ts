@@ -123,7 +123,7 @@ describe("TelegramImportViewModel", () => {
         expect(screen()).toMatchObject({ signIn: { kind: "qr", qrSrc: undefined } });
     });
 
-    it("switches to the phone number, starting with the locale's calling code, and sends it whole", () => {
+    it("switches to the phone number, starting with the locale's calling code, and sends it whole, whichever field has the code", () => {
         telegram.set({ step: "qr" });
         vm.usePhone();
         expect(telegram.usePhone).toHaveBeenCalled();
@@ -136,7 +136,9 @@ describe("TelegramImportViewModel", () => {
         });
 
         vm.submitPhone("+49", " 151 2345-4417 ");
-        expect(telegram.submitPhone).toHaveBeenCalledWith("+4915123454417");
+        expect(telegram.submitPhone).toHaveBeenLastCalledWith("+4915123454417");
+        vm.submitPhone("+1", " +49 151 2345 4417");
+        expect(telegram.submitPhone).toHaveBeenLastCalledWith("+4915123454417");
         vm.submitCode(" 12345 ");
         expect(telegram.submitCode).toHaveBeenCalledWith("12345");
         vm.submitPassword(" spaces kept ");
@@ -282,7 +284,7 @@ describe("TelegramImportViewModel", () => {
         telegram.set({
             step: "done",
             result: {
-                gifs: { added: 2, failed: 1, repeated: 0, leftOut: 4 },
+                gifs: { added: 2, failed: 1, leftOut: 4 },
                 favorites: { added: 3, failed: 1, leftOut: 2 },
                 sets: { imported: 1, failed: 0 },
             },
@@ -304,7 +306,7 @@ describe("TelegramImportViewModel", () => {
         expect(screen()).toEqual({ name: "unsupported", reason: "notConfigured" });
     });
 
-    it("ends the session when it closes, but not when another dialog over it unmounts it", () => {
+    it("closes the dialog, and leaves the session alone when another dialog over it unmounts it", () => {
         telegram.set({ step: "importing", done: 3, total: 10 });
         vm.dispose();
         expect(telegram.end).not.toHaveBeenCalled();
@@ -315,7 +317,7 @@ describe("TelegramImportViewModel", () => {
         telegram.set({
             step: "done",
             result: {
-                gifs: { added: 0, failed: 0, repeated: 0, leftOut: 0 },
+                gifs: { added: 0, failed: 0, leftOut: 0 },
                 favorites: { added: 0, failed: 0, leftOut: 0 },
                 sets: { imported: 2, failed: 0 },
             },
@@ -323,7 +325,6 @@ describe("TelegramImportViewModel", () => {
         expect(screen()).toMatchObject({ name: "done", setsImported: 2 });
 
         vm.close();
-        expect(telegram.end).toHaveBeenCalled();
         expect(onClose).toHaveBeenCalled();
     });
 });

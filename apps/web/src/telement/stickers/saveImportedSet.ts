@@ -12,7 +12,6 @@ import { IMPORT_UPLOADS_AT_ONCE, planStickerPackImport, uploadImportedSticker } 
 import { ImagePackWriter, type NewSticker } from "./ImagePackWriter";
 import { parseImagePackContent } from "./parseImagePack";
 import type { ParsedStickerZip, ZipSticker } from "./parseStickerZip";
-import { preparePackIcon } from "./prepareStickerImage";
 import { stickerEntry, type StickerEntry } from "./stickerCollections";
 
 /** How saving a set without review went. */
@@ -52,7 +51,6 @@ export async function saveImportedSet(
     const entries = new Map<string, StickerEntry>();
     for (const draft of planStickerPackImport(client, parsed)) {
         const uploaded = new Map<ZipSticker, NewSticker>();
-        const avatar = draft.icon ? uploadIcon(client, draft.icon) : Promise.resolve(undefined);
         await forEachLimited(draft.stickers, IMPORT_UPLOADS_AT_ONCE, async (sticker) => {
             try {
                 const { url, info } = await uploadImportedSticker(client, sticker.blob, {
@@ -71,12 +69,7 @@ export async function saveImportedSet(
             continue;
         }
         try {
-            const pack = await writer.createPack({
-                name: draft.name,
-                avatarUrl: await avatar,
-                stickers,
-                meta: draft.meta,
-            });
+            const pack = await writer.createPack({ name: draft.name, stickers, meta: draft.meta });
             const images = new Map(parseImagePackContent(pack.content)?.images.map((image) => [image.url, image]));
             for (const [{ documentId }, { url }] of uploaded) {
                 const image = images.get(url);
@@ -88,16 +81,4 @@ export async function saveImportedSet(
         }
     }
     return { saved, stickers: entries };
-}
-
-/** Uploads a set's icon for its first pack, which goes without one when it fails, showing its first sticker. */
-async function uploadIcon(client: MatrixClient, file: Blob): Promise<string | undefined> {
-    try {
-        const icon = await preparePackIcon(file);
-        const { content_uri: url } = await client.uploadContent(icon, { type: icon.type, includeFilename: false });
-        return url;
-    } catch (e) {
-        logger.warn("Failed to upload the icon of an imported set", e);
-        return undefined;
-    }
 }

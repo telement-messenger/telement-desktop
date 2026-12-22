@@ -100,7 +100,7 @@ export interface ParsedStickerZip {
      * How many stickers were left out: described wrongly by the manifest, missing, or not the file their kind
      * says.
      */
-    skipped: number;
+    skipped?: number;
 }
 
 /**

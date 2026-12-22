@@ -24,7 +24,8 @@ import {
     type TelegramImportViewSnapshot,
 } from "./TelegramImportView";
 
-const { QrCode, QrCodeLoading, PhoneNumberInvalid, Choose, Done, Unsupported } = composeStories(stories);
+const { QrCode, QrCodeLoading, PhoneNumberInvalid, Choose, ChooseNothing, Downloading, Done, Unsupported } =
+    composeStories(stories);
 
 class TestViewModel extends MockViewModel<TelegramImportViewSnapshot> implements TelegramImportViewActions {
     public readonly useQr = vi.fn();
@@ -89,11 +90,14 @@ describe("TelegramImportView", () => {
         expect(phone.useQr).toHaveBeenCalled();
     });
 
-    it("sends the phone number with its country code on Next or Enter", async () => {
+    it("sends the phone number with its country code on Next or Enter, once it has a digit", async () => {
         const { vm } = renderView({ name: "signIn", signIn: { kind: "phone", countryCode: "+49" }, pending: false });
         expect(screen.getByRole("textbox", { name: "Country code" })).toHaveValue("+49");
         const number = screen.getByRole("textbox", { name: "Phone number" });
         expect(number).toHaveFocus();
+        await userEvent.type(number, "+{Enter}");
+        expect(vm.submitPhone).not.toHaveBeenCalled();
+        await userEvent.clear(number);
         await userEvent.type(number, "151 2345 4417");
         await userEvent.click(screen.getByRole("button", { name: "Next" }));
         expect(vm.submitPhone).toHaveBeenCalledWith("+49", "151 2345 4417");
@@ -111,7 +115,7 @@ describe("TelegramImportView", () => {
         expect(screen.getByRole("alert")).toHaveTextContent("That phone number isn't valid.");
     });
 
-    it("asks for the code as Telegram sent it, and doesn't send twice while it is checked", async () => {
+    it("asks for the code as Telegram sent it, and doesn't send an empty one, nor twice while it is checked", async () => {
         const { vm, rerender } = renderView({
             name: "signIn",
             signIn: { kind: "code", via: "app", length: 5 },
@@ -120,6 +124,9 @@ describe("TelegramImportView", () => {
         expect(screen.getByText("Telegram sent a code to your Telegram app.")).toBeVisible();
         const code = screen.getByRole("textbox", { name: "Code" });
         expect(code).toHaveAttribute("maxLength", "5");
+        expect(screen.getByRole("button", { name: "Next" })).toHaveAttribute("aria-disabled", "true");
+        await userEvent.type(code, "{Enter}");
+        expect(vm.submitCode).not.toHaveBeenCalled();
         await userEvent.type(code, "12345{Enter}");
         expect(vm.submitCode).toHaveBeenCalledWith("12345");
 
@@ -159,6 +166,30 @@ describe("TelegramImportView", () => {
         expect(importButton).toBeEnabled();
         await userEvent.click(importButton);
         expect(Choose.args.importChecked).toHaveBeenCalled();
+    });
+
+    it("says that an account has nothing to import, rather than to choose", () => {
+        render(<ChooseNothing />);
+        expect(screen.getByRole("status")).toHaveTextContent("Your Telegram account has no stickers or saved GIFs.");
+        expect(screen.queryByText(/Choose what to import/)).toBeNull();
+        expect(screen.getByRole("button")).toHaveTextContent("Close");
+    });
+
+    it("shows the count of a download without telling a screen reader of every file", () => {
+        render(<Downloading />);
+        expect(screen.getByText("Downloading from Telegram… 37 of 128")).toBeVisible();
+        expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "31");
+        expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("scrolls the list without cutting its checkboxes' focus rings, 24px above the footer's line", () => {
+        render(<Choose />);
+        const list = screen.getByRole("list", { name: "What to import" }).getBoundingClientRect();
+        const checkbox = screen.getAllByRole("checkbox")[0].getBoundingClientRect();
+        // The ring is 2px wide, 1px off the checkbox
+        expect(checkbox.left - list.left).toBeGreaterThanOrEqual(3);
+        const footer = screen.getByRole("button", { name: "Cancel" }).parentElement!.getBoundingClientRect();
+        expect(footer.top - list.bottom).toBe(24);
     });
 
     it("ticks and unticks an item from anywhere on its row, and can't import nothing", async () => {

@@ -51,8 +51,6 @@ export function planTelegramGifs<T extends TelegramGif>(client: MatrixClient, gi
 export interface GifImportResult {
     added: number;
     failed: number;
-    /** GIFs imported before, left out. */
-    repeated: number;
 }
 
 /**
@@ -91,10 +89,10 @@ async function importGif(client: MatrixClient, file: Blob, gif: TelegramGif): Pr
 }
 
 /**
- * Imports saved GIFs of the user's Telegram account into their GIFs. Telegram keeps GIFs as MP4s, which the browser
- * decodes and the desktop app's media helper makes GIFs of. GIFs imported before are skipped; the others are taken
- * from the session, made and uploaded one at a time, and join the user's GIFs first, in Telegram's order, in one write.
- * A GIF that fails is counted and left out.
+ * Imports saved GIFs of the user's Telegram account, as {@link planTelegramGifs} chose them, into their GIFs. Telegram
+ * keeps GIFs as MP4s, which the browser decodes and the desktop app's media helper makes GIFs of. They are taken from
+ * the session, made and uploaded one at a time, and join the user's GIFs first, in Telegram's order, in one write. A
+ * GIF that fails is counted and left out.
  *
  * @param take - Takes the file Telegram has for a GIF, once, or null when it couldn't be downloaded.
  * @param onProgress - Told after each GIF.
@@ -106,29 +104,20 @@ export async function importTelegramGifs(
     take: (id: string) => Promise<Blob | null>,
     onProgress?: (done: number, total: number) => void,
 ): Promise<GifImportResult> {
-    const known = savedGifSources(client);
     const added: SavedGif[] = [];
-    const result: GifImportResult = { added: 0, failed: 0, repeated: 0 };
+    let failed = 0;
     for (const [index, gif] of gifs.entries()) {
         try {
-            const source = telegramImportKey(gif.id);
-            if (known.has(source)) {
-                result.repeated++;
-                continue;
-            }
-            known.add(source);
             const file = await take(gif.id);
             const saved = file ? await importGif(client, file, gif) : null;
             if (saved) added.push(saved);
-            else result.failed++;
+            else failed++;
         } catch (e) {
             logger.warn("Couldn't import a GIF from Telegram", e);
-            result.failed++;
-        } finally {
-            onProgress?.(index + 1, gifs.length);
+            failed++;
         }
+        onProgress?.(index + 1, gifs.length);
     }
     await addSavedGifs(client, added);
-    result.added = added.length;
-    return result;
+    return { added: added.length, failed };
 }

@@ -187,6 +187,7 @@ function QrSignIn({
             <ErrorLine error={error} />
             <Privacy />
             <DialogFooterView
+                className={styles.footer}
                 start={
                     <DialogFooterButton onClick={vm.usePhone}>
                         {_t("telement|telegram_import|use_phone")}
@@ -204,6 +205,7 @@ function SignInForm({
     vm,
     lead,
     pending,
+    empty,
     error,
     start,
     onSubmit,
@@ -212,6 +214,8 @@ function SignInForm({
     vm: TelegramImportViewModel;
     lead: string;
     pending: boolean;
+    /** Whether its field still has nothing to send. */
+    empty: boolean;
     error?: TelegramImportViewError;
     start?: JSX.Element;
     onSubmit: () => void;
@@ -219,7 +223,7 @@ function SignInForm({
 }>): JSX.Element {
     const submit = (event: FormEvent): void => {
         event.preventDefault();
-        if (!pending) onSubmit();
+        if (!pending && !empty) onSubmit();
     };
     return (
         <form className={styles.view} onSubmit={submit}>
@@ -227,9 +231,9 @@ function SignInForm({
             <div className={styles.fields}>{children}</div>
             <ErrorLine error={error} />
             <Privacy />
-            <DialogFooterView start={start}>
+            <DialogFooterView className={styles.footer} start={start}>
                 <DialogFooterButton onClick={vm.close}>{_t("action|cancel")}</DialogFooterButton>
-                <DialogFooterButton type="submit" aria-disabled={pending || undefined}>
+                <DialogFooterButton type="submit" aria-disabled={pending || empty || undefined}>
                     {pending && <InlineSpinner aria-hidden />}
                     {_t("action|next")}
                 </DialogFooterButton>
@@ -256,6 +260,7 @@ function PhoneSignIn({
             vm={vm}
             lead={_t("telement|telegram_import|phone_lead")}
             pending={pending}
+            empty={!/\d/.test(number)}
             error={error}
             start={<DialogFooterButton onClick={vm.useQr}>{_t("telement|telegram_import|use_qr")}</DialogFooterButton>}
             onSubmit={() => vm.submitPhone(code, number)}
@@ -318,6 +323,7 @@ function CodeSignIn({
             vm={vm}
             lead={codeLead(via)}
             pending={pending}
+            empty={!code.trim()}
             error={error}
             start={
                 <DialogFooterButton onClick={vm.usePhone}>
@@ -358,6 +364,7 @@ function PasswordSignIn({
             vm={vm}
             lead={_t("telement|telegram_import|password_lead")}
             pending={pending}
+            empty={!password}
             error={error}
             onSubmit={() => vm.submitPassword(password)}
         >
@@ -440,6 +447,7 @@ function Choose({
     loading,
     error,
 }: Readonly<{ vm: TelegramImportViewModel } & Extract<TelegramImportScreen, { name: "choose" }>>): JSX.Element {
+    if (items.length === 0) return <StatusStep vm={vm} text={_t("telement|telegram_import|nothing_to_import")} />;
     const choosable = items.filter((item) => !item.imported);
     const checked = choosable.filter((item) => item.checked).length;
     const allChecked = choosable.length > 0 && checked === choosable.length;
@@ -459,29 +467,19 @@ function Choose({
                     </DialogFooterButton>
                 )}
             </div>
-            {items.length > 0 ? (
-                <ul className={styles.items} aria-label={_t("telement|telegram_import|choose_list")}>
-                    {items.map((item) => (
-                        <ChooseItem key={item.id} vm={vm} item={item} />
-                    ))}
-                </ul>
-            ) : (
-                <Message>{_t("telement|telegram_import|nothing_to_import")}</Message>
-            )}
+            <ul className={styles.items} aria-label={_t("telement|telegram_import|choose_list")}>
+                {items.map((item) => (
+                    <ChooseItem key={item.id} vm={vm} item={item} />
+                ))}
+            </ul>
             <ErrorLine error={error} />
-            {items.length === 0 ? (
-                <DialogFooterView>
-                    <DialogFooterButton onClick={vm.close}>{_t("action|close")}</DialogFooterButton>
-                </DialogFooterView>
-            ) : (
-                <DialogFooterView>
-                    <DialogFooterButton onClick={vm.close}>{_t("action|cancel")}</DialogFooterButton>
-                    <DialogFooterButton onClick={vm.importChecked} disabled={checked === 0 || loading}>
-                        {loading && <InlineSpinner aria-hidden />}
-                        {_t("telement|telegram_import|import_count", { count: checked })}
-                    </DialogFooterButton>
-                </DialogFooterView>
-            )}
+            <DialogFooterView className={styles.footer}>
+                <DialogFooterButton onClick={vm.close}>{_t("action|cancel")}</DialogFooterButton>
+                <DialogFooterButton onClick={vm.importChecked} disabled={checked === 0 || loading}>
+                    {loading && <InlineSpinner aria-hidden />}
+                    {_t("telement|telegram_import|import_count", { count: checked })}
+                </DialogFooterButton>
+            </DialogFooterView>
         </>
     );
 }
@@ -499,9 +497,7 @@ function Progress({
             : _t("telement|telegram_import|importing", { done, total });
     return (
         <>
-            <p className={styles.lead} role="status">
-                {label}
-            </p>
+            <p className={styles.lead}>{label}</p>
             <div
                 className={styles.bar}
                 role="progressbar"
@@ -512,7 +508,7 @@ function Progress({
             >
                 <span style={{ inlineSize: `${Math.min(100, Math.max(0, fraction * 100))}%` }} />
             </div>
-            <DialogFooterView>
+            <DialogFooterView className={styles.footer}>
                 <DialogFooterButton onClick={vm.close}>{_t("action|cancel")}</DialogFooterButton>
             </DialogFooterView>
         </>
@@ -549,7 +545,7 @@ function Done({
                     <p key={line}>{line}</p>
                 ))}
             </div>
-            <DialogFooterView>
+            <DialogFooterView className={styles.footer}>
                 <DialogFooterButton onClick={vm.close}>{_t("action|done")}</DialogFooterButton>
             </DialogFooterView>
         </>

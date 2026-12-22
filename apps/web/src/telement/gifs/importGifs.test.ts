@@ -71,7 +71,7 @@ describe("importTelegramGifs", () => {
             progress,
         );
 
-        expect(result).toEqual({ added: 2, failed: 0, repeated: 0 });
+        expect(result).toEqual({ added: 2, failed: 0 });
         expect(makeGifFromFrames).toHaveBeenCalledWith(48, 27, expect.anything());
         expect(compressMedia).toHaveBeenCalledWith("gif", SMALL_GIF);
         expect(client.setAccountData).toHaveBeenCalledTimes(1);
@@ -96,7 +96,7 @@ describe("importTelegramGifs", () => {
             take,
         );
 
-        expect(result).toEqual({ added: 1, failed: 0, repeated: 0 });
+        expect(result).toEqual({ added: 1, failed: 0 });
         const [blob, options] = vi.mocked(client.uploadContent).mock.calls[0];
         expect((blob as Blob).size).toBe(4);
         expect(options).toEqual({ type: "image/gif", includeFilename: false });
@@ -106,26 +106,22 @@ describe("importTelegramGifs", () => {
     it("counts a GIF the media helper can't shrink, whose size Telegram doesn't give, as failed", async () => {
         const result = await importTelegramGifs(client, [{ id: "2", mimetype: "image/gif" }], take);
 
-        expect(result).toEqual({ added: 0, failed: 1, repeated: 0 });
+        expect(result).toEqual({ added: 0, failed: 1 });
         expect(client.uploadContent).not.toHaveBeenCalled();
     });
 
-    it("skips GIFs imported before without taking their files, and counts the ones that fail", async () => {
-        setContent(SAVED_GIFS_EVENT_TYPE, {
-            gifs: [{ url: "mxc://example.org/a", body: "GIF", info: {}, source: telegramImportKey("1") }],
-        });
+    it("counts the GIFs that can't be made or aren't there as failed", async () => {
         makeGifFromFrames.mockResolvedValueOnce(null);
 
-        const result = await importTelegramGifs(client, [mp4("1"), mp4("3"), mp4("missing")], take);
+        const result = await importTelegramGifs(client, [mp4("3"), mp4("missing")], take);
 
-        expect(take).not.toHaveBeenCalledWith("1");
-        expect(result).toEqual({ added: 0, failed: 2, repeated: 1 });
+        expect(result).toEqual({ added: 0, failed: 2 });
         expect(client.setAccountData).not.toHaveBeenCalled();
     });
 
     it("counts a GIF whose MP4 can't be decoded as failed", async () => {
         vi.mocked(decodeMp4Frames).mockRejectedValue(new Error("Can't decode"));
-        expect(await importTelegramGifs(client, [mp4("1")], take)).toEqual({ added: 0, failed: 1, repeated: 0 });
+        expect(await importTelegramGifs(client, [mp4("1")], take)).toEqual({ added: 0, failed: 1 });
     });
 });
 

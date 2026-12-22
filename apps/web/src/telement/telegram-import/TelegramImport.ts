@@ -15,6 +15,7 @@ import { filterBoolean } from "../../utils/arrays";
 import { importTelegramGifs, planTelegramGifs } from "../gifs/importGifs";
 import { saveImportedSet } from "../stickers/saveImportedSet";
 import type { StickerEntry } from "../stickers/stickerCollections";
+import { isRecord, stringList } from "../json";
 import { importTelegramFavorites, planTelegramFavorites } from "./telegramFavorites";
 import { telegramStickerSet } from "./telegramStickerSet";
 import { videoStill } from "./videoStill";
@@ -41,7 +42,7 @@ function list(value: unknown): unknown[] {
 }
 
 function record(value: unknown): Record<string, unknown> {
-    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+    return isRecord(value) ? value : {};
 }
 
 function fileEntry(value: unknown): TelegramFileEntry | undefined {
@@ -54,7 +55,7 @@ function fileEntry(value: unknown): TelegramFileEntry | undefined {
         size: count(file.size) ?? 0,
         width: count(file.width),
         height: count(file.height),
-        emoji: list(file.emoji).filter((emoji): emoji is string => typeof emoji === "string"),
+        emoji: stringList(file.emoji),
         hasThumb: file.hasThumb === true,
     };
 }
@@ -83,8 +84,6 @@ interface Download {
     resolve(): void;
     reject(error: TelegramImportError): void;
 }
-
-const CANCELLED = "cancelled";
 
 /** The longer side of a still made from a video's first frame, the smallest preview size the helper picks. */
 const STILL_SIDE = 96;
@@ -159,6 +158,8 @@ export class TelegramImport {
     }
 
     public useQr(): void {
+        // The helper runs one command at a time, and the phone number may still be on its way
+        void this.send({ cmd: "cancel" });
         this.set({ step: "qr" });
         void this.send({ cmd: "qr" });
     }
@@ -208,18 +209,16 @@ export class TelegramImport {
             try {
                 await this.downloadAll(wanted.map((file) => file.id));
             } catch (e) {
+                if (this.ended) return;
                 const error = e as TelegramImportError;
-                if (error.code === "exited") this.set({ step: "error", error });
-                else
-                    this.set(
-                        error.code === CANCELLED ? { step: "choosing", library } : { step: "choosing", library, error },
-                    );
-                return;
+                return this.set(
+                    error.code === "exited" ? { step: "error", error } : { step: "choosing", library, error },
+                );
             }
         }
 
         const result: TelegramImportResult = {
-            gifs: { added: 0, failed: 0, repeated: 0, leftOut },
+            gifs: { added: 0, failed: 0, leftOut },
             favorites: { added: 0, failed: 0, leftOut: 0 },
             sets: { imported: 0, failed: 0 },
         };
@@ -278,7 +277,7 @@ export class TelegramImport {
     public async end(): Promise<void> {
         if (this.ended) return;
         this.ended = true;
-        this.download?.reject({ code: CANCELLED });
+        this.download?.reject({ code: "cancelled" });
         await this.endSession(this.connection);
         for (const url of this.thumbs.values()) URL.revokeObjectURL(url);
         this.thumbs.clear();
@@ -311,7 +310,10 @@ export class TelegramImport {
         }).finally(() => (this.download = undefined));
     }
 
-    /** A failure: during sign-in the step shows it, later the import stops. */
+    /**
+     * A failure: during sign-in the step shows it, later the import stops, but not once the files are downloaded, as it
+     * no longer needs the helper.
+     */
     private fail(error: TelegramImportError): void {
         const state = this.current;
         switch (state.step) {
@@ -330,6 +332,7 @@ export class TelegramImport {
                 // The import goes back to the choice, or to the error when the helper stopped
                 this.download?.reject(error);
                 return;
+            case "importing":
             case "done":
             case "idle":
             case "unsupported":

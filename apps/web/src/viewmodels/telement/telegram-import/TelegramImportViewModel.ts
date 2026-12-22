@@ -40,7 +40,7 @@ export interface TelegramImportViewModelProps {
     telegram: TelegramImport;
     /** The user's locale, such as "de-DE", whose country the phone number's calling code starts as. */
     locale?: string;
-    /** Closes the dialog. */
+    /** Closes the dialog, which ends the import. */
     onClose: () => void;
 }
 
@@ -256,7 +256,9 @@ export class TelegramImportViewModel
     };
 
     public submitPhone = (countryCode: string, number: string): void => {
-        const phone = `${countryCode}${number}`.replace(/[^\d+]/g, "");
+        // A number pasted with its own calling code doesn't take the field's as well
+        const whole = number.trim().startsWith("+") ? number : countryCode + number;
+        const phone = whole.replace(/[^\d+]/g, "");
         this.typedPhone = phone;
         this.telegram.submitPhone(phone);
     };
@@ -294,7 +296,6 @@ export class TelegramImportViewModel
     };
 
     public close = (): void => {
-        void this.telegram.end();
         this.props.onClose();
     };
 
