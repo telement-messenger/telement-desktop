@@ -267,6 +267,8 @@ export default class RightPanel extends React.Component<Props, IState> {
                 if (!!this.props.room && !!cardState?.threadHeadEvent) {
                     card = (
                         <ThreadView
+                            // Telement: a view per thread, each with its own text and reply
+                            key={cardState.threadHeadEvent.getId()}
                             room={this.props.room}
                             resizeNotifier={this.props.resizeNotifier}
                             mxEvent={cardState.threadHeadEvent}

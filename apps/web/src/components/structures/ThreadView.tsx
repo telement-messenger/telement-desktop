@@ -122,9 +122,12 @@ export default class ThreadView extends React.Component<IProps, IState> {
 
         const hasRoomChanged = this.context.roomViewStore.getRoomId() !== roomId;
         if (this.props.initialEvent && !hasRoomChanged) {
+            const threadShown = RightPanelStore.instance.currentCard.state?.threadHeadEvent?.getId();
             dis.dispatch<ViewRoomPayload>({
                 action: Action.ViewRoom,
                 room_id: this.props.room.roomId,
+                // Telement: a thread that takes this one's place keeps the focus
+                focusNext: threadShown && threadShown !== this.eventId ? "none" : undefined,
             });
         }
 
@@ -434,11 +437,7 @@ export default class ThreadView extends React.Component<IProps, IState> {
                     >
                         <Measured breakpoint={400} sensor={this.card} onMeasurement={this.onMeasurement} />
                         <div className="mx_ThreadView_timelinePanelWrapper" data-layout={layout}>
-                            <ChatWallpaper
-                                key={this.props.mxEvent.getId()}
-                                room={this.props.room}
-                                threadId={this.props.mxEvent.getId()}
-                            />
+                            <ChatWallpaper room={this.props.room} threadId={this.props.mxEvent.getId()} />
                             {timeline}
                         </div>
 

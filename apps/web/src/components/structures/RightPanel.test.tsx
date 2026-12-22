@@ -12,9 +12,17 @@ import { vi, describe, it, expect, beforeEach, afterEach, type MockedObject } fr
 import React from "react";
 import { act, render, screen, waitFor } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
-import { type MatrixClient, RoomMember } from "matrix-js-sdk/src/matrix";
+import { type MatrixClient, PendingEventOrdering, Room, RoomMember } from "matrix-js-sdk/src/matrix";
 import { type VerificationRequest } from "matrix-js-sdk/src/crypto-api";
-import { stubClient, wrapInMatrixClientContext, mkRoom, wrapInSdkContext, TestSDKContext } from "test-utils";
+import {
+    stubClient,
+    wrapInMatrixClientContext,
+    mkRoom,
+    wrapInSdkContext,
+    TestSDKContext,
+    getRoomContext,
+} from "test-utils";
+import { mkThread } from "test-utils/threads";
 
 import _RightPanel from "./RightPanel";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
@@ -30,6 +38,8 @@ import { WidgetLayoutStore } from "../../stores/widgets/WidgetLayoutStore";
 import { RoomPermalinkCreator } from "../../utils/permalinks/Permalinks";
 import Modal from "../../Modal";
 import QuestionDialog from "../views/dialogs/QuestionDialog";
+import { TimelineRenderingType } from "../../contexts/RoomContext";
+import { ScopedRoomContextProvider } from "../../contexts/ScopedRoomContext";
 
 // A profile asks the server for much, which these tests are not about
 vi.mock("../views/right_panel/UserInfo", () => ({ default: () => <button>Profile</button> }));
@@ -157,6 +167,69 @@ describe("RightPanel", () => {
         // the expected room title
         expect(container.getElementsByClassName("mx_MemberListView")).toHaveLength(0);
         expect(screen.getByRole("heading", { name: "r2" })).toBeInTheDocument();
+    });
+
+    it("keeps each thread's own text and reply when another one opens", async () => {
+        vi.spyOn(cli, "supportsThreads").mockReturnValue(true);
+        const room = new Room("r1", cli, cli.getSafeUserId(), { pendingEventOrdering: PendingEventOrdering.Detached });
+        cli.getRoom.mockImplementation((roomId) => (roomId === room.roomId ? room : null));
+        const makeThread = (): ReturnType<typeof mkThread> =>
+            mkThread({ room, client: cli, authorId: "@bob:example.org", participantUserIds: ["@bob:example.org"] });
+        const [first, second] = [makeThread(), makeThread()];
+        await spinUpStores();
+        const openThread = async ({ rootEvent, events }: ReturnType<typeof mkThread>): Promise<void> => {
+            act(() =>
+                RightPanelStore.instance.setCard(
+                    {
+                        phase: RightPanelPhases.ThreadView,
+                        // As a link to its last message does
+                        state: { threadHeadEvent: rootEvent, initialEvent: events.at(-1) },
+                    },
+                    true,
+                    room.roomId,
+                ),
+            );
+            await waitFor(() => expect(context.roomViewStore.getThreadId()).toBe(rootEvent.getId()));
+        };
+        const composer = (): HTMLElement => screen.getByRole("textbox");
+        const cancelReply = (): HTMLElement | null => screen.queryByRole("button", { name: "Cancel reply" });
+
+        const rpsUpdated = waitForRpsUpdate();
+        dis.dispatch({ action: Action.ViewRoom, room_id: room.roomId });
+        await rpsUpdated;
+        render(
+            <ScopedRoomContextProvider {...getRoomContext(room, { canSendMessages: true })}>
+                <RightPanel
+                    room={room}
+                    resizeNotifier={resizeNotifier}
+                    permalinkCreator={new RoomPermalinkCreator(room)}
+                />
+            </ScopedRoomContextProvider>,
+        );
+        await openThread(first);
+        await userEvent.type(composer(), "For the first");
+        act(() =>
+            dis.dispatch(
+                { action: "reply_to_event", event: first.rootEvent, context: TimelineRenderingType.Thread },
+                true,
+            ),
+        );
+        expect(cancelReply()).toBeInTheDocument();
+
+        const dispatch = vi.spyOn(dis, "dispatch");
+        await openThread(second);
+        // The room forgets the message linked to, but its composer doesn't take the focus from the new thread's
+        expect(dispatch).toHaveBeenCalledWith({
+            action: Action.ViewRoom,
+            room_id: room.roomId,
+            focusNext: "none",
+        });
+        expect(composer()).toHaveTextContent("");
+        expect(cancelReply()).not.toBeInTheDocument();
+
+        await openThread(first);
+        expect(composer()).toHaveTextContent("For the first");
+        await waitFor(() => expect(cancelReply()).toBeInTheDocument());
     });
 
     describe("panes (Telement)", () => {

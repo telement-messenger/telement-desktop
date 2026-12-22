@@ -16,7 +16,7 @@ import { type JoinRoomPayload } from "./JoinRoomPayload";
 import { type AtLeastOne } from "../../@types/common";
 import { type TimelineJumpOrigin } from "../../telement/room/TimelineReturns";
 
-export type FocusNextType = "composer" | "threadsPanel" | undefined;
+export type FocusNextType = "composer" | "threadsPanel" | "none" | undefined;
 
 interface BaseViewRoomPayload extends Pick<ActionPayload, "action"> {
     action: Action.ViewRoom;
