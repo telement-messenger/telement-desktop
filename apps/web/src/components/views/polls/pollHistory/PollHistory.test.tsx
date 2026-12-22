@@ -414,13 +414,12 @@ describe("<PollHistory />", () => {
         it("is titled Polls by the poll history dialog, rather than by a second, larger heading of its own", async () => {
             await setupRoomWithPollEvents([pollStart1, pollStart2, pollStart3], [], [pollEnd3], mockClient, room);
 
-            const { getAllByRole } = render(<PollHistoryDialog {...defaultProps} />, { wrapper });
+            const { getAllByRole, getByRole } = render(<PollHistoryDialog {...defaultProps} />, { wrapper });
             await flushPromises();
 
             const headings = getAllByRole("heading");
             expect(headings).toHaveLength(1);
-            expect(headings[0]).toHaveTextContent("Polls");
-            expect(headings[0]).toHaveAttribute("id", "mx_BaseDialog_title");
+            expect(getByRole("dialog", { name: "Polls" })).toContainElement(headings[0]);
         });
 
         it("displays poll detail on past poll list item click", async () => {

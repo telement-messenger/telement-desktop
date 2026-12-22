@@ -11,6 +11,7 @@ Please see LICENSE files in the repository root for full details.
 import React, { type JSX } from "react";
 import FocusLock from "react-focus-lock";
 import classNames from "classnames";
+import { uniqueId } from "lodash";
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
@@ -105,6 +106,8 @@ interface IProps {
  */
 export default class BaseDialog extends React.Component<IProps> {
     private matrixClient: MatrixClient;
+    /** Telement: unique, as a dialog may open over another, such as Settings, whose title would name it */
+    private readonly titleId = uniqueId("mx_BaseDialog_title_");
 
     public static defaultProps: Partial<IProps> = {
         hasCancel: true,
@@ -182,7 +185,7 @@ export default class BaseDialog extends React.Component<IProps> {
         if (this.props["aria-label"]) {
             lockProps["aria-label"] = this.props["aria-label"];
         } else {
-            lockProps["aria-labelledby"] = "mx_BaseDialog_title";
+            lockProps["aria-labelledby"] = this.titleId;
         }
 
         return (
@@ -205,7 +208,7 @@ export default class BaseDialog extends React.Component<IProps> {
                                 size="3"
                                 as="h1"
                                 className={classNames("mx_Dialog_title", this.props.titleClass)}
-                                id="mx_BaseDialog_title"
+                                id={this.titleId}
                             >
                                 {headerImage}
                                 {this.props.title}

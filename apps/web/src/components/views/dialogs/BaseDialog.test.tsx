@@ -78,6 +78,18 @@ describe("BaseDialog", () => {
         expect(onKeyDown).not.toHaveBeenCalled();
     });
 
+    it("is named by its own title over another dialog", () => {
+        render(
+            <>
+                <BaseDialog title="Settings" className="under" />
+                <BaseDialog title="Delete the pack?" className="over" />
+            </>,
+        );
+
+        expect(screen.getByRole("dialog", { name: "Settings" })).toHaveClass("under");
+        expect(screen.getByRole("dialog", { name: "Delete the pack?" })).toHaveClass("over");
+    });
+
     it("hides the close button but keeps the Escape handler when hideCloseButton is set", async () => {
         const onFinished = vi.fn();
         const { container } = render(<BaseDialog onFinished={onFinished} hideCloseButton={true} />);

@@ -63,8 +63,6 @@ export default class QuestionDialog extends React.Component<IQuestionDialogProps
                 headerImage={this.props.headerImage}
                 hasCancel={this.props.hasCancelButton}
                 fixedWidth={this.props.fixedWidth}
-                // Telement: named by its own title, as every dialog's title shares one ID
-                aria-label={this.props.title}
             >
                 <div className="mx_Dialog_content" id="mx_Dialog_content">
                     {this.props.description}

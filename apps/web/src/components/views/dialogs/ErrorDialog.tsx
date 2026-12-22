@@ -18,10 +18,10 @@ Please see LICENSE files in the repository root for full details.
  */
 
 import React from "react";
-import { DialogFooterButton, DialogFooterView } from "@element-hq/web-shared-components";
 
 import { _t, UserFriendlyError } from "../../../languageHandler";
 import BaseDialog from "./BaseDialog";
+import DialogButtons from "../elements/DialogButtons";
 
 /**
  * Get a user friendly error message string from a given error. Useful for the
@@ -75,15 +75,12 @@ export default class ErrorDialog extends React.Component<IProps, IState> {
                     {this.props.description || _t("error|dialog_description_default")}
                 </div>
                 {/* Telement: the shared dialog footer */}
-                <DialogFooterView className="mx_Dialog_buttons">
-                    <DialogFooterButton
-                        className="mx_Dialog_primary"
-                        onClick={this.onClick}
-                        autoFocus={this.props.focus}
-                    >
-                        {this.props.button || _t("action|ok")}
-                    </DialogFooterButton>
-                </DialogFooterView>
+                <DialogButtons
+                    primaryButton={this.props.button || _t("action|ok")}
+                    onPrimaryButtonClick={this.onClick}
+                    focus={this.props.focus}
+                    hasCancel={false}
+                />
             </BaseDialog>
         );
     }

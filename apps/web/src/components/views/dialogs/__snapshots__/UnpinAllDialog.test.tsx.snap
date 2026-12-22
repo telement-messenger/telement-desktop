@@ -33,13 +33,15 @@ exports[`<UnpinAllDialog /> > should render 1`] = `
       class="_footer mx_Dialog_buttons"
     >
       <button
-        class="_button"
+        class="_button cancel"
+        data-testid="dialog-cancel-button"
         type="button"
       >
         Cancel
       </button>
       <button
-        class="_button _destructive"
+        class="_button _destructive mx_Dialog_primary danger"
+        data-testid="dialog-primary-button"
         type="button"
       >
         Continue

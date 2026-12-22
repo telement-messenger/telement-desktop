@@ -31,15 +31,8 @@ export function TelegramImportDialog({
     const vm = useCreateAutoDisposedViewModel(
         () => new TelegramImportViewModel({ client, telegram, onClose: onFinished }),
     );
-    const title = _t("telement|telegram_import|title");
     return (
-        <BaseDialog
-            className="mx_TelegramImport"
-            title={title}
-            // Named by its own title, not by that of the Settings dialog it opens over
-            aria-label={title}
-            onFinished={onFinished}
-        >
+        <BaseDialog className="mx_TelegramImport" title={_t("telement|telegram_import|title")} onFinished={onFinished}>
             <TelegramImportView vm={vm} />
         </BaseDialog>
     );

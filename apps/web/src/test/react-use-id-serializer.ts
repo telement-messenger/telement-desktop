@@ -39,7 +39,8 @@ const plugin = {
     print: (value: unknown, serialize: (value: unknown) => string): string => {
         isSerializingDomSnapshot = true;
         try {
-            return normaliseReactUseIds(serialize(value));
+            // Telement: BaseDialog numbers its titles' IDs, which upstream's snapshots have without the number
+            return normaliseReactUseIds(serialize(value)).replace(/mx_BaseDialog_title_\d+/g, "mx_BaseDialog_title");
         } finally {
             isSerializingDomSnapshot = false;
         }

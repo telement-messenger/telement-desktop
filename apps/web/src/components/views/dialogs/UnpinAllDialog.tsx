@@ -10,9 +10,9 @@ import React, { type JSX } from "react";
 import { Text } from "@vector-im/compound-web";
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
-import { DialogFooterButton, DialogFooterView } from "@element-hq/web-shared-components";
 
 import BaseDialog from "../dialogs/BaseDialog";
+import DialogButtons from "../elements/DialogButtons";
 import { _t } from "../../../languageHandler";
 import PinningUtils from "../../../utils/PinningUtils.ts";
 
@@ -48,22 +48,19 @@ export function UnpinAllDialog({ matrixClient, roomId, onFinished }: UnpinAllDia
             fixedWidth={false}
         >
             <Text as="span">{_t("right_panel|pinned_messages|unpin_all|content")}</Text>
-            <DialogFooterView className="mx_Dialog_buttons">
-                <DialogFooterButton onClick={onFinished}>{_t("action|cancel")}</DialogFooterButton>
-                <DialogFooterButton
-                    destructive={true}
-                    onClick={async () => {
-                        try {
-                            await PinningUtils.unpinAllEvents(matrixClient, roomId);
-                        } catch (e) {
-                            logger.error("Failed to unpin all events:", e);
-                        }
-                        onFinished();
-                    }}
-                >
-                    {_t("action|continue")}
-                </DialogFooterButton>
-            </DialogFooterView>
+            <DialogButtons
+                primaryButton={_t("action|continue")}
+                primaryButtonClass="danger"
+                onPrimaryButtonClick={async () => {
+                    try {
+                        await PinningUtils.unpinAllEvents(matrixClient, roomId);
+                    } catch (e) {
+                        logger.error("Failed to unpin all events:", e);
+                    }
+                    onFinished();
+                }}
+                onCancel={onFinished}
+            />
         </BaseDialog>
     );
 }

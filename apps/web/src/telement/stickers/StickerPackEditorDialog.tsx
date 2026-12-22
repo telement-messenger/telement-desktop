@@ -24,13 +24,7 @@ interface StickerPackEditorDialogProps {
  */
 export function StickerPackEditorDialog({ vm, title }: Readonly<StickerPackEditorDialogProps>): JSX.Element {
     return (
-        <BaseDialog
-            className="mx_StickerPackEditor"
-            title={title}
-            // Named by its own title, not by that of the Settings dialog it often opens over
-            aria-label={title}
-            onFinished={vm.close}
-        >
+        <BaseDialog className="mx_StickerPackEditor" title={title} onFinished={vm.close}>
             <StickerPackEditorView vm={vm} />
         </BaseDialog>
     );

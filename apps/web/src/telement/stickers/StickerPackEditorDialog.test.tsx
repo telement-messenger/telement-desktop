@@ -103,26 +103,6 @@ describe("StickerPackEditorDialog", () => {
         vm.dispose();
     });
 
-    it("is named by its own titles over the Settings dialog, whose title has the same ID, as are its questions", async () => {
-        const vm = editorFor(MOODS);
-        render(
-            <>
-                <h1 id="mx_BaseDialog_title">Settings: Stickers</h1>
-                <StickerPackEditorDialog vm={vm} title="Edit pack" onFinished={vi.fn()} />
-            </>,
-        );
-        expect(screen.getByRole("dialog", { name: "Edit pack" })).toBeInTheDocument();
-
-        await userEvent.click(screen.getByRole("button", { name: "Delete pack" }));
-        const deletion = await screen.findByRole("dialog", { name: "Delete Work moods?" });
-        await userEvent.click(within(deletion).getByRole("button", { name: "Cancel" }));
-
-        await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "!");
-        await userEvent.click(screen.getByRole("button", { name: "Close dialog" }));
-        expect(await screen.findByRole("dialog", { name: "Discard your changes?" })).toBeInTheDocument();
-        vm.dispose();
-    });
-
     it("opens on an imported pack to review, saying once it closes whether Done saved it", async () => {
         const createDialog = vi.spyOn(Modal, "createDialog");
         createDialog.mockReturnValueOnce({ close: vi.fn(), finished: Promise.resolve([true]) } as never);
