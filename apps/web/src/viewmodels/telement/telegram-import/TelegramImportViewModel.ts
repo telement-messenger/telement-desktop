@@ -31,6 +31,11 @@ const GIFS_ID = "gifs";
 /** The checklist's line of the favorite stickers. */
 const FAVORITES_ID = "favorites";
 
+interface TypedPhone {
+    countryCode: string;
+    number: string;
+}
+
 export interface TelegramImportViewModelProps {
     client: MatrixClient;
     /**
@@ -72,6 +77,11 @@ export function maskPhone(phone: string): string {
     return `${prefix ? `+${prefix} ` : "+"}${first}•••• ${last}`;
 }
 
+/** The number the fields give together. One pasted with its own calling code doesn't take the field's as well. */
+function wholePhone({ countryCode, number }: TypedPhone): string {
+    return (number.trim().startsWith("+") ? number : countryCode + number).replace(/[^\d+]/g, "");
+}
+
 /**
  * View model of the Import from Telegram dialog: drives a {@link TelegramImport} through sign-in, the checklist of
  * what to import, and the import.
@@ -82,7 +92,8 @@ export class TelegramImportViewModel
 {
     private readonly telegram: TelegramImport;
     private readonly countryCode: string;
-    private typedPhone?: string;
+    /** The phone number as last sent, which the phone number step starts with again. */
+    private typed?: TypedPhone;
     private qr?: { url: string; src?: string };
     /** What the user ticked or unticked, by item. */
     private readonly checked = new Map<string, boolean>();
@@ -175,14 +186,14 @@ export class TelegramImportViewModel
             case "qr":
                 return {
                     name: "signIn",
-                    signIn: { kind: "qr", qrSrc: this.qr?.src },
+                    signIn: { kind: "qr", qrSrc: state.url && this.qr?.src },
                     pending: false,
                     error: state.error,
                 };
             case "phone":
                 return {
                     name: "signIn",
-                    signIn: { kind: "phone", countryCode: this.countryCode },
+                    signIn: { kind: "phone", countryCode: this.countryCode, number: "", ...this.typed },
                     pending: state.pending,
                     error: state.error,
                 };
@@ -203,7 +214,7 @@ export class TelegramImportViewModel
             case "loading":
                 return { name: "loading" };
             case "choosing": {
-                const phone = this.telegram.phone ?? this.typedPhone;
+                const phone = this.telegram.phone ?? (this.typed && wholePhone(this.typed));
                 return {
                     name: "choose",
                     account: phone ? maskPhone(phone) : undefined,
@@ -246,8 +257,6 @@ export class TelegramImportViewModel
     }
 
     public useQr = (): void => {
-        // The code of the sign-in that was cancelled no longer logs in; the helper sends a new one
-        this.qr = undefined;
         this.telegram.useQr();
     };
 
@@ -256,11 +265,8 @@ export class TelegramImportViewModel
     };
 
     public submitPhone = (countryCode: string, number: string): void => {
-        // A number pasted with its own calling code doesn't take the field's as well
-        const whole = number.trim().startsWith("+") ? number : countryCode + number;
-        const phone = whole.replace(/[^\d+]/g, "");
-        this.typedPhone = phone;
-        this.telegram.submitPhone(phone);
+        this.typed = { countryCode, number };
+        this.telegram.submitPhone(wholePhone(this.typed));
     };
 
     public submitCode = (code: string): void => {

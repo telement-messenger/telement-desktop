@@ -48,7 +48,6 @@ const LIBRARY: TelegramImportEvent = {
         { id: "100", title: "Cats", shortName: "Cats", count: 2 },
         { id: "200", title: "Dogs", shortName: "Dogs", count: 1 },
     ],
-    emojiSets: [{ id: "300", title: "Emoji", shortName: "Emoji", count: 9 }],
 };
 
 const CATS: TelegramImportEvent = {
@@ -209,22 +208,36 @@ describe("TelegramImport", () => {
         expect(sent).toEqual([{ cmd: "cancel" }, { cmd: "qr" }]);
     });
 
-    it("shows an error on the QR code and on the choice, keeping them", async () => {
+    it("drops the QR code on an error, and asks for a new one", async () => {
         await telegram.start();
         emit({ event: "ready" });
+        emit({ event: "qr", url: "tg://login?token=AAA" });
         emit({ event: "error", code: "network" });
         expect(telegram.state).toEqual({ step: "qr", error: { code: "network" } });
+        sent.length = 0;
+        telegram.useQr();
+        expect(telegram.state).toEqual({ step: "qr" });
+        expect(sent).toEqual([{ cmd: "cancel" }, { cmd: "qr" }]);
+    });
 
-        telegram.usePhone();
-        telegram.submitPhone("+15550100");
-        emit({ event: "codeSent", via: "app", length: 5 });
-        telegram.submitCode("12345");
-        emit({ event: "signedIn" });
-        emit(LIBRARY);
-        const choosing = telegram.state;
-        if (choosing.step !== "choosing") throw new Error(choosing.step);
-        emit({ event: "error", code: "network" });
-        expect(telegram.state).toEqual({ step: "choosing", library: choosing.library, error: { code: "network" } });
+    it("imports the sets listed before a flood wait ended the listing, and counts the others as failed", async () => {
+        await signedIn();
+        emit(CATS);
+        emit({ event: "error", code: "floodWait", seconds: 300 });
+        expect(telegram.state).toMatchObject({
+            step: "choosing",
+            library: { complete: true, stickerSets: [{ id: "100", cover: "101" }, { id: "200" }] },
+            error: { code: "floodWait", seconds: 300 },
+        });
+
+        vi.mocked(telegramStickerSet).mockImplementation(async (set) =>
+            set.stickers ? { title: set.title, name: set.shortName, stickers: [] } : null,
+        );
+        const imported = telegram.importChosen({ gifs: false, favorites: false, sets: ["100", "200"] });
+        expect(sent.at(-1)).toEqual({ cmd: "download", ids: ["101", "102"] });
+        emit({ event: "downloaded" });
+        await imported;
+        expect(telegram.state).toMatchObject({ step: "done", result: { sets: { imported: 1, failed: 1 } } });
     });
 
     it("lists the library, fills in each set's stickers and gets previews", async () => {
@@ -238,7 +251,6 @@ describe("TelegramImport", () => {
         expect(state.library.gifs.map((gif) => gif.id)).toEqual(["1", "2"]);
         expect(state.library.stickerSets[0]).toMatchObject({ kind: "static", cover: "101" });
         expect(state.library.stickerSets[0].stickers?.[0].emoji).toEqual(["😺"]);
-        expect(state.library.emojiSets[0].id).toBe("300");
         expect(telegram.phone).toBe("491511234417");
 
         const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:thumb");
@@ -285,7 +297,7 @@ describe("TelegramImport", () => {
         const imported = telegram.importChosen({ gifs: true, favorites: false, sets: ["100"] });
         expect(sent.at(-1)).toEqual({ cmd: "download", ids: ["1", "101", "102"] });
         expect(telegram.state).toEqual({ step: "downloading", done: 0, total: 3, bytes: 0, totalBytes: 1110 });
-        emit({ event: "progress", done: 1, total: 3, bytes: 1000, totalBytes: 1110 });
+        emit({ event: "progress", done: 1, bytes: 1000 });
         expect(telegram.state).toMatchObject({ done: 1, bytes: 1000 });
         emit({ event: "downloaded" });
         await imported;
@@ -367,7 +379,7 @@ describe("TelegramImport", () => {
         expect(telegram.state).toMatchObject({ step: "choosing", error: { code: "floodWait", seconds: 9 } });
 
         const stopped = telegram.importChosen({ gifs: true, favorites: false, sets: [] });
-        emit({ event: "exited", code: 1 });
+        emit({ event: "exited" });
         await stopped;
         expect(telegram.state).toEqual({ step: "error", error: { code: "exited" } });
         expect(importTelegramGifs).not.toHaveBeenCalled();
@@ -409,7 +421,7 @@ describe("TelegramImport", () => {
         await signedIn();
         emit(CATS);
         vi.mocked(saveImportedSet).mockImplementationOnce(async () => {
-            emit({ event: "exited", code: 1 });
+            emit({ event: "exited" });
             expect(telegram.state).toMatchObject({ step: "importing" });
             return { saved: true, stickers: new Map() };
         });
@@ -513,7 +525,7 @@ describe("TelegramImport", () => {
     it("tells a session that stopped by itself", async () => {
         await telegram.start();
         emit({ event: "ready" });
-        emit({ event: "exited", code: 101, signal: null });
+        emit({ event: "exited" });
         expect(telegram.state).toEqual({ step: "error", error: { code: "exited" } });
 
         connection.send.mockResolvedValue(false);

@@ -43,7 +43,7 @@ const ANIMALS: TelegramSetEntry = {
 };
 
 function library(favorites: TelegramFileEntry[]): TelegramLibrary {
-    return { gifs: [], favorites, stickerSets: [ANIMALS], emojiSets: [], complete: true };
+    return { gifs: [], favorites, stickerSets: [ANIMALS], complete: true };
 }
 
 describe("importing favorite stickers from Telegram", () => {

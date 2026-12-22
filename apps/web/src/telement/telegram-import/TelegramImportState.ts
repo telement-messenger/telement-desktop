@@ -29,7 +29,7 @@ export interface TelegramFileEntry {
     hasThumb: boolean;
 }
 
-/** An installed sticker set, or custom emoji set, of the user's Telegram account. */
+/** An installed sticker set of the user's Telegram account. */
 export interface TelegramSetEntry {
     id: string;
     title: string;
@@ -50,9 +50,7 @@ export interface TelegramLibrary {
     /** The favorite stickers, the newest first, of installed sets and others. */
     favorites: TelegramFileEntry[];
     stickerSets: TelegramSetEntry[];
-    /** Listed for a later feature; not imported yet. */
-    emojiSets: TelegramSetEntry[];
-    /** Whether every sticker set's stickers are known, which importing a set needs. */
+    /** Whether the listing ended, so that every set whose stickers could be listed has them. */
     complete: boolean;
 }
 

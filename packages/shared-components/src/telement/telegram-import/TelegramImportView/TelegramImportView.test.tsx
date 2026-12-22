@@ -24,8 +24,17 @@ import {
     type TelegramImportViewSnapshot,
 } from "./TelegramImportView";
 
-const { QrCode, QrCodeLoading, PhoneNumberInvalid, Choose, ChooseNothing, Downloading, Done, Unsupported } =
-    composeStories(stories);
+const {
+    QrCode,
+    QrCodeLoading,
+    QrCodeError,
+    PhoneNumberInvalid,
+    Choose,
+    ChooseNothing,
+    Downloading,
+    Done,
+    Unsupported,
+} = composeStories(stories);
 
 class TestViewModel extends MockViewModel<TelegramImportViewSnapshot> implements TelegramImportViewActions {
     public readonly useQr = vi.fn();
@@ -75,6 +84,31 @@ describe("TelegramImportView", () => {
         expect(screen.queryByRole("img", { name: "QR code to sign in to Telegram" })).toBeNull();
     });
 
+    it("offers Retry in place of the QR code after an error, and keeps the focus in the dialog once it is pressed", async () => {
+        const dialog = (vm: TestViewModel) => (
+            <div role="dialog" tabIndex={-1}>
+                <TelegramImportView vm={vm} />
+            </div>
+        );
+        const failed = new TestViewModel(QrCodeError.args as TelegramImportViewSnapshot);
+        const { rerender } = render(dialog(failed));
+        expect(screen.getByRole("alert")).toHaveTextContent("Can't reach Telegram. Check your connection.");
+        expect(screen.queryByRole("listitem")).toBeNull();
+        expect(screen.queryByLabelText("Getting a QR code from Telegram")).toBeNull();
+        expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+            "Sign in with phone number",
+            "Cancel",
+            "Retry",
+        ]);
+        await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+        expect(failed.useQr).toHaveBeenCalled();
+
+        rerender(dialog(new TestViewModel(QrCodeLoading.args as TelegramImportViewSnapshot)));
+        expect(screen.getByLabelText("Getting a QR code from Telegram")).toBeVisible();
+        expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+        expect(screen.getByRole("dialog")).toHaveFocus();
+    });
+
     it("switches between the QR code and the phone number, and cancels", async () => {
         const { vm, rerender } = renderView({ name: "signIn", signIn: { kind: "qr" }, pending: false });
         await userEvent.click(screen.getByRole("button", { name: "Sign in with phone number" }));
@@ -83,7 +117,7 @@ describe("TelegramImportView", () => {
         expect(vm.close).toHaveBeenCalled();
 
         const phone = new TestViewModel({
-            screen: { name: "signIn", signIn: { kind: "phone", countryCode: "+49" }, pending: false },
+            screen: { name: "signIn", signIn: { kind: "phone", countryCode: "+49", number: "" }, pending: false },
         });
         rerender(<TelegramImportView vm={phone} />);
         await userEvent.click(screen.getByRole("button", { name: "Sign in with a QR code" }));
@@ -91,7 +125,11 @@ describe("TelegramImportView", () => {
     });
 
     it("sends the phone number with its country code on Next or Enter, once it has a digit", async () => {
-        const { vm } = renderView({ name: "signIn", signIn: { kind: "phone", countryCode: "+49" }, pending: false });
+        const { vm } = renderView({
+            name: "signIn",
+            signIn: { kind: "phone", countryCode: "+49", number: "" },
+            pending: false,
+        });
         expect(screen.getByRole("textbox", { name: "Country code" })).toHaveValue("+49");
         const number = screen.getByRole("textbox", { name: "Phone number" });
         expect(number).toHaveFocus();
@@ -108,6 +146,20 @@ describe("TelegramImportView", () => {
         await userEvent.type(number, "{Enter}");
         expect(vm.submitPhone).toHaveBeenCalledTimes(2);
         expect(vm.submitPhone).toHaveBeenLastCalledWith("+1", "151 2345 4417");
+    });
+
+    it("starts with the phone number sent before, ready to send again", async () => {
+        const { vm } = renderView({
+            name: "signIn",
+            signIn: { kind: "phone", countryCode: "+1", number: "555 0100" },
+            pending: false,
+        });
+        expect(screen.getByRole("textbox", { name: "Country code" })).toHaveValue("+1");
+        const number = screen.getByRole("textbox", { name: "Phone number" });
+        expect(number).toHaveValue("555 0100");
+        expect(number).toHaveFocus();
+        await userEvent.click(screen.getByRole("button", { name: "Next" }));
+        expect(vm.submitPhone).toHaveBeenCalledWith("+1", "555 0100");
     });
 
     it("says what went wrong under the fields", () => {

@@ -43,7 +43,6 @@ const LIBRARY: TelegramLibrary = {
         },
         { id: "300", title: "Fishing trip", shortName: "Fishing", count: 16, kind: "video" },
     ],
-    emojiSets: [],
     complete: true,
 };
 
@@ -123,6 +122,25 @@ describe("TelegramImportViewModel", () => {
         expect(screen()).toMatchObject({ signIn: { kind: "qr", qrSrc: undefined } });
     });
 
+    it("takes the QR code away when nothing waits for its scan anymore, and shows the new one after Retry", async () => {
+        telegram.set({ step: "qr", url: "tg://login?token=AAA" });
+        await vi.waitFor(() => expect(screen()).toMatchObject({ signIn: { kind: "qr", qrSrc: expect.any(String) } }));
+        telegram.set({ step: "qr", error: { code: "network" } });
+        expect(screen()).toEqual({
+            name: "signIn",
+            signIn: { kind: "qr", qrSrc: undefined },
+            pending: false,
+            error: { code: "network" },
+        });
+
+        vm.useQr();
+        telegram.set({ step: "qr" });
+        telegram.set({ step: "qr", url: "tg://login?token=BBB" });
+        await vi.waitFor(() =>
+            expect(screen()).toMatchObject({ signIn: { qrSrc: "data:image/png;qr,tg://login?token=BBB" } }),
+        );
+    });
+
     it("switches to the phone number, starting with the locale's calling code, and sends it whole, whichever field has the code", () => {
         telegram.set({ step: "qr" });
         vm.usePhone();
@@ -130,7 +148,7 @@ describe("TelegramImportViewModel", () => {
         telegram.set({ step: "phone", pending: false });
         expect(screen()).toEqual({
             name: "signIn",
-            signIn: { kind: "phone", countryCode: "+49" },
+            signIn: { kind: "phone", countryCode: "+49", number: "" },
             pending: false,
             error: undefined,
         });
@@ -143,6 +161,18 @@ describe("TelegramImportViewModel", () => {
         expect(telegram.submitCode).toHaveBeenCalledWith("12345");
         vm.submitPassword(" spaces kept ");
         expect(telegram.submitPassword).toHaveBeenCalledWith(" spaces kept ");
+    });
+
+    it("goes back to the phone number as it was typed, and shows it masked when Telegram gives none", () => {
+        telegram.set({ step: "phone", pending: false });
+        vm.submitPhone("+44", "7700 900123");
+        telegram.set({ step: "code", via: "app", pending: false, error: { code: "codeExpired" } });
+        vm.usePhone();
+        telegram.set({ step: "phone", pending: false });
+        expect(screen()).toMatchObject({ signIn: { kind: "phone", countryCode: "+44", number: "7700 900123" } });
+
+        telegram.set({ step: "choosing", library: LIBRARY });
+        expect(screen()).toMatchObject({ account: "+44 770 •••• 0123" });
     });
 
     it("passes each sign-in step and its error to the view", () => {

@@ -326,7 +326,11 @@ export class TelegramImport {
                 if (error.code !== "exited") return this.set({ step: "qr", error });
                 break;
             case "choosing":
-                if (error.code !== "exited") return this.set({ ...state, error });
+                if (error.code !== "exited") {
+                    // The listing ended here: the sets it got to can be imported, and any other counts as failed
+                    this.library = { ...state.library, complete: true };
+                    return this.set({ step: "choosing", library: this.library, error });
+                }
                 break;
             case "downloading":
                 // The import goes back to the choice, or to the error when the helper stopped
@@ -367,7 +371,6 @@ export class TelegramImport {
                     gifs: filterBoolean(list(event.gifs).map(fileEntry)),
                     favorites: filterBoolean(list(event.favorites).map(fileEntry)),
                     stickerSets: filterBoolean(list(event.stickerSets).map(setEntry)),
-                    emojiSets: filterBoolean(list(event.emojiSets).map(setEntry)),
                     complete: false,
                 };
                 return this.set({ step: "choosing", library: this.library });

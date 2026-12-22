@@ -122,9 +122,14 @@ export const QrCodeLoading: Story = {
     args: { screen: { name: "signIn", signIn: { kind: "qr" }, pending: false } },
 };
 
+/** Without a connection to Telegram the code is gone, and Retry gets a new one. */
+export const QrCodeError: Story = {
+    args: { screen: { name: "signIn", signIn: { kind: "qr" }, pending: false, error: { code: "network" } } },
+};
+
 /** The phone number, after the country calling code, with a QR code as the other way. */
 export const PhoneNumber: Story = {
-    args: { screen: { name: "signIn", signIn: { kind: "phone", countryCode: "+49" }, pending: false } },
+    args: { screen: { name: "signIn", signIn: { kind: "phone", countryCode: "+49", number: "" }, pending: false } },
 };
 
 /** A phone number Telegram refused, said under the fields. */
@@ -132,7 +137,7 @@ export const PhoneNumberInvalid: Story = {
     args: {
         screen: {
             name: "signIn",
-            signIn: { kind: "phone", countryCode: "+49" },
+            signIn: { kind: "phone", countryCode: "+49", number: "" },
             pending: false,
             error: { code: "invalidPhone" },
         },

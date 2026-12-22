@@ -12,6 +12,7 @@ import { CheckboxInput, InlineSpinner, PasswordInput, TextInput } from "@vector-
 import { type ViewModel, useViewModel } from "../../../core/viewmodel";
 import { _t } from "../../../core/i18n/i18n";
 import { DialogFooterButton, DialogFooterView } from "../../core/DialogFooterView";
+import { leaveFocusOnRemoval } from "../../core/leaveFocus";
 import styles from "./TelegramImportView.module.css";
 
 /** Why a step failed, by the code Telement Desktop's Telegram session gives (see the helper's `protocol.rs`). */
@@ -42,7 +43,10 @@ export type TelegramImportSignIn =
     | { kind: "qr"; /** The QR code as an image; absent until Telegram gives a token. */ qrSrc?: string }
     | {
           kind: "phone";
-          /** The country calling code the phone number starts with, such as "+49". */ countryCode: string;
+          /** The country calling code the phone number starts with, such as "+49". */
+          countryCode: string;
+          /** The rest of the phone number, once one was sent. */
+          number: string;
       }
     | {
           kind: "code";
@@ -89,7 +93,7 @@ export interface TelegramImportViewSnapshot {
 }
 
 export interface TelegramImportViewActions {
-    /** Switches sign-in to the QR code. */
+    /** Switches sign-in to the QR code, or gets a new one after an error. */
     useQr: () => void;
     /** Switches sign-in to the phone number. */
     usePhone: () => void;
@@ -170,21 +174,24 @@ function QrSignIn({
 }: Readonly<{ vm: TelegramImportViewModel; qrSrc?: string; error?: TelegramImportViewError }>): JSX.Element {
     return (
         <>
-            <div className={styles.qr}>
-                <div className={styles.qrTile}>
-                    {qrSrc ? (
-                        <img src={qrSrc} alt={_t("telement|telegram_import|qr_alt")} className={styles.qrImage} />
-                    ) : (
-                        <InlineSpinner aria-label={_t("telement|telegram_import|qr_loading")} />
-                    )}
+            {error ? (
+                <ErrorLine error={error} />
+            ) : (
+                <div className={styles.qr}>
+                    <div className={styles.qrTile}>
+                        {qrSrc ? (
+                            <img src={qrSrc} alt={_t("telement|telegram_import|qr_alt")} className={styles.qrImage} />
+                        ) : (
+                            <InlineSpinner aria-label={_t("telement|telegram_import|qr_loading")} />
+                        )}
+                    </div>
+                    <ol className={styles.steps}>
+                        <li>{_t("telement|telegram_import|qr_step_open")}</li>
+                        <li>{_t("telement|telegram_import|qr_step_devices")}</li>
+                        <li>{_t("telement|telegram_import|qr_step_point")}</li>
+                    </ol>
                 </div>
-                <ol className={styles.steps}>
-                    <li>{_t("telement|telegram_import|qr_step_open")}</li>
-                    <li>{_t("telement|telegram_import|qr_step_devices")}</li>
-                    <li>{_t("telement|telegram_import|qr_step_point")}</li>
-                </ol>
-            </div>
-            <ErrorLine error={error} />
+            )}
             <Privacy />
             <DialogFooterView
                 className={styles.footer}
@@ -195,6 +202,11 @@ function QrSignIn({
                 }
             >
                 <DialogFooterButton onClick={vm.close}>{_t("action|cancel")}</DialogFooterButton>
+                {error && (
+                    <DialogFooterButton ref={leaveFocusOnRemoval} onClick={vm.useQr}>
+                        {_t("action|retry")}
+                    </DialogFooterButton>
+                )}
             </DialogFooterView>
         </>
     );
@@ -245,16 +257,18 @@ function SignInForm({
 function PhoneSignIn({
     vm,
     countryCode,
+    number: sentNumber,
     pending,
     error,
 }: Readonly<{
     vm: TelegramImportViewModel;
     countryCode: string;
+    number: string;
     pending: boolean;
     error?: TelegramImportViewError;
 }>): JSX.Element {
     const [code, setCode] = useState(countryCode);
-    const [number, setNumber] = useState("");
+    const [number, setNumber] = useState(sentNumber);
     return (
         <SignInForm
             vm={vm}
@@ -593,6 +607,7 @@ export function TelegramImportView({ vm }: Readonly<TelegramImportViewProps>): J
                         <PhoneSignIn
                             vm={vm}
                             countryCode={screen.signIn.countryCode}
+                            number={screen.signIn.number}
                             pending={screen.pending}
                             error={screen.error}
                         />
