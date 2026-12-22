@@ -81,6 +81,7 @@ import { SDKContextClass } from "../../contexts/SDKContextClass";
 import { type QrLoginCredentials } from "../../components/views/auth/LoginWithQR.tsx";
 import { storeAuthContext } from "../../utils/oauth/persistOAuthSettings.ts";
 import { shouldShowComponent } from "../../customisations/helpers/UIComponents";
+import { PACK_LINK_SNAPSHOT_PARAM } from "../../telement/stickers/packLink";
 
 vi.mock("../../customisations/helpers/UIComponents", async (importOriginal) => {
     const original = await importOriginal<typeof import("../../customisations/helpers/UIComponents")>();
@@ -1532,6 +1533,31 @@ describe("<MatrixChat />", () => {
                         msg: "Hello",
                         format: ShareFormat.Text,
                     });
+                });
+            });
+
+            describe("a link to a sticker pack", () => {
+                const packLink = {
+                    screen: "room/!pack:server.org",
+                    params: { [PACK_LINK_SNAPSHOT_PARAM]: "mxc://server.org/snapshot" },
+                };
+                const onNewScreen = vi.fn();
+
+                it("should open the pack over the home page when the app starts on it", async () => {
+                    await getComponentAndWaitForReady({ initialScreenAfterLogin: packLink, onNewScreen });
+
+                    expect(document.querySelector(".mx_StickerPackSheet")).toBeInTheDocument();
+                    expect(onNewScreen).toHaveBeenLastCalledWith("home", false);
+                });
+
+                it("should put the home page's address back when opened from it", async () => {
+                    const ref = createRef<MatrixChat>();
+                    getComponent({ onNewScreen }, ref);
+                    await screen.findByLabelText("User menu");
+
+                    act(() => ref.current!.showScreen(packLink.screen, packLink.params));
+
+                    expect(onNewScreen).toHaveBeenLastCalledWith("home", true);
                 });
             });
         });

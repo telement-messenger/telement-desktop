@@ -1415,7 +1415,6 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
                         },
                     },
                     component: GenericToast,
-                    className: "mx_UserNoticeToast",
                     priority: 100,
                 });
             }
@@ -1917,6 +1916,12 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
                 openStickerSheetForLink(client, { roomId: roomString, via, snapshot: packSnapshot });
                 if (this.state.page_type === PageType.RoomView && this.state.currentRoomId) {
                     this.notifyNewScreen("room/" + this.state.currentRoomId, true);
+                } else if (this.state.page_type === PageType.HomePage) {
+                    this.notifyNewScreen("home", true);
+                } else if (!this.state.page_type) {
+                    // The app started on the link, so there is no page behind the sheet yet
+                    this.screenAfterLogin = undefined;
+                    this.showScreenAfterLogin();
                 }
                 return;
             }
