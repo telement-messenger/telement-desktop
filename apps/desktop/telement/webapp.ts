@@ -13,18 +13,11 @@ Please see LICENSE files in the repository root for full details.
  */
 
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { telegramCredentials } from "../src/telement/telegramCredentials.ts";
-
-/** The file that web builds before 2026-12-17 copied into the build to tie the web app's domain to Element's apps. */
-const ELEMENT_APP_ASSOCIATION = "apple-app-site-association";
-
-/** Where the web app's build has the Element Call widget, which its webpack configuration copies from a package. */
-const ELEMENT_CALL = path.join("widgets", "element-call");
 
 /** The comment at the end of a script or stylesheet that tells developer tools where its source map is. */
 const SOURCE_MAP_COMMENT = /\n?(?:\/\/# sourceMappingURL=(\S+)|\/\*# sourceMappingURL=(\S+?) ?\*\/)\s*$/;
@@ -132,27 +125,10 @@ function findBundle(build: string): string {
     return bundle;
 }
 
-/** Lists the translation files that the app loads, which are the ones languages.json names, and languages.json. */
-function listTranslations(build: string): Set<string> {
-    const languagesFile = path.join(build, "i18n", "languages.json");
-    const languages: Record<string, string> = JSON.parse(fs.readFileSync(languagesFile, "utf8"));
-    return new Set([path.basename(languagesFile), ...Object.values(languages)]);
-}
-
-/** Finds the build of the Element Call widget that the web app's dependencies have, which the web app copies. */
-function findElementCall(webDir: string): string {
-    const packageFile = createRequire(path.resolve(webDir, "package.json")).resolve(
-        "@element-hq/element-call-embedded/package.json",
-    );
-    return path.join(path.dirname(packageFile), "dist");
-}
-
 /**
  * Copies the web app that `webDir` has built to `destination`. Webpack never clears the build's directory, so a build
  * there next to an earlier one mixes in that one's files, which nothing tells apart: this refuses it, and build.sh
- * builds into an empty one. It copies the translations that languages.json names and the files of the Element Call
- * widget that the installed version has, and leaves out hidden files and folders, and the apple-app-site-association
- * that builds before 2026-12-17 wrote.
+ * builds into an empty one. Hidden files and folders, such as .DS_Store, stay out.
  */
 export function copyWebapp(webDir: string, destination: string): void {
     const build = path.join(webDir, "webapp");
@@ -166,20 +142,8 @@ export function copyWebapp(webDir: string, destination: string): void {
                 "Delete it and build the web app again.",
         );
     }
-    const translations = listTranslations(build);
-    const elementCall = findElementCall(webDir);
-
-    function isCurrent(source: string): boolean {
-        const file = path.relative(build, source);
-        const [entry, child] = file.split(path.sep);
-        if (entry.startsWith(".")) return false;
-        if (child === undefined) return entry !== ELEMENT_APP_ASSOCIATION;
-        if (entry === "i18n") return translations.has(child);
-        const fileInElementCall = path.relative(ELEMENT_CALL, file);
-        return fileInElementCall.startsWith("..") || fs.existsSync(path.join(elementCall, fileInElementCall));
-    }
-
-    fs.cpSync(build, destination, { recursive: true, filter: isCurrent });
+    const isVisible = (source: string): boolean => !path.basename(source).startsWith(".");
+    fs.cpSync(build, destination, { recursive: true, filter: isVisible });
 }
 
 /** Removes the comment at the end of a script or stylesheet that points to a source map in the app, not on the web. */

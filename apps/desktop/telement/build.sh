@@ -14,7 +14,6 @@ else
 fi
 
 rm -rf "$desktop_dir/webapp" "$desktop_dir/webapp.asar"
-# Webpack never clears apps/web/webapp, so this leaves out what's left there of earlier builds
 node "$desktop_dir/telement/webapp.ts" copy "$web_dir" "$desktop_dir/webapp"
 # Telement's config, with what git mustn't have (the GIPHY key) from release/config.local.json or the environment
 node "$desktop_dir/telement/webapp.ts" config "$desktop_dir/telement/release" "$desktop_dir/webapp/config.json"

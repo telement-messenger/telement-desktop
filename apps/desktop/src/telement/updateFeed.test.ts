@@ -7,36 +7,28 @@ Please see LICENSE files in the repository root for full details.
 
 import { describe, expect, it } from "vitest";
 
-import { updateFeedUrl, updateFileName, WINDOWS_FEED_ASSET } from "./updateFeed.js";
+import { macFeed, updateFileName } from "./updateFeed.js";
 
-/** The feed base built into installs up to 1.12.37-1, the repository's address before it moved. */
-const BASE = "https://git.hloth.dev/valegram/telement/releases/download/latest/";
-
-describe("updateFeedUrl", () => {
-    it.each([
-        ["arm64", "telement-macos-arm64.json"],
-        ["x64", "telement-macos-x86_64.json"],
-    ])("gives a Mac on %s the JSON feed of its architecture", (arch, asset) => {
-        expect(updateFeedUrl(BASE, "darwin", arch)).toEqual({ url: `${BASE}${asset}`, serverType: "json" });
-    });
-
-    it("gives Windows the directory, where electron-updater reads its YAML feed", () => {
-        expect(updateFeedUrl(BASE, "win32", "x64")).toEqual({ url: BASE });
-        expect(WINDOWS_FEED_ASSET).toBe("telement-windows-x86_64.yml");
-    });
-
-    it("adds the slash that a base URL without one lacks", () => {
-        expect(updateFeedUrl(BASE.slice(0, -1), "darwin", "arm64")?.url).toBe(`${BASE}telement-macos-arm64.json`);
-    });
-
-    // Linux updates through apt, and no release has an app for these
-    it.each([
-        ["linux", "x64"],
-        ["win32", "arm64"],
-        ["win32", "ia32"],
-        ["darwin", "ia32"],
-    ])("has no feed on %s %s", (platform, arch) => {
-        expect(updateFeedUrl(BASE, platform, arch)).toBeNull();
+describe("macFeed", () => {
+    it("gives Squirrel.Mac the latest version and its zip, under its own version", () => {
+        const feed = JSON.parse(
+            macFeed({ version: "1.12.37-1", date: "2026-12-08T12:00:00.000Z", notes: "- Custom emoji" }, "https://z"),
+        );
+        expect(feed).toEqual({
+            currentRelease: "1.12.37-1",
+            releases: [
+                {
+                    version: "1.12.37-1",
+                    updateTo: {
+                        version: "1.12.37-1",
+                        name: "1.12.37-1",
+                        url: "https://z",
+                        pub_date: "2026-12-08T12:00:00.000Z",
+                        notes: "- Custom emoji",
+                    },
+                },
+            ],
+        });
     });
 });
 

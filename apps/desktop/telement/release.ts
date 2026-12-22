@@ -27,10 +27,14 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { macFeedAsset, updateFileName, WINDOWS_FEED_ASSET } from "../src/telement/updateFeed.ts";
+import { type FeedDetails, macFeed, updateFileName } from "../src/telement/updateFeed.ts";
 
 /** Where the files of each release are, under its tag. */
 const RELEASE_DOWNLOADS = "https://git.hloth.dev/telement/telement-desktop/releases/download/";
+
+/** The feeds that installs up to 1.12.37-1 read to find the latest version. */
+const MAC_FEED_ASSETS = { arm64: "telement-macos-arm64.json", x86_64: "telement-macos-x86_64.json" };
+const WINDOWS_FEED_ASSET = "telement-windows-x86_64.yml";
 
 /** The public key whose signatures the app's updater accepts, as a minisign public key file. */
 const MINISIGN_PUBLIC_KEY_FILE = path.join(import.meta.dirname, "release", "minisign.pub");
@@ -88,19 +92,6 @@ export function releaseFileUrl(version: string, file: string): string {
     return `${RELEASE_DOWNLOADS}telement-v${version}/${file}`;
 }
 
-interface FeedDetails {
-    version: string;
-    /** The time of the release, ISO 8601 */
-    date: string;
-    notes?: string;
-}
-
-/** The JSON feed that Squirrel.Mac, Electron's updater on macOS, reads: the latest version and its zip. */
-export function macFeed({ version, date, notes }: FeedDetails, zipUrl: string): string {
-    const updateTo = { version, name: version, url: zipUrl, pub_date: date, ...(notes ? { notes } : {}) };
-    return JSON.stringify({ currentRelease: version, releases: [{ version, updateTo }] }, null, 4) + "\n";
-}
-
 /**
  * The YAML feed that electron-updater reads on Windows: the latest version and its installer, with the installer's
  * SHA-512 in base64, which electron-updater checks the download against.
@@ -132,22 +123,19 @@ function sha512Base64(file: string): string {
 }
 
 /**
- * Writes the feeds of the release in `dir` next to its files and returns their names. Throws if a file they point at
- * is missing, unless the files are under `fileBase`, for a test, which has feeds only for the files it has.
+ * Writes the feeds of the release's files in `dir` next to them and returns their names. They point at the files under
+ * `fileBase`, if given, for a test.
  */
 export function writeFeeds(dir: string, details: FeedDetails, fileBase?: string): string[] {
     const files = releaseFiles(details.version);
     const has = (file: string): boolean => fs.existsSync(path.join(dir, file));
-    const needed = [files.macZip.arm64, files.macZip.x86_64, files.windowsSetup];
-    const missing = needed.filter((file) => !has(file));
-    if (!fileBase && missing.length > 0) throw new Error(`Missing from ${dir}: ${missing.join(", ")}`);
     const url = (file: string): string => (fileBase ? `${fileBase}${file}` : releaseFileUrl(details.version, file));
 
     const written: string[] = [];
     for (const arch of ["arm64", "x86_64"] as const) {
         if (!has(files.macZip[arch])) continue;
-        fs.writeFileSync(path.join(dir, macFeedAsset(arch)), macFeed(details, url(files.macZip[arch])));
-        written.push(macFeedAsset(arch));
+        fs.writeFileSync(path.join(dir, MAC_FEED_ASSETS[arch]), macFeed(details, url(files.macZip[arch])));
+        written.push(MAC_FEED_ASSETS[arch]);
     }
     if (has(files.windowsSetup)) {
         const setup = path.join(dir, files.windowsSetup);

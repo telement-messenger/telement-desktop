@@ -852,7 +852,7 @@ A pin: `PUT /_matrix/client/v3/user/{userId}/rooms/{roomId}/tags/m.favourite` wi
     - Element's push gateway (`https://matrix.org/_matrix/push/v1/notify`) and Firebase project, which Telement's own replace on phones (TL-NTF-016);
     - Element Pro's probe of `<server>/.well-known/element/element.json` (TL-FND-018);
     - Element's MapTiler key. The homeserver's `.well-known` tile server (`m.tile_server`, else the unstable `org.matrix.msc3488.tile_server`) wins over the config's `map_style_url`, OpenFreeMap.
-- Also removed: the web app's `apple-app-site-association` and `.well-known/assetlinks.json`, which tied its domain to Element's mobile apps, and Element's apps in its web manifest (TL-FND-007, TL-NTF-008). Verified links or an https OAuth redirect for Telement's phone apps would need files of their own on `telement.hloth.dev` (TL-SEC-001).
+- Also removed: the web app's `apple-app-site-association` and `.well-known/assetlinks.json`, which tied its domain to Element's mobile apps, and Element's apps in its web manifest (TL-FND-007). Verified links or an https OAuth redirect for Telement's phone apps would need files of their own on `telement.hloth.dev` (TL-SEC-001).
 
 **Data and interop:** A GIPHY search as sent:
 

@@ -75,17 +75,17 @@ This area covers getting into Telement and keeping the account safe: the welcome
 
 **Behavior:**
 
-- Desktop registers with the system only the schemes its build variant lists (`protocols` in `build.json`): `dev.hloth.telement` alone. A second scheme there would be accepted as an older `scheme://` form. Upstream always registered `element://` as well.
+- Desktop registers with the system only its build variant's scheme (`protocols` in `build.json`), `dev.hloth.telement`. Upstream registers `element://` as well.
 - A link on the scheme opens the app keeping only the link's query (sign-in returns) and fragment (deep links such as `dev.hloth.telement:/#/room/#matrix:matrix.org`); any other path is dropped. Links on other schemes are ignored and logged.
 - Legacy SSO (`m.login.sso`) and CAS (servers without next-generation auth) open the identity provider in the browser and show "Go to your browser to complete sign in" with a spinner until the browser returns.
 - Legacy SSO and CAS return through Telement's scheme, as OAuth does, but with a double slash: the `redirectUrl` is `dev.hloth.telement://vector/webapp/?element-desktop-ssoid=<id>#<fragment after login>`. Upstream hardcoded `element:`, which Telement doesn't register, so the browser had no app to return to (or opened Element Desktop).
 - Several Desktop profiles can be signed in at once. Each running instance writes `<session id>: <profile folder>` to `sso-sessions.json` in the default data folder (one entry per profile, the latest). A callback finds its profile from the `element-desktop-ssoid` query parameter (legacy SSO) or from the `state` suffix `:element-desktop-ssoid:<id>` (OAuth, in the query or the fragment, whichever `response_mode` the server used).
 - The Linux desktop file declares `MimeType=x-scheme-handler/dev.hloth.telement;`.
-- Unpackaged runs keep Element's `io.element.desktop` and `element`. In a browser build the SSO return is the page itself (upstream).
+- Unpackaged runs keep Element's `io.element.desktop`. In a browser build the SSO return is the page itself (upstream).
 
 **Data and interop:**
 
-- `apps/desktop/telement/release/build.json`: `"protocols": ["dev.hloth.telement"]`, written into `package.json` as `electron_protocol` `dev.hloth.telement`, with no `electron_legacy_protocol`.
+- `apps/desktop/telement/release/build.json`: `"protocols": ["dev.hloth.telement"]`, written into `package.json` as `electron_protocol` `dev.hloth.telement`.
 - Query parameter `element-desktop-ssoid` (legacy SSO, on a `dev.hloth.telement://` return); OAuth `state` suffix `:element-desktop-ssoid:<uuid>` (on a `dev.hloth.telement:/` return). Both belong to Desktop's profiles; an app without them sends neither.
 - `sso-sessions.json`: `{ "<uuid>": "<profile folder>" }`.
 - Upstream local storage keys kept for the SSO return: `mx_sso_hs_url`, `mx_sso_is_url`, `mx_sso_idp_id`.
@@ -94,7 +94,7 @@ This area covers getting into Telement and keeping the account safe: the welcome
 
 **Desktop reference:**
 
-- Code: [protocol.ts](../apps/desktop/src/protocol.ts), [build-config.ts](../apps/desktop/src/build-config.ts) (`legacyProtocol`), [electron-builder.ts](../apps/desktop/electron-builder.ts), [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx) (`getSSOCallbackUrl`, `startSingleSignOn`), [telement-desktop.desktop](../apps/desktop/telement/release/telement-desktop.desktop).
+- Code: [protocol.ts](../apps/desktop/src/protocol.ts), [build-config.ts](../apps/desktop/src/build-config.ts), [electron-builder.ts](../apps/desktop/electron-builder.ts), [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx) (`getSSOCallbackUrl`, `startSingleSignOn`), [telement-desktop.desktop](../apps/desktop/telement/release/telement-desktop.desktop).
 - TELEMENT.md: [What makes it Telement](../TELEMENT.md#what-makes-it-telement).
 - Tests: [protocol.test.ts](../apps/desktop/src/protocol.test.ts), [ElectronPlatform.test.ts](../apps/web/src/vector/platform/ElectronPlatform.test.ts), [build-config.test.ts](../apps/desktop/src/build-config.test.ts), [variant.test.ts](../apps/desktop/src/telement/variant.test.ts).
 

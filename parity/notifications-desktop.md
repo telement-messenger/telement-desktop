@@ -276,8 +276,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 **Behavior:**
 
 - `build.sh` builds the web app (unless `--reuse-web`), copies it into `webapp`, writes its config (TL-FND-011), builds the media helper for every target, gets the Windows C runtime for `--win`, generates the third-party notices, deletes source maps, packs `webapp.asar`, then runs electron-builder with `VARIANT_PATH=telement/release/build.json` and `NX_SKIP_NX_CACHE=true`. Extra arguments go to electron-builder.
-- Shipped: only the bundle `index.html` loads, the translations `languages.json` names and the installed Element Call widget's files; no source maps.
-- Desktop's copy of the web build leaves out the hidden files and folders at its top level (such as `.well-known` and `.DS_Store`) and the stale `apple-app-site-association` that older web builds left in `apps/web/webapp`, so nothing ties it to Element's apps (TL-FND-007).
+- Shipped: the web build, made in an empty `apps/web/webapp` (one that also has an earlier build's bundle is refused), without source maps, hidden files and hidden folders.
 - Stylesheets and scripts are built in ASCII, because nothing states the encoding of a file inside the `.asar`.
 - Packing stops without the third-party notices or the media helper build.
 - macOS: DMG (LZFSE, `ULFO`) and zip, signed with the first "Developer ID Application" identity (`CSC_NAME` picks one, `CSC_IDENTITY_AUTO_DISCOVERY=false` builds unsigned) and notarized when `APPLE_KEYCHAIN_PROFILE` and `APPLE_TEAM_ID` are set. A single-architecture app keeps only its own Seshat build. Camera and microphone prompts: "Telement uses the camera for video messages and calls." and "Telement uses the microphone for voice and video messages and calls.".
@@ -511,7 +510,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 **Data and interop:**
 
-- Scheme `dev.hloth.telement`; query parameter `element-desktop-ssoid`; store file `sso-sessions.json` in the user data folder; `package.json` `electron_protocol` and `electron_legacy_protocol` (absent).
+- Scheme `dev.hloth.telement`; query parameter `element-desktop-ssoid`; store file `sso-sessions.json` in the user data folder; `package.json` `electron_protocol`.
 - Links Telement writes into messages are `https://matrix.to/#/…`, which every Matrix client reads; the app's own scheme never goes into messages.
 
 **Settings:** None.

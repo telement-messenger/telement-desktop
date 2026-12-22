@@ -24,14 +24,7 @@ export default class ProtocolHandler {
     private readonly store: Record<string, string> = {};
     private readonly sessionId: string;
 
-    /**
-     * @param protocol - URL scheme used for OIDC callbacks and deep links.
-     * @param legacyProtocol - Older `scheme://` URL scheme also accepted for deep links, if the build has one.
-     */
-    public constructor(
-        private readonly protocol: string,
-        private readonly legacyProtocol?: string,
-    ) {
+    public constructor(private readonly protocol: string) {
         if (process.platform === "darwin") {
             // Protocol handler for macos
             app.on("open-url", (ev, url) => {
@@ -55,30 +48,17 @@ export default class ProtocolHandler {
     }
 
     private checkArgIsUrl = (arg: string): boolean => {
-        return (
-            arg.startsWith(`${this.protocol}:/`) ||
-            (this.legacyProtocol !== undefined && arg.startsWith(`${this.legacyProtocol}://`))
-        );
+        return arg.startsWith(`${this.protocol}:/`);
     };
-
-    private isOwnProtocol(protocol: string): boolean {
-        return this.registeredProtocols.some((registered) => protocol === `${registered}:`);
-    }
-
-    private get registeredProtocols(): string[] {
-        return this.legacyProtocol === undefined ? [this.protocol] : [this.protocol, this.legacyProtocol];
-    }
 
     private setAsDefaultProtocolClient(parsedArgs: Args): void {
         const args = getArgsForProtocolRegistration(parsedArgs);
-        for (const protocol of this.registeredProtocols) {
-            if (app.isPackaged) {
-                app.setAsDefaultProtocolClient(protocol, process.execPath, args);
-            } else if (process.platform === "win32") {
-                // on Mac/Linux this would just cause the electron binary to open
-                // special handler for running without being packaged, e.g `electron .` by passing our app path to electron
-                app.setAsDefaultProtocolClient(protocol, process.execPath, [app.getAppPath(), ...args]);
-            }
+        if (app.isPackaged) {
+            app.setAsDefaultProtocolClient(this.protocol, process.execPath, args);
+        } else if (process.platform === "win32") {
+            // on Mac/Linux this would just cause the electron binary to open
+            // special handler for running without being packaged, e.g `electron .` by passing our app path to electron
+            app.setAsDefaultProtocolClient(this.protocol, process.execPath, [app.getAppPath(), ...args]);
         }
     }
 
@@ -96,7 +76,7 @@ export default class ProtocolHandler {
         // sanity check: we only register for the one protocol, so we shouldn't
         // be getting anything else unless the user is forcing a URL to open
         // with the Element app.
-        if (!this.isOwnProtocol(parsed.protocol)) {
+        if (parsed.protocol !== `${this.protocol}:`) {
             console.log("Ignoring unexpected protocol: ", parsed.protocol);
             return false;
         }
@@ -159,10 +139,10 @@ export default class ProtocolHandler {
 
     public getProfileFromDeeplink(args: string[]): string | undefined {
         // check if we are passed a profile in the SSO callback url
-        const deeplinkUrl = args.find(this.checkArgIsUrl);
+        const deeplinkUrl = args.find((arg) => arg.startsWith(`${this.protocol}:/`));
         if (deeplinkUrl?.includes(SEARCH_PARAM)) {
             const parsedUrl = new URL(deeplinkUrl);
-            if (this.isOwnProtocol(parsedUrl.protocol)) {
+            if (parsedUrl.protocol === `${this.protocol}:`) {
                 const store = this.readStore();
                 let sessionId = parsedUrl.searchParams.get(SEARCH_PARAM);
                 if (!sessionId) {

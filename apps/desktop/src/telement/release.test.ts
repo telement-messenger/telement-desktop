@@ -17,7 +17,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
     aptUploadCommand,
     checkReleaseVersion,
-    macFeed,
     prepareRelease,
     releaseFiles,
     releaseFileUrl,
@@ -25,7 +24,6 @@ import {
     windowsFeed,
     writeFeeds,
 } from "../../telement/release.ts";
-import { updateFeedUrl, WINDOWS_CHANNEL, WINDOWS_FEED_ASSET } from "./updateFeed.js";
 
 const DATE = "2026-12-08T12:00:00.000Z";
 
@@ -52,8 +50,8 @@ async function readWindowsFeed(feed: string): Promise<{ requested: string; versi
         },
     };
     const updater = { channel: null, isAddNoCacheQuery: false };
-    const { url } = updateFeedUrl(LEGACY_FEED_BASE, "win32", "x64")!;
-    const provider = new GenericProvider({ provider: "generic", url, channel: WINDOWS_CHANNEL }, updater as never, {
+    const options = { provider: "generic" as const, url: LEGACY_FEED_BASE, channel: "telement-windows-x86_64" };
+    const provider = new GenericProvider(options, updater as never, {
         executor: executor as never,
         platform: "win32",
         isUseMultipleRangeRequest: false,
@@ -79,25 +77,6 @@ describe("release", () => {
         expect(releaseFileUrl("1.12.37-1", "telement-v1.12.37-1-macos-arm64.zip")).toBe(
             "https://git.hloth.dev/telement/telement-desktop/releases/download/telement-v1.12.37-1/telement-v1.12.37-1-macos-arm64.zip",
         );
-    });
-
-    it("gives Squirrel.Mac the latest version and its zip, under its own version", () => {
-        const feed = JSON.parse(macFeed({ version: "1.12.37-1", date: DATE, notes: "- Custom emoji" }, "https://z"));
-        expect(feed).toEqual({
-            currentRelease: "1.12.37-1",
-            releases: [
-                {
-                    version: "1.12.37-1",
-                    updateTo: {
-                        version: "1.12.37-1",
-                        name: "1.12.37-1",
-                        url: "https://z",
-                        pub_date: DATE,
-                        notes: "- Custom emoji",
-                    },
-                },
-            ],
-        });
     });
 
     it("gives electron-updater the latest version and its installer, where the app looks for them", async () => {
@@ -135,12 +114,16 @@ describe("release", () => {
 
             const written = writeFeeds(dir, { version: "1.12.37-1", date: DATE });
 
-            expect(written).toEqual(["telement-macos-arm64.json", "telement-macos-x86_64.json", WINDOWS_FEED_ASSET]);
+            expect(written).toEqual([
+                "telement-macos-arm64.json",
+                "telement-macos-x86_64.json",
+                "telement-windows-x86_64.yml",
+            ]);
             for (const arch of ["arm64", "x86_64"] as const) {
                 const feed = JSON.parse(fs.readFileSync(path.join(dir, `telement-macos-${arch}.json`), "utf8"));
                 expect(feed.releases[0].updateTo.url).toBe(releaseFileUrl("1.12.37-1", files.macZip[arch]));
             }
-            const windows = fs.readFileSync(path.join(dir, WINDOWS_FEED_ASSET), "utf8");
+            const windows = fs.readFileSync(path.join(dir, "telement-windows-x86_64.yml"), "utf8");
             const sha512 = createHash("sha512").update("installer").digest("base64");
             expect(windows).toContain(`    sha512: "${sha512}"\n    size: 9\n`);
             expect((await readWindowsFeed(windows)).installer).toBe(releaseFileUrl("1.12.37-1", files.windowsSetup));
@@ -155,13 +138,6 @@ describe("release", () => {
             expect(written).toEqual(["telement-macos-arm64.json"]);
             const feed = JSON.parse(fs.readFileSync(path.join(dir, "telement-macos-arm64.json"), "utf8"));
             expect(feed.releases[0].updateTo.url).toBe(`http://localhost:8765/${files.macZip.arm64}`);
-        });
-
-        it("names the files it lacks", () => {
-            fs.writeFileSync(path.join(dir, files.macZip.arm64), "");
-            expect(() => writeFeeds(dir, { version: "1.12.37-1", date: DATE })).toThrow(
-                `Missing from ${dir}: ${files.macZip.x86_64}, ${files.windowsSetup}`,
-            );
         });
     });
 
@@ -214,7 +190,11 @@ describe("release", () => {
                 files.web,
             ]);
             expect(signatures).toEqual(assets.map((file) => `${file}.minisig`));
-            expect(feeds).toEqual(["telement-macos-arm64.json", "telement-macos-x86_64.json", WINDOWS_FEED_ASSET]);
+            expect(feeds).toEqual([
+                "telement-macos-arm64.json",
+                "telement-macos-x86_64.json",
+                "telement-windows-x86_64.yml",
+            ]);
             for (const file of [...signatures, ...feeds]) expect(fs.existsSync(path.join(dir, file))).toBe(true);
         });
     });

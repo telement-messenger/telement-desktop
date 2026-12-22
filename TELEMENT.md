@@ -325,7 +325,7 @@ The script builds the web app, the [media helper](#media-helper) and the third-p
 ### What makes it Telement
 
 - `apps/desktop/telement/release/build.json` is the build variant: app ID `dev.hloth.telement`, product name Telement, Linux package `telement-desktop`, and the single URL scheme `dev.hloth.telement`. Electron derives the profile directory from the product name (`~/Library/Application Support/Telement` on macOS).
-- Unlike upstream, Desktop registers only the variant's schemes, never `element://`. A second scheme in the variant counts as the legacy `scheme://` form, and Telement has none.
+- Unlike upstream, Desktop registers and opens only the variant's scheme, never `element://`.
 - Single sign-on in the browser (a homeserver without OAuth login, through SSO or CAS) returns to the app through the scheme Desktop reports, as OAuth login does. Upstream's web app sends it to `element://`, which Telement doesn't register.
 - `apps/desktop/telement/release/config.json` is the web app config embedded in Desktop. Compared with Element's (`element.io/release/config.json`):
     - It keeps the matrix.org homeserver, Element's identity server (`vector.im`) and integration manager (Scalar).

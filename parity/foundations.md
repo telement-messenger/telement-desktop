@@ -165,7 +165,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 - The incompatible browser page says "Use a Matrix client on your phone instead" (or "Or use a Matrix client on your phone" after the desktop option).
 - Login with a QR code says "Open your Matrix client on your mobile device" (or "…on your other device").
 - Element X is the only Element app Telement names, and only the mobile guide keeps an App Store banner, Element X's (`app-id=id1631335820`). A test fails if a file the web app ships names Element Classic or Element Pro (`id1083446067`, `im.vector.app`, `id6502951615`, `io.element.enterprise`).
-- Removed: the `mobile_guide_app_variant` config (Element Classic or Element Pro), the Element Classic App Store banner on the static error pages, the web manifest's `related_applications`, and `apple-app-site-association` and `.well-known/assetlinks.json`, which tied the web app's domain to Element's apps. Desktop packs neither of the last two, not even stale copies (TL-NTF-008).
+- Removed: the `mobile_guide_app_variant` config (Element Classic or Element Pro), the Element Classic App Store banner on the static error pages, the web manifest's `related_applications`, and `apple-app-site-association` and `.well-known/assetlinks.json`, which tied the web app's domain to Element's apps.
 - To do once Telement's phone apps exist: point these prompts, `mobile_builds`, the App Store banner and the manifest's `related_applications` to them, and let the mobile guide's sign-in button open them ([open question 9](porting-guide.md#open-questions)).
 
 **Data and interop:**
