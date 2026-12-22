@@ -378,11 +378,16 @@ describe("StickerPickerView", () => {
         },
     );
 
-    it("says when a search finds nothing", () => {
+    it("says when a search finds nothing, in the middle of what the search field leaves", () => {
         renderPicker({ query: "zebra", sections: [] });
 
         expect(screen.getByRole("status")).toHaveTextContent("No stickers found");
         expect(screen.queryByRole("grid")).toBeNull();
+        const state = screen.getByRole("status").getBoundingClientRect();
+        expect([state.top, state.bottom]).toEqual([
+            screen.getByRole("textbox").parentElement!.getBoundingClientRect().bottom,
+            screen.getByRole("region").getBoundingClientRect().bottom,
+        ]);
     });
 
     it("ends the strip with Create a pack", async () => {

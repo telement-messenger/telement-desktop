@@ -46,10 +46,10 @@ class TestGifPickerViewModel extends TestViewModel<GifPickerViewSnapshot> implem
     public readonly dismissPrivacyNotice = vi.fn();
 }
 
-const renderPicker = (changes: Partial<GifPickerViewSnapshot> = {}) => {
+const renderPicker = (changes: Partial<GifPickerViewSnapshot> = {}, onRoomKeyDown?: () => void) => {
     const vm = new TestGifPickerViewModel({ ...SNAPSHOT, ...changes });
     const result = render(
-        <div style={{ width: 340 }}>
+        <div style={{ width: 340 }} onKeyDown={onRoomKeyDown}>
             <GifPickerView vm={vm} />
         </div>,
     );
@@ -120,13 +120,16 @@ describe("GifPickerView", () => {
     });
 
     it("searches as the user types anywhere, at once with Enter, in GIPHY's 50 characters at most", async () => {
-        const { vm } = renderPicker();
+        // The room around the docked drawer types the keys that reach it into its composer
+        const onRoomKeyDown = vi.fn();
+        const { vm } = renderPicker({}, onRoomKeyDown);
         const search = screen.getByRole("textbox", { name: "Search GIFs" });
         within(screen.getByRole("tablist")).getByRole("tab", { name: "Trending" }).focus();
 
         await userEvent.keyboard("c");
 
         expect(search).toHaveFocus();
+        expect(onRoomKeyDown).not.toHaveBeenCalled();
         expect(vm.search).toHaveBeenLastCalledWith("c");
         await userEvent.keyboard("at[Enter]");
         expect(vm.search).toHaveBeenLastCalledWith("cat");
@@ -329,6 +332,11 @@ describe("GifPickerView", () => {
 
             expect(within(screen.getByRole("status")).getByText(line)).toBeVisible();
             expect(screen.queryByRole("grid")).toBeNull();
+            const state = screen.getByRole("status").getBoundingClientRect();
+            expect([state.top, state.bottom]).toEqual([
+                screen.getByRole("textbox").parentElement!.getBoundingClientRect().bottom,
+                screen.getByRole("region").getBoundingClientRect().bottom,
+            ]);
             if (retry) {
                 await userEvent.click(screen.getByRole("button", { name: "Retry" }));
                 expect(vm.retry).toHaveBeenCalled();

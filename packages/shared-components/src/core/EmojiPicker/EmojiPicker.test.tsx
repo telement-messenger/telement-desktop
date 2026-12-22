@@ -526,6 +526,26 @@ describe("EmojiPicker", function () {
             expect(search).toHaveValue("Hea");
         });
 
+        it("keeps a key typed on a category or an emoji from what is around it, such as the room's composer", async () => {
+            const onKeyDown = vi.fn();
+            render(
+                <div onKeyDown={onKeyDown}>
+                    <EmojiPicker onChoose={vi.fn()} onFinished={vi.fn()} />
+                </div>,
+            );
+            const search = screen.getByRole("textbox", { name: "Search" });
+            const [emoji] = await screen.findAllByRole("button", { name: "😀" });
+
+            for (const element of [emoji, screen.getByRole("tab", { name: "😀" })]) {
+                element.focus();
+                await realKeyboard.keyboard("h");
+                expect(search).toHaveFocus();
+            }
+
+            expect(search).toHaveValue("hh");
+            expect(onKeyDown).not.toHaveBeenCalled();
+        });
+
         it("types into the search field from an emoji too, after the query there is", async () => {
             const { container } = await renderPicker();
             const search = screen.getByRole("textbox", { name: "Search" });
@@ -563,7 +583,7 @@ describe("EmojiPicker", function () {
             const tab = screen.getByRole("tab", { name: "🐕" });
             tab.focus();
 
-            await realKeyboard.keyboard("{Control>}a{/Control}{Alt>}a{/Alt}{Meta>}a{/Meta}");
+            await realKeyboard.keyboard("{Control>}a{/Control}{Meta>}a{/Meta}");
             expect(tab).toHaveFocus();
 
             await realKeyboard.keyboard(" ");
@@ -927,6 +947,28 @@ describe("EmojiPicker", function () {
                 expect(screen.getByRole("tab", { name: "🐕" })).toHaveAttribute("aria-selected", "true"),
             );
             expect(screen.getByRole("tab", { name: "😀" })).toHaveAttribute("aria-selected", "false");
+        });
+
+        it("says when no emoji matches the query, in the middle of what the search field leaves", async () => {
+            const { input } = await renderPicker({ showQuickReactions: false });
+
+            await userEvent.type(input, "xqzt");
+
+            expect(await screen.findByRole("status")).toHaveTextContent("No emoji found");
+            expect(screen.queryByRole("grid")).toBeNull();
+            const state = screen.getByRole("status").getBoundingClientRect();
+            expect([state.top, state.bottom]).toEqual([
+                input.parentElement!.getBoundingClientRect().bottom,
+                screen.getByRole("region", { name: "Emoji picker" }).getBoundingClientRect().bottom,
+            ]);
+            expect(document.getElementById(input.getAttribute("aria-controls")!)).toContainElement(
+                screen.getByRole("status"),
+            );
+
+            await userEvent.clear(input);
+
+            await waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
+            expect(screen.queryByRole("status")).toBeNull();
         });
 
         it("scrolls back to the search field and the best matches when the query changes", async () => {

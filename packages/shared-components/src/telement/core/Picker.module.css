@@ -12,6 +12,23 @@ Please see LICENSE files in the repository root for full details.
     block-size: min(450px, 80vh);
 }
 
+/* A column, so that what shows in place of the grid, such as an empty search, fills what the search field leaves */
+.body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: scroll;
+}
+
+.body > * {
+    flex-shrink: 0;
+}
+
 .search {
     margin: var(--cpd-space-2x) var(--cpd-space-2x) 0;
+}
+
+/* A line in the middle of what the search field leaves, such as that a search found nothing */
+.state {
+    flex: 1;
 }

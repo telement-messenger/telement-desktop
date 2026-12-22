@@ -28,8 +28,7 @@
 }
 
 .body {
-    flex: 1;
-    overflow-y: scroll;
+    composes: body from "../../telement/core/Picker.module.css";
 }
 
 /*
@@ -38,6 +37,10 @@
  */
 .groups {
     padding: 0 var(--cpd-space-2x) var(--cpd-space-2x);
+}
+
+.noResults {
+    composes: state from "../../telement/core/Picker.module.css";
 }
 
 /*

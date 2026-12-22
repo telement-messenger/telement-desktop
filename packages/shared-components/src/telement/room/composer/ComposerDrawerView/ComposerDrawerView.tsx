@@ -12,6 +12,7 @@ import { SidebarIcon } from "@vector-im/compound-design-tokens/assets/web/icons"
 
 import { type ViewModel, useViewModel } from "../../../../core/viewmodel";
 import { _t } from "../../../../core/i18n/i18n";
+import { typeIntoSearch } from "../../../core/pickerSearch";
 import styles from "./ComposerDrawerView.module.css";
 
 /** A tab of the drawer. */
@@ -71,9 +72,9 @@ interface ComposerDrawerViewProps {
 
 /**
  * The composer's emoji, stickers and GIFs drawer, as in Telegram for macOS: the active tab's content above a row of
- * tabs, and, where it can be docked, a button that docks it in the side pane. Arrow keys move between tabs. Content
- * with a search, such as the emoji picker, puts its `SearchFieldView` in its own scroll container so that the search
- * scrolls away with the results.
+ * tabs, and, where it can be docked, a button that docks it in the side pane. Arrow keys move between tabs, and typing
+ * on them goes to the content's search. Content with a search, such as the emoji picker, puts its `SearchFieldView` in
+ * its own scroll container so that the search scrolls away with the results.
  */
 export function ComposerDrawerView({
     vm,
@@ -83,6 +84,7 @@ export function ComposerDrawerView({
 }: Readonly<ComposerDrawerViewProps>): JSX.Element {
     const { tabs, activeTab, canDock } = useViewModel(vm);
     const baseId = useId();
+    const panelRef = useRef<HTMLDivElement>(null);
     const tabRefs = useRef(new Map<string, HTMLButtonElement>());
     const tabId = (id: string): string => `${baseId}-tab-${id}`;
     const panelId = `${baseId}-panel`;
@@ -99,8 +101,17 @@ export function ComposerDrawerView({
     };
 
     return (
-        <div className={classNames(className, styles.drawer, { [styles.docked]: docked })}>
-            <div role="tabpanel" id={panelId} aria-labelledby={tabId(activeTab)} className={styles.panel}>
+        <div
+            className={classNames(className, styles.drawer, { [styles.docked]: docked })}
+            onKeyDown={(event) => typeIntoSearch(event, panelRef.current?.querySelector("input"))}
+        >
+            <div
+                ref={panelRef}
+                role="tabpanel"
+                id={panelId}
+                aria-labelledby={tabId(activeTab)}
+                className={styles.panel}
+            >
                 {children}
             </div>
             <div className={styles.bar}>

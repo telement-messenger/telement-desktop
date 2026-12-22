@@ -7,6 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { composeStories } from "@storybook/react-vite";
+import userEvent from "@testing-library/user-event";
 import { fireEvent, render, screen } from "@test-utils";
 import { describe, expect, it, vi } from "vitest";
 // The layout assertions need the real spacing tokens, Compound's pill radius and Telement's radius tokens
@@ -169,6 +170,51 @@ describe("ComposerDrawerView", () => {
         fireEvent.keyDown(screen.getByRole("tab", { name: "GIFs" }), { key: "ArrowRight" });
         expect(vm.onTabSelected).toHaveBeenLastCalledWith("emoji");
         expect(screen.getByRole("tab", { name: "Emoji" })).toHaveFocus();
+    });
+
+    it("types into its content's search from its tabs and dock button, and keeps the key from the room around it", async () => {
+        const onRoomKeyDown = vi.fn();
+        render(
+            <div onKeyDown={onRoomKeyDown}>
+                <ComposerDrawerView vm={createVm({ canDock: true })}>
+                    <EmojiPicker onChoose={vi.fn()} onFinished={vi.fn()} showQuickReactions={false} />
+                </ComposerDrawerView>
+            </div>,
+        );
+        const search = screen.getByRole("textbox", { name: "Search" });
+
+        for (const [element, typed] of [
+            [screen.getByRole("tab", { name: "Emoji" }), "c"],
+            [screen.getByRole("button", { name: "Keep on the side" }), "ca"],
+        ] as const) {
+            element.focus();
+            await userEvent.keyboard(typed.at(-1)!);
+            expect(search).toHaveFocus();
+            expect(search).toHaveValue(typed);
+        }
+        expect(onRoomKeyDown).not.toHaveBeenCalled();
+        // A dead key, and a letter that a Mac types with Option
+        for (const key of [{ key: "Dead" }, { key: "ą", altKey: true }]) {
+            screen.getByRole("tab", { name: "Emoji" }).focus();
+            fireEvent.keyDown(document.activeElement!, key);
+            expect(search).toHaveFocus();
+        }
+        expect(onRoomKeyDown).not.toHaveBeenCalled();
+    });
+
+    it("leaves what is typed on its tabs alone while its content has no search", async () => {
+        const onRoomKeyDown = vi.fn();
+        render(
+            <div onKeyDown={onRoomKeyDown}>
+                <ComposerDrawerView vm={createVm()} />
+            </div>,
+        );
+        screen.getByRole("tab", { name: "Emoji" }).focus();
+
+        await userEvent.keyboard("c");
+
+        expect(screen.getByRole("tab", { name: "Emoji" })).toHaveFocus();
+        expect(onRoomKeyDown).toHaveBeenCalledTimes(1);
     });
 
     it("offers to dock itself in the side pane after its tabs, where it can", () => {

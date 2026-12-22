@@ -267,6 +267,9 @@
         "composer": {
             "dock": "Keep on the side"
         },
+        "emoji": {
+            "no_results": "No emoji found"
+        },
         "gifs": {
             "bad_key": "GIF search isn't available right now.",
             "gif_options": "GIF options",

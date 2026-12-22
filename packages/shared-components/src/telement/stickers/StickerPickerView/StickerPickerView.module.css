@@ -23,8 +23,7 @@ Please see LICENSE files in the repository root for full details.
 }
 
 .body {
-    flex: 1;
-    overflow-y: scroll;
+    composes: body from "../../core/Picker.module.css";
 }
 
 .search {
@@ -141,6 +140,5 @@ Please see LICENSE files in the repository root for full details.
 }
 
 .noResults {
-    block-size: auto;
-    padding-block: var(--cpd-space-6x);
+    composes: state from "../../core/Picker.module.css";
 }

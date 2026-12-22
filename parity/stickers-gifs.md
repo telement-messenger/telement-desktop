@@ -50,7 +50,7 @@ Related entries: the drawer and its tabs (TL-CMP-007, TL-CMP-008, TL-CMP-009), s
     - a query with emoji finds the stickers carrying any of them, ignoring skin tones and U+FE0F;
     - any other query finds the stickers carrying any of the 40 emoji the emoji picker's search ranks best for it, and those whose body or shortcode contains it, ignoring case;
     - the stickers found, once each by image URL, show without a header, followed by each pack whose name contains the query, whole and under its header;
-    - nothing found: a magnifier and "No stickers found", which screen readers hear.
+    - nothing found: "No stickers found" (TL-CMP-008).
 - In a room with an `m.room.encryption` state event, until dismissed once per account, a notice (lock-off icon, 13px secondary text): "Stickers aren't end-to-end encrypted. Your server can see which ones you send." with a "Dismiss" ×.
 - With nothing to show: a sticker glyph, "No sticker packs yet", "Create a pack from your own pictures, or click a sticker in a chat to add its pack." and a primary "Create a pack" button.
 - Accessibility: a region named "Stickers" with a tab list named "Sticker packs" and a grid; each sticker is a button named by its emoji (space-separated), else its body, else "Sticker". Arrow keys move through the grid, and focus follows the pointer.

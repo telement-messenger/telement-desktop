@@ -6,7 +6,7 @@
  */
 
 import { type Meta, type StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { fn, userEvent } from "storybook/test";
 
 import { EmojiPicker } from "./EmojiPicker";
 
@@ -53,5 +53,12 @@ export const DisabledEmoji: Story = {
 export const HideQuickReactions: Story = {
     args: {
         showQuickReactions: false,
+    },
+};
+
+/** A search that no emoji matches. */
+export const NoResults: Story = {
+    play: async ({ canvas }) => {
+        await userEvent.type(canvas.getByRole("textbox", { name: "Search" }), "xqzt");
     },
 };

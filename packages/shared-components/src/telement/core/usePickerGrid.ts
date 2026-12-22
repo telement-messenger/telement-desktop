@@ -13,7 +13,7 @@ import {
     type RovingGridIndexProviderProps,
     RovingStateActionType,
 } from "../../core/roving";
-import { isSearchKey, useReleaseSearchFocus } from "./pickerSearch";
+import { typeIntoSearch, useReleaseSearchFocus } from "./pickerSearch";
 
 /** The row an item's button is in: its cell's parent. */
 const rowOf = (node?: Element): Element | undefined => node?.parentElement?.parentElement ?? undefined;
@@ -68,11 +68,7 @@ export function usePickerGrid({
     const onKeyDown = useCallback(
         (event: KeyboardEvent, state: RovingState, dispatch: Dispatch<RovingAction>): void => {
             const search = searchRef.current;
-            if (search && event.target !== search && isSearchKey(event, query)) {
-                search.focus();
-                search.setSelectionRange(search.value.length, search.value.length);
-                return;
-            }
+            if (typeIntoSearch(event, search)) return;
 
             // Down from the strip goes to the grid, up to the search field below it, as Tab can't reach it in a menu
             const tab = event.target instanceof HTMLElement ? event.target.closest("[role=tab]") : null;
@@ -108,7 +104,7 @@ export function usePickerGrid({
                 openContextMenu(item);
             }
         },
-        [searchRef, query, showHighlight, setShowHighlight],
+        [searchRef, showHighlight, setShowHighlight],
     );
 
     // While typing in the search, the arrows move the marked item without taking the focus from the field

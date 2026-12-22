@@ -20,7 +20,7 @@ import React, {
 import { DATA_BY_CATEGORY, getEmojiFromUnicode, type Emoji as IEmoji } from "@matrix-org/emojibase-bindings";
 import { Virtuoso, type Components, type VirtuosoHandle } from "react-virtuoso";
 import { Heading } from "@vector-im/compound-web";
-import { HistoryIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { HistoryIcon, SearchIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import classNames from "classnames";
 
 import { _t, _td } from "../i18n/i18n";
@@ -39,7 +39,8 @@ import { QuickReactions } from "./QuickReactions";
 import { Emoji } from "./Emoji";
 import { type ButtonEvent } from "./RovingButton";
 import styles from "./EmojiPicker.module.css";
-import { isSearchKey, useReleaseSearchFocus } from "../../telement/core/pickerSearch";
+import { EmptyStateView } from "../../telement/core/EmptyStateView";
+import { typeIntoSearch, useReleaseSearchFocus } from "../../telement/core/pickerSearch";
 import { useTopSection } from "../../telement/core/useTopSection";
 
 const ZERO_WIDTH_JOINER = "\u200D";
@@ -324,14 +325,9 @@ export function EmojiPicker({
 
     const onKeyDown = useCallback(
         (ev: React.KeyboardEvent, state: RovingState, dispatch: Dispatch<RovingAction>): void => {
-            // Typing anywhere else in the picker searches: the field takes the focus before the key's default action,
-            // so the browser types the key into it
+            // Typing anywhere else in the picker searches
             const search = searchRef.current;
-            if (search && ev.target !== search && isSearchKey(ev, filter)) {
-                search.focus();
-                search.setSelectionRange(search.value.length, search.value.length);
-                return;
-            }
+            if (typeIntoSearch(ev, search)) return;
 
             // From a category tab, Up goes to the search field (Tab can't reach it in a menu) and Down into that tab's
             // category
@@ -370,7 +366,7 @@ export function EmojiPicker({
                 }
             }
         },
-        [filter, getCategoryEntry, showHighlight],
+        [getCategoryEntry, showHighlight],
     );
 
     const shouldMoveFocus = useCallback((): boolean => {
@@ -538,8 +534,16 @@ export function EmojiPicker({
                             releaseFocus={releaseSearchFocus}
                             controlsId={pickerBodyId}
                         />
-                        <div id={pickerBodyId} className={styles.groups}>
-                            {scrollElement && (
+                        <div id={pickerBodyId} className={items.length > 0 ? styles.groups : styles.noResults}>
+                            {items.length === 0 && (
+                                <EmptyStateView
+                                    size="compact"
+                                    Icon={SearchIcon}
+                                    description={_t("telement|emoji|no_results")}
+                                    role="status"
+                                />
+                            )}
+                            {scrollElement && items.length > 0 && (
                                 <Virtuoso
                                     ref={virtuosoRef}
                                     customScrollParent={scrollElement}
