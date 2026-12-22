@@ -84,11 +84,11 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
     - Unread: mark-as-unread icon, "Congrats! You don’t have any unread messages".
     - Invites: envelope icon, "You don't have any unread invites".
     - Mentions: @ icon, "You don't have any unread mentions".
-    - Low priority: arrow-down icon, "No chats yet", "Get started by messaging someone or by creating a room".
+    - Low priority: arrow-down icon, "No low priority chats", with the same description as People and Rooms.
 - Every empty filter has an outline "Clear filters" button with a filter icon, which turns the filter off.
 - The panel size of the shared empty state (TL-FND-038): 56px icon tile, 20px semibold title, 15px secondary description, buttons stacked at the text's width, centered both ways in the list.
 
-**Data and interop:** None (local presentation only). String: `telement|room_list|clear_filters`.
+**Data and interop:** None (local presentation only). Strings: `telement|room_list|clear_filters`, `telement|room_list|no_low_priority`.
 
 **Settings:** None.
 

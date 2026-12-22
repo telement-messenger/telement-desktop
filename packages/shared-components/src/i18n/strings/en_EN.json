@@ -319,6 +319,7 @@
             "more_options": {
                 "notifications": "Notifications"
             },
+            "no_low_priority": "No low priority chats",
             "search_with_shortcut": "Search (%(shortcut)s)",
             "sync_status": {
                 "updating": "Updating…",

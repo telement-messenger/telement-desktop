@@ -31,6 +31,7 @@ const {
     EmptyUnreadFilter,
     EmptyInvitesFilter,
     EmptyMentionsFilter,
+    EmptyLowPriorityFilter,
     UnreadActivityBelow,
 } = composeStories(stories);
 
@@ -105,6 +106,13 @@ describe("<RoomListView />", () => {
         expect(container).toMatchSnapshot();
     });
 
+    it("says that no chat is low priority, rather than that there are no chats", () => {
+        renderWithMockContext(<EmptyLowPriorityFilter />);
+        expect(screen.getByTestId("empty-room-list")).toHaveTextContent(
+            "No low priority chatsYou can deselect filters in order to see your other chatsClear filters",
+        );
+    });
+
     it("should call onToggleFilter when filter is clicked", async () => {
         const user = userEvent.setup();
         renderWithMockContext(<Default />);
@@ -149,8 +157,7 @@ describe("<RoomListView />", () => {
         ["unread", EmptyUnreadFilter],
         ["invites", EmptyInvitesFilter],
         ["mentions", EmptyMentionsFilter],
-        // The unread story with the low priority filter on, whose empty state is the unfiltered list's text
-        ["low_priority", EmptyUnreadFilter],
+        ["low_priority", EmptyLowPriorityFilter],
     ] as const)("offers only to clear filters when the %s filter has no rooms", async (filterId, Story) => {
         const user = userEvent.setup();
         renderWithMockContext(<Story filterIds={[filterId]} activeFilterId={filterId} />);

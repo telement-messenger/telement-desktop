@@ -199,6 +199,14 @@ export const EmptyMentionsFilter: Story = {
     },
 };
 
+export const EmptyLowPriorityFilter: Story = {
+    args: {
+        isRoomListEmpty: true,
+        filterIds: ["low_priority", "people"],
+        activeFilterId: "low_priority",
+    },
+};
+
 export const SmallFlatList: Story = {
     args: {
         roomIds: mockSmallListRoomIds,
