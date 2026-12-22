@@ -163,6 +163,30 @@
         "upstream": "Permission Required",
         "telement": "Permission required"
     },
+    "create_room|join_rule_public_label": {
+        "upstream": "Anyone can join, including people outside your organisation.",
+        "telement": "Anyone can join, including people outside your organization."
+    },
+    "create_room|join_rule_public_parent_space_label": {
+        "upstream": "Anyone can join, including people outside your organisation, not just members of <SpaceName/>.",
+        "telement": "Anyone can join, including people outside your organization, not just members of <SpaceName/>."
+    },
+    "create_space|add_details_prompt": {
+        "upstream": "Add some details to help people recognise it.",
+        "telement": "Add some details to help people recognize it."
+    },
+    "create_space|add_existing_rooms_heading": {
+        "upstream": "What do you want to organise?",
+        "telement": "What do you want to organize?"
+    },
+    "create_space|personal_space_description": {
+        "upstream": "A private space to organise your rooms",
+        "telement": "A private space to organize your rooms"
+    },
+    "create_space|public_description": {
+        "upstream": "Anyone can join, including people outside your organisation. Best for communities",
+        "telement": "Anyone can join, including people outside your organization. Best for communities"
+    },
     "devtools|active_widgets": {
         "upstream": "Active Widgets",
         "telement": "Active widgets"
@@ -263,6 +287,10 @@
         "upstream": "Set up Secure Backup",
         "telement": "Set up secure backup"
     },
+    "encryption|verification|cancelling": {
+        "upstream": "Cancelling…",
+        "telement": "Canceling…"
+    },
     "encryption|verification|complete_action": {
         "upstream": "Got It",
         "telement": "Got it"
@@ -274,6 +302,10 @@
     "encryption|verification|manual|no_userid": {
         "upstream": "Unable to verify device - cannot find our User ID",
         "telement": "Unable to verify device - cannot find our user ID"
+    },
+    "encryption|verification|other_party_cancelled": {
+        "upstream": "The other party cancelled the verification.",
+        "telement": "The other party canceled the verification."
     },
     "encryption|verification|request_toast_accept_user": {
         "upstream": "Verify User",
@@ -317,7 +349,11 @@
     },
     "export_chat|cancelled": {
         "upstream": "Export Cancelled",
-        "telement": "Export cancelled"
+        "telement": "Export canceled"
+    },
+    "export_chat|cancelled_detail": {
+        "upstream": "The export was cancelled successfully",
+        "telement": "The export was canceled successfully"
     },
     "export_chat|current_timeline": {
         "upstream": "Current Timeline",
@@ -358,6 +394,10 @@
     "integration_manager|use_im_default": {
         "upstream": "Use an integration manager <b>(%(serverName)s)</b> to manage bots, widgets, and sticker packs.",
         "telement": "Use an integration manager <b>(%(serverName)s)</b> to manage bots and widgets."
+    },
+    "invite|invalid_address": {
+        "upstream": "Unrecognised address",
+        "telement": "Unrecognized address"
     },
     "invite|recents_section": {
         "upstream": "Recent Conversations",
@@ -434,6 +474,14 @@
     "leave_room_dialog|leave_space_title": {
         "upstream": "Leave '%(spaceName)s'?",
         "telement": "Leave %(spaceName)s?"
+    },
+    "leave_room_dialog|room_rejoin_warning_restricted": {
+        "upstream": "This room is restricted and cannot be rejoined unless you are in one of its authorised spaces or invited.",
+        "telement": "This room is restricted and cannot be rejoined unless you are in one of its authorized spaces or invited."
+    },
+    "leave_room_dialog|space_rejoin_warning_restricted": {
+        "upstream": "This space is restricted and cannot be rejoined unless you are in one of its authorised spaces or invited.",
+        "telement": "This space is restricted and cannot be rejoined unless you are in one of its authorized spaces or invited."
     },
     "lightbox|rotate_left": {
         "upstream": "Rotate Left",
@@ -939,9 +987,25 @@
         "upstream": "Command Help",
         "telement": "Command help"
     },
+    "slash_command|part_unknown_alias": {
+        "upstream": "Unrecognised room address: %(roomAlias)s",
+        "telement": "Unrecognized room address: %(roomAlias)s"
+    },
+    "slash_command|rainbow": {
+        "upstream": "Sends the given message coloured as a rainbow",
+        "telement": "Sends the given message colored as a rainbow"
+    },
+    "slash_command|rainbowme": {
+        "upstream": "Sends the given emote coloured as a rainbow",
+        "telement": "Sends the given emote colored as a rainbow"
+    },
     "slash_command|unknown_command": {
         "upstream": "Unknown Command",
         "telement": "Unknown command"
+    },
+    "slash_command|unknown_command_detail": {
+        "upstream": "Unrecognised command: %(commandText)s",
+        "telement": "Unrecognized command: %(commandText)s"
     },
     "space|add_existing_room_space|dm_heading": {
         "upstream": "Direct Messages",

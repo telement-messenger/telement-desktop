@@ -524,13 +524,13 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 **Behavior:**
 
-- 278 overrides, each keyed by translation key, record the upstream English they were written against (`upstream`) and Telement's (`telement`). They cover the strings of apps/web and shared-components.
+- 294 overrides, each keyed by translation key, record the upstream English they were written against (`upstream`) and Telement's (`telement`). They cover the strings of apps/web and shared-components.
 - Telement's text also shows where another language falls back to English. Other languages keep their translations, and a deployment's custom translations still win.
 - Rules and examples:
     - starting a chat: "Start chat" → "New message";
     - signing out of this device: "Remove this device" → "Sign out" (`action|sign_out`, `action|remove_this_device`), "Are you sure you want to remove this device?" → "Are you sure you want to sign out?", "Remove this device anyway" → "Sign out anyway"; other devices keep "Remove this session";
     - sentence case: "Change Password" → "Change password", "Create Account" → "Create account", "Single Sign On" → "Single sign-on", "Leave Space" → "Leave space";
-    - American spelling in Settings and in the room, message and call menus and controls: "Start-up and window behaviour" → "Start-up and window behavior", "Minimise call" → "Minimize call", "authorised" → "authorized";
+    - American spelling in Settings, dialogs, slash commands, and the room, message and call menus and controls: "Start-up and window behaviour" → "Start-up and window behavior", "Minimise call" → "Minimize call", "authorised" → "authorized", "outside your organisation" → "outside your organization", "Unrecognised command" → "Unrecognized command";
     - media devices: "Input devices" → "Microphones", "Output devices" → "Speakers", "Audio Output" → "Speaker", "No Webcams detected" → "No cameras detected", "webcam" → "camera" everywhere;
     - "Autoplay videos" → "Autoplay video messages"; "Set timezone" → "Time zone";
     - no quotes around names, no space before an ellipsis: "Leave '%(roomName)s'?" → "Leave %(roomName)s?"; "%(displayName)s is typing …" → "%(displayName)s is typing…";
