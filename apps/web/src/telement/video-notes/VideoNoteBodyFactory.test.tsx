@@ -142,14 +142,14 @@ describe("VideoNoteBodyFactory", () => {
             expect(document.getElementById("mx_PersistedElement_container")).toContainElement(pause);
         });
 
-        it("closes the player and says so when its video can't be loaded", () => {
+        it("closes the player and says so when its video can't be loaded", async () => {
             renderWithPlayer();
             fireEvent.click(screen.getByRole("button", { name: "Play video message" }));
 
             fireEvent.error(document.querySelector("video")!);
 
             expect(MessagePlayer.instance.track).toBeNull();
-            expect(screen.getByText(/^This video can't be played here/)).toBeInTheDocument();
+            expect(await screen.findByText(/^This video can't be played here/)).toBeInTheDocument();
         });
     });
 });

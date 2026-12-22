@@ -16,23 +16,33 @@ Please see LICENSE files in the repository root for full details.
     align-items: center;
     gap: var(--cpd-space-2x);
     box-sizing: border-box;
-    block-size: 64px;
+    min-block-size: 64px;
     padding: 0 var(--cpd-space-3x);
     background-color: var(--cpd-color-bg-canvas-default);
     border-block-end: var(--cpd-border-width-1) solid var(--cpd-color-gray-400);
     box-shadow: 0 var(--cpd-space-2x) var(--cpd-space-6x) calc(var(--cpd-space-2x) * -1) rgb(27, 29, 34, 0.1);
 
-    &:has(> .main:hover) {
+    &:has(.main:hover) {
         background-color: var(--cpd-color-bg-action-tertiary-hovered);
 
         --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
     }
 
-    &:has(> .main:active) {
+    &:has(.main:active) {
         background-color: var(--cpd-color-bg-action-tertiary-selected);
 
         --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
     }
+}
+
+/* What the narrow pane changes, without the speed menu, which a container would keep under the timeline */
+.message {
+    display: flex;
+    flex: 1;
+    align-self: stretch;
+    align-items: center;
+    gap: inherit;
+    container-type: inline-size;
 }
 
 .controls {
@@ -41,14 +51,21 @@ Please see LICENSE files in the repository root for full details.
     align-items: center;
 }
 
+/* Without room for a short name beside the three 36px buttons, Previous and Next leave their place to it */
+@container (width < calc(116px + 8rem)) {
+    .controls .step {
+        display: none;
+    }
+}
+
 /* The message: who sent it, then what it is and how far it has played, which shows it in its chat */
 .main {
     display: flex;
     flex: 1;
     flex-direction: column;
+    align-self: stretch;
     justify-content: center;
     min-inline-size: 0;
-    block-size: 100%;
     padding: 0;
     border: none;
     background: transparent;
@@ -73,8 +90,14 @@ Please see LICENSE files in the repository root for full details.
     white-space: nowrap;
 }
 
+.kind {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Digits of one width, so that the time doesn't move the text as it counts */
 .time {
+    flex: none;
     font-variant-numeric: tabular-nums;
 }
 

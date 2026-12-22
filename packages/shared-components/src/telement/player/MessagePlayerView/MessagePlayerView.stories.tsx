@@ -29,6 +29,7 @@ const MessagePlayerViewWrapperImpl = ({
     openMessage,
     sender,
     kind,
+    loading,
     time,
     hasPrevious,
     hasNext,
@@ -37,8 +38,8 @@ const MessagePlayerViewWrapperImpl = ({
     const [speed, setSpeedState] = useState(initialSpeed);
     const [progress, setProgress] = useState(initialProgress);
     const snapshot = useMemo(
-        () => ({ sender, kind, time, hasPrevious, hasNext, playing, speed, progress }),
-        [sender, kind, time, hasPrevious, hasNext, playing, speed, progress],
+        () => ({ sender, kind, loading, time, hasPrevious, hasNext, playing, speed, progress }),
+        [sender, kind, loading, time, hasPrevious, hasNext, playing, speed, progress],
     );
     const actions = useMemo(
         () => ({
@@ -82,6 +83,7 @@ const meta = {
         sender: "Leo",
         kind: "voice",
         playing: true,
+        loading: false,
         progress: 0.4,
         time: "0:06",
         hasPrevious: true,
@@ -112,4 +114,20 @@ export const PausedFaster: Story = {
 /** The first message of its chat, with a long name. */
 export const LongName: Story = {
     args: { sender: "Konstantin Alexandrovich Rozhdestvensky-Petrov", hasPrevious: false, progress: 0.05 },
+};
+
+/** The next message is downloading. */
+export const LoadingNext: Story = {
+    args: { playing: false, loading: true, progress: 1, time: "0:15" },
+};
+
+/** Beside the right panel in a default window. */
+export const Narrow: Story = {
+    decorators: [
+        (Story) => (
+            <div style={{ inlineSize: "266px" }}>
+                <Story />
+            </div>
+        ),
+    ],
 };

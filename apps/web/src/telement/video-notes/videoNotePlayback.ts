@@ -20,8 +20,9 @@ export interface VideoNotePlayer {
     /**
      * Plays it with sound from the start.
      * @param cancel Aborts once it is no longer wanted, which keeps it from starting once its video is decrypted.
+     * @returns once it plays, or can't.
      */
-    playFromStart(cancel?: AbortSignal): void;
+    playFromStart(cancel?: AbortSignal): Promise<void>;
 }
 
 const notesInTimeline = new Map<MatrixEvent, VideoNotePlayer[]>();
@@ -60,10 +61,8 @@ export function pauseVideoNotes(): void {
 /**
  * Plays the note of this event with sound from the start, if the timeline shows it.
  * @param cancel Aborts once the note is no longer wanted, while its video may still be decrypting.
- * @returns whether it did.
+ * @returns once it plays or can't, or undefined if the timeline doesn't show it.
  */
-export function playVideoNote(event: MatrixEvent, cancel?: AbortSignal): boolean {
-    const player = notesInTimeline.get(event)?.[0];
-    player?.playFromStart(cancel);
-    return !!player;
+export function playVideoNote(event: MatrixEvent, cancel?: AbortSignal): Promise<void> | undefined {
+    return notesInTimeline.get(event)?.[0].playFromStart(cancel);
 }

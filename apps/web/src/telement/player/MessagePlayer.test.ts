@@ -73,6 +73,21 @@ const voice = (id: string, fields?: Record<string, unknown>, content?: Record<st
     );
 const note = (id: string): MatrixEvent =>
     message(id, { "msgtype": "m.video", "org.interferolog.circle": true, "url": `mxc://example.org/${id}` });
+/** A round video message's view model, playing with sound. */
+const videoNote = (event: MatrixEvent) =>
+    ({
+        event,
+        playing: true as boolean,
+        currentTimeSeconds: 2,
+        durationSeconds: 8,
+        subscribe: vi.fn((_listener: () => void) => () => {}),
+        subscribeToEnd: vi.fn((_listener: () => void) => () => {}),
+        resume: vi.fn(),
+        pause: vi.fn(),
+        seekTo: vi.fn(),
+        stop: vi.fn(),
+        dispose: vi.fn(),
+    }) satisfies PlayableVideoNote;
 const text = (id: string): MatrixEvent => message(id, { msgtype: "m.text", body: "Nice view" });
 
 describe("MessagePlayer", () => {
@@ -213,6 +228,81 @@ describe("MessagePlayer", () => {
         expect(player.track?.event).toBe(second);
     });
 
+    it("goes on past messages that don't load, both ways and as one ends", async () => {
+        const [first, missing, malformed, last] = [
+            voice("$first"),
+            voice("$missing"),
+            note("$malformed"),
+            voice("$last"),
+        ];
+        events = [first, missing, malformed, last];
+        const firstPlayback = shown(first);
+        const lastPlayback = shown(last);
+        vi.mocked(playDetachedVideoNote).mockRejectedValue(new Error("No file"));
+        vi.spyOn(logger, "warn").mockImplementation(() => {});
+        firstPlayback.setState(PlaybackState.Playing);
+
+        await player.next();
+        expect(player.track?.event).toBe(last);
+        await player.previous();
+        expect(player.track?.event).toBe(first);
+
+        firstPlayback.setState(PlaybackState.Playing);
+        firstPlayback.setState(PlaybackState.Stopped);
+        await vi.waitFor(() => expect(lastPlayback.play).toHaveBeenCalledTimes(2));
+        expect(player.track?.event).toBe(last);
+        vi.mocked(playDetachedVideoNote).mockReset();
+    });
+
+    it("says while the next message downloads, once, however often it is asked for", async () => {
+        const [first, second] = [voice("$first"), voice("$second")];
+        events = [first, second];
+        shown(first).setState(PlaybackState.Playing);
+        const file = Promise.withResolvers<Blob>();
+        const onDownload = vi.fn(() => file.promise);
+        download = onDownload;
+        vi.spyOn(PlaybackManager.instance, "createEventPlayback").mockReturnValue(
+            new MockedPlayback(PlaybackState.Stopped, 10, 0) as unknown as Playback,
+        );
+        const loading: boolean[] = [];
+        player.on(MessagePlayerEvent.Update, () => loading.push(player.loading));
+
+        const next = player.next();
+        expect(loading.at(-1)).toBe(true);
+        await player.next();
+        await player.previous();
+        expect(player.track?.event).toBe(first);
+
+        file.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) } as unknown as Blob);
+        await next;
+        expect(player.track?.event).toBe(second);
+        expect(loading.at(-1)).toBe(false);
+        expect(onDownload).toHaveBeenCalledTimes(1);
+    });
+
+    it("pauses for a call, and doesn't start the message still loading over it", async () => {
+        const [first, second] = [voice("$first"), voice("$second")];
+        events = [first, second];
+        shown(first).setState(PlaybackState.Playing);
+        const pauseAll = vi.spyOn(PlaybackManager.instance, "pauseAllExcept").mockImplementation(() => {});
+        const file = Promise.withResolvers<Blob>();
+        download = () => file.promise;
+        const secondPlayback = new MockedPlayback(PlaybackState.Stopped, 10, 0);
+        vi.spyOn(PlaybackManager.instance, "createEventPlayback").mockReturnValue(
+            secondPlayback as unknown as Playback,
+        );
+
+        const next = player.next();
+        player.pauseForCall();
+        expect(pauseAll).toHaveBeenCalledWith();
+        expect(player.loading).toBe(false);
+        file.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) } as unknown as Blob);
+        await next;
+
+        expect(player.track?.event).toBe(first);
+        expect(secondPlayback.play).not.toHaveBeenCalled();
+    });
+
     it("keeps the track when the next voice message's file can't be downloaded", async () => {
         const [first, second] = [voice("$first"), voice("$second")];
         events = [first, second];
@@ -225,6 +315,7 @@ describe("MessagePlayer", () => {
         expect(warn).toHaveBeenCalled();
         expect(createEventPlayback).not.toHaveBeenCalled();
         expect(player.track?.event).toBe(first);
+        expect(player.loading).toBe(false);
     });
 
     it.each([
@@ -295,17 +386,18 @@ describe("MessagePlayer", () => {
         expect(secondPlayback.play).toHaveBeenCalled();
     });
 
-    it("skips redacted and undecryptable messages", async () => {
+    it("skips redacted and undecryptable messages, and those without a file", async () => {
         const [first, last] = [voice("$first"), voice("$last")];
         const redacted = voice("$redacted", { isRedacted: () => true });
         const undecryptable = voice("$undecryptable", { isDecryptionFailure: () => true });
-        events = [first, redacted, undecryptable];
+        const fileless = voice("$fileless", {}, { url: undefined });
+        events = [first, redacted, undecryptable, fileless];
         shown(redacted);
         shown(undecryptable);
         shown(first).setState(PlaybackState.Playing);
         expect(player.hasNext).toBe(false);
 
-        events = [first, redacted, undecryptable, last];
+        events = [first, redacted, undecryptable, fileless, last];
         const lastPlayback = shown(last);
         await player.next();
 
@@ -335,7 +427,7 @@ describe("MessagePlayer", () => {
         const [first, shownNote, hiddenNote] = [voice("$first"), note("$shown"), note("$hidden")];
         events = [first, shownNote, hiddenNote];
         const playback = shown(first);
-        const noteView = { pause: vi.fn(), playFromStart: vi.fn() };
+        const noteView = { pause: vi.fn(), playFromStart: vi.fn().mockResolvedValue(undefined) };
         const unregister = registerVideoNote(shownNote, noteView);
         playback.setState(PlaybackState.Playing);
 
@@ -350,23 +442,7 @@ describe("MessagePlayer", () => {
     it("keeps a round video message that plays with sound, as the track, until it stops or another plays", () => {
         const shownNote = note("$shown");
         events = [shownNote, voice("$after")];
-        let listener: () => void = () => {};
-        const view = {
-            event: shownNote,
-            playing: true,
-            currentTimeSeconds: 2,
-            durationSeconds: 8,
-            subscribe: vi.fn((callback: () => void) => {
-                listener = callback;
-                return () => {};
-            }),
-            subscribeToEnd: vi.fn(() => () => {}),
-            resume: vi.fn(),
-            pause: vi.fn(),
-            seekTo: vi.fn(),
-            stop: vi.fn(),
-            dispose: vi.fn(),
-        } satisfies PlayableVideoNote;
+        const view = videoNote(shownNote);
         const onUpdate = vi.fn();
         player.on(MessagePlayerEvent.Update, onUpdate);
 
@@ -375,7 +451,7 @@ describe("MessagePlayer", () => {
         expect(player.videoNoteFor("$shown")).toBe(view);
         expect(player.videoNoteFor("$after")).toBeUndefined();
         expect(player.hasNext).toBe(true);
-        listener();
+        view.subscribe.mock.calls[0][0]();
         expect(onUpdate).toHaveBeenCalledTimes(2);
 
         void player.seek(5);
@@ -393,23 +469,7 @@ describe("MessagePlayer", () => {
     it("keeps a round video message that ended as the track until the next message replaces it", async () => {
         const [ended, next] = [note("$ended"), voice("$next")];
         events = [ended, next];
-        let onEnd: () => void = () => {};
-        const view = {
-            event: ended,
-            playing: true as boolean,
-            currentTimeSeconds: 8,
-            durationSeconds: 8,
-            subscribe: vi.fn(() => () => {}),
-            subscribeToEnd: vi.fn((callback: () => void) => {
-                onEnd = callback;
-                return () => {};
-            }),
-            resume: vi.fn(),
-            pause: vi.fn(),
-            seekTo: vi.fn(),
-            stop: vi.fn(),
-            dispose: vi.fn(),
-        } satisfies PlayableVideoNote;
+        const view = videoNote(ended);
         const file = Promise.withResolvers<Blob>();
         download = () => file.promise;
         const nextPlayback = new MockedPlayback(PlaybackState.Stopped, 10, 0);
@@ -417,7 +477,7 @@ describe("MessagePlayer", () => {
         player.followVideoNote(view);
 
         view.playing = false;
-        onEnd();
+        view.subscribeToEnd.mock.calls[0][0]();
         expect(player.track).toMatchObject({ kind: "video", event: ended, playing: false });
         expect(view.dispose).not.toHaveBeenCalled();
 
@@ -425,6 +485,46 @@ describe("MessagePlayer", () => {
         await vi.waitFor(() => expect(player.track).toMatchObject({ kind: "voice", event: next }));
         // No tile shows the note that ended, so it goes once the next message replaces it
         expect(view.dispose).toHaveBeenCalled();
+    });
+
+    it("goes on past a round video message it stepped to whose video can't be played, and closes for one the user started", async () => {
+        const [first, broken, last] = [voice("$first"), note("$broken"), voice("$last")];
+        events = [first, broken, last];
+        const firstPlayback = shown(first);
+        const lastPlayback = shown(last);
+        const view = videoNote(broken);
+        vi.mocked(playDetachedVideoNote).mockImplementation(async () => player.followVideoNote(view));
+        lastPlayback.setState(PlaybackState.Playing);
+
+        await player.previous();
+        expect(player.track?.event).toBe(broken);
+        await player.passOverVideoNote(view);
+        expect(player.track?.event).toBe(first);
+        expect(firstPlayback.play).toHaveBeenCalled();
+
+        player.followVideoNote(view);
+        await player.passOverVideoNote(view);
+        expect(player.track).toBeNull();
+        vi.mocked(playDetachedVideoNote).mockReset();
+    });
+
+    it("keeps loading the message the user went on to when the round video message before it can't be played", async () => {
+        const [broken, last] = [note("$broken"), voice("$last")];
+        events = [broken, last];
+        const view = videoNote(broken);
+        const file = Promise.withResolvers<Blob>();
+        download = () => file.promise;
+        vi.spyOn(PlaybackManager.instance, "createEventPlayback").mockReturnValue(
+            new MockedPlayback(PlaybackState.Stopped, 10, 0) as unknown as Playback,
+        );
+        player.followVideoNote(view);
+
+        const next = player.next();
+        const passedOver = player.passOverVideoNote(view);
+        file.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) } as unknown as Blob);
+        await Promise.all([next, passedOver]);
+
+        expect(player.track?.event).toBe(last);
     });
 
     it("plays at the speed the device changes to", () => {
@@ -534,7 +634,7 @@ describe("MessagePlayer", () => {
         const [first, shownNote] = [voice("$first"), note("$shown")];
         events = [first, shownNote];
         shown(first).setState(PlaybackState.Playing);
-        const noteView = { pause: vi.fn(), playFromStart: vi.fn((_cancel?: AbortSignal) => {}) };
+        const noteView = { pause: vi.fn(), playFromStart: vi.fn(async (_cancel?: AbortSignal) => {}) };
         const unregister = registerVideoNote(shownNote, noteView);
 
         await player.next();

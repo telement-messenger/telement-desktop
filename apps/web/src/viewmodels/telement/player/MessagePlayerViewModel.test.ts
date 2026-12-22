@@ -23,6 +23,7 @@ vi.mock("../../../telement/media/playbackSpeed", () => ({ setPlaybackSpeed: vi.f
 describe("MessagePlayerViewModel", () => {
     let player: EventEmitter & {
         track: PlayerTrack | null;
+        loading: boolean;
         hasPrevious: boolean;
         hasNext: boolean;
         playbackSpeed: number;
@@ -46,6 +47,7 @@ describe("MessagePlayerViewModel", () => {
     beforeEach(() => {
         player = Object.assign(new EventEmitter(), {
             track: track({}),
+            loading: false,
             hasPrevious: false,
             hasNext: true,
             playbackSpeed: 1.5,
@@ -68,6 +70,7 @@ describe("MessagePlayerViewModel", () => {
             sender: "Leo",
             kind: "voice",
             playing: true,
+            loading: false,
             progress: 0.4,
             time: "0:06",
             hasPrevious: false,
@@ -79,10 +82,11 @@ describe("MessagePlayerViewModel", () => {
     it("follows the player as the message plays on, pauses, or another one plays", () => {
         player.track = track({ kind: "video", playing: false, positionSeconds: 75, durationSeconds: 100 });
         player.hasPrevious = true;
+        player.loading = true;
         player.emit(MessagePlayerEvent.Update);
 
         expect(vm.getSnapshot()).toMatchObject({ kind: "video", playing: false, progress: 0.75, time: "1:15" });
-        expect(vm.getSnapshot().hasPrevious).toBe(true);
+        expect(vm.getSnapshot()).toMatchObject({ hasPrevious: true, loading: true });
     });
 
     it("shows the time played in whole seconds, as videos do", () => {

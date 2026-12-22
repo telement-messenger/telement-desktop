@@ -34,6 +34,7 @@ function snapshotOf(player: MessagePlayer): MessagePlayerViewSnapshot {
         sender: track ? getSenderName(track.event) : "",
         kind: track?.kind ?? "voice",
         playing: track?.playing ?? false,
+        loading: player.loading,
         progress: duration > 0 ? Math.min(1, position / duration) : 0,
         time: formatVideoTime(position),
         hasPrevious: player.hasPrevious,

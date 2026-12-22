@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type CSSProperties, type JSX, useRef, useState } from "react";
 import classNames from "classnames";
-import { IconButton } from "@vector-im/compound-web";
+import { IconButton, InlineSpinner } from "@vector-im/compound-web";
 import { CloseIcon, PauseSolidIcon, PlaySolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { _t } from "../../../core/i18n/i18n";
@@ -29,6 +29,8 @@ export interface MessagePlayerViewSnapshot {
     kind: "voice" | "video";
     /** Whether it plays now. */
     playing: boolean;
+    /** Whether the message before or after it is loading, to play in its place. */
+    loading: boolean;
     /** How far it has played, from 0 to 1. */
     progress: number;
     /** How far it has played, as the timeline shows lengths: "0:07". */
@@ -169,7 +171,8 @@ function SpeedMenu({ vm, speed }: Readonly<{ vm: MessagePlayerViewModel; speed: 
 
 /**
  * The player's pane under the chat's header, made like the pinned messages banner: previous, play or pause, next, the
- * sender and kind with the time (opens the message), the speed menu and close, over a draggable progress line.
+ * sender and kind with the time (opens the message), the speed menu and close, over a draggable progress line. A
+ * narrow pane leaves out previous and next, so that the sender's name fits.
  *
  * @example
  * ```tsx
@@ -177,46 +180,58 @@ function SpeedMenu({ vm, speed }: Readonly<{ vm: MessagePlayerViewModel; speed: 
  * ```
  */
 export function MessagePlayerView({ vm, className }: Readonly<MessagePlayerViewProps>): JSX.Element {
-    const { sender, kind, playing, progress, time, hasPrevious, hasNext, speed } = useViewModel(vm);
+    const { sender, kind, playing, loading, progress, time, hasPrevious, hasNext, speed } = useViewModel(vm);
     const kindLabel = kind === "voice" ? _t("telement|player|voice_message") : _t("telement|player|video_message");
+    const playLabel = loading ? _t("common|loading") : playing ? _t("action|pause") : _t("action|play");
 
     return (
         <div className={classNames(styles.pane, className)} role="region" aria-label={_t("telement|player|label")}>
-            <div className={styles.controls}>
-                <IconButton
-                    {...controlIconButtonProps}
-                    disabled={!hasPrevious}
-                    onClick={vm.previous}
-                    tooltip={_t("telement|player|previous")}
-                    aria-label={_t("telement|player|previous")}
-                >
-                    <PreviousIcon />
-                </IconButton>
-                <IconButton
-                    {...controlIconButtonProps}
-                    onClick={vm.togglePlay}
-                    tooltip={playing ? _t("action|pause") : _t("action|play")}
-                    aria-label={playing ? _t("action|pause") : _t("action|play")}
-                >
-                    {playing ? <PauseSolidIcon /> : <PlaySolidIcon />}
-                </IconButton>
-                <IconButton
-                    {...controlIconButtonProps}
-                    disabled={!hasNext}
-                    onClick={vm.next}
-                    tooltip={_t("telement|player|next")}
-                    aria-label={_t("telement|player|next")}
-                >
-                    <NextIcon />
-                </IconButton>
+            <div className={styles.message}>
+                <div className={styles.controls}>
+                    <IconButton
+                        {...controlIconButtonProps}
+                        className={styles.step}
+                        disabled={loading || !hasPrevious}
+                        onClick={vm.previous}
+                        tooltip={_t("telement|player|previous")}
+                        aria-label={_t("telement|player|previous")}
+                    >
+                        <PreviousIcon />
+                    </IconButton>
+                    <IconButton
+                        {...controlIconButtonProps}
+                        aria-disabled={loading || undefined}
+                        onClick={loading ? undefined : vm.togglePlay}
+                        tooltip={playLabel}
+                        aria-label={playLabel}
+                    >
+                        {loading ? (
+                            <InlineSpinner size={24} aria-hidden />
+                        ) : playing ? (
+                            <PauseSolidIcon />
+                        ) : (
+                            <PlaySolidIcon />
+                        )}
+                    </IconButton>
+                    <IconButton
+                        {...controlIconButtonProps}
+                        className={styles.step}
+                        disabled={loading || !hasNext}
+                        onClick={vm.next}
+                        tooltip={_t("telement|player|next")}
+                        aria-label={_t("telement|player|next")}
+                    >
+                        <NextIcon />
+                    </IconButton>
+                </div>
+                <button type="button" className={styles.main} onClick={vm.openMessage}>
+                    <span className={styles.sender}>{sender}</span>
+                    <span className={styles.subtitle}>
+                        <span className={styles.kind}>{kindLabel}</span>
+                        <span className={styles.time}>{time}</span>
+                    </span>
+                </button>
             </div>
-            <button type="button" className={styles.main} onClick={vm.openMessage}>
-                <span className={styles.sender}>{sender}</span>
-                <span className={styles.subtitle}>
-                    {kindLabel}
-                    <span className={styles.time}>{time}</span>
-                </span>
-            </button>
             <SpeedMenu vm={vm} speed={speed} />
             <IconButton
                 {...controlIconButtonProps}

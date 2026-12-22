@@ -9,7 +9,7 @@ import React from "react";
 import { composeStories } from "@storybook/react-vite";
 import { fireEvent, render, screen, within } from "@test-utils";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "../../tokens.css";
 
@@ -17,13 +17,14 @@ import * as stories from "./MessagePlayerView.stories";
 import { formatPlaybackSpeed } from "../../media/formatPlaybackSpeed";
 import { tokenColor } from "../../../test/utils/styles";
 
-const { Playing, PausedFaster, LongName } = composeStories(stories);
+const { Playing, PausedFaster, LongName, Narrow } = composeStories(stories);
 
 describe("MessagePlayerView", () => {
     it("shows who sent the message that plays, what it is and how far it has played", () => {
         render(<Playing />);
         const pane = screen.getByRole("region", { name: "Player" });
         expect(pane.textContent).toBe("LeoVoice message0:061x");
+        expect(pane.getBoundingClientRect().height).toBe(64);
         expect(screen.getByRole("button", { name: "Pause" })).toBeVisible();
         expect(screen.getByRole("slider", { name: "Position" })).toHaveValue("400");
         expect(screen.getByRole("button", { name: "Playback speed: 1x" })).toHaveTextContent("1x");
@@ -53,6 +54,70 @@ describe("MessagePlayerView", () => {
         expect(screen.getByRole("button", { name: "Next message" })).toBeDisabled();
         const { container } = render(<LongName />);
         expect(within(container).getByRole("button", { name: "Previous message" })).toBeDisabled();
+    });
+
+    it("shows a spinner in place of play and steps no further while the next message loads, keeping the focus", async () => {
+        vi.mocked(Playing.args.togglePlay!).mockClear();
+        const { rerender } = render(<Playing />);
+        const next = screen.getByRole("button", { name: "Next message" });
+        next.focus();
+
+        rerender(<Playing loading={true} />);
+
+        expect(screen.queryByRole("button", { name: /^(Play|Pause)$/ })).toBeNull();
+        const spinner = screen.getByRole("button", { name: "Loading…" });
+        expect(spinner).toBeDisabled();
+        fireEvent.click(spinner);
+        expect(Playing.args.togglePlay).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Previous message" })).toBeDisabled();
+        expect(next).toBeDisabled();
+        expect(next).toHaveFocus();
+    });
+
+    it.each(["16px", "36px"])(
+        "leaves previous and next out of a pane too narrow for them and the sender's name, with %s text",
+        (rootFontSize) => {
+            document.documentElement.style.fontSize = rootFontSize;
+            onTestFinished(() => {
+                document.documentElement.style.fontSize = "";
+            });
+            const rem = Number.parseFloat(rootFontSize);
+            const room = (width: number): HTMLElement => {
+                const { container } = render(
+                    <div style={{ inlineSize: width }}>
+                        <Playing />
+                    </div>,
+                );
+                return container;
+            };
+
+            const wide = room(8 * rem + 260);
+            expect(within(wide).getByRole("button", { name: "Next message" })).toBeVisible();
+            const name = within(wide).getByText("Leo").getBoundingClientRect();
+            expect(name.width).toBeGreaterThanOrEqual(8 * rem);
+
+            const narrow = room(8 * rem + 200);
+            expect(within(narrow).queryByRole("button", { name: "Next message" })).toBeNull();
+            expect(within(narrow).queryByRole("button", { name: "Previous message" })).toBeNull();
+            expect(within(narrow).getByRole("button", { name: "Pause" })).toBeVisible();
+        },
+    );
+
+    it("shows the time in a narrow pane, whose kind ends in an ellipsis, and grows with the text", () => {
+        document.documentElement.style.fontSize = "36px";
+        onTestFinished(() => {
+            document.documentElement.style.fontSize = "";
+        });
+        render(<Narrow />);
+        const pane = screen.getByRole("region", { name: "Player" }).getBoundingClientRect();
+        const kind = screen.getByText("Voice message");
+        const time = screen.getByText("0:06").getBoundingClientRect();
+        const message = screen.getByRole("button", { name: /^Leo/ }).getBoundingClientRect();
+
+        expect(kind.scrollWidth).toBeGreaterThan(kind.clientWidth);
+        expect(time.right).toBeLessThanOrEqual(message.right);
+        expect(time.bottom).toBeLessThan(pane.bottom);
+        expect(pane.height).toBeGreaterThan(64);
     });
 
     it("changes the speed from Telegram's menu, a slider and Set to default", async () => {

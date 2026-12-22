@@ -15,6 +15,7 @@ import { flushPromises, stubClient } from "test-utils";
 import SettingsStore from "../../../settings/SettingsStore";
 import { type Media, mediaFromContent } from "../../../customisations/Media";
 import { PlaybackManager } from "../../../audio/PlaybackManager";
+import { DecryptError, DownloadError } from "../../../utils/DecryptFile";
 import { type MediaEventHelper } from "../../../utils/MediaEventHelper";
 import {
     getVideoNoteUpload,
@@ -33,7 +34,7 @@ vi.mock("../../../telement/video-notes/VideoNoteUpload", async (importOriginal) 
     getVideoNoteUpload: vi.fn(),
 }));
 vi.mock("../../../telement/player/MessagePlayer", () => ({
-    MessagePlayer: { instance: { followVideoNote: vi.fn(), forgetVideoNote: vi.fn() } },
+    MessagePlayer: { instance: { followVideoNote: vi.fn(), forgetVideoNote: vi.fn(), passOverVideoNote: vi.fn() } },
 }));
 
 describe("VideoNoteBodyViewModel", () => {
@@ -151,8 +152,7 @@ describe("VideoNoteBodyViewModel", () => {
         const event = createEvent();
         const vm = createVm({ mxEvent: event, mediaVisible: false });
 
-        expect(playVideoNote(event)).toBe(true);
-        await flushPromises();
+        await playVideoNote(event);
         expect(vm.playing).toBe(false);
         expect(MessagePlayer.instance.followVideoNote).not.toHaveBeenCalled();
 
@@ -443,12 +443,11 @@ describe("VideoNoteBodyViewModel", () => {
             const event = createEvent();
             const vm = createVm({ mxEvent: event });
 
-            expect(playVideoNote(event)).toBe(true);
-            await flushPromises();
+            await playVideoNote(event);
 
             expect(vm.getSnapshot().playbackState).toBe(VideoNotePlaybackState.PLAYING);
             vm.dispose();
-            expect(playVideoNote(event)).toBe(false);
+            expect(playVideoNote(event)).toBeUndefined();
         });
 
         it("floats in the corner it was last dragged to while scrolled away, and stops from there", async () => {
@@ -481,13 +480,22 @@ describe("VideoNoteBodyViewModel", () => {
 
         it("stops with an error when its video can't be loaded or played, which its silent loop ignores", async () => {
             const vm = createVm();
-            vm.onMediaError();
+            await vm.onMediaError();
             expect(vm.getSnapshot().state).toBe(VideoNoteBodyViewState.READY);
 
             await vm.onToggle();
-            vm.onMediaError();
+            const next = Promise.withResolvers<void>();
+            vi.mocked(MessagePlayer.instance.passOverVideoNote).mockReturnValueOnce(next.promise);
+            const failing = vm.onMediaError();
 
-            expect(MessagePlayer.instance.forgetVideoNote).toHaveBeenCalledWith(vm);
+            expect(MessagePlayer.instance.passOverVideoNote).toHaveBeenCalledWith(vm);
+            // The player still shows it, until the message after it has loaded
+            expect(vm.getSnapshot()).toMatchObject({
+                state: VideoNoteBodyViewState.READY,
+                playbackState: VideoNotePlaybackState.PREVIEW,
+            });
+            next.resolve();
+            await failing;
             expect(vm.getSnapshot()).toMatchObject({
                 state: VideoNoteBodyViewState.ERROR,
                 diameter: 280,
@@ -540,23 +548,40 @@ describe("VideoNoteBodyViewModel", () => {
             expect(vm.getSnapshot()).toMatchObject({ state: VideoNoteBodyViewState.READY, poster: "blob:poster" });
         });
 
-        it("shows an error when the thumbnail can't be decrypted", async () => {
-            const helper = {
-                ...createHelper(),
-                thumbnailUrl: {
-                    get value() {
-                        return Promise.reject(new Error("no key"));
-                    },
-                },
-            } as unknown as MediaEventHelper;
+        it("loops and plays without a thumbnail that can't be loaded", async () => {
             const vm = createVm({
                 mxEvent: createEvent({ url: undefined, file: { url: "mxc://server/note" } }),
-                mediaEventHelper: helper,
+                mediaEventHelper: createHelper(undefined, () => Promise.reject(new Error("no thumbnail"))),
+            });
+            await flushPromises();
+            expect(vm.getSnapshot()).toMatchObject({
+                state: VideoNoteBodyViewState.READY,
+                src: "blob:note",
+                poster: undefined,
+                loopPreview: true,
             });
 
+            await vm.onToggle();
+            expect(vm.getSnapshot().playbackState).toBe(VideoNotePlaybackState.PLAYING);
+        });
+
+        it("tries media that couldn't be loaded again as the note next loops", async () => {
+            let online = false;
+            const load = (url: string) => (): Promise<string> =>
+                online ? Promise.resolve(url) : Promise.reject(new Error("offline"));
+            const vm = createVm({
+                mxEvent: createEvent({ url: undefined, file: { url: "mxc://server/note" } }),
+                mediaEventHelper: createHelper(load("blob:note"), load("blob:poster")),
+            });
+            await flushPromises();
+            expect(vm.getSnapshot()).toMatchObject({ state: VideoNoteBodyViewState.READY, src: undefined });
+
+            online = true;
+            vm.onVisibilityChange(false, true);
+            vm.onVisibilityChange(true, true);
             await flushPromises();
 
-            expect(vm.getSnapshot().state).toBe(VideoNoteBodyViewState.ERROR);
+            expect(vm.getSnapshot()).toMatchObject({ src: "blob:note", poster: "blob:poster" });
         });
 
         it("decrypts the video when clicked, showing a spinner meanwhile", async () => {
@@ -593,19 +618,19 @@ describe("VideoNoteBodyViewModel", () => {
             expect(MessagePlayer.instance.followVideoNote).not.toHaveBeenCalled();
         });
 
-        it("shows an error when decrypting fails", async () => {
+        it.each([
+            ["decrypted", new DecryptError(new Error("no key")), "Error decrypting video"],
+            ["downloaded", new DownloadError(new Error("offline")), "Error downloading video"],
+        ])("says so when its video can't be %s", async (_what, error, errorLabel) => {
             autoplayVideo = false;
             const vm = createVm({
                 mxEvent: createEvent({ url: undefined, file: { url: "mxc://server/note" } }),
-                mediaEventHelper: createHelper(() => Promise.reject(new Error("no key"))),
+                mediaEventHelper: createHelper(() => Promise.reject(error)),
             });
 
             await vm.onToggle();
 
-            expect(vm.getSnapshot()).toMatchObject({
-                state: VideoNoteBodyViewState.ERROR,
-                errorLabel: "Error decrypting video",
-            });
+            expect(vm.getSnapshot()).toMatchObject({ state: VideoNoteBodyViewState.ERROR, errorLabel });
         });
     });
 

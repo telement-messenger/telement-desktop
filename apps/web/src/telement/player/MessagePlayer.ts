@@ -28,6 +28,7 @@ import { MediaEventHelper } from "../../utils/MediaEventHelper";
 import { getPlaybackSpeed, watchPlaybackSpeed } from "../media/playbackSpeed";
 import { isVideoNote } from "../video-notes/isVideoNote";
 import { playVideoNote } from "../video-notes/videoNotePlayback";
+import { getVideoNoteUpload } from "../video-notes/VideoNoteUpload";
 import { createClipPlayback } from "./clipPlayback";
 import { playDetachedVideoNote } from "./playDetachedVideoNote";
 import { type PlayerTrack, type PlayerTrackListener } from "./PlayerTrack";
@@ -46,8 +47,14 @@ type MessagePlayerEventHandlers = {
 /** Whether the player plays this event: a voice message, or a round video message whose media the user shows. */
 function isPlayable(event: MatrixEvent, client: MatrixClient): boolean {
     if (event.isRedacted() || event.isDecryptionFailure()) return false;
-    return isVoiceMessage(event) || (isVideoNote(event.getContent()) && getMediaVisibility(event, client));
+    const content = event.getContent();
+    // A round video message has no file while this device uploads it, but plays from memory
+    if (!content.file?.url && !content.url && !getVideoNoteUpload(event)) return false;
+    return isVoiceMessage(event) || (isVideoNote(content) && getMediaVisibility(event, client));
 }
+
+/** To the message before (-1) or after (1). */
+type Step = -1 | 1;
 
 /** The events of the timeline the message is in: its thread's, or its room's. */
 function timelineOf(client: MatrixClient, event: MatrixEvent): MatrixEvent[] {
@@ -61,8 +68,8 @@ function timelineOf(client: MatrixClient, event: MatrixEvent): MatrixEvent[] {
 /**
  * Telement: the player of voice and video messages, which Telegram shows in a pane under the chat's header. It holds
  * the message that plays, whichever view started it, so that it keeps playing in other chats and screens; plays the
- * next voice or video message of its chat when it ends, skipping other messages, up to the newest; plays them all at
- * the speed this device keeps; and answers the system's media keys and Now Playing.
+ * next voice or video message of its chat when it ends, skipping other messages and those that don't load, up to the
+ * newest; plays them all at the speed this device keeps; and answers the system's media keys and Now Playing.
  */
 export class MessagePlayer
     extends TypedEventEmitter<MessagePlayerEvent, MessagePlayerEventHandlers>
@@ -79,6 +86,10 @@ export class MessagePlayer
     private mediaKeysFor: "nothing" | "paused" | "playing" = "nothing";
     /** Aborts as the track changes or the player closes, which cancels a message still loading to replace it. */
     private trackChange = new AbortController();
+    /** Settles once the message before or after the track, while it loads, plays or none does. */
+    private stepping?: Promise<void>;
+    /** Which way the player stepped to the track, if it did. */
+    private steppedBy?: Step;
     /** The client whose new messages the player follows while it has a track. */
     private followedClient?: MatrixClient;
 
@@ -111,6 +122,11 @@ export class MessagePlayer
     /** How fast voice and video messages play, as a multiple of their own speed. */
     public get playbackSpeed(): number {
         return this.speed;
+    }
+
+    /** Whether the message before or after the track is loading, to play in its place. */
+    public get loading(): boolean {
+        return !!this.stepping;
     }
 
     /** Whether there is a voice or video message before the track in its chat. */
@@ -176,14 +192,19 @@ export class MessagePlayer
 
     /** Plays the voice or video message before the track in its chat. */
     public previous = async (): Promise<void> => {
-        const previous = this.current && this.neighbor(this.current.event, -1);
-        if (previous) await this.playEvent(previous);
+        if (this.current) await this.step(this.current.event, -1);
     };
 
     /** Plays the voice or video message after the track in its chat. */
     public next = async (): Promise<void> => {
-        const next = this.current && this.neighbor(this.current.event, 1);
-        if (next) await this.playEvent(next);
+        if (this.current) await this.step(this.current.event, 1);
+    };
+
+    /** Pauses everything that plays, and drops the message still loading, as a call rings or connects. */
+    public pauseForCall = (): void => {
+        this.dropLoading();
+        this.changed();
+        PlaybackManager.instance.pauseAllExcept();
     };
 
     /** Stops the track and closes the player. */
@@ -196,38 +217,75 @@ export class MessagePlayer
      * there is none.
      */
     public async playAfter(event: MatrixEvent): Promise<void> {
-        const next = this.neighbor(event, 1);
-        if (next) await this.playEvent(next);
-        else this.setTrack(null);
+        if (!(await this.step(event, 1))) this.setTrack(null);
     }
 
     /**
-     * Plays a voice or video message from where it was left, unless it can't be loaded, or the user closes the player
-     * or plays another message while it loads.
+     * Lets go of a round video message whose video can't be played, once the message the user went on to has loaded, or
+     * the next one if the player had stepped to it.
+     */
+    public async passOverVideoNote(note: PlayableVideoNote): Promise<void> {
+        const track = this.current;
+        if (!(track instanceof VideoNoteTrack) || track.note !== note) return;
+        if (this.stepping) await this.stepping;
+        else if (this.steppedBy) await this.step(track.event, this.steppedBy);
+        if (track === this.current) this.setTrack(null);
+    }
+
+    /**
+     * Plays a voice or video message from where it was left, unless the user closes the player or plays another message
+     * while it loads.
+     * @throws if a voice message can't be loaded. A round video message that can't be says so itself.
      */
     public async playEvent(event: MatrixEvent): Promise<void> {
         const trackChange = this.trackChange.signal;
         if (isVideoNote(event.getContent())) {
             // A round video message the timeline shows plays there, and becomes the track as it starts; another
             // plays floating, from a view model of the player's own
-            if (!playVideoNote(event, trackChange)) await playDetachedVideoNote(event, trackChange);
+            await (playVideoNote(event, trackChange) ?? playDetachedVideoNote(event, trackChange));
             return;
         }
         const playback = await this.loadVoice(event);
-        if (!playback) return;
         try {
             this.followVoice(event, playback);
             await playback.prepare();
             if (trackChange.aborted) return;
             this.setTrack(new VoiceTrack(event, playback, this));
-        } catch (e) {
-            logger.warn("Couldn't decode a voice message to play", e);
-            return;
         } finally {
             // The track holds its own share now
             PlaybackManager.instance.releasePlayback(playback);
         }
         await this.current?.play();
+    }
+
+    /**
+     * Plays the nearest voice or video message before or after this one in its chat that loads. The track stays if none
+     * does.
+     * @returns whether there was one to try.
+     */
+    private async step(from: MatrixEvent, step: Step): Promise<boolean> {
+        if (this.stepping) return true;
+        let event = this.neighbor(from, step);
+        if (!event) return false;
+        const trackChange = this.trackChange.signal;
+        const { promise, resolve } = Promise.withResolvers<void>();
+        this.stepping = promise;
+        this.changed();
+        while (event && !trackChange.aborted) {
+            try {
+                await this.playEvent(event);
+            } catch (e) {
+                logger.warn("Couldn't load a message to play", e);
+            }
+            if (this.current?.event === event) this.steppedBy = step;
+            event = this.neighbor(event, step);
+        }
+        if (!trackChange.aborted) {
+            this.stepping = undefined;
+            this.changed();
+        }
+        resolve();
+        return true;
     }
 
     public onTrackChange(track: PlayerTrack): void {
@@ -239,25 +297,20 @@ export class MessagePlayer
     }
 
     /** The playback of a voice message: the one its views share, or a new one from its file. */
-    private async loadVoice(event: MatrixEvent): Promise<Playback | undefined> {
-        const eventId = event.getId();
-        if (!eventId) return undefined;
-        const shared = PlaybackManager.instance.acquireEventPlayback(eventId);
+    private async loadVoice(event: MatrixEvent): Promise<Playback> {
+        const shared = PlaybackManager.instance.acquireEventPlayback(event.getId()!);
         if (shared) return shared;
         const helper = new MediaEventHelper(event);
         try {
             const buffer = await (await helper.sourceBlob.value).arrayBuffer();
             return createClipPlayback(event, buffer);
-        } catch (e) {
-            logger.warn("Couldn't load a voice message to play", e);
-            return undefined;
         } finally {
             helper.destroy();
         }
     }
 
-    /** The nearest voice or video message before (-1) or after (1) this one in its chat. */
-    private neighbor(event: MatrixEvent, step: 1 | -1): MatrixEvent | undefined {
+    /** The nearest voice or video message before or after this one in its chat. */
+    private neighbor(event: MatrixEvent, step: Step): MatrixEvent | undefined {
         const client = this.getClient();
         const events = timelineOf(client, event);
         const index = events.findIndex((candidate) => candidate.getId() === event.getId());
@@ -268,12 +321,19 @@ export class MessagePlayer
         return undefined;
     }
 
-    private setTrack(track: PlayerTrack | null): void {
+    /** Keeps a message still loading from starting. */
+    private dropLoading(): void {
         this.trackChange.abort();
         this.trackChange = new AbortController();
+        this.stepping = undefined;
+    }
+
+    private setTrack(track: PlayerTrack | null): void {
+        this.dropLoading();
         const previous = this.current;
         if (track === previous) return;
         this.current = track;
+        this.steppedBy = undefined;
         this.followNewMessages(!!track);
         track?.setRate(this.speed);
         previous?.release();

@@ -35,6 +35,7 @@ import {
 } from "../../../telement/video-notes/videoNotePlayback";
 import { getInfoDurationSeconds } from "../../../telement/media/getInfoDurationSeconds";
 import { formatVideoTime } from "../../../telement/media/formatVideoTime";
+import { videoErrorLabel } from "../../../telement/media/videoErrorLabel";
 import { MessagePlayer } from "../../../telement/player/MessagePlayer";
 import { type PlayableVideoNote } from "../../../telement/player/VideoNoteTrack";
 import { getPlaybackSpeed, watchPlaybackSpeed } from "../../../telement/media/playbackSpeed";
@@ -349,16 +350,16 @@ export class VideoNoteBodyViewModel
             VideoNoteBodyViewModel.loopsPreview(this.props, this.state, this.upload);
         if (this.state.decryptedThumbnailUrl !== null && !needsVideo) return;
 
-        try {
-            const decryptedThumbnailUrl = await helper.thumbnailUrl.value;
-            const decryptedUrl = needsVideo ? await helper.sourceUrl.value : this.state.decryptedUrl;
-            if (!this.isCurrent(event, helper)) return;
-            this.updateState({ decryptedThumbnailUrl, decryptedUrl });
-        } catch (error) {
-            if (!this.isCurrent(event, helper)) return;
-            logger.warn("Unable to decrypt video note: ", error);
-            this.updateState({ errorLabel: _t("timeline|m.video|error_decrypting") });
-        }
+        // One that fails is tried again as the note next loops, and a click plays the note without its thumbnail
+        const load = (url: Promise<string | null>): Promise<string | null> =>
+            url.catch((error) => {
+                logger.warn("Unable to load a video note's media", error);
+                return null;
+            });
+        const decryptedThumbnailUrl = await load(helper.thumbnailUrl.value);
+        const decryptedUrl = needsVideo ? await load(helper.sourceUrl.value) : null;
+        if (!this.isCurrent(event, helper)) return;
+        this.updateState({ decryptedThumbnailUrl, decryptedUrl: decryptedUrl ?? this.state.decryptedUrl });
     }
 
     private async decryptSourceForPlayback(): Promise<boolean> {
@@ -375,7 +376,7 @@ export class VideoNoteBodyViewModel
         } catch (error) {
             if (!this.isCurrent(event, helper)) return false;
             logger.warn("Unable to decrypt video note: ", error);
-            this.updateState({ errorLabel: _t("timeline|m.video|error_decrypting"), fetchingSource: false });
+            this.updateState({ errorLabel: videoErrorLabel(error), fetchingSource: false });
             return false;
         }
     }
@@ -524,9 +525,11 @@ export class VideoNoteBodyViewModel
     };
 
     /** Stops a note whose video can't be loaded or played, and says so. Its silent loop keeps the thumbnail. */
-    public onMediaError = (): void => {
+    public onMediaError = async (): Promise<void> => {
         if (this.state.playbackState === VideoNotePlaybackState.PREVIEW) return;
-        this.stop();
+        this.backToLoop();
+        await MessagePlayer.instance.passOverVideoNote(this);
+        this.takePendingHelper();
         this.updateState({ errorLabel: _t("telement|media|video_unplayable") });
     };
 
