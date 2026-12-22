@@ -548,12 +548,49 @@ describe("Your own bubbles", () => {
 
             expect(color(read)).toBe(theme.secondary);
             expect(color(read)).toBe(color(list.querySelector(".mx_MessageTimestamp")));
-            expect(color(failed)).toBe(tokenColor("--cpd-color-icon-critical-primary", list));
+            // Dark high contrast's own red is a light one, for dark surfaces, on which white can't be made out
+            expect(color(failed)).toBe(
+                tokenColor(
+                    theme.name === "cpd-theme-dark-hc" ? "--cpd-color-red-700" : "--cpd-color-icon-critical-primary",
+                    list,
+                ),
+            );
             expect(color(failed)).not.toBe(color(read));
             // The white disc behind the glyph shows through its "!" and rings it
             expect(fill(failed)).toBe(WHITE);
             expect(getComputedStyle(failed).borderRadius).toBe("50%");
             expect(getComputedStyle(failed).boxShadow).toBe(`${WHITE} 0px 0px 0px 0.5px`);
+        });
+
+        it("keeps the failed mark's '!' and ring 3:1 or more against its red", () => {
+            const list = render(tile(plain("Not sent"), { status: "failed" }));
+
+            expect(contrast(color(list.querySelector("[data-status=failed] svg")), WHITE)).toBeGreaterThanOrEqual(3);
+        });
+
+        it("fades your own bubble around a search result less than others', so that its white text stays readable", () => {
+            const contextual = { states: ["stateContextual"] };
+            const list = render(
+                tile(plain("Before"), contextual),
+                tile(EMOJI, { ...contextual, reply: REPLY }),
+                tile(plain("After"), { ...contextual, own: false }),
+                tile(EMOJI, contextual),
+                tile("", { ...contextual, lineClass: "lineMedia lineTimestampOverMedia" }),
+                tile(plain("waves"), {
+                    states: ["stateContextual", "stateNoBubble", "stateEmote"],
+                    lineClass: "lineEmote",
+                }),
+            );
+            const opacities = [...list.children].map((message) => getComputedStyle(message).opacity);
+            const page = tokenColor("--cpd-color-bg-canvas-default", list);
+            const faded = (of: string): string =>
+                compositeColor(page, `rgba(${colorChannels(of).slice(0, 3).join(", ")}, ${opacities[0]})`);
+
+            // Only the bubbles filled with your color: the last three have none
+            expect(opacities).toEqual(["0.8", "0.8", "0.4", "0.4", "0.4", "0.4"]);
+            expect(contrast(faded(WHITE), faded(theme.fill))).toBeGreaterThanOrEqual(
+                theme.name === "cpd-theme-light" ? 3 : 4.5,
+            );
         });
 
         it("draws the checks of your own emote, which has no bubble, in the page's time color", () => {
@@ -810,6 +847,20 @@ describe("Your own bubbles", () => {
             expect(color(other)).toBe(WHITE);
         });
 
+        it("tells your own reaction from others' in others' bubbles by 3:1 or more, by its fill or its edge", () => {
+            const list = render(
+                tile(plain("Nice"), { own: false, footer: REACTIONS }),
+                tile(plain("Shipping it today"), { footer: REACTIONS }),
+            );
+            const [own, ownInOwn] = list.querySelectorAll('[data-reaction="own"]');
+            const other = fill(list.querySelector('[data-reaction="other"]'));
+            const edge = getComputedStyle(own).borderTopColor;
+
+            expect(contrast(edge === TRANSPARENT ? fill(own) : edge, other)).toBeGreaterThanOrEqual(3);
+            expect(edge === TRANSPARENT).toBe(theme.name !== "cpd-theme-dark-hc");
+            expect(getComputedStyle(ownInOwn).borderTopColor).toBe(TRANSPARENT);
+        });
+
         it("fills a hovered reaction a step deeper than at rest, in your own bubble and in others'", async () => {
             const list = render(
                 tile(plain("Shipping it today"), { footer: REACTIONS }),
@@ -1059,13 +1110,14 @@ describe("Your own bubbles", () => {
                 expect(color(title)).toBe(tokenColor("--cpd-color-text-primary", list));
                 expect(contrastOver(color(title), menuFill)).toBeGreaterThanOrEqual(4.5);
             }
-            expect(
-                color(
-                    menu.querySelector(
-                        ".mx_Autocomplete_Completion:not(.selected) .mx_Autocomplete_Completion_description",
-                    ),
+            const description = color(
+                menu.querySelector(
+                    ".mx_Autocomplete_Completion:not(.selected) .mx_Autocomplete_Completion_description",
                 ),
-            ).toBe(tokenColor("--cpd-color-text-secondary", list));
+            );
+            expect(description).toBe(tokenColor("--cpd-color-text-secondary", menu));
+            expect(description).not.toBe(theme.secondary);
+            expect(contrastOver(description, menuFill)).toBeGreaterThanOrEqual(4.5);
             expect(getComputedStyle(menu).borderTopColor).toBe(
                 tokenColor("--cpd-color-border-interactive-secondary", list),
             );

@@ -38,13 +38,21 @@ Please see LICENSE files in the repository root for full details.
         }
     }
 
-    /* Other people's bubbles are white on a colored wallpaper in light themes, as Telegram's are, so accent text in
-       them takes the page's accent rather than its step for gray */
     .cpd-theme-light
-        :is(.mx_RoomView_timeline, .mx_ThreadView_timelinePanelWrapper):has(> [data-tl-wallpaper="gradient"])
+        :is(.mx_RoomView_timeline, .mx_ThreadView_timelinePanelWrapper):has(> [data-tl-wallpaper="gradient"]) {
+        /* Other people's bubbles are white on a colored wallpaper in light themes, as Telegram's are, so accent text in
+           them takes the page's accent rather than its step for gray */
         .mx_EventTile {
-        --event-tile-bubble-other-background: var(--cpd-color-bg-canvas-default);
-        --event-tile-bubble-other-text-accent: var(--cpd-color-text-action-accent);
+            --event-tile-bubble-other-background: var(--cpd-color-bg-canvas-default);
+            --event-tile-bubble-other-text-accent: var(--cpd-color-text-action-accent);
+        }
+
+        /* The unread line, whose own accent all but vanishes on some of these colors, takes a deeper one with an edge of
+           the page's color */
+        .mx_MessagePanel_myReadMarker hr {
+            border-color: var(--tl-accent-1000);
+            box-shadow: 0 0 0 1px var(--cpd-color-bg-canvas-default);
+        }
     }
 
     :is(.cpd-theme-light, .cpd-theme-dark)

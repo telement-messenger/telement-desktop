@@ -119,7 +119,7 @@ The room and thread timelines: messages and what sits in and around them, the me
     - selected text is highlighted in `#6da8d6` (dark `#355a80`, light high contrast accent 1300, dark high contrast `#1e4266`).
 - The keyboard toolbar, the edit composer's autocomplete and formatting bar, and messages without a bubble (large emoji, a picture without a caption, an emote, a map) keep the page's colors.
 - A picture's or video poster's focus ring keeps the page's color, with a 1px white line inside it.
-- A failed message's mark stays red: a red disc with a white "!", ringed in white (TL-TML-009).
+- A failed message's mark stays red: a red disc with a white "!", ringed in white (TL-TML-009). The red is the page's (`icon-critical-primary`), and `red-700` (`#c81e28`) in dark high contrast, whose own light red leaves the "!" at 2.1:1 (`--tl-color-icon-failed-bubble-own`).
 - While its menu is open, and as a jump's highlight (TL-TML-023), an own bubble takes the highlighted fill: light `#4b7bad`, dark `#5079a1`, light high contrast accent 1100, dark high contrast `#33608c`. Under the keyboard's selection band it keeps its plain fill.
 
 **Data and interop:** None.
@@ -837,6 +837,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 - The bar's × ("Close search") and Escape close it and return focus to the composer. The field's own clear button only empties it, and an empty field shows the timeline again.
 - A matched word is filled with the accent and written in white, with 4px corners, in results and in the timeline.
 - The bar says "N results found for “term”", or shows a spinner while searching or the error if the search, or loading more results for "Older result", failed. Screen readers announce it, and "N of M" with each step.
+- The messages around a match are faded to 40%. In the bubble layout the user's own filled bubbles are faded to 80%, so that their white text stays 4.5:1 or more; in the light theme, whose accent fill is 4.1:1 unfaded, it is 3:1.
 - The results line up with the timeline's edges and end with "No more results", centered 13px secondary text, or with nothing when there are none.
 
 **Data and interop:** Server search (`POST /_matrix/client/v3/search`, `room_events` filtered to the room), and the app's local index for encrypted rooms (Seshat on Desktop; none in a browser), as upstream. Strings `telement|search|*` (`search_messages`, `older_result`, `newer_result`, `result_position`, `show_results`, `close_search`), upstream's `room|search|summary`.
@@ -958,8 +959,13 @@ The room and thread timelines: messages and what sits in and around them, the me
 - Frosted pills:
     - date pills, the typing notice and a video message's length;
     - informational rows: 24px tall, 4px apart, rounded by half their height, primary text, links underlined in the text's color;
-    - times on the wallpaper (beside a video message, under a sticker or large emoji): 24px tall, 4px 8px padding, primary text.
-- Their fill is the canvas color at 60% (55% in dark themes) over what is behind it, blurred by 12px and saturated to 160%. Times on the pills use `gray-1100`.
+    - times on the wallpaper (beside a video message, under a sticker or large emoji): 24px tall, 4px 8px padding, primary text;
+    - an emote with its time: the line's padding grows by 4px above and below the text, its ends are round and it has no tail; a quote in it is inset as in a bubble (8px 12px), links are underlined in the text's color, and its reactions stay under it;
+    - the name above a message without a bubble (a picture, sticker or video message, a map, large emoji): 24px tall, 2px over the message, in its username color;
+    - the quote above such a message: a bubble's padding (8px 12px) and 12px corners, the name and line in the username color.
+- The last three start on the bubble column, with their text where a bubble's is. A name or a quote inside a bubble has no pill.
+- The pills' fill is the canvas color at 60% (55% in dark themes) over what is behind it, blurred by 12px and saturated to 160%. Times on the pills, and other secondary text such as a quote's or a Matrix ID, use `gray-1100`.
+- In light themes the unread line (TL-TML-026) is accent 1000 (`#1470b5`) with a 1px edge of the canvas color, 5.2:1 against it. Dark themes keep the line's own accent.
 - With Reduce transparency the wallpaper stays and the pills turn opaque (the canvas, or one level up in dark themes).
 - Element Call's cards, of calls in progress and ended ones, have the canvas's color, here as on the plain page.
 - In light themes other people's bubbles turn white and keep the page's accent (`#2481cc`) for their links.

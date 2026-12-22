@@ -25,6 +25,14 @@ import eventTileViewStyles from "../../../../packages/shared-components/src/room
 // eslint-disable-next-line no-restricted-imports
 import textualEventViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/TextualEventView/TextualEventView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
+import disambiguatedProfileStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/DisambiguatedProfile/DisambiguatedProfile.module.css?raw";
+// eslint-disable-next-line no-restricted-imports
+import replyTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/ReplyTileView/ReplyTileView.module.css?raw";
+// eslint-disable-next-line no-restricted-imports
+import textualBodyStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/body/TextualBodyView/TextualBody.module.css?raw";
+// eslint-disable-next-line no-restricted-imports
+import readMarkerStyles from "../../../../packages/shared-components/src/room/timeline/ReadMarker/ReadMarker.module.css?raw";
+// eslint-disable-next-line no-restricted-imports
 import messageTimestampViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/timestamp/MessageTimestampView/MessageTimestampView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
 import timelineSeparatorStyles from "../../../../packages/shared-components/src/room/timeline/TimelineSeparator/TimelineSeparator.module.css?raw";
@@ -52,6 +60,7 @@ import fontSizes from "../../res/css/_font-sizes.pcss?raw";
 import chatWallpaperStyles from "../../res/css/telement/_ChatWallpaper.pcss?raw";
 import roomViewStyles from "../../res/css/structures/_RoomView.pcss?raw";
 import summaryStyles from "../../res/css/views/elements/_GenericEventListSummary.pcss?raw";
+import replyChainStyles from "../../res/css/views/elements/_ReplyChain.pcss?raw";
 import threadPanelStyles from "../../res/css/views/right_panel/_ThreadPanel.pcss?raw";
 import eventBubbleTileStyles from "../../res/css/views/rooms/_EventBubbleTile.pcss?raw";
 import eventTileStyles from "../../res/css/views/rooms/_EventTile.pcss?raw";
@@ -112,6 +121,76 @@ const MEDIA = `
         </div>
     </li>`;
 
+/** A sender's name and Matrix ID, as DisambiguatedProfile draws them. */
+const NAME = `
+    <div class="slotSender">
+        <div class="DisambiguatedProfile_disambiguatedProfile" data-event-layout="bubble" data-testid="name" role="button"><span
+            class="DisambiguatedProfile_disambiguatedProfile_displayName mx_Username_color3">Mira</span><span
+            class="DisambiguatedProfile_disambiguatedProfile_mxid">@mira:example.org</span></div>
+    </div>`;
+
+/** A quoted message, as ReplyChain and ReplyTileView draw it. */
+const QUOTE = `
+    <div class="slotReplyChain"><div class="mx_ReplyChain_wrapper" data-testid="quote">
+        <blockquote class="mx_ReplyChain mx_ReplyChain_color2"><div class="ReplyTileView_root"><a class="ReplyTileView_link">
+            <div class="ReplyTileView_sender"><span class="mx_Username_color2">Jonas</span></div>
+            <div class="ReplyTileView_body">Which one?</div>
+        </a></div></blockquote>
+    </div></div>`;
+
+/** An emote with a link and the edited marker, as EventTileView and TextualBodyView draw one. */
+const emote = (testId: string, states: string, quote = ""): string => `
+    <li class="root mx_EventTile layoutBubble stateEmote stateNoBubble stateLastInSection ${states}" data-testid="${testId}">
+        <div class="line mx_EventTile_line lineEmote">
+            ${quote}
+            <div class="slotBody"><div class="mx_EventTile_content TextualBody_root TextualBody_emote" data-event-layout="bubble">*&nbsp;<button
+                class="TextualBody_emoteSender" type="button">Mira</button>&nbsp;<span
+                class="mx_EventTile_body LinkedText_container">waves at <a href="#">everyone</a></span><button
+                class="TextualBody_annotation TextualBody_editedMarker">(edited)</button></div></div>
+            <div class="slotTimestamp"><a class="mx_MessageTimestamp content">16:38</a></div>
+        </div>
+        <div class="slotAvatar">${avatar(32)}</div>
+    </li>`;
+
+/** What a message without a bubble writes on the wallpaper: emotes, and the name and the quote above a sticker. */
+const BARE_TEXTS = `
+    ${emote("emote", "")}
+    ${emote("ownEmote", "stateOwnEvent stateContinuation")}
+    <li class="root mx_EventTile layoutBubble stateHasReply" data-testid="reply">
+        ${NAME}
+        <div class="line mx_EventTile_line lineMedia lineTimestampOverMedia">
+            ${QUOTE}
+            <div class="slotBody"><div class="mx_MImageBody"><div class="mx_MStickerBody_wrapper" style="width: 80px; height: 80px"></div></div></div>
+        </div>
+    </li>
+    <li class="root mx_EventTile layoutBubble" data-testid="namedEmoji">
+        <div class="line mx_EventTile_line">
+            ${NAME}
+            <div class="slotBody"><div class="mx_EventTile_content">
+                <span class="mx_EventTile_body mx_EventTile_bigEmoji">🎉</span>
+            </div></div>
+            <div class="slotTimestamp"><a class="mx_MessageTimestamp content">16:39</a></div>
+        </div>
+    </li>
+    ${emote("emoteReply", "stateHasReply", QUOTE)}`;
+
+/** A reply with the name and the quote inside its bubble, of text and of large emoji, which has a bubble in a reply. */
+const BUBBLE_REPLIES = ["Mine", '<span class="mx_EventTile_bigEmoji">🎉</span>']
+    .map(
+        (body) => `
+    <li class="root mx_EventTile layoutBubble stateHasReply" data-testid="bubbleReply">
+        <div class="line mx_EventTile_line">
+            ${NAME}
+            ${QUOTE}
+            <div class="slotBody"><div class="mx_EventTile_content"><span class="mx_EventTile_body">${body}</span></div></div>
+        </div>
+    </li>`,
+    )
+    .join("");
+
+/** The unread line, as MessagePanel draws it with ReadMarker. */
+const UNREAD_LINE = `<li class="mx_MessagePanel_myReadMarker ReadMarker_readMarker"><hr class="ReadMarker_line"></li>`;
+
 /** The pieces of a timeline that sit on the wallpaper: the new room's intro, a date, two informational rows, a summary,
  * another person's bubble and the typing notice. */
 const MESSAGES = `
@@ -148,7 +227,10 @@ const MESSAGES = `
         <div class="mx_WhoIsTypingTile_avatars">${avatar(24)}</div>
         <div class="mx_WhoIsTypingTile_label">Mira is typing…</div>
     </li>
-    ${MEDIA}`;
+    ${MEDIA}
+    ${UNREAD_LINE}
+    ${BARE_TEXTS}
+    ${BUBBLE_REPLIES}`;
 
 /**
  * The room's timeline and an open thread's, as RoomView and ThreadView lay them out in the bubble layout, with the
@@ -175,7 +257,15 @@ function render(theme: Theme, kind?: Kind): void {
                 <div class="mx_ThreadView_timelinePanelWrapper" data-layout="bubble" data-testid="thread">
                     ${wallpaper}
                     <div class="mx_AutoHideScrollbar mx_ScrollPanel mx_RoomView_messagePanel" data-testid="threadMessages">
-                        <ol class="mx_RoomView_MessageList">${infoRow("Jonas joined the room")}</ol>
+                        <ol class="mx_RoomView_MessageList">
+                            ${infoRow("Jonas joined the room")}
+                            <li class="root mx_EventTile layoutBubble shapeThread" data-testid="threadSticker">
+                                <div class="senderDetails">${NAME}</div>
+                                <div class="line mx_EventTile_line lineMedia lineTimestampOverMedia">
+                                    <div class="slotBody"><div style="width: 80px; height: 80px"></div></div>
+                                </div>
+                            </li>
+                        </ol>
                     </div>
                 </div>
             </div>
@@ -272,6 +362,23 @@ function markTexts(): [string, HTMLElement][] {
     return marks().map(([name, mark]) => [name, mark.querySelector<HTMLElement>(".mx_MessageTimestamp") ?? mark]);
 }
 
+/** What messages without a bubble write on the wallpaper, by name. */
+function bareTexts(): [string, HTMLElement][] {
+    const name = (testId: string): HTMLElement => element("name", element(testId));
+    return [
+        ["emote", element("emote").querySelector<HTMLElement>(".line")!],
+        ["own emote", element("ownEmote").querySelector<HTMLElement>(".line")!],
+        ["emote with a quote", element("emoteReply").querySelector<HTMLElement>(".line")!],
+        ["sticker's name", name("reply")],
+        ["sticker's quote", element("quote")],
+        ["large emoji's name", name("namedEmoji")],
+        ["name in the thread", name("threadSticker")],
+    ];
+}
+
+/** The unread line. */
+const unreadLine = (): HTMLElement => room().querySelector<HTMLElement>(".ReadMarker_line")!;
+
 /** The time badge over a picture, which stays dark as it sits on the picture. */
 const pictureTime = (): HTMLElement => element("picture").querySelector<HTMLElement>(".slotTimestamp")!;
 const DARK_BADGE = "rgba(0, 0, 0, 0.55)";
@@ -296,6 +403,10 @@ describe("Chat wallpapers in the timeline", () => {
                 ${unglobal(eventTileViewStyles)}
                 ${unglobal(textualEventViewStyles)}
                 ${unglobal(messageTimestampViewStyles)}
+                ${moduleCss(disambiguatedProfileStyles, "DisambiguatedProfile")}
+                ${moduleCss(replyTileViewStyles, "ReplyTileView")}
+                ${moduleCss(textualBodyStyles, "TextualBody")}
+                ${moduleCss(readMarkerStyles, "ReadMarker")}
                 ${unglobal(timelineSeparatorStyles)}
                 ${unglobal(dateSeparatorStyles)}
                 ${unglobal(chatWallpaperViewStyles)}
@@ -313,6 +424,7 @@ describe("Chat wallpapers in the timeline", () => {
                 ${app(roomViewStyles)}
                 ${app(chatWallpaperStyles)}
                 ${app(summaryStyles)}
+                ${app(replyChainStyles)}
                 ${app(threadPanelStyles)}
                 ${app(eventBubbleTileStyles)}
                 ${app(eventTileStyles)}
@@ -360,6 +472,15 @@ describe("Chat wallpapers in the timeline", () => {
             expect(eachPill((text) => style(text).color, markTexts())).toEqual(
                 eachPill(() => "rgb(255, 255, 255)", markTexts()),
             );
+        });
+
+        it("draws emotes, and names and quotes above messages without a bubble, on the page", () => {
+            render("cpd-theme-light");
+
+            expect(eachPill((text) => [style(text).backgroundColor, style(text).backdropFilter], bareTexts())).toEqual(
+                eachPill(() => ["rgba(0, 0, 0, 0)", "none"], bareTexts()),
+            );
+            expect(style(unreadLine()).boxShadow).toBe("none");
         });
     });
 
@@ -450,6 +571,12 @@ describe("Chat wallpapers in the timeline", () => {
             const scheme = themeClass === "cpd-theme-light" ? "light" : "dark";
             const pill = tokenColor("--tl-color-bg-wallpaper-pill", theme());
             const texts = {
+                ...Object.fromEntries(
+                    [1, 2, 3, 4, 5, 6].map((name) => [
+                        `username ${name}`,
+                        tokenColor(`--cpd-color-text-decorative-${name}`, theme()),
+                    ]),
+                ),
                 primary: tokenColor("--cpd-color-text-primary", theme()),
                 time: style(rows()[0].querySelector(".mx_MessageTimestamp")!).color,
                 mark: style(markTexts()[0][1]).color,
@@ -496,9 +623,91 @@ describe("Chat wallpapers in the timeline", () => {
             expect([length.left - note.left, note.bottom - length.bottom]).toEqual([8, 8]);
         });
 
-        it("writes a link in a pill in the pill's text color, underlined", () => {
+        it("draws emotes with their time, and the name and the quote above a message without a bubble, on frosted pills", () => {
             render(themeClass, "gradient");
-            const link = element("intro").querySelector("a")!;
+            const pillColor = tokenColor("--tl-color-bg-wallpaper-pill", theme());
+
+            expect(eachPill((text) => [style(text).backgroundColor, style(text).backdropFilter], bareTexts())).toEqual(
+                eachPill(() => [pillColor, "blur(12px) saturate(1.6)"], bareTexts()),
+            );
+            const secondary = [
+                ".lineEmote .mx_MessageTimestamp",
+                ".TextualBody_annotation",
+                ".DisambiguatedProfile_disambiguatedProfile_mxid",
+                ".ReplyTileView_body",
+            ].map((selector) => [selector, style(document.querySelector(selector)!).color]);
+            const gray = tokenColor("--tl-color-text-wallpaper-pill-secondary", theme());
+            expect(secondary).toEqual(secondary.map(([selector]) => [selector, gray]));
+            // The last bubble of a run has a tail, which a pill hasn't
+            expect(style(element("emote").querySelector(".line")!, "::after").content).toBe("none");
+        });
+
+        it("starts those pills on the bubble column, without moving their text", () => {
+            const textStarts = (): number[] =>
+                [...room().querySelectorAll(".TextualBody_emoteSender, [class$=_displayName]")].map(
+                    (text) => box(text).left,
+                );
+            render(themeClass);
+            const onPage = textStarts();
+            render(themeClass, "gradient");
+
+            expect(textStarts()).toEqual(onPage);
+            const others = bareTexts().filter(([name]) => name !== "own emote");
+            expect(eachPill((text) => box(text).left - box(text.closest("ol")!).left, others)).toEqual(
+                eachPill(() => 52, others),
+            );
+        });
+
+        it("insets a quote in its pill or an emote's as in a bubble, and puts a name 2px over its message", () => {
+            render(themeClass, "gradient");
+            const quoteInset = (pill: Element): number[] => {
+                const quote = box(pill.querySelector("blockquote")!);
+                return [quote.left - box(pill).left, quote.top - box(pill).top];
+            };
+
+            expect(quoteInset(element("quote", element("reply")))).toEqual([12, 8]);
+            expect(quoteInset(element("emoteReply").querySelector(".line")!)).toEqual([12, 8]);
+            expect(
+                ["reply", "threadSticker"].map(
+                    (testId) =>
+                        box(element(testId).querySelector(".line")!).top - box(element("name", element(testId))).bottom,
+                ),
+            ).toEqual([2, 2]);
+        });
+
+        it("leaves the name and the quote inside a bubble as they are on the page", () => {
+            const inBubbles = (): (string | number)[][] =>
+                [
+                    ...room().querySelectorAll(
+                        "[data-testid=bubbleReply] :is([data-testid=name], [data-testid=quote])",
+                    ),
+                ].map((text) => [box(text).left, box(text).height, style(text).backdropFilter, style(text).padding]);
+            render(themeClass);
+            const onPage = inBubbles();
+            render(themeClass, "gradient");
+
+            expect(onPage).toHaveLength(4);
+            expect(inBubbles()).toEqual(onPage);
+        });
+
+        it("keeps an emote's avatar and time on its last line, in a pill as round as a line is tall", () => {
+            render(themeClass, "gradient");
+            const pill = element("emote").querySelector<HTMLElement>(".line")!;
+            const middle = (target: Element): number => box(target).top + box(target).height / 2;
+
+            expect(style(pill).borderRadius).toBe("15px");
+            expect(Math.abs(middle(pill) - middle(element("emote").querySelector(".mx_BaseAvatar")!))).toBeLessThan(1);
+            expect(Math.abs(middle(pill) - middle(pill.querySelector(".slotTimestamp")!))).toBeLessThan(1);
+            const name = element("name", element("reply"));
+            expect([box(name).height, style(name).borderRadius]).toEqual([24, "12px"]);
+        });
+
+        it.each([
+            ["the intro", "[data-testid=intro] a"],
+            ["an emote", "[data-testid=emote] a"],
+        ])("writes a link in the pill of %s in the pill's text color, underlined", (_, selector) => {
+            render(themeClass, "gradient");
+            const link = room().querySelector(selector)!;
 
             expect(style(link).color).toBe(tokenColor("--cpd-color-text-primary", theme()));
             expect(style(link).textDecorationLine).toBe("underline");
@@ -521,6 +730,20 @@ describe("Chat wallpapers in the timeline", () => {
         expect(bubble()).toBe(tokenColor("--cpd-color-gray-300", theme()));
         expect(link()).toBe(tokenColor("--tl-color-text-accent-on-gray", theme()));
         expect(link()).not.toBe(tokenColor("--cpd-color-text-link-external", theme()));
+    });
+
+    it("draws the unread line in a deeper accent edged in the page's color in light themes, as before in dark ones", () => {
+        render("cpd-theme-light", "gradient");
+        const accent = style(unreadLine()).borderTopColor;
+        const edge = tokenColor("--cpd-color-bg-canvas-default", theme());
+
+        expect(style(unreadLine()).borderBottomColor).toBe(accent);
+        expect(style(unreadLine()).boxShadow).toBe(`${edge} 0px 0px 0px 1px`);
+        expect(contrastOver(accent, edge)).toBeGreaterThanOrEqual(4.5);
+
+        render("cpd-theme-dark", "gradient");
+        expect(style(unreadLine()).borderTopColor).toBe(tokenColor("--cpd-color-icon-accent-tertiary", theme()));
+        expect(style(unreadLine()).boxShadow).toBe("none");
     });
 
     it.each<Theme>(["cpd-theme-light", "cpd-theme-dark"])(
@@ -566,6 +789,9 @@ describe("Chat wallpapers in the timeline", () => {
             tokenColor("--cpd-color-gray-300", theme()),
         );
         expect(eachPill((mark) => style(mark).backgroundColor, marks())).toEqual(eachPill(() => DARK_BADGE, marks()));
+        expect(eachPill((text) => style(text).backdropFilter, bareTexts())).toEqual(
+            eachPill(() => "none", bareTexts()),
+        );
         // The pattern still shows in the thread
         expect(style(element("threadMessages")).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     });
@@ -581,6 +807,9 @@ describe("Chat wallpapers in the timeline", () => {
         );
         expect(style(element("threadMessages")).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
         expect(eachPill((mark) => style(mark).backgroundColor, marks())).toEqual(eachPill(() => DARK_BADGE, marks()));
+        expect(eachPill((text) => style(text).backdropFilter, bareTexts())).toEqual(
+            eachPill(() => "none", bareTexts()),
+        );
     });
 
     it("draws no wallpaper with forced colors", async () => {
@@ -591,7 +820,9 @@ describe("Chat wallpapers in the timeline", () => {
         expect(style(element("wallpaper")).display).toBe("none");
         expect(style(rows()[0]).backdropFilter).toBe("none");
         expect(box(rows()[0]).right).toBe(box(room().querySelector("ol")!).right - 12);
-        expect(eachPill((mark) => style(mark).backdropFilter, marks())).toEqual(eachPill(() => "none", marks()));
+        expect(eachPill((mark) => style(mark).backdropFilter, [...marks(), ...bareTexts()])).toEqual(
+            eachPill(() => "none", [...marks(), ...bareTexts()]),
+        );
     });
 
     it.each<Theme>(["cpd-theme-light", "cpd-theme-dark"])(
@@ -613,8 +844,9 @@ describe("Chat wallpapers in the timeline", () => {
             );
             expect(colorChannels(tokenColor(opaque, theme()))[3]).toBe(1);
             expect(eachPill((pill) => box(pill).height)).toEqual(eachPill((_, name) => pillHeight(name)));
-            expect(eachPill((mark) => [style(mark).backgroundColor, style(mark).backdropFilter], marks())).toEqual(
-                eachPill(() => [tokenColor(opaque, theme()), "none"], marks()),
+            const others = [...marks(), ...bareTexts()];
+            expect(eachPill((mark) => [style(mark).backgroundColor, style(mark).backdropFilter], others)).toEqual(
+                eachPill(() => [tokenColor(opaque, theme()), "none"], others),
             );
         },
     );

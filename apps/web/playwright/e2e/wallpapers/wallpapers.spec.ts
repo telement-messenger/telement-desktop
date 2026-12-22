@@ -9,6 +9,7 @@ import { type Locator } from "@playwright/test";
 
 import { SettingLevel } from "../../../src/settings/SettingLevel";
 import { test, expect } from "../../element-web-test";
+import { readSampleFileSync } from "../../sample-files";
 import { sendPictureVideoNote } from "../video-notes/utils";
 
 /** A fingerprint of the gradient the wallpaper shows, read from the canvas of its version for the current theme. */
@@ -136,6 +137,52 @@ test.describe("Chat wallpapers", () => {
             await settledGradient(timeline.locator(":scope > [data-tl-wallpaper]"));
             await expect(timeline).toMatchScreenshot("wallpaper-video-note-and-sticker.png", {
                 css: ".mx_MessageTimestamp { visibility: hidden; }",
+                mask: [timeline.locator(":is(.mx_BaseAvatar, [class*='_avatar-imageless_'])")],
+            });
+        },
+    );
+
+    test(
+        "frosts what messages without a bubble write on it: emotes, and the name and the quote above a sticker",
+        { tag: "@screenshot" },
+        async ({ page, app, bot }) => {
+            const roomId = await app.client.createRoom({ name: "Names" });
+            await app.client.inviteUser(roomId, bot.credentials!.userId);
+            await bot.joinRoom(roomId);
+            await page.goto(`/#/room/${roomId}`);
+            await app.settings.setValue("ChatWallpaper.preset", null, SettingLevel.DEVICE, "meadow");
+            await bot.sendMessage(roomId, { msgtype: "m.emote", body: "looks at both" });
+            // Between two messages of the bot, so that the second has a name too
+            const { event_id: question } = await app.client.sendMessage(roomId, "Which one do you like?");
+            const { content_uri: picture } = await bot.uploadContent(readSampleFileSync("riot.png", null), {
+                type: "image/png",
+            });
+            await bot.sendEvent(roomId, null, "m.sticker", {
+                "body": "Riot",
+                "url": picture,
+                "info": { mimetype: "image/png", w: 208, h: 208 },
+                "m.relates_to": { "m.in_reply_to": { event_id: question } },
+            });
+
+            const timeline = page.locator(".mx_RoomView_timeline");
+            const emote = timeline.locator(".mx_EventTile_line", { hasText: "looks at both" });
+            const sticker = timeline.locator(".mx_EventTile", { has: page.locator(".mx_MStickerBody_wrapper") });
+            const name = sticker.locator("[class*='slotSender'] > *");
+            const quote = sticker.locator(".mx_ReplyChain_wrapper");
+            await expect(quote).toContainText("Which one do you like?");
+            for (const pill of [emote, name, quote]) {
+                await expect(pill).toHaveCSS("backdrop-filter", "blur(12px) saturate(1.6)");
+            }
+
+            await expect(sticker.locator("img.mx_MImageBody_thumbnail")).toHaveJSProperty("complete", true);
+            await timeline
+                .locator(".mx_RoomView_messagePanel")
+                .evaluate((panel) => panel.scrollTo({ top: panel.scrollHeight }));
+            await settledGradient(timeline.locator(":scope > [data-tl-wallpaper]"));
+            // The names' colors come from the random IDs of the users
+            const nameColors = [1, 2, 3, 4, 5, 6].map((n) => `--cpd-color-text-decorative-${n}: #850086 !important;`);
+            await expect(timeline).toMatchScreenshot("wallpaper-emote-and-sticker-reply.png", {
+                css: `.mx_MessageTimestamp { visibility: hidden; } .mx_EventTile * { ${nameColors.join(" ")} }`,
                 mask: [timeline.locator(":is(.mx_BaseAvatar, [class*='_avatar-imageless_'])")],
             });
         },

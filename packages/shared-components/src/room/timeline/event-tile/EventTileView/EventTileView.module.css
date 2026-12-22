@@ -363,6 +363,18 @@
     opacity: 0.4;
 }
 
+/* Telement: on your own bubble's fill, 80% keeps the white text 4.5:1, or 3:1 on the light theme's paler accent */
+.root.layoutBubble.stateOwnEvent.stateContextual:not(
+        .stateInfo,
+        .stateNoBubble,
+        .stateBubbleContainer,
+        .stateLeftAlignedBubble,
+        :has(> .lineTimestampOverMedia),
+        :not(.stateHasReply):has(:global(.mx_EventTile_bigEmoji))
+    ) {
+    opacity: 0.8;
+}
+
 .root.statePreviewClamped .slotBody {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -2063,11 +2075,10 @@
             --tl-color-bg-media-play-pressed: var(--tl-color-on-bubble-own-secondary);
             --tl-color-on-media-play: var(--event-tile-bubble-self-background);
             --tl-color-media-played: var(--tl-color-on-bubble-own-secondary);
-            /* Grays the app's message styles name directly: lines and tracks, the tertiary text and the translucent
-               fills that sit one step over whatever is behind them */
+            /* Grays the app's message styles name directly: lines and tracks, and the translucent fills that sit one
+               step over whatever is behind them */
             --cpd-color-gray-400: var(--tl-color-separator-bubble-own);
             --cpd-color-gray-600: var(--tl-color-separator-bubble-own);
-            --cpd-color-gray-800: var(--tl-color-on-bubble-own-secondary);
             --cpd-color-alpha-gray-300: var(--tl-color-bg-bubble-own-subtle);
             --cpd-color-alpha-gray-400: var(--tl-color-bg-bubble-own-subtle-hovered);
 
@@ -2085,6 +2096,11 @@
             --cpd-color-text-secondary: var(--tl-color-on-bubble-own);
         }
 
+        /* Your own reaction is white here, which tells it from others' without an edge */
+        > .slotFooter {
+            --tl-color-border-radio-checked: initial;
+        }
+
         /* Telement: the focus ring of a video's poster or a picture is drawn over the picture, not the bubble's fill,
            so it keeps the page's color, which its white inner line sets off */
         > .slotBody :is(button:global(.mx_MVideoBody_container), a:has(:global(.mx_ImageBody_container))) {
@@ -2096,7 +2112,10 @@
            with the "!" cut out and 1px of room around it, so a white disc behind it draws the "!" and most of the
            ring. */
         > .slotTimestamp [data-status="failed"] {
-            --cpd-color-icon-critical-primary: var(--event-tile-page-icon-critical-primary);
+            --cpd-color-icon-critical-primary: var(
+                --tl-color-icon-failed-bubble-own,
+                var(--event-tile-page-icon-critical-primary)
+            );
 
             svg {
                 border-radius: 50%;
@@ -2690,6 +2709,72 @@
 
             > * {
                 color: var(--cpd-color-text-primary);
+            }
+        }
+    }
+}
+
+/*
+ * Telement: so are the texts of a message without a bubble: an emote with its time, the name above the message, and the
+ * quote above a picture or a sticker, a pill in the shape of a bubble. They start on the bubble column, with the text
+ * where a bubble's is, and their secondary text takes the pills' stronger gray.
+ */
+@media (forced-colors: none) {
+    :is(:global(.cpd-theme-light), :global(.cpd-theme-dark)) :has(> [data-tl-wallpaper="gradient"]) .root.layoutBubble {
+        /* An emote's 1px of padding grows by the pill's 4px, which its time, the avatar and the row follow */
+        &.stateEmote {
+            --event-tile-body-padding: calc(1px + var(--cpd-space-1x));
+        }
+
+        > .lineEmote,
+        .slotSender:not(.line > *) > *,
+        &:not(.stateHasReply)
+            > .line:has(> .slotBody > :global(.mx_EventTile_content) :global(.mx_EventTile_bigEmoji))
+            > .slotSender
+            > *,
+        > :is(.lineTimestampOverMedia, .stateNoBubble > .line:not(.lineEmote)) > .slotReplyChain > * {
+            --cpd-color-text-secondary: var(--tl-color-text-wallpaper-pill-secondary);
+
+            border-radius: calc(var(--event-tile-bubble-line-height) / 2 + var(--cpd-space-0-5x));
+            background-color: var(--tl-color-bg-wallpaper-pill);
+            backdrop-filter: var(--tl-wallpaper-pill-backdrop-filter);
+
+            /* 2px over what comes under it, as a name in a bubble is */
+            .slotSender > & {
+                margin-inline-start: calc(-1 * (var(--event-tile-bubble-padding-inline) + 1px));
+                padding: var(--cpd-space-0-5x) calc(var(--event-tile-bubble-padding-inline) + 1px);
+                vertical-align: top;
+            }
+
+            .slotReplyChain > & {
+                align-self: flex-start;
+                padding: var(--event-tile-bubble-padding-block) var(--event-tile-bubble-padding-inline) 0;
+            }
+        }
+
+        > .lineEmote {
+            padding-inline: calc(var(--event-tile-bubble-padding-inline) - var(--cpd-space-1x))
+                calc(var(--event-tile-timestamp-gutter) - var(--cpd-space-1x));
+            border-radius: calc(var(--event-tile-bubble-line-height) / 2 + var(--event-tile-body-padding));
+
+            /* No tail */
+            &::after {
+                content: none;
+            }
+
+            /* A quote is as far from the edges as in a bubble */
+            > .slotReplyChain > * {
+                margin-block-start: var(--event-tile-bubble-padding-block);
+                margin-inline-start: var(--cpd-space-1x);
+            }
+
+            > .slotBody {
+                --cpd-color-text-action-accent: var(--cpd-color-text-primary);
+                --cpd-color-text-link-external: var(--cpd-color-text-primary);
+
+                a:not(:global(.mx_Pill)) {
+                    text-decoration: underline;
+                }
             }
         }
     }
