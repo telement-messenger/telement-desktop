@@ -285,6 +285,7 @@ Measured on a MacBook Pro (M1 Pro, 10 cores, 16 GB RAM) with Node 26.13.0 and pn
 - Web tests get 30 s each and Testing Library's waits 5 s, as a busy machine can make a test ten times slower.
 - Stories take screenshots only with `CI=1`, as only Linux baselines are committed. Elsewhere they still render, run their play functions and check accessibility.
 - Playwright runs all five projects unless told otherwise, so pass `--project=Chrome`; `--workers=N` runs N homeservers side by side.
+- Take Playwright's screenshots against a production build: `pnpm build` in `apps/web`, then `pnpm exec serve -l 8080 -L -u ./webapp` there, which the tests use when it runs. In a development build, React's StrictMode mounts everything twice, which changes message shields, verification dialogs and the selected search result.
 
 ### Bun
 
@@ -831,7 +832,6 @@ Answered (see the decision log):
 Deferred work:
 
 - [Authenticated key backup (MSC4048)](#authenticated-key-backup-msc4048), so history restored from key backup stops showing the authenticity warning.
-- The shared-components story baselines: stories of upstream views Telement restyled still have upstream's baselines, and new stories have none. Regenerate them in Docker in one batch and look at each before committing.
 - An Element bug Telement has too, fixed in matrix-js-sdk by a pull request still to be filed: after a restart a room can show the activity dot when a thread reply was deleted while the user was in the room. The sync cache keeps the deleted reply unredacted with its thread relation, so on restart the reply and its redaction go back to the thread and drop out of the room, and the main read receipt on the redaction stops counting. The end-to-end test "A thread with a redacted unread is still read after restart" fails on Telement until a matrix-js-sdk release has the fix.
 - File bubbles in a narrow timeline: since audio and voice bubbles stop at a text bubble's width, file bubbles can be wider than them. A file bubble keeps Telegram's 268px minimum unless its cap is less, and its cap is a text bubble's widest content plus the card's inset and the time's column (shared-components' `EventTileView.module.css`). So someone else's file bubble with a long name ends 34px past their text and audio bubbles, and your own file bubble runs past the end of a timeline narrower than 317px: by 7px at 310px and by 25px at 280px. Decide how wide a file bubble may be, then fit it to the timeline as audio was.
 
