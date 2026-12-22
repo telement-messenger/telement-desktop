@@ -669,6 +669,19 @@ describe("App controls", () => {
             );
         });
 
+        it("look the same once their value is validated, so that only the focused one is in the accent", () => {
+            render(field("Room name", "Design") + field("Topic", "Designers", "input", "mx_Field_valid"));
+            const look = (fieldBox: Element): string[] => [
+                settledStyle(fieldBox).borderTopColor,
+                settledStyle(fieldBox.querySelector("label")!).color,
+            ];
+            const [plain, valid] = document.querySelectorAll(".mx_Field");
+
+            expect(look(valid)).toEqual(look(plain));
+            valid.querySelector("input")!.focus();
+            expect(look(valid)).toEqual(Array(2).fill(colorOf("--cpd-color-border-focused")));
+        });
+
         it("are what Compound's text fields look like too, with the label floated on the border", async () => {
             const noop = (): void => {};
             renderReact(
@@ -920,7 +933,7 @@ describe("App controls", () => {
         });
 
         describe("menus", () => {
-            /** An open dropdown; given a width, the input and menu take it, as SettingsDropdown's menuWidth does. */
+            /** An open dropdown; given a width, the input and menu take it, as JoinRuleDropdown's menuWidth does. */
             const openDropdown = (names: string[], width?: number): string => `
                 <div class="mx_Dropdown">
                     <div class="mx_AccessibleButton mx_Dropdown_input mx_no_textinput" role="button"${width ? ` style="width: ${width}px"` : ""}>

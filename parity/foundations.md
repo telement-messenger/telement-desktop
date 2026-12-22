@@ -1128,6 +1128,7 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 - 36px tall, 1px border in `border-interactive-secondary`, 8px radius, text 12px inside, 15px regular text.
 - Hover darkens the border (`border-interactive-hovered`); focus turns it the focus color, with no shadow or second ring.
 - A legacy field's label sits inside the field until focus or a value, then floats onto the middle of the top border; a Compound field's label sits on the border all the time. There it is 11px secondary text on the field's background, its text where the input's starts; it takes the focus color while focused and red when invalid.
+- A validated value doesn't change a field: only the focused one is in the focus color.
 - One invalid look (red border and label) and one disabled look (Compound's disabled border, gray fill, disabled text). Read-only fields have a `bg-subtle-secondary` border.
 - A placeholder that only repeats the label is hidden; a field named only for screen readers has no floated label.
 - Copy fields are 36px read-only fields. The phone number's country code sits inside the field. The password field's reveal button is a 28px icon button with a 20px icon, centered in the field.
