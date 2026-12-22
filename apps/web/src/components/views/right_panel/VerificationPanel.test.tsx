@@ -132,6 +132,20 @@ describe("<VerificationPanel />", () => {
         });
     });
 
+    it.each([Phase.Done, Phase.Cancelled])("ends a dialog in the shared footer (phase %s)", async (phase) => {
+        const onClose = vi.fn();
+        const { container, getByRole } = renderComponent({
+            request: makeMockVerificationRequest({ phase }),
+            layout: "dialog",
+            onClose,
+        });
+        const gotIt = getByRole("button", { name: "Got it" });
+
+        expect(container.querySelector(".mx_Dialog_buttons")).toContainElement(gotIt);
+        await userEvent.click(gotIt);
+        expect(onClose).toHaveBeenCalled();
+    });
+
     describe("'Verify by emoji' flow", () => {
         let mockVerifier: Mocked<Verifier>;
         let mockRequest: Mocked<VerificationRequest>;
@@ -167,6 +181,21 @@ describe("<VerificationPanel />", () => {
 
             expect(getAllByText("🦄")).toHaveLength(7);
             expect(getAllByText("Unicorn")).toHaveLength(7);
+        });
+
+        it("answers in the shared footer of a dialog, and in the right panel's own buttons", () => {
+            mockVerifier.getShowSasCallbacks.mockReturnValue(makeMockSasCallbacks());
+            const footers = ["dialog", ""].map((layout) => {
+                const { container, unmount } = renderComponent({ request: mockRequest, phase: Phase.Started, layout });
+                act(() => {
+                    mockVerifier.emit(VerifierEvent.ShowSas, makeMockSasCallbacks());
+                });
+                const footer = container.querySelector(".mx_Dialog_buttons");
+                unmount();
+                return footer && [...footer.querySelectorAll("button")].map((button) => button.textContent);
+            });
+
+            expect(footers).toEqual([["They don't match", "They match"], null]);
         });
 
         describe("'Verify own device' flow", () => {

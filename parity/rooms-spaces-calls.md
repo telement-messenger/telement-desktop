@@ -504,6 +504,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 - Report room: a field labeled "Describe the reason", the help "Report this chat to your account provider. If the messages are encrypted, your account provider will not be able to read them." 4px under it in 13px secondary text, then the switch row "Leave room".
 - Each part sits 16px under the one before; an error sits 4px under the field or help.
 - Both end in the shared footer with Cancel and "Send report".
+- Declining an invitation shares the field: under the switches "Ignore user" and "Report room", it is disabled until "Report room" is on.
 
 **Data and interop:** Upstream: Report message calls `POST /rooms/{roomId}/report/{eventId}` (score −100, the reason) and, with the switch on, adds the sender to `m.ignored_user_list`; Report room calls `POST /rooms/{roomId}/report` with the reason (MSC4151) and, with the switch on, leaves the room.
 
@@ -819,6 +820,7 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 
 - Share dialog: upstream's link, QR code, social links and the "Link to most recent message" or "Link to selected message" checkbox stay. "Copy link" is the footer's action, a text button reading "Link copied" for 2 seconds after a click.
 - It opens from Room info's Copy link, a profile's share action, the message menu's Share and, while viewing a call, the room header's guest link button (titled "Conference invite link").
+- Inviting or messaging someone the user has no chat with yet is confirmed on a screen of the invite dialog, titled in 20px: "Invite new contacts to this chat?" ends in the footer with Remove and Invite, "Start a chat with this new contact?" with Cancel and Continue.
 - "The following users may not exist" (inviting Matrix IDs whose profiles can't be found): the footer reads Close, "Invite anyway and never warn me again" and "Invite anyway" (focused), as text buttons.
 
 **Data and interop:** Upstream: share links are matrix.to permalinks (with `via` servers); invites as in TL-ROM-014.

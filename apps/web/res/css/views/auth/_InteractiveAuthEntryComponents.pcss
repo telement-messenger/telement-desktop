@@ -8,6 +8,11 @@ Please see LICENSE files in the repository root for full details.
 */
 
 .mx_InteractiveAuthEntryComponents {
+    /* Telement: the policies' checkboxes, each in a form of its own, 12px apart like radios */
+    form + form {
+        margin-top: var(--cpd-space-3x);
+    }
+
     .mx_InteractiveAuthEntryComponents_termsSubmit {
         margin-top: 20px;
         margin-bottom: 5px;
@@ -41,13 +46,6 @@ Please see LICENSE files in the repository root for full details.
 .mx_InteractiveAuthEntryComponents_msisdnSubmit:disabled {
     background-color: $light-fg-color;
     cursor: default;
-}
-
-.mx_InteractiveAuthEntryComponents_termsPolicy {
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-start;
-    align-items: center;
 }
 
 /* Telement: the field keeps the 300px the form had, and the form spans the dialog, so that its footer ends on the

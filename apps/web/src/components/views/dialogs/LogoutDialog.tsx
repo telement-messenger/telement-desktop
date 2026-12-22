@@ -10,11 +10,10 @@ Please see LICENSE files in the repository root for full details.
 import React, { type JSX, useState } from "react";
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 import { Text } from "@vector-im/compound-web";
-import { DialogFooterButton, DialogFooterView } from "@element-hq/web-shared-components";
+import { DialogFooterButton } from "@element-hq/web-shared-components";
 import CheckCircleIcon from "@vector-im/compound-design-tokens/assets/web/icons/check-circle-solid";
 import ErrorIcon from "@vector-im/compound-design-tokens/assets/web/icons/error-solid";
 import InfoIcon from "@vector-im/compound-design-tokens/assets/web/icons/info";
-import PopOutIcon from "@vector-im/compound-design-tokens/assets/web/icons/pop-out";
 
 import dis from "../../../dispatcher/dispatcher";
 import { _t } from "../../../languageHandler";
@@ -22,9 +21,11 @@ import { MatrixClientPeg } from "../../../MatrixClientPeg";
 import QuestionDialog from "./QuestionDialog";
 import BaseDialog from "./BaseDialog";
 import Spinner from "../elements/Spinner";
+import ExternalLink from "../elements/ExternalLink";
 import { BackupStatus, useKeyBackupStatus } from "../../../hooks/useKeyBackupStatus";
 import { useHasOtherVerifiedDevices } from "../../../hooks/useHasOtherVerifiedDevices";
 import { EncryptionCard } from "../settings/encryption/EncryptionCard";
+import { EncryptionCardButtons } from "../settings/encryption/EncryptionCardButtons";
 import { EncryptionCardEmphasisedContent } from "../settings/encryption/EncryptionCardEmphasisedContent";
 import { ChangeRecoveryKeyBody } from "../settings/encryption/ChangeRecoveryKeyBody";
 import { CheckRecoveryKey } from "../settings/encryption/CheckRecoveryKey";
@@ -145,7 +146,7 @@ export default function LogoutDialog(props: IProps): JSX.Element {
                     <Text>{_t("auth|logout_dialog|setup_secure_backup_description")}</Text>
                 </EncryptionCardEmphasisedContent>
                 {/* Telement: the shared dialog footer, the other choices before the action, signing out */}
-                <DialogFooterView className="mx_Dialog_buttons">
+                <EncryptionCardButtons>
                     <DialogFooterButton onClick={() => setStep(Step.GenerateKey)}>
                         {_t("auth|logout_dialog|generate_recovery_key")}
                     </DialogFooterButton>
@@ -155,7 +156,7 @@ export default function LogoutDialog(props: IProps): JSX.Element {
                     <DialogFooterButton destructive onClick={onLogoutConfirm}>
                         {_t("auth|logout_dialog|continue")}
                     </DialogFooterButton>
-                </DialogFooterView>
+                </EncryptionCardButtons>
             </EncryptionCard>
         );
     } else {
@@ -169,19 +170,19 @@ export default function LogoutDialog(props: IProps): JSX.Element {
             >
                 <EncryptionCardEmphasisedContent>
                     <Text>{_t("auth|logout_dialog|setup_secure_backup_description")}</Text>
-                    <Text as="a" target="_blank" href="https://element.io/en/help#encryption16">
-                        {_t("action|learn_more")} <PopOutIcon />
+                    <Text as={ExternalLink} href="https://element.io/en/help#encryption16">
+                        {_t("action|learn_more")}
                     </Text>
                 </EncryptionCardEmphasisedContent>
                 {/* Telement: the shared dialog footer, setting up recovery, which the dialog suggests, last */}
-                <DialogFooterView className="mx_Dialog_buttons">
+                <EncryptionCardButtons>
                     <DialogFooterButton destructive onClick={onLogoutConfirm}>
                         {_t("auth|logout_dialog|skip_key_backup")}
                     </DialogFooterButton>
                     <DialogFooterButton onClick={() => setStep(Step.GenerateKey)}>
                         {_t("encryption|create_recovery_key")}
                     </DialogFooterButton>
-                </DialogFooterView>
+                </EncryptionCardButtons>
             </EncryptionCard>
         );
     }
@@ -224,10 +225,10 @@ function SuccessCard({ title, onContinue, onBack, children }: Readonly<SuccessCa
                 {children}
             </EncryptionCardEmphasisedContent>
             {/* Telement: the shared dialog footer, going back to the app before the action, signing out */}
-            <DialogFooterView className="mx_Dialog_buttons">
+            <EncryptionCardButtons>
                 <DialogFooterButton onClick={onBack}>{_t("auth|logout_dialog|back_to_app")}</DialogFooterButton>
                 <DialogFooterButton onClick={onContinue}>{_t("auth|logout_dialog|continue")}</DialogFooterButton>
-            </DialogFooterView>
+            </EncryptionCardButtons>
         </EncryptionCard>
     );
 }

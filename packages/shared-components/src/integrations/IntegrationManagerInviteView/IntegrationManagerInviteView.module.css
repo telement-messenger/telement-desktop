@@ -36,6 +36,8 @@ Please see LICENSE in the repository root for full details.
 
 .inviteeUserId {
     color: var(--cpd-color-text-secondary);
+    /* Telement: drawn as typed (telement/tokens.css) */
+    font-feature-settings: var(--tl-font-feature-settings-identifier);
 }
 
 /* The alert takes the colour of the text around it, which in a dialog in the app is too faint to read on its

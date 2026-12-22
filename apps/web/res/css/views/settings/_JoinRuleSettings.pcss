@@ -66,14 +66,6 @@ Please see LICENSE files in the repository root for full details.
         display: block;
     }
 
-    &.mx_StyledRadioButton_disabled {
-        opacity: 0.5;
-    }
-
-    &.mx_StyledRadioButton_disabled + span {
-        opacity: 0.5;
-    }
-
     & + span {
         display: block;
         margin-inline-start: calc(20px + var(--cpd-space-3x));
@@ -87,6 +79,10 @@ Please see LICENSE files in the repository root for full details.
                (_common.pcss) move it a step further, as they do their other separators */
             border-top: 1px solid var(--cpd-color-separator-primary);
         }
+    }
+
+    &.mx_StyledRadioButton_disabled + span {
+        color: var(--cpd-color-text-disabled);
     }
 }
 

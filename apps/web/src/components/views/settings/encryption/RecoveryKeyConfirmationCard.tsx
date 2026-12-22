@@ -7,11 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import React, { type JSX } from "react";
 import { Text } from "@vector-im/compound-web";
-import { DialogFooterButton, DialogFooterView } from "@element-hq/web-shared-components";
+import { DialogFooterButton } from "@element-hq/web-shared-components";
 import CheckCircleIcon from "@vector-im/compound-design-tokens/assets/web/icons/check-circle-solid";
 
 import { _t } from "../../../../languageHandler";
 import { EncryptionCard } from "./EncryptionCard";
+import { EncryptionCardButtons } from "./EncryptionCardButtons";
 import { EncryptionCardEmphasisedContent } from "./EncryptionCardEmphasisedContent";
 
 interface RecoveryKeyConfirmationCardProps {
@@ -60,10 +61,9 @@ export function RecoveryKeyConfirmationCard({
                 <Text>{_t("settings|encryption|recovery|key_active_description")}</Text>
                 {hint}
             </EncryptionCardEmphasisedContent>
-            {/* Telement: the shared dialog footer, as in the sign out dialog's confirmation */}
-            <DialogFooterView className="mx_Dialog_buttons">
+            <EncryptionCardButtons>
                 <DialogFooterButton onClick={onFinish}>{_t("action|done")}</DialogFooterButton>
-            </DialogFooterView>
+            </EncryptionCardButtons>
         </EncryptionCard>
     );
 }

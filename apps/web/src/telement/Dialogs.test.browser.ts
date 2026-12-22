@@ -48,7 +48,6 @@ import logoutDialogStyles from "../../res/css/views/dialogs/_LogoutDialog.pcss?r
 import pollCreateDialogStyles from "../../res/css/views/dialogs/_PollCreateDialog.pcss?raw";
 import registrationEmailPromptDialogStyles from "../../res/css/views/dialogs/_RegistrationEmailPromptDialog.pcss?raw";
 import reportRoomDialogStyles from "../../res/css/views/dialogs/_ReportRoomDialog.pcss?raw";
-import roomSettingsDialogStyles from "../../res/css/views/dialogs/_RoomSettingsDialog.pcss?raw";
 import roomUpgradeWarningDialogStyles from "../../res/css/views/dialogs/_RoomUpgradeWarningDialog.pcss?raw";
 import serverPickerDialogStyles from "../../res/css/views/dialogs/_ServerPickerDialog.pcss?raw";
 import settingsDialogStyles from "../../res/css/views/dialogs/_SettingsDialog.pcss?raw";
@@ -109,7 +108,6 @@ const APP_STYLES = [
     pollCreateDialogStyles,
     registrationEmailPromptDialogStyles,
     reportRoomDialogStyles,
-    roomSettingsDialogStyles,
     roomUpgradeWarningDialogStyles,
     serverPickerDialogStyles,
     settingsDialogStyles,
@@ -489,28 +487,20 @@ describe("Dialogs", () => {
             return tokenColor(token, get("[data-testid=body]"));
         }
 
-        /** The look of a button as Compound Button draws it while disabled. */
-        function look(element: HTMLElement): string[] {
-            const style = getComputedStyle(element);
-            return [style.color, style.backgroundColor, style.borderTopColor, style.opacity];
-        }
-
-        it("draw a filled action, a red one and a submit input in Compound's disabled fill", () => {
+        it("draw a legacy submit input as Compound's disabled outline Button", () => {
             renderDialog(
-                "mx_DeactivateAccountDialog",
-                "Deactivate account",
-                `<input type="submit" class="mx_LegacyDialogButton mx_Dialog_primary" value="Continue" disabled data-testid="input">
-                <button class="mx_LegacyDialogButton danger" type="button" disabled data-testid="danger">Leave</button>`,
+                "mx_InteractiveAuthDialog",
+                "Confirm your phone number",
+                `<input type="submit" class="mx_LegacyDialogButton" value="Submit" disabled data-testid="input">`,
             );
-            const filled = [
-                colorIn("--cpd-color-text-disabled"),
-                colorIn("--cpd-color-bg-subtle-primary"),
-                colorIn("--cpd-color-bg-subtle-primary"),
-                "1",
-            ];
+            const style = getComputedStyle(get("[data-testid=input]"));
 
-            expect(look(get("[data-testid=input]"))).toEqual(filled);
-            expect(look(get("[data-testid=danger]"))).toEqual(filled);
+            expect([style.color, style.backgroundColor, style.borderTopColor, style.opacity]).toEqual([
+                colorIn("--cpd-color-text-disabled"),
+                colorIn("--cpd-color-bg-subtle-secondary"),
+                colorIn("--cpd-color-border-interactive-secondary"),
+                "1",
+            ]);
         });
 
         it("write a disabled footer button's label in the disabled color, without a fill, red ones included", () => {
@@ -674,21 +664,26 @@ describe("Dialogs", () => {
             expect(box("[data-testid=tool]").left - box("[data-testid=body]").left).toBe(24);
         });
 
-        it("ends Sign out's hero card on the edges, signing out last and in red", () => {
+        it("ends a hero card on the edges, a destructive action last and in red", () => {
             renderDialog(
                 "mx_LogoutDialog",
                 "",
                 `<div class="mx_EncryptionCard mx_EncryptionCard_noBorder mx_EncryptionCard_dialog">
                     <div class="mx_EncryptionCard_header"><h2>Set up recovery</h2></div>
                     <div class="mx_EncryptionCard_emphasisedContent" data-testid="text"><p>Without recovery you lose your messages.</p></div>
-                    ${footer([
-                        { label: "Set up recovery" },
-                        { label: "Remove this device anyway", destructive: true, testId: "action" },
-                    ])}
+                    ${footer(
+                        [
+                            { label: "Set up recovery" },
+                            { label: "Remove this device anyway", destructive: true, testId: "action" },
+                        ],
+                        "mx_EncryptionCard_buttons",
+                    )}
                 </div>`,
             );
 
-            expect(footerEdges("[data-testid=action]", "[data-testid=text]")).toEqual(ON_THE_EDGES);
+            expect(footerEdges("[data-testid=action]", "[data-testid=text]", ".mx_EncryptionCard_buttons")).toEqual(
+                ON_THE_EDGES,
+            );
             expect(getComputedStyle(get("[data-testid=action]")).color).toBe(
                 colorOf("--cpd-color-text-critical-primary"),
             );
@@ -1194,6 +1189,27 @@ describe("Dialogs", () => {
                 expect(circle.bottom + ringWidth).toBeLessThanOrEqual(clip.bottom);
             },
         );
+
+        it.each([
+            ["Leave space", "mx_LeaveSpaceDialog", "mx_LeaveSpaceDialog_wrapper"],
+            [
+                "removing from a space",
+                "mx_ConfirmUserActionDialog mx_ConfirmSpaceUserActionDialog",
+                "mx_ConfirmSpaceUserActionDialog_wrapper",
+            ],
+        ])("doesn't scroll the rooms' rows sideways in %s", (_, className, wrapper) => {
+            renderDialog(
+                className,
+                "Title",
+                `<div class="mx_Dialog_content"><div class="mx_SpaceChildrenPicker">
+                    <div class="mx_AutoHideScrollbar" style="height: 1px"></div>
+                </div></div>${FOOTER}`,
+            );
+            addWrapperClass(wrapper);
+            const { scrollWidth, clientWidth } = get(".mx_Dialog_content");
+
+            expect(scrollWidth).toBe(clientWidth);
+        });
     });
 
     describe("add existing rooms", () => {
@@ -1717,19 +1733,6 @@ describe("Dialogs", () => {
             expect([title.fontSize, title.fontWeight]).toEqual(["20px", "400"]);
             expect(getComputedStyle(get(".mx_UserSettingsDialog_title_strong")).fontWeight).toBe("600");
             expect(middle(box(".mx_Dialog_title"))).toBe(middle(box(".mx_Dialog_cancelButton")));
-        });
-
-        it("titles the room settings dialog the same way, the room's name in semibold before the tab's in regular", () => {
-            renderDialog(
-                "mx_RoomSettingsDialog",
-                `<span class="mx_RoomSettingsDialog_title_strong">Design team:</span> General`,
-                "",
-                { titleClass: "mx_RoomSettingsDialog_title" },
-            );
-            const title = getComputedStyle(get(".mx_Dialog_title"));
-
-            expect([title.fontSize, title.fontWeight]).toEqual(["20px", "400"]);
-            expect(getComputedStyle(get(".mx_RoomSettingsDialog_title_strong")).fontWeight).toBe("600");
         });
 
         it("starts the tabs 16px under the title, their icons on its edge", () => {

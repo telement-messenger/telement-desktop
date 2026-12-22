@@ -210,6 +210,7 @@ describe("dialogTermsInteractionCallback", () => {
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByRole("link")).toHaveAttribute("href", "http://base_url/terms");
+        expect(within(dialog).getByRole("checkbox", { name: "Terms" })).not.toBeChecked();
         expect(dialog).toMatchSnapshot();
     });
 });

@@ -6,12 +6,13 @@
  */
 
 import React, { type JSX, useCallback } from "react";
-import { CheckIcon, CloseIcon, UserAddSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
-import { Button, PageHeader } from "@vector-im/compound-web";
+import { UserAddSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { PageHeader } from "@vector-im/compound-web";
 
 import { InviteKind } from "../InviteDialogTypes.ts";
 import { type Member } from "../../../../utils/direct-messages.ts";
 import BaseDialog from "../BaseDialog.tsx";
+import DialogButtons from "../../elements/DialogButtons";
 import { DMRoomTile } from "./DMRoomTile.tsx";
 import { _t } from "../../../../languageHandler";
 
@@ -49,7 +50,14 @@ const UnknownIdentityUsersWarningDialog: React.FC<Props> = (props) => {
         case InviteKind.Invite:
             title = _t("invite|confirm_unknown_users|invite_title");
             headerText = _t("invite|confirm_unknown_users|invite_subtitle");
-            buttons = <InviteButtons onInvite={props.onContinue} onRemove={props.onRemove} />;
+            buttons = (
+                <DialogButtons
+                    cancelButton={_t("action|remove")}
+                    onCancel={props.onRemove}
+                    primaryButton={_t("action|invite")}
+                    onPrimaryButtonClick={props.onContinue}
+                />
+            );
             break;
 
         case InviteKind.Dm:
@@ -63,14 +71,20 @@ const UnknownIdentityUsersWarningDialog: React.FC<Props> = (props) => {
                     ? _t("invite|confirm_unknown_users|start_chat_subtitle_one_user")
                     : _t("invite|confirm_unknown_users|start_chat_subtitle_multiple_users");
 
-            buttons = <DmButtons onCancel={props.onCancel} onContinue={props.onContinue} />;
+            buttons = (
+                <DialogButtons
+                    onCancel={props.onCancel}
+                    primaryButton={_t("action|continue")}
+                    onPrimaryButtonClick={props.onContinue}
+                />
+            );
             break;
     }
 
     return (
         <BaseDialog onFinished={props.onCancel} className="mx_UnknownIdentityUsersWarningDialog">
             <div className="mx_UnknownIdentityUsersWarningDialog_headerContainer">
-                <PageHeader Icon={UserAddSolidIcon} heading={title}>
+                <PageHeader Icon={UserAddSolidIcon} heading={title} size="md">
                     <p>{headerText}</p>
                 </PageHeader>
             </div>
@@ -79,34 +93,8 @@ const UnknownIdentityUsersWarningDialog: React.FC<Props> = (props) => {
                 {props.users.map(userListItem)}
             </ul>
 
-            <div className="mx_UnknownIdentityUsersWarningDialog_buttons">{buttons}</div>
+            {buttons}
         </BaseDialog>
-    );
-};
-
-const DmButtons: React.FC<{ onContinue: () => void; onCancel: () => void }> = (props) => {
-    return (
-        <>
-            <Button size="lg" kind="secondary" onClick={props.onCancel}>
-                {_t("action|cancel")}
-            </Button>
-            <Button size="lg" kind="primary" onClick={props.onContinue}>
-                {_t("action|continue")}
-            </Button>
-        </>
-    );
-};
-
-const InviteButtons: React.FC<{ onInvite: () => void; onRemove: () => void }> = (props) => {
-    return (
-        <>
-            <Button size="lg" kind="secondary" onClick={props.onRemove} Icon={CloseIcon}>
-                {_t("action|remove")}
-            </Button>
-            <Button size="lg" kind="primary" onClick={props.onInvite} Icon={CheckIcon}>
-                {_t("action|invite")}
-            </Button>
-        </>
     );
 };
 

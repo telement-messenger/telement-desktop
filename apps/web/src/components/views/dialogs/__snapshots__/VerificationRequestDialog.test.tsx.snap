@@ -300,14 +300,18 @@ exports[`VerificationRequestDialog > Shows a failure message if verification was
         Either the request timed out, the request was denied, or there was a verification mismatch.
       </p>
       <div
-        class="mx_AccessibleButton mx_UserInfo_wideButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_primary"
-        role="button"
-        tabindex="0"
+        class="_footer mx_Dialog_buttons"
       >
-        Got it
+        <button
+          class="_button"
+          type="button"
+        >
+          Got it
+        </button>
       </div>
     </div>
     <div
+      aria-describedby="react-use-id-1"
       aria-label="Close dialog"
       class="mx_AccessibleButton mx_Dialog_cancelButton"
       role="button"
@@ -386,14 +390,18 @@ exports[`VerificationRequestDialog > Shows a successful message if verification 
         </svg>
       </div>
       <div
-        class="mx_AccessibleButton mx_UserInfo_wideButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_primary"
-        role="button"
-        tabindex="0"
+        class="_footer mx_Dialog_buttons"
       >
-        Got it
+        <button
+          class="_button"
+          type="button"
+        >
+          Got it
+        </button>
       </div>
     </div>
     <div
+      aria-describedby="react-use-id-1"
       aria-label="Close dialog"
       class="mx_AccessibleButton mx_Dialog_cancelButton"
       role="button"
@@ -490,26 +498,25 @@ exports[`VerificationRequestDialog > When other device accepted emoji, displays 
         </div>
         <p />
         <div
-          class="mx_VerificationShowSas_buttonRow"
+          class="_footer mx_Dialog_buttons"
         >
-          <div
-            class="mx_AccessibleButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_primary"
-            role="button"
-            tabindex="0"
-          >
-            They match
-          </div>
-          <div
-            class="mx_AccessibleButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_secondary"
-            role="button"
-            tabindex="0"
+          <button
+            class="_button"
+            type="button"
           >
             They don't match
-          </div>
+          </button>
+          <button
+            class="_button"
+            type="button"
+          >
+            They match
+          </button>
         </div>
       </div>
     </div>
     <div
+      aria-describedby="react-use-id-1"
       aria-label="Close dialog"
       class="mx_AccessibleButton mx_Dialog_cancelButton"
       role="button"

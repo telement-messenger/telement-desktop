@@ -129,6 +129,16 @@ describe("IntegrationManagerInviteView", () => {
             expect(screen.getAllByText("@bot:example.org")).toHaveLength(2);
         });
 
+        it("shows the invitee's letter until their photo has loaded", () => {
+            render(
+                <IntegrationManagerInviteView
+                    vm={new TestViewModel({ ...snapshot, avatarUrl: "https://example.org/missing.png" })}
+                />,
+            );
+
+            expect(document.querySelector("[data-initial]")).toHaveAttribute("data-initial", "H");
+        });
+
         it("focuses cancel first", () => {
             render(<IntegrationManagerInviteView vm={new TestViewModel(snapshot)} />);
 

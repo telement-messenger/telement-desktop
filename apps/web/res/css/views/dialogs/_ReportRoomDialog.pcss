@@ -31,34 +31,20 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
-.mx_DeclineAndBlockInviteDialog {
-    textarea {
-        font: var(--cpd-font-body-md-regular);
-        border: 1px solid var(--cpd-color-border-interactive-primary);
-        background: var(--cpd-color-bg-canvas-default);
-        border-radius: 0.5rem;
-        padding: var(--cpd-space-3x) var(--cpd-space-4x);
+/* Telement: the same 16px steps, but as the gap of Compound's form, whose two switches have no margins */
+.mx_DeclineAndBlockInviteDialog form {
+    gap: var(--cpd-space-4x);
+
+    > p {
+        margin: var(--cpd-space-4x) 0 0;
     }
 
-    /*
-      Workaround to fix labels appearing with the wrong color.
-
-      .mx_Dialog (in res/css/_common.pcss) redefines the body color
-      as $light-fg-color rather than the standard primary color.
-
-      This forces the colour to match the Compound style, but
-      in the future the Dialogs should not force a color.
-    */
-    form label {
-        color: var(--cpd-color-text-primary);
+    .mx_Field {
+        margin: 0;
     }
 
-    div[aria-disabled="true"] > label {
-        color: var(--cpd-color-text-secondary);
-    }
-
-    .mx_SettingsFlag_label {
-        color: var(--cpd-color-text-primary);
-        font-weight: var(--cpd-font-weight-semibold);
+    .mx_Dialog_buttons {
+        /* 24px under the field, with the gap */
+        margin-top: var(--cpd-space-2x);
     }
 }

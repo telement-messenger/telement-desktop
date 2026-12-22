@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 import React, { type ComponentProps } from "react";
 import { type Device } from "matrix-js-sdk/src/matrix";
 import { type GeneratedSas } from "matrix-js-sdk/src/crypto-api";
-import { SasEmoji } from "@element-hq/web-shared-components";
+import { DialogFooterButton, DialogFooterView, SasEmoji } from "@element-hq/web-shared-components";
 
 import { _t } from "../../../languageHandler";
 import { PendingActionSpinner } from "../right_panel/EncryptionInfo";
@@ -25,6 +25,8 @@ interface IProps {
     onCancel: () => void;
     sas: GeneratedSas;
     isSelf?: boolean;
+    /** Telement: whether the answers go in the shared dialog footer, the one that confirms last */
+    inDialog?: boolean;
 }
 
 interface IState {
@@ -110,6 +112,17 @@ export default class VerificationShowSas extends React.Component<IProps, IState>
                 text = _t("encryption|verification|cancelling");
             }
             confirm = <PendingActionSpinner text={text} />;
+        } else if (this.props.inDialog) {
+            confirm = (
+                <DialogFooterView className="mx_Dialog_buttons">
+                    <DialogFooterButton onClick={this.onDontMatchClick}>
+                        {_t("encryption|verification|sas_no_match")}
+                    </DialogFooterButton>
+                    <DialogFooterButton onClick={this.onMatchClick}>
+                        {_t("encryption|verification|sas_match")}
+                    </DialogFooterButton>
+                </DialogFooterView>
+            );
         } else {
             confirm = (
                 <div className="mx_VerificationShowSas_buttonRow">

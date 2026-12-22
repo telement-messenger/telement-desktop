@@ -1236,6 +1236,7 @@ searchWords = (text) =>
 - High contrast themes fill the off track with Compound's outline color (`border-interactive-primary`), as the separator gray is under 3:1 against the page.
 - A disabled switch keeps Compound's disabled knob (flat, no shadow) and checked track; off, its track is the separator gray.
 - Radios are 20px, filled with the accent and an 8px white dot when checked, the label 12px after, rows 12px apart.
+- A disabled radio's label is gray like its ring, except in an ended poll, which shows the result.
 - In dark high contrast the accent fill is under 3:1 on dark cards, so a checked radio is ringed in the accent's border color, poll options in bubbles included; elsewhere the ring is the fill.
 - Unselected theme, layout and image size choices use Compound's darker outline gray, 3:1 or more against the card.
 

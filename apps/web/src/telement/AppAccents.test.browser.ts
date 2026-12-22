@@ -336,6 +336,18 @@ describe.each(THEMES.map(([theme]) => theme))("Telement's accents in %s", (theme
         });
     });
 
+    it("gray a disabled radio's label with its ring, except an ended poll's, which shows the result", () => {
+        const container = render(theme, legacyRadios());
+        const [option, pollOption] = container.querySelectorAll(".mx_StyledRadioButton");
+        option.classList.add("mx_StyledRadioButton_disabled");
+        pollOption.classList.add("mx_StyledRadioButton_disabled", "mx_PollOption_live-option");
+        const labelColor = (radio: Element): string =>
+            getComputedStyle(radio.querySelector(".mx_StyledRadioButton_content")!).color;
+
+        expect(labelColor(option)).toBe(tokenColor("--cpd-color-text-disabled", container));
+        expect(labelColor(pollOption)).not.toBe(labelColor(option));
+    });
+
     describe("the avatar's edit badge", () => {
         function renderAvatarSetting(dir = "ltr"): { surface: HTMLElement; avatar: DOMRect; badge: HTMLElement } {
             const container = render(

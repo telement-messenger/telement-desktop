@@ -57,30 +57,37 @@ exports[`LogoutDialog > Prompts user to set up recovery if there is a backup on 
           This is your only device. If you remove it you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
         </p>
         <a
-          class="_typography _font-body-md-regular"
+          class="mx_ExternalLink _typography _font-body-md-regular"
           href="https://element.io/en/help#encryption16"
+          rel="noreferrer noopener"
           target="_blank"
         >
           Learn more
-           
-          <svg
-            fill="currentColor"
-            height="1em"
-            viewBox="0 0 24 24"
-            width="1em"
-            xmlns="http://www.w3.org/2000/svg"
+          <span
+            aria-hidden="true"
+            class="mx_ExternalLink_iconWrapper"
           >
-            <path
-              d="M5 3h6a1 1 0 1 1 0 2H5v14h14v-6a1 1 0 1 1 2 0v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2"
-            />
-            <path
-              d="M15 3h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L17.586 5H15a1 1 0 1 1 0-2"
-            />
-          </svg>
+            ⁠
+            <svg
+              class="mx_ExternalLink_icon"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M5 3h6a1 1 0 1 1 0 2H5v14h14v-6a1 1 0 1 1 2 0v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2"
+              />
+              <path
+                d="M15 3h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L17.586 5H15a1 1 0 1 1 0-2"
+              />
+            </svg>
+          </span>
         </a>
       </div>
       <div
-        class="_footer mx_Dialog_buttons"
+        class="_footer mx_EncryptionCard_buttons"
       >
         <button
           class="_button _destructive"
@@ -180,30 +187,37 @@ exports[`LogoutDialog > Prompts user to set up recovery if there is no backup on
           This is your only device. If you remove it you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
         </p>
         <a
-          class="_typography _font-body-md-regular"
+          class="mx_ExternalLink _typography _font-body-md-regular"
           href="https://element.io/en/help#encryption16"
+          rel="noreferrer noopener"
           target="_blank"
         >
           Learn more
-           
-          <svg
-            fill="currentColor"
-            height="1em"
-            viewBox="0 0 24 24"
-            width="1em"
-            xmlns="http://www.w3.org/2000/svg"
+          <span
+            aria-hidden="true"
+            class="mx_ExternalLink_iconWrapper"
           >
-            <path
-              d="M5 3h6a1 1 0 1 1 0 2H5v14h14v-6a1 1 0 1 1 2 0v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2"
-            />
-            <path
-              d="M15 3h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L17.586 5H15a1 1 0 1 1 0-2"
-            />
-          </svg>
+            ⁠
+            <svg
+              class="mx_ExternalLink_icon"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M5 3h6a1 1 0 1 1 0 2H5v14h14v-6a1 1 0 1 1 2 0v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2"
+              />
+              <path
+                d="M15 3h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L17.586 5H15a1 1 0 1 1 0-2"
+              />
+            </svg>
+          </span>
         </a>
       </div>
       <div
-        class="_footer mx_Dialog_buttons"
+        class="_footer mx_EncryptionCard_buttons"
       >
         <button
           class="_button _destructive"
@@ -303,30 +317,37 @@ exports[`LogoutDialog > Prompts user to set up recovery if there is no backup on
           This is your only device. If you remove it you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
         </p>
         <a
-          class="_typography _font-body-md-regular"
+          class="mx_ExternalLink _typography _font-body-md-regular"
           href="https://element.io/en/help#encryption16"
+          rel="noreferrer noopener"
           target="_blank"
         >
           Learn more
-           
-          <svg
-            fill="currentColor"
-            height="1em"
-            viewBox="0 0 24 24"
-            width="1em"
-            xmlns="http://www.w3.org/2000/svg"
+          <span
+            aria-hidden="true"
+            class="mx_ExternalLink_iconWrapper"
           >
-            <path
-              d="M5 3h6a1 1 0 1 1 0 2H5v14h14v-6a1 1 0 1 1 2 0v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2"
-            />
-            <path
-              d="M15 3h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L17.586 5H15a1 1 0 1 1 0-2"
-            />
-          </svg>
+            ⁠
+            <svg
+              class="mx_ExternalLink_icon"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M5 3h6a1 1 0 1 1 0 2H5v14h14v-6a1 1 0 1 1 2 0v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2"
+              />
+              <path
+                d="M15 3h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L17.586 5H15a1 1 0 1 1 0-2"
+              />
+            </svg>
+          </span>
         </a>
       </div>
       <div
-        class="_footer mx_Dialog_buttons"
+        class="_footer mx_EncryptionCard_buttons"
       >
         <button
           class="_button _destructive"
@@ -421,7 +442,7 @@ exports[`LogoutDialog > generating a recovery key inline > confirms the new key 
       </p>
     </div>
     <div
-      class="_footer mx_Dialog_buttons"
+      class="_footer mx_EncryptionCard_buttons"
     >
       <button
         class="_button"
@@ -449,7 +470,7 @@ exports[`LogoutDialog > shows a regular dialog when crypto is disabled 1`] = `
   />
   <div
     aria-describedby="mx_Dialog_content"
-    aria-label="Are you sure you want to remove this device?"
+    aria-labelledby="mx_BaseDialog_title"
     class="mx_QuestionDialog mx_Dialog_fixedWidth"
     data-focus-lock-disabled="false"
     role="dialog"
@@ -580,7 +601,7 @@ exports[`LogoutDialog > when this is the only device and backups and recovery ar
         </p>
       </div>
       <div
-        class="_footer mx_Dialog_buttons"
+        class="_footer mx_EncryptionCard_buttons"
       >
         <button
           class="_button"

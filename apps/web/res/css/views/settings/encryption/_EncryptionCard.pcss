@@ -61,6 +61,11 @@
         /* The dialog-based recovery key flow preserves the card's gap, but emphasised content sets its own. */
         &:has(> .mx_EncryptionCard_emphasisedContent) {
             gap: 0;
+
+            /* Telement: without the card's gap to take back, the footer is 24px under the text by itself */
+            > .mx_EncryptionCard_buttons {
+                margin-block-start: var(--cpd-space-6x);
+            }
         }
         h2 {
             text-align: center;
@@ -69,7 +74,7 @@
         .mx_EncryptionCard_emphasisedContent {
             text-align: center;
             margin-top: var(--cpd-space-2x);
-            /* Telement: the footer (.mx_Dialog_buttons) keeps its labels 24px under the text, as in every dialog */
+            /* Telement: the footer keeps its labels 24px under the text, as in every dialog */
             margin-bottom: 0;
             p {
                 margin: 0;

@@ -284,6 +284,22 @@ export default class VerificationPanel extends React.PureComponent<IProps, IStat
         return <div className="mx_UserInfo_container mx_VerificationPanel_reciprocate_section">{body}</div>;
     }
 
+    private renderGotIt(): JSX.Element {
+        if (this.props.layout === "dialog") {
+            // Telement: in a dialog, the shared dialog footer
+            return (
+                <DialogFooterView className="mx_Dialog_buttons">
+                    <DialogFooterButton onClick={this.props.onClose}>{_t("action|got_it")}</DialogFooterButton>
+                </DialogFooterView>
+            );
+        }
+        return (
+            <AccessibleButton kind="primary" className="mx_UserInfo_wideButton" onClick={this.props.onClose}>
+                {_t("action|got_it")}
+            </AccessibleButton>
+        );
+    }
+
     private renderVerifiedPhase(): JSX.Element {
         const { member, request } = this.props;
 
@@ -310,9 +326,7 @@ export default class VerificationPanel extends React.PureComponent<IProps, IStat
                 <p>{description}</p>
                 <E2EIcon isUser={true} status={E2EStatus.Verified} size={128} hideTooltip={true} />
                 {text ? <p>{text}</p> : null}
-                <AccessibleButton kind="primary" className="mx_UserInfo_wideButton" onClick={this.props.onClose}>
-                    {_t("action|got_it")}
-                </AccessibleButton>
+                {this.renderGotIt()}
             </div>
         );
     }
@@ -322,9 +336,7 @@ export default class VerificationPanel extends React.PureComponent<IProps, IStat
             <div className="mx_UserInfo_container">
                 <p>{_t("encryption|verification|cancelled_verification")}</p>
 
-                <AccessibleButton kind="primary" className="mx_UserInfo_wideButton" onClick={this.props.onClose}>
-                    {_t("action|got_it")}
-                </AccessibleButton>
+                {this.renderGotIt()}
             </div>
         );
     }
@@ -350,6 +362,7 @@ export default class VerificationPanel extends React.PureComponent<IProps, IStat
                                 onCancel={this.onSasMismatchesClick}
                                 onDone={this.onSasMatchesClick}
                                 isSelf={request.isSelfVerification}
+                                inDialog={this.props.layout === "dialog"}
                             />
                         ) : (
                             <Spinner />

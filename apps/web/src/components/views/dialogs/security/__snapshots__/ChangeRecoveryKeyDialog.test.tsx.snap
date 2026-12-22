@@ -104,7 +104,7 @@ exports[`<ChangeRecoveryKeyDialog /> > shows the confirmation screen when the ke
         </p>
       </div>
       <div
-        class="_footer mx_Dialog_buttons"
+        class="_footer mx_EncryptionCard_buttons"
       >
         <button
           class="_button"

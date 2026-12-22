@@ -106,23 +106,22 @@ exports[`ConfirmRejectInviteDialog > can reject with options selected 1`] = `
         </div>
       </div>
       <div
-        aria-disabled="false"
-        class="_field"
+        class="mx_Field mx_Field_textarea mx_Field_labelAlwaysTopLeft mx_Field_placeholderIsHint"
       >
+        <textarea
+          id="mx_DeclineAndBlockInviteDialog_reason"
+          label="Reason"
+          placeholder="Describe the reason for reporting the room."
+          rows="5"
+          type="text"
+        >
+          I want to report this room
+        </textarea>
         <label
-          class="_label"
           for="mx_DeclineAndBlockInviteDialog_reason"
         >
           Reason
         </label>
-        <textarea
-          class="mx_RoomReportTextArea"
-          id="mx_DeclineAndBlockInviteDialog_reason"
-          placeholder="Describe the reason for reporting the room."
-          rows="5"
-        >
-          I want to report this room
-        </textarea>
       </div>
       <div
         class="_footer mx_Dialog_buttons"

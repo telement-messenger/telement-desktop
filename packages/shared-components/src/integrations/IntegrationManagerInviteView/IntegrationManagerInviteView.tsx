@@ -6,12 +6,13 @@ Please see LICENSE in the repository root for full details.
 */
 
 import React, { type JSX } from "react";
-import { Alert, Avatar, InlineSpinner, Text } from "@vector-im/compound-web";
+import { Alert, InlineSpinner, Text } from "@vector-im/compound-web";
 
 import styles from "./IntegrationManagerInviteView.module.css";
 import { type ViewModel, useViewModel } from "../../core/viewmodel";
 import { Flex } from "../../core/utils/Flex";
 import { useI18n } from "../../core/i18n/i18nContext";
+import { Avatar } from "../../telement/core/Avatar";
 import { DialogFooterButton, DialogFooterView } from "../../telement/core/DialogFooterView";
 
 /** Snapshot data for the prompt confirming an invite requested by an integration manager. */

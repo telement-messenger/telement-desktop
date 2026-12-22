@@ -20,6 +20,8 @@ import { AuthHeaderModifier } from "../../structures/auth/header/AuthHeaderModif
 import AccessibleButton, { type AccessibleButtonKind, type ButtonEvent } from "../elements/AccessibleButton";
 import Field from "../elements/Field";
 import Spinner from "../elements/Spinner";
+import ExternalLink from "../elements/ExternalLink";
+import StyledCheckbox from "../elements/StyledCheckbox";
 import DialogButtons from "../elements/DialogButtons";
 import CaptchaForm from "./CaptchaForm";
 import { pickBestPolicyLanguage } from "../../../Terms.ts";
@@ -346,13 +348,14 @@ export class TermsAuthEntry extends React.Component<ITermsAuthEntryProps, ITerms
             allChecked = allChecked && checked;
 
             checkboxes.push(
-                // XXX: replace with StyledCheckbox
-                <label key={"policy_checkbox_" + policy.id} className="mx_InteractiveAuthEntryComponents_termsPolicy">
-                    <input type="checkbox" onChange={() => this.togglePolicy(policy.id)} checked={checked} />
-                    <a href={policy.url} target="_blank" rel="noreferrer noopener">
-                        {policy.name}
-                    </a>
-                </label>,
+                <StyledCheckbox
+                    key={"policy_checkbox_" + policy.id}
+                    className="mx_InteractiveAuthEntryComponents_termsPolicy"
+                    onChange={() => this.togglePolicy(policy.id)}
+                    checked={checked}
+                >
+                    <ExternalLink href={policy.url}>{policy.name}</ExternalLink>
+                </StyledCheckbox>,
             );
         }
 

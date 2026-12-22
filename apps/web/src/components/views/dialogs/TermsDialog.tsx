@@ -14,12 +14,15 @@ import DialogButtons from "../elements/DialogButtons";
 import BaseDialog from "./BaseDialog";
 import { pickBestPolicyLanguage, type ServicePolicyPair } from "../../../Terms";
 import ExternalLink from "../elements/ExternalLink";
+import StyledCheckbox from "../elements/StyledCheckbox";
 import { parseUrl } from "../../../utils/UrlUtils";
 
 interface ITermsCheckboxProps {
     onChange: (url: string, checked: boolean) => void;
     url: string;
     checked: boolean;
+    /** Telement: names the checkbox, which has no label beside it */
+    name: string;
 }
 
 class TermsCheckbox extends React.PureComponent<ITermsCheckboxProps> {
@@ -28,7 +31,7 @@ class TermsCheckbox extends React.PureComponent<ITermsCheckboxProps> {
     };
 
     public render(): React.ReactNode {
-        return <input type="checkbox" onChange={this.onChange} checked={this.props.checked} />;
+        return <StyledCheckbox onChange={this.onChange} checked={this.props.checked} aria-label={this.props.name} />;
     }
 }
 
@@ -149,6 +152,7 @@ export default class TermsDialog extends React.PureComponent<ITermsDialogProps, 
                                 url={internationalisedPolicy.url}
                                 onChange={this.onTermsCheckboxChange}
                                 checked={Boolean(this.state.agreedUrls[internationalisedPolicy.url])}
+                                name={internationalisedPolicy.name}
                             />
                         </td>
                     </tr>,

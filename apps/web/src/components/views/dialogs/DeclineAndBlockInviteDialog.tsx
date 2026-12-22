@@ -6,11 +6,12 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type ChangeEventHandler, useCallback, useState } from "react";
-import { Field, Label, Root, SettingsToggleInput } from "@vector-im/compound-web";
+import { Root, SettingsToggleInput } from "@vector-im/compound-web";
 
 import { _t } from "../../../languageHandler";
 import BaseDialog from "./BaseDialog";
 import DialogButtons from "../elements/DialogButtons";
+import Field from "../elements/Field";
 
 interface IProps {
     onFinished: (shouldReject: boolean, ignoreUser: boolean, reportRoom: false | string) => void;
@@ -64,20 +65,18 @@ export const DeclineAndBlockInviteDialog: React.FunctionComponent<IProps> = ({ o
                     helpMessage={_t("decline_invitation_dialog|report_room_description")}
                     checked={shouldReport}
                 />
-                <Field name="report-reason" aria-disabled={!shouldReport}>
-                    <Label htmlFor="mx_DeclineAndBlockInviteDialog_reason">
-                        {_t("room_settings|permissions|ban_reason")}
-                    </Label>
-                    <textarea
-                        id="mx_DeclineAndBlockInviteDialog_reason"
-                        className="mx_RoomReportTextArea"
-                        placeholder={_t("decline_invitation_dialog|reason_description")}
-                        rows={5}
-                        onChange={reportReasonChanged}
-                        value={shouldReport ? reportReason : ""}
-                        disabled={!shouldReport}
-                    />
-                </Field>
+                {/* Telement: the other report dialogs' field, its label on its top border */}
+                <Field
+                    id="mx_DeclineAndBlockInviteDialog_reason"
+                    element="textarea"
+                    label={_t("room_settings|permissions|ban_reason")}
+                    placeholder={_t("decline_invitation_dialog|reason_description")}
+                    usePlaceholderAsHint
+                    rows={5}
+                    onChange={reportReasonChanged}
+                    value={shouldReport ? reportReason : ""}
+                    disabled={!shouldReport}
+                />
                 <DialogButtons
                     primaryButton={_t("action|decline_invite")}
                     primaryButtonClass="danger"
