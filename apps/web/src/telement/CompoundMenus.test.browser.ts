@@ -39,6 +39,8 @@ let root: Root | undefined;
  * `title`, the menu shows its title above the children, as the space menu does.
  */
 async function renderMenu(children: ReactNode[], title?: string): Promise<HTMLElement> {
+    // Off the row that an earlier test left it on
+    await userEvent.unhover(document.body);
     const container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
