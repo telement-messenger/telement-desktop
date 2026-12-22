@@ -205,6 +205,12 @@ export default class ThreadView extends React.Component<IProps, IState> {
                     });
                 }
                 break;
+            // Telement: a sent message shows in a thread that was scrolled up too
+            case "scroll_to_bottom":
+                if (payload.timelineRenderingType === TimelineRenderingType.Thread) {
+                    this.timelinePanel.current?.jumpToLiveTimeline();
+                }
+                break;
             default:
                 break;
         }

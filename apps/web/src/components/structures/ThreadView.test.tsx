@@ -314,6 +314,17 @@ describe("ThreadView", () => {
         expect(scrollToEvent).toHaveBeenCalledWith(rootEvent.getId(), undefined, 0.5);
     });
 
+    it("jumps to a message sent in it, but not to one sent in the room", async () => {
+        await getComponent();
+        const scrollToBottom = vi.spyOn(MessagePanel.prototype, "scrollToBottom");
+
+        dispatcher.dispatch({ action: "scroll_to_bottom", timelineRenderingType: TimelineRenderingType.Room }, true);
+        expect(scrollToBottom).not.toHaveBeenCalled();
+
+        dispatcher.dispatch({ action: "scroll_to_bottom", timelineRenderingType: TimelineRenderingType.Thread }, true);
+        expect(scrollToBottom).toHaveBeenCalled();
+    });
+
     it("switches its composer's record button between voice and video on Ctrl+Alt+V (Telement)", async () => {
         const { container } = await getComponent();
         const dispatch = vi.spyOn(dispatcher, "dispatch");

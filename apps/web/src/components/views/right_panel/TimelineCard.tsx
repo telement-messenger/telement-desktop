@@ -24,7 +24,7 @@ import { type RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks"
 import { Layout } from "../../../settings/enums/Layout";
 import TimelinePanel from "../../structures/TimelinePanel";
 import EditorStateTransfer from "../../../utils/EditorStateTransfer";
-import RoomContext, { type TimelineRenderingType } from "../../../contexts/RoomContext";
+import RoomContext, { TimelineRenderingType } from "../../../contexts/RoomContext";
 import dis from "../../../dispatcher/dispatcher";
 import { _t } from "../../../languageHandler";
 import { type ActionPayload } from "../../../dispatcher/payloads";
@@ -129,6 +129,12 @@ export default class TimelineCard extends React.Component<IProps, IState> {
                         }
                     },
                 );
+                break;
+            // Telement: the room's timeline, which jumps to a sent message, isn't there while this card is
+            case "scroll_to_bottom":
+                if (payload.timelineRenderingType === TimelineRenderingType.Room) {
+                    this.timelinePanel.current?.jumpToLiveTimeline();
+                }
                 break;
             default:
                 break;
