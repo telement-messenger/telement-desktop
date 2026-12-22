@@ -6,7 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "../../../tokens.css";
 
@@ -25,24 +25,34 @@ const snapshot: RecordingRowViewSnapshot = {
     recordingAnnouncement: "Recording a video message, 0:00",
 };
 
-function renderRow(changes: Partial<RecordingRowViewSnapshot> = {}): HTMLElement {
+const locked: Partial<RecordingRowViewSnapshot> = {
+    recordingHint: "Click outside of circle to cancel",
+    slideToCancel: false,
+};
+
+function renderRow(changes: Partial<RecordingRowViewSnapshot> = {}, width = 800): HTMLElement {
     const vm = new MockViewModel<RecordingRowViewSnapshot>({ ...snapshot, ...changes });
     const { container } = render(
-        <div style={{ width: 800, height: 51 }}>
+        <div style={{ width, height: 51 }}>
             <RecordingRowView vm={vm} />
         </div>,
     );
     return container.querySelector<HTMLElement>(`.${styles.row}`)!;
 }
 
+function getHint(row: HTMLElement): HTMLElement {
+    return row.querySelector<HTMLElement>(`.${styles.hint}`)!;
+}
+
 describe("RecordingRowView", () => {
     it("shows Telegram's accent dot, the length and the hint in the middle of the row", () => {
         const row = renderRow();
         const dot = row.querySelector<HTMLElement>(`.${styles.dot}`)!;
-        const hint = screen.getByText("Slide to cancel");
+        const hint = getHint(row);
         const rowBox = row.getBoundingClientRect();
         const hintBox = hint.getBoundingClientRect();
 
+        expect(hint).toHaveTextContent("Slide to cancel");
         expect(screen.getByText("0:05,42")).toBeVisible();
         expect(dot.getBoundingClientRect().width).toBe(14);
         expect(getComputedStyle(dot).backgroundColor).toBe("rgb(36, 129, 204)");
@@ -52,7 +62,7 @@ describe("RecordingRowView", () => {
 
     it("moves the slide to cancel with the pointer, fading it", () => {
         const row = renderRow({ dragX: -60, cancelProgress: 0.5 });
-        const hint = screen.getByText("Slide to cancel");
+        const hint = getHint(row);
         const rowBox = row.getBoundingClientRect();
         const hintBox = hint.getBoundingClientRect();
 
@@ -61,10 +71,25 @@ describe("RecordingRowView", () => {
     });
 
     it("says to click outside once locked, without an arrow", () => {
-        renderRow({ recordingHint: "Click outside of circle to cancel", slideToCancel: false });
-        const hint = screen.getByText("Click outside of circle to cancel");
+        const hint = getHint(renderRow(locked));
+        expect(hint).toHaveTextContent("Click outside of circle to cancel");
         expect(hint.querySelector("svg")).toBeNull();
         expect(getComputedStyle(hint).opacity).toBe("1");
+    });
+
+    it.each([
+        ["with large text in a default window", 586, "24px"],
+        ["in a narrow thread", 420, "16px"],
+    ])("keeps the hint clear of the length and the round button %s", (_where, width, rootFontSize) => {
+        document.documentElement.style.fontSize = rootFontSize;
+        onTestFinished(() => {
+            document.documentElement.style.fontSize = "";
+        });
+        const row = renderRow(locked, width);
+        const hintBox = getHint(row).getBoundingClientRect();
+
+        expect(hintBox.left).toBeGreaterThan(screen.getByText("0:05,42").getBoundingClientRect().right);
+        expect(hintBox.right).toBeLessThanOrEqual(row.getBoundingClientRect().right - 83);
     });
 
     it("pulses the dot only while recording", () => {

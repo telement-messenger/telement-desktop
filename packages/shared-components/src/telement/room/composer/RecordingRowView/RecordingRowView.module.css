@@ -7,7 +7,9 @@ Please see LICENSE files in the repository root for full details.
 
 .row {
     position: relative;
-    display: flex;
+    /* The hint is centered in the row as long as it fits between the length and the 83px the round button covers */
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(67px, 1fr);
     align-items: center;
     gap: var(--cpd-space-3x);
     box-sizing: border-box;
@@ -19,13 +21,19 @@ Please see LICENSE files in the repository root for full details.
     user-select: none;
 }
 
+.length {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+}
+
 /* Telegram's 14px dot is the accent, not red */
 .dot {
     flex: none;
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background-color: var(--cpd-color-bg-accent-rest);
+    background-color: var(--cpd-color-icon-accent-primary);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -49,15 +57,20 @@ Please see LICENSE files in the repository root for full details.
 }
 
 .hint {
-    position: absolute;
-    left: 50%;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: var(--cpd-space-1x);
     color: var(--cpd-color-text-secondary);
+}
+
+.hint > svg {
+    flex: none;
+}
+
+.hintText {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
-    /* Centered with translate, as the slide to cancel moves it with transform */
-    translate: -50% 0;
 }
 
 .announcement {

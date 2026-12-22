@@ -5,9 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-/* While a voice or video message records, its row covers the composer's, and the round button covers its corner */
+/*
+ * While a voice or video message records, its row covers the composer's, and the round button covers its corner. The
+ * controls under the row keep their place, but neither focus nor screen readers reach them.
+ */
 .mx_MessageComposer_row:has(> .mx_RecordingRow) {
     position: relative;
+
+    > :not(.mx_RecordingRow, .mx_MessageComposer_actions),
+    > .mx_MessageComposer_actions > :not(.mx_RecordButton) {
+        visibility: hidden;
+    }
 }
 
 .mx_RecordingRow {

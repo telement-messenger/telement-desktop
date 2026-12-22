@@ -56,13 +56,13 @@ export function RecordingRowView({ vm, className }: Readonly<RecordingRowViewPro
 
     return (
         <div className={classNames(className, styles.row)}>
-            <span className={classNames(styles.dot, recordingRunning && styles.pulsing)} aria-hidden="true" />
-            <span className={styles.time} aria-hidden="true">
-                {recordingTime}
+            <span className={styles.length} aria-hidden="true">
+                <span className={classNames(styles.dot, recordingRunning && styles.pulsing)} />
+                <span className={styles.time}>{recordingTime}</span>
             </span>
             <span className={styles.hint} style={hintStyle}>
                 {slideToCancel && <ChevronLeftIcon width="20" height="20" aria-hidden="true" />}
-                {recordingHint}
+                <span className={styles.hintText}>{recordingHint}</span>
             </span>
             <span className={styles.announcement} role="status">
                 {recordingAnnouncement}

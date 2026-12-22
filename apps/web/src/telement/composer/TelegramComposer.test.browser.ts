@@ -31,6 +31,7 @@ import sendWysiwygComposerStyles from "../../../res/css/views/rooms/wysiwyg_comp
 import editorStyles from "../../../res/css/views/rooms/wysiwyg_composer/components/_Editor.pcss?raw";
 import focusRing from "../../../res/css/telement/FocusRing.pcss?raw";
 import telegramComposerStyles from "../../../res/css/telement/_TelegramComposer.pcss?raw";
+import videoNotesStyles from "../../../res/css/telement/_VideoNotes.pcss?raw";
 import threadPanelStyles from "../../../res/css/views/right_panel/_ThreadPanel.pcss?raw";
 import replyPreviewStyles from "../../../res/css/views/rooms/_ReplyPreview.pcss?raw";
 import emojiButtonStyles from "../../../res/css/views/rooms/_EmojiButton.pcss?raw";
@@ -42,6 +43,7 @@ import inlineSpinnerStyles from "../../../res/css/views/elements/_InlineSpinner.
 import lightTheme from "../../../res/themes/light/css/_light.pcss?raw";
 import { toBrowserCss } from "../../test/telement/browserCss";
 import { settledStyle, tokenColor } from "../../test/telement/computedStyle";
+import { box, middle } from "../../test/telement/dom";
 import { focusRingSides } from "../../test/telement/paintedPixels";
 
 const ICON = `<svg width="20" height="20"></svg>`;
@@ -85,15 +87,6 @@ function renderComposerRow(richText: boolean, dir = "ltr", html = "Hello"): void
     `;
 }
 
-function box(selector: string): DOMRect {
-    return document.querySelector(selector)!.getBoundingClientRect();
-}
-
-/** The vertical middle of a box. */
-function middle({ top, height }: DOMRect): number {
-    return top + height / 2;
-}
-
 /** The horizontal space between two boxes in a row, whichever comes first. */
 function gapBetween(a: DOMRect, b: DOMRect): number {
     return Math.max(b.left - a.right, a.left - b.right);
@@ -130,6 +123,7 @@ describe("Telegram composer buttons", () => {
             ${toBrowserCss(sendWysiwygComposerStyles, fontSizes)}
             ${toBrowserCss(editorStyles, commonStyles, fontSizes)}
             ${toBrowserCss(telegramComposerStyles, commonStyles, fontSizes)}
+            ${toBrowserCss(videoNotesStyles, lightTheme)}
             ${toBrowserCss(threadPanelStyles, fontSizes, lightTheme)}
             ${toBrowserCss(replyPreviewStyles, commonStyles)}
         `;
@@ -169,6 +163,21 @@ describe("Telegram composer buttons", () => {
         expect(glyph.left - box(".mx_AttachButton svg").left).toBe(5);
         expect(line.left).toBe("0px");
         expect(Math.abs(section.getBoundingClientRect().left - glyph.left)).toBeLessThanOrEqual(0.5);
+    });
+
+    it("hides the controls under a recording's row from focus and screen readers", () => {
+        renderComposerRow(false);
+        document
+            .querySelector(".mx_MessageComposer_actions")!
+            .insertAdjacentHTML("beforeend", `<span class="mx_RecordButton"><button>Voice message</button></span>`);
+        document
+            .querySelector(".mx_MessageComposer_row")!
+            .insertAdjacentHTML("beforeend", `<div class="mx_RecordingRow">0:05,42</div>`);
+        const visibility = (selector: string): string => getComputedStyle(document.querySelector(selector)!).visibility;
+
+        const covered = [".mx_AttachButton", ".mx_SendMessageComposer", ".mx_MessageComposer_button"];
+        expect(covered.map(visibility)).toEqual(["hidden", "hidden", "hidden"]);
+        expect([".mx_RecordButton button", ".mx_RecordingRow"].map(visibility)).toEqual(["visible", "visible"]);
     });
 
     it("keeps the formatting button's 24px icon on a control-sized target, like the other composer buttons", () => {

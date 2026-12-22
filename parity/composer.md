@@ -409,10 +409,10 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 
 **Behavior:**
 
-- The row covers the composer's row edge to edge on the canvas color, under the round button: 16px side padding, 12px gaps, 17px text, not selectable.
+- The row covers the composer's row edge to edge on the canvas color, under the round button: 16px side padding, 12px gaps, 17px text, not selectable. The controls under it take no focus, and screen readers don't read them.
 - A 14px accent dot pulses between full and 30% opacity, 1.5s each way (ease-in-out). It stops when a video message reached its limit, and under reduced motion.
 - The length is `m:ss,hh`, minutes, seconds and hundredths ("0:05,42"), in tabular digits, updated about 30 times a second.
-- Centered in the row: "Slide to cancel" after a 20px left chevron, in the secondary color, while holding, moving left with the pointer and fading as it nears the cancel distance; "Click outside of circle to cancel", without the chevron, once locked or stopped.
+- Centered in the row: "Slide to cancel" after a 20px left chevron, in the secondary color, while holding, moving left with the pointer and fading as it nears the cancel distance; "Click outside of circle to cancel", without the chevron, once locked or stopped. In a row too narrow for that it sits between the length and the round button, ending in an ellipsis if it doesn't fit there.
 - Screen readers hear "Recording a voice message, 0:00" (or "a video message"), then the same every 10 seconds, and at a video message's limit "Recording stopped at 1:00". The dot and the length are hidden from them.
 - The video stage over the timeline is TL-MED-013.
 
