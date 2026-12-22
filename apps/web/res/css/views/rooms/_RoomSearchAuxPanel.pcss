@@ -13,19 +13,19 @@ Please see LICENSE files in the repository root for full details.
     box-sizing: border-box;
     border-block-end: var(--cpd-border-width-1) solid $separator;
 
+    /* In a narrow timeline the controls go under the field, which would have no room left for the query */
     .mx_RoomSearchAuxPanel_bar,
+    .mx_RoomSearchAuxPanel_controls,
     .mx_RoomSearchAuxPanel_steps {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        justify-content: flex-end;
         gap: var(--cpd-space-3x);
     }
 
-    .mx_RoomSearchAuxPanel_steps {
-        flex-shrink: 0;
-    }
-
     .mx_RoomSearchAuxPanel_field {
-        flex: 1;
+        flex: 1 1 160px;
         min-width: 0;
     }
 

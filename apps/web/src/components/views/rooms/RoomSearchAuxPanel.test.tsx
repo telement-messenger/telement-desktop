@@ -223,7 +223,7 @@ describe("RoomSearchAuxPanel", () => {
             const close = screen.getByRole("button", { name: "Close search" });
             const clear = screen.getByRole("button", { name: "Clear search" });
 
-            expect(close.parentElement).toHaveClass("mx_RoomSearchAuxPanel_bar");
+            expect(close.parentElement).toHaveClass("mx_RoomSearchAuxPanel_controls");
             expect(close.matches(":last-child")).toBe(true);
             expect(newer().compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
             expect(clear.closest(".mx_RoomSearchAuxPanel_field")).not.toBeNull();

@@ -37,7 +37,14 @@ function renderPanel({
     stepping = false,
     dir = "ltr",
     width = 640,
-}: { searching?: boolean; stepping?: boolean; dir?: string; width?: number } = {}): HTMLElement {
+    position = "2 of 15",
+}: {
+    searching?: boolean;
+    stepping?: boolean;
+    dir?: string;
+    width?: number;
+    position?: string;
+} = {}): HTMLElement {
     const html = (element: ReturnType<typeof createElement>): string => renderToStaticMarkup(element);
     const iconButton = (label: string, icon: typeof ChevronUpIcon): string =>
         html(
@@ -53,7 +60,7 @@ function renderPanel({
         );
     const steps = stepping
         ? `<div class="mx_RoomSearchAuxPanel_steps">
-               <span class="mx_RoomSearchAuxPanel_position">2 of 15</span>
+               <span class="mx_RoomSearchAuxPanel_position">${position}</span>
                ${iconButton("Older result", ChevronUpIcon)}${iconButton("Newer result", ChevronDownIcon)}
            </div>`
         : "";
@@ -70,8 +77,10 @@ function renderPanel({
             <div class="mx_RoomSearchAuxPanel">
                 <div class="mx_RoomSearchAuxPanel_bar">
                     <div class="mx_RoomSearchAuxPanel_field" style="height: 36px"></div>
-                    ${steps}
-                    ${iconButton("Close search", CloseIcon)}
+                    <div class="mx_RoomSearchAuxPanel_controls">
+                        ${steps}
+                        ${iconButton("Close search", CloseIcon)}
+                    </div>
                 </div>
                 ${details}
             </div>
@@ -115,6 +124,7 @@ describe("RoomSearchAuxPanel styles", () => {
 
     afterEach(() => {
         document.body.innerHTML = "";
+        document.documentElement.style.fontSize = "";
     });
 
     it("shows Show results as a text button in the accent, without a link's underline", () => {
@@ -200,13 +210,42 @@ describe("RoomSearchAuxPanel styles", () => {
         expect(Math.abs(place.top + place.height / 2 - (older.top + 18))).toBeLessThanOrEqual(1);
     });
 
-    it("gives way in the field, rather than letting its buttons out of a narrow timeline", () => {
-        const panel = renderPanel({ stepping: true, width: 320 });
-        const box = panel.getBoundingClientRect();
+    // 266px is the timeline beside the right panel in the desktop app's default window
+    it.each([
+        { width: 266, size: 16 },
+        { width: 266, size: 36 },
+        { width: 350, size: 16 },
+    ])("puts the controls under the field in a $width px timeline, together, at a $size px font", ({ width, size }) => {
+        document.documentElement.style.fontSize = `${size}px`;
+        const panel = renderPanel({ stepping: true, width, position: "1 of 3" });
+        const field = boxOf(panel, ".mx_RoomSearchAuxPanel_field");
+        const [older, close] = ["Older result", "Close search"].map((label) => boxOf(panel, `[aria-label="${label}"]`));
 
-        expect(boxOf(panel, ".mx_RoomSearchAuxPanel_field").width).toBeGreaterThan(40);
-        expect(boxOf(panel, '[aria-label="Close search"]').right).toBeLessThanOrEqual(box.right);
-        expect(boxOf(panel, '[aria-label="Close search"]').width).toBe(36);
+        expect(field.width).toBe(width - 2 * 12);
+        // More than the 12px gap where the result's place is taller than the buttons centered on it
+        expect(older.top - field.bottom).toBeGreaterThanOrEqual(12);
+        expect(close.top).toBe(older.top);
+        expect(panel.getBoundingClientRect().right - close.right).toBe(12);
         expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
     });
+
+    it("keeps its buttons in a narrow timeline when the place of the result takes a line of them", () => {
+        document.documentElement.style.fontSize = "36px";
+        const panel = renderPanel({ stepping: true, width: 266, position: "123 of 4567" });
+
+        expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+        expect(panel.getBoundingClientRect().right - boxOf(panel, '[aria-label="Close search"]').right).toBe(12);
+    });
+
+    it.each([16, 36])(
+        "stays on one line in a narrow timeline without results to step through, at a %ipx font",
+        (size) => {
+            document.documentElement.style.fontSize = `${size}px`;
+            const panel = renderPanel({ searching: false, width: 266 });
+            const field = boxOf(panel, ".mx_RoomSearchAuxPanel_field");
+
+            expect(boxOf(panel, '[aria-label="Close search"]').top).toBe(field.top);
+            expect(field.width).toBe(266 - 2 * 12 - 12 - 36);
+        },
+    );
 });

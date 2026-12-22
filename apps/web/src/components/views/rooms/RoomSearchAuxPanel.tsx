@@ -136,42 +136,44 @@ const RoomSearchAuxPanel: React.FC<Props> = ({
                     ref={inputRef}
                     autoFocus
                 />
-                {stepping && (
-                    <div className="mx_RoomSearchAuxPanel_steps" aria-live="polite">
-                        {hit !== undefined && (
-                            <span className="mx_RoomSearchAuxPanel_position">
-                                {_t("telement|search|result_position", {
-                                    number: hit + 1,
-                                    total: Math.max(searchInfo?.count ?? 0, loaded),
-                                })}
-                            </span>
-                        )}
-                        <IconButton
-                            onClick={() => onStepResult("older")}
-                            disabled={!canStepOlder}
-                            {...controlIconButtonProps}
-                            tooltip={_t("telement|search|older_result")}
-                        >
-                            <ChevronUpIcon />
-                        </IconButton>
-                        <IconButton
-                            onClick={() => onStepResult("newer")}
-                            disabled={!canStepNewer}
-                            {...controlIconButtonProps}
-                            tooltip={_t("telement|search|newer_result")}
-                        >
-                            <ChevronDownIcon />
-                        </IconButton>
-                    </div>
-                )}
-                {/* The bar's own cross, after the arrows and a gap away from the field's, which only empties it */}
-                <IconButton
-                    onClick={onCancelClick}
-                    {...controlIconButtonProps}
-                    tooltip={_t("telement|search|close_search")}
-                >
-                    <CloseIcon />
-                </IconButton>
+                <div className="mx_RoomSearchAuxPanel_controls">
+                    {stepping && (
+                        <div className="mx_RoomSearchAuxPanel_steps" aria-live="polite">
+                            {hit !== undefined && (
+                                <span className="mx_RoomSearchAuxPanel_position">
+                                    {_t("telement|search|result_position", {
+                                        number: hit + 1,
+                                        total: Math.max(searchInfo?.count ?? 0, loaded),
+                                    })}
+                                </span>
+                            )}
+                            <IconButton
+                                onClick={() => onStepResult("older")}
+                                disabled={!canStepOlder}
+                                {...controlIconButtonProps}
+                                tooltip={_t("telement|search|older_result")}
+                            >
+                                <ChevronUpIcon />
+                            </IconButton>
+                            <IconButton
+                                onClick={() => onStepResult("newer")}
+                                disabled={!canStepNewer}
+                                {...controlIconButtonProps}
+                                tooltip={_t("telement|search|newer_result")}
+                            >
+                                <ChevronDownIcon />
+                            </IconButton>
+                        </div>
+                    )}
+                    {/* The bar's own cross, after the arrows and a gap away from the field's, which only empties it */}
+                    <IconButton
+                        onClick={onCancelClick}
+                        {...controlIconButtonProps}
+                        tooltip={_t("telement|search|close_search")}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                </div>
             </div>
             {details}
         </div>
