@@ -35,7 +35,6 @@ export const ID = {
     AlphaMode: 0x53c0,
     Cluster: 0x1f43b675,
     Timestamp: 0xe7,
-    SimpleBlock: 0xa3,
     BlockGroup: 0xa0,
     Block: 0xa1,
     ReferenceBlock: 0xfb,

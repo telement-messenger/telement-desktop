@@ -8,13 +8,19 @@ Please see LICENSE files in the repository root for full details.
 import { describe, expect, it } from "vitest";
 import { gzipSync } from "fflate";
 
-import { MAX_LOTTIE_DEPTH, MAX_LOTTIE_JSON_BYTES, MAX_TGS_BYTES, readTgs, TgsErrorReason } from "./tgs";
+import { MAX_LOTTIE_DEPTH, MAX_LOTTIE_JSON_BYTES, MAX_TGS_BYTES, readTgs } from "./tgs";
+import { StickerImageErrorReason } from "./stickerImageError";
 import { handmadeLottie, handmadeTgs } from "./__mocks__/handmadeLottie";
 
 const gzipped = (text: string | Uint8Array): Blob =>
     new Blob([gzipSync(typeof text === "string" ? new TextEncoder().encode(text) : text)]);
 
-const problem = (reason: TgsErrorReason): object => expect.objectContaining({ name: "TgsError", reason });
+/** The error of a file that can't be converted, saying why. */
+const unconvertible = (detail: string): object =>
+    expect.objectContaining({
+        reason: StickerImageErrorReason.Unconvertible,
+        message: expect.stringContaining(`(${detail}`),
+    });
 
 /** The hand-made animation with its fields changed as given. */
 const lottie = (fields: Record<string, unknown>): Blob => handmadeTgs(undefined, { ...handmadeLottie(), ...fields });
@@ -69,7 +75,7 @@ describe("readTgs", () => {
         ["a layer without a type", {}],
     ])("refuses %s, which Telegram doesn't allow", async (_, layer) => {
         await expect(readTgs(lottie({ layers: [...(handmadeLottie().layers as object[]), layer] }))).rejects.toEqual(
-            problem(TgsErrorReason.Unsupported),
+            unconvertible("unsupported layer type"),
         );
     });
 
@@ -79,27 +85,32 @@ describe("readTgs", () => {
         const composition = { id: "comp_0", layers: handmadeLottie().layers };
         const sneaky = { id: "comp_1", layers: [{ ty: 2, refId: "image_0" }] };
 
-        await expect(readTgs(lottie({ assets: [image] }))).rejects.toEqual(problem(TgsErrorReason.Unsupported));
-        await expect(readTgs(lottie({ assets: [footage] }))).rejects.toEqual(problem(TgsErrorReason.Unsupported));
+        await expect(readTgs(lottie({ assets: [image] }))).rejects.toEqual(unconvertible("unsupported asset"));
+        await expect(readTgs(lottie({ assets: [footage] }))).rejects.toEqual(unconvertible("unsupported asset"));
         await expect(readTgs(lottie({ assets: [composition, sneaky] }))).rejects.toEqual(
-            problem(TgsErrorReason.Unsupported),
+            unconvertible("unsupported layer type 2"),
         );
         await expect(readTgs(lottie({ assets: [composition] }))).resolves.toMatchObject({ width: 512 });
     });
 
     it.each([
-        ["wider than 512px", { w: 513 }, TgsErrorReason.TooBig],
-        ["taller than 512px", { h: 1024 }, TgsErrorReason.TooBig],
-        ["longer than 3 seconds", { op: 60 * 3 + 2 }, TgsErrorReason.TooLong],
-        ["faster than 60 frames a second", { fr: 120, op: 120 }, TgsErrorReason.TooLong],
-        ["without a size", { w: undefined }, TgsErrorReason.NotLottie],
-        ["of a fractional size", { h: 100.5 }, TgsErrorReason.NotLottie],
-        ["without a frame rate", { fr: 0 }, TgsErrorReason.NotLottie],
-        ["ending before it starts", { ip: 10, op: 10 }, TgsErrorReason.NotLottie],
-        ["without layers", { layers: undefined }, TgsErrorReason.NotLottie],
-        ["of assets that aren't a list", { assets: {} }, TgsErrorReason.NotLottie],
+        ["wider than 512px", { w: 513 }, StickerImageErrorReason.VideoTooBig],
+        ["taller than 512px", { h: 1024 }, StickerImageErrorReason.VideoTooBig],
+        ["longer than 3 seconds", { op: 60 * 3 + 2 }, StickerImageErrorReason.VideoTooLong],
+        ["faster than 60 frames a second", { fr: 120, op: 120 }, StickerImageErrorReason.VideoTooLong],
     ])("refuses an animation %s", async (_, fields, reason) => {
-        await expect(readTgs(lottie(fields))).rejects.toEqual(problem(reason));
+        await expect(readTgs(lottie(fields))).rejects.toMatchObject({ reason });
+    });
+
+    it.each([
+        ["without a size", { w: undefined }, "bad size"],
+        ["of a fractional size", { h: 100.5 }, "bad size"],
+        ["without a frame rate", { fr: 0 }, "bad timing"],
+        ["ending before it starts", { ip: 10, op: 10 }, "bad timing"],
+        ["without layers", { layers: undefined }, "no list of layers"],
+        ["of assets that aren't a list", { assets: {} }, "assets not a list"],
+    ])("refuses an animation %s", async (_, fields, detail) => {
+        await expect(readTgs(lottie(fields))).rejects.toEqual(unconvertible(detail));
     });
 
     it("lets an animation last 3 seconds and one frame, and counts it as 3 seconds", async () => {
@@ -110,15 +121,15 @@ describe("readTgs", () => {
         ["a file that isn't gzip", new Blob(["{}"])],
         ["a damaged gzip", new Blob([gzipSync(new TextEncoder().encode("{}")).slice(0, 12)])],
     ])("refuses %s", async (_, file) => {
-        await expect(readTgs(file)).rejects.toEqual(problem(TgsErrorReason.NotGzip));
+        await expect(readTgs(file)).rejects.toEqual(unconvertible("not gzip"));
     });
 
     it.each([
-        ["isn't JSON", gzipped("{ layers: [")],
-        ["isn't UTF-8", gzipped(new Uint8Array([0x7b, 0xff, 0x7d]))],
-        ["isn't an object", gzipped("[]")],
-    ])("refuses JSON that %s", async (_, file) => {
-        await expect(readTgs(file)).rejects.toEqual(problem(TgsErrorReason.NotLottie));
+        ["isn't JSON", gzipped("{ layers: ["), "not JSON"],
+        ["isn't UTF-8", gzipped(new Uint8Array([0x7b, 0xff, 0x7d])), "not JSON"],
+        ["isn't an object", gzipped("[]"), "not an object"],
+    ])("refuses JSON that %s", async (_, file, detail) => {
+        await expect(readTgs(file)).rejects.toEqual(unconvertible(detail));
     });
 
     it("refuses a file larger than any TGS, before reading it", async () => {
@@ -126,7 +137,7 @@ describe("readTgs", () => {
         Object.defineProperty(huge, "size", { value: MAX_TGS_BYTES + 1 });
         Object.defineProperty(huge, "arrayBuffer", { value: () => Promise.reject(new Error("read")) });
 
-        await expect(readTgs(huge)).rejects.toEqual(problem(TgsErrorReason.TooLarge));
+        await expect(readTgs(huge)).rejects.toEqual(unconvertible("too large)"));
     });
 
     it("stops ungzipping a bomb as soon as it passes the cap on its JSON", async () => {
@@ -134,7 +145,7 @@ describe("readTgs", () => {
         const bomb = gzipped(new Uint8Array(MAX_LOTTIE_JSON_BYTES * 4).fill(0x20));
         expect(bomb.size).toBeLessThan(MAX_TGS_BYTES);
 
-        await expect(readTgs(bomb)).rejects.toEqual(problem(TgsErrorReason.TooLarge));
+        await expect(readTgs(bomb)).rejects.toEqual(unconvertible("too large ungzipped"));
     });
 
     it("refuses JSON nested deeper than an animation's, without running out of stack", async () => {
@@ -143,7 +154,7 @@ describe("readTgs", () => {
             gzipped(JSON.stringify({ ...handmadeLottie(), nm: undefined }).replace(/}$/, `,"deep":${deep(depth)}}`));
 
         await expect(readTgs(nested(MAX_LOTTIE_DEPTH - 1))).resolves.toMatchObject({ width: 512 });
-        await expect(readTgs(nested(MAX_LOTTIE_DEPTH))).rejects.toEqual(problem(TgsErrorReason.TooLarge));
-        await expect(readTgs(nested(100_000))).rejects.toEqual(problem(TgsErrorReason.TooLarge));
+        await expect(readTgs(nested(MAX_LOTTIE_DEPTH))).rejects.toEqual(unconvertible("nested too deep"));
+        await expect(readTgs(nested(100_000))).rejects.toEqual(unconvertible("nested too deep"));
     });
 });

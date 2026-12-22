@@ -6,7 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { StickerImageErrorReason, StickerImageError } from "./stickerImageError";
-import { fitWithin } from "../media/fitWithin";
+import { type FirstFrame, loadFirstFrame } from "../media/loadFirstFrame";
 
 /** The largest video sticker: twice Telegram's 256 KB, as a file added by hand may be a little larger. */
 export const MAX_VIDEO_BYTES = 512 * 1024;
@@ -74,85 +74,19 @@ export async function isWebm(file: Blob): Promise<boolean> {
 }
 
 /**
- * A video sticker as it played: its size, how long it lasts, and its first frame, drawn at most `stillSide` on its
- * longest side.
- */
-interface LoadedStickerVideo {
-    width: number;
-    height: number;
-    duration: number;
-    still: HTMLCanvasElement;
-}
-
-/** Resolves once the video fires `ready`, and rejects when it fires `error` or the signal fires. */
-function once(video: HTMLVideoElement, ready: string, signal: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const done = (): void => {
-            video.removeEventListener(ready, onReady);
-            video.removeEventListener("error", onError);
-            signal.removeEventListener("abort", onError);
-        };
-        const onReady = (): void => {
-            done();
-            resolve();
-        };
-        const onError = (): void => {
-            done();
-            reject(new StickerImageError(StickerImageErrorReason.VideoUnreadable));
-        };
-        if (signal.aborted) return onError();
-        video.addEventListener(ready, onReady);
-        video.addEventListener("error", onError);
-        signal.addEventListener("abort", onError);
-    });
-}
-
-/**
- * Plays a video sticker's file in a muted video element, outside the page, to read its size and length and draw its
- * first frame, giving up after {@link VIDEO_LOAD_TIMEOUT_MS}. A file without a length in its header (as recorders
- * write them) is sought to its end, which makes the browser find it.
+ * Reads a video sticker's size and length and draws its first frame, at most `stillSide` on its longest side.
  *
  * @throws StickerImageError when the video doesn't play in time, or is larger or longer than a sticker may be
  */
-export async function loadStickerVideo(file: Blob, stillSide: number): Promise<LoadedStickerVideo> {
-    const url = URL.createObjectURL(file);
-    const video = document.createElement("video");
-    const signal = AbortSignal.timeout(VIDEO_LOAD_TIMEOUT_MS);
-    try {
-        video.muted = true;
-        video.playsInline = true;
-        video.preload = "auto";
-        const loaded = once(video, "loadeddata", signal);
-        video.src = url;
-        await loaded;
-
-        if (!Number.isFinite(video.duration)) {
-            const known = once(video, "durationchange", signal);
-            video.currentTime = Number.MAX_SAFE_INTEGER;
-            await known;
-        }
-        const { videoWidth: width, videoHeight: height, duration } = video;
-        if (!width || !height || !Number.isFinite(duration))
-            throw new StickerImageError(StickerImageErrorReason.VideoUnreadable);
-        if (Math.max(width, height) > MAX_VIDEO_SIDE) throw new StickerImageError(StickerImageErrorReason.VideoTooBig);
-        if (duration > MAX_VIDEO_SECONDS + DURATION_SLACK_SECONDS) {
-            throw new StickerImageError(StickerImageErrorReason.VideoTooLong);
-        }
-
-        // The frame shown once the first is sought, as the one loaded first may not be drawn yet
-        const sought = once(video, "seeked", signal);
-        video.currentTime = 0;
-        await sought;
-        const size = fitWithin(width, height, stillSide);
-        const still = Object.assign(document.createElement("canvas"), size);
-        const context = still.getContext("2d");
-        if (!context) throw new StickerImageError(StickerImageErrorReason.VideoUnreadable);
-        context.imageSmoothingQuality = "high";
-        context.drawImage(video, 0, 0, size.width, size.height);
-        return { width, height, duration, still };
-    } finally {
-        video.removeAttribute("src");
-        video.load();
-        URL.revokeObjectURL(url);
+export async function loadStickerVideo(file: Blob, stillSide: number): Promise<FirstFrame> {
+    const video = await loadFirstFrame(file, stillSide, VIDEO_LOAD_TIMEOUT_MS).catch(() => {
+        throw new StickerImageError(StickerImageErrorReason.VideoUnreadable);
+    });
+    if (Math.max(video.width, video.height) > MAX_VIDEO_SIDE) {
+        throw new StickerImageError(StickerImageErrorReason.VideoTooBig);
     }
+    if (video.duration > MAX_VIDEO_SECONDS + DURATION_SLACK_SECONDS) {
+        throw new StickerImageError(StickerImageErrorReason.VideoTooLong);
+    }
+    return video;
 }

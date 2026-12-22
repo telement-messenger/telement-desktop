@@ -24,10 +24,14 @@ export function animationMode(setting: AnimationSetting): MediaAnimation {
 }
 
 /**
- * Calls `onChange` whenever {@link animationMode} may give another answer: the setting changed, or the system's
+ * Calls `onModeChange` with {@link animationMode} whenever it may have changed: with the setting, or with the system's
  * reduced motion preference. Returns a function that stops watching.
  */
-export function watchAnimationMode(setting: AnimationSetting, onChange: () => void): () => void {
+export function watchAnimationMode(
+    setting: AnimationSetting,
+    onModeChange: (mode: MediaAnimation) => void,
+): () => void {
+    const onChange = (): void => onModeChange(animationMode(setting));
     const watcher = SettingsStore.watchSetting(setting, null, onChange);
     const query = window.matchMedia?.(REDUCED_MOTION_QUERY);
     query?.addEventListener("change", onChange);

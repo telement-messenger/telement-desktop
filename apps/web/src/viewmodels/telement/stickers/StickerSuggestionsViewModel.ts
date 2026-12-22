@@ -66,9 +66,7 @@ export class StickerSuggestionsViewModel
 
         this.disposables.trackListener(this.store, ImagePackStoreEvent.Update, this.update);
         this.disposables.track(
-            watchAnimationMode("Stickers.loopAnimated", () =>
-                this.snapshot.merge({ animation: animationMode("Stickers.loopAnimated") }),
-            ),
+            watchAnimationMode("Stickers.loopAnimated", (animation) => this.snapshot.merge({ animation })),
         );
         const settingWatcher = SettingsStore.watchSetting("Stickers.suggestByEmoji", null, this.update);
         this.disposables.track(() => SettingsStore.unwatchSetting(settingWatcher));

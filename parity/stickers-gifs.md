@@ -603,7 +603,7 @@ Other clients ignore the source field (TL-DAT-003).
 
 **Desktop reference:**
 
-- Code: [loadStickerVideo.ts](../apps/web/src/telement/stickers/loadStickerVideo.ts), [prepareStickerImage.ts](../apps/web/src/telement/stickers/prepareStickerImage.ts), [StickerVideo.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerVideo.tsx), [sendSticker.ts](../apps/web/src/telement/stickers/sendSticker.ts).
+- Code: [loadStickerVideo.ts](../apps/web/src/telement/stickers/loadStickerVideo.ts), [loadFirstFrame.ts](../apps/web/src/telement/media/loadFirstFrame.ts), [prepareStickerImage.ts](../apps/web/src/telement/stickers/prepareStickerImage.ts), [StickerVideo.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerVideo.tsx), [sendSticker.ts](../apps/web/src/telement/stickers/sendSticker.ts).
 - TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Video stickers").
 - Tests: [loadStickerVideo.test.ts](../apps/web/src/telement/stickers/loadStickerVideo.test.ts), [prepareStickerImage.test.browser.ts](../apps/web/src/telement/stickers/prepareStickerImage.test.browser.ts), [sendSticker.test.ts](../apps/web/src/telement/stickers/sendSticker.test.ts), fixture [ball.webm](../apps/web/test/unit-tests/stickers/ball.webm).
 

@@ -212,7 +212,7 @@ What Telement does with Telegram itself: importing saved GIFs, favorite stickers
 
 **Desktop reference:**
 
-- Code: [session.rs](../apps/desktop/native/telement-media/src/telegram/session.rs), [grammers_api.rs](../apps/desktop/native/telement-media/src/telegram/grammers_api.rs), [protocol.rs](../apps/desktop/native/telement-media/src/telegram/protocol.rs), [stripped.rs](../apps/desktop/native/telement-media/src/telegram/stripped.rs), [telegramSession.ts](../apps/desktop/src/telement/telegramSession.ts), [TelegramImport.ts](../apps/web/src/telement/telegram-import/TelegramImport.ts), [videoStill.ts](../apps/web/src/telement/telegram-import/videoStill.ts).
+- Code: [session.rs](../apps/desktop/native/telement-media/src/telegram/session.rs), [grammers_api.rs](../apps/desktop/native/telement-media/src/telegram/grammers_api.rs), [protocol.rs](../apps/desktop/native/telement-media/src/telegram/protocol.rs), [stripped.rs](../apps/desktop/native/telement-media/src/telegram/stripped.rs), [telegramSession.ts](../apps/desktop/src/telement/telegramSession.ts), [TelegramImport.ts](../apps/web/src/telement/telegram-import/TelegramImport.ts), [videoStill.ts](../apps/web/src/telement/telegram-import/videoStill.ts), [loadFirstFrame.ts](../apps/web/src/telement/media/loadFirstFrame.ts).
 - TELEMENT.md: [GIFs](../TELEMENT.md#gifs) ("Importing from a Telegram account").
 - Tests: the Rust tests in session.rs, stripped.rs and protocol.rs; [telegramSession.test.ts](../apps/desktop/src/telement/telegramSession.test.ts), [TelegramImport.test.ts](../apps/web/src/telement/telegram-import/TelegramImport.test.ts), [videoStill.test.browser.ts](../apps/web/src/telement/telegram-import/videoStill.test.browser.ts).
 

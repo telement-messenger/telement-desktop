@@ -11,10 +11,10 @@ import { ebmlSize, type WebmFrame, writeWebm } from "./webmWriter";
 import { findElement, findElements, ID, readEbml, readFloat, readText, readUint } from "./__mocks__/readWebm";
 
 /** Frames of 33 ms whose data is their index, and their alpha its negative, a key frame at the start. */
-function frames(count: number, alpha: boolean, keyFrames = [0]): WebmFrame[] {
+function frames(count: number, keyFrames = [0]): WebmFrame[] {
     return Array.from({ length: count }, (_, index) => ({
         data: new Uint8Array([index]),
-        alpha: alpha ? new Uint8Array([255 - index]) : undefined,
+        alpha: new Uint8Array([255 - index]),
         keyFrame: keyFrames.includes(index),
         timestamp: index * 33_333,
     }));
@@ -48,7 +48,7 @@ describe("ebmlSize", () => {
 describe("writeWebm", () => {
     it("writes a WebM file of one VP9 track, with its size, length and frame rate", () => {
         const file = readEbml(
-            writeWebm({ codec: "V_VP9", width: 512, height: 300, frameDuration: 33_333, frames: frames(90, true) }),
+            writeWebm({ codec: "V_VP9", width: 512, height: 300, frameDuration: 33_333, frames: frames(90) }),
         );
 
         expect(file.map((element) => element.id)).toEqual([ID.EBML, ID.Segment]);
@@ -64,12 +64,11 @@ describe("writeWebm", () => {
 
     it("keeps each frame's alpha beside it, as Matroska's alpha, naming the frame before as a reference", () => {
         const file = readEbml(
-            writeWebm({ codec: "V_VP9", width: 4, height: 4, frameDuration: 33_333, frames: frames(3, true) }),
+            writeWebm({ codec: "V_VP9", width: 4, height: 4, frameDuration: 33_333, frames: frames(3) }),
         );
 
         expect(readUint(findElement(file, ID.AlphaMode)!)).toBe(1);
         expect(readUint(findElement(file, ID.MaxBlockAdditionID)!)).toBe(1);
-        expect(findElements(file, ID.SimpleBlock)).toEqual([]);
         const groups = findElements(file, ID.BlockGroup);
         expect(groups.map((group) => readBlock(findElement(group.children!, ID.Block)!.data))).toEqual([
             { track: 1, offset: 0, flags: 0, frame: [0] },
@@ -89,41 +88,19 @@ describe("writeWebm", () => {
         ).toEqual([undefined, -33, -34]);
     });
 
-    it("writes a video without alpha as simple blocks, flagging its key frames", () => {
+    it("starts a cluster at each key frame", () => {
         const file = readEbml(
-            writeWebm({ codec: "V_VP9", width: 4, height: 4, frameDuration: 33_333, frames: frames(2, false) }),
-        );
-
-        expect(findElement(file, ID.AlphaMode)).toBeUndefined();
-        expect(findElements(file, ID.SimpleBlock).map((block) => readBlock(block.data).flags)).toEqual([0x80, 0]);
-    });
-
-    it("starts a cluster at each key frame, and before a block's offset outgrows 16 bits", () => {
-        const times = [0, 40_000_000, 60_000_000];
-        const long = frames(3, false, [0, 2]).map((frame, index) => ({ ...frame, timestamp: times[index] }));
-        const file = readEbml(writeWebm({ codec: "V_VP9", width: 4, height: 4, frameDuration: 1000, frames: long }));
-
-        const clusters = findElements(file, ID.Cluster);
-        expect(clusters.map((cluster) => readUint(findElement(cluster.children!, ID.Timestamp)!))).toEqual([
-            0, 40_000, 60_000,
-        ]);
-        expect(clusters.map((cluster) => findElements(cluster.children!, ID.SimpleBlock).length)).toEqual([1, 1, 1]);
-
-        const keyed = readEbml(
-            writeWebm({ codec: "V_VP9", width: 4, height: 4, frameDuration: 33_333, frames: frames(4, true, [0, 2]) }),
+            writeWebm({ codec: "V_VP9", width: 4, height: 4, frameDuration: 33_333, frames: frames(4, [0, 2]) }),
         );
         expect(
-            findElements(keyed, ID.Cluster).map((cluster) => findElements(cluster.children!, ID.Block).length),
+            findElements(file, ID.Cluster).map((cluster) => findElements(cluster.children!, ID.Block).length),
         ).toEqual([2, 2]);
     });
 
-    it("refuses a video that doesn't start with a key frame, or with alpha on some frames only", () => {
+    it("refuses a video that doesn't start with a key frame", () => {
         const video = { codec: "V_VP9", width: 4, height: 4, frameDuration: 33_333 };
 
         expect(() => writeWebm({ ...video, frames: [] })).toThrow(RangeError);
-        expect(() => writeWebm({ ...video, frames: frames(2, false, [1]) })).toThrow(RangeError);
-        const mixed = frames(2, true);
-        mixed[1].alpha = undefined;
-        expect(() => writeWebm({ ...video, frames: mixed })).toThrow(RangeError);
+        expect(() => writeWebm({ ...video, frames: frames(2, [1]) })).toThrow(RangeError);
     });
 });

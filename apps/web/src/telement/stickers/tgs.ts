@@ -9,6 +9,7 @@ import { Gunzip } from "fflate";
 
 import { concatBytes } from "../../utils/media/bytes";
 import { isRecord } from "../json";
+import { StickerImageErrorReason, StickerImageError } from "./stickerImageError";
 
 /*
  * Reads a Telegram animated sticker: a TGS file, gzipped Lottie JSON (an After Effects animation as data). Every file
@@ -43,35 +44,9 @@ const GUNZIP_STEP = 1024;
  */
 const ALLOWED_LAYER_TYPES = new Set([0, 1, 3, 4]);
 
-/**
- * Why a TGS file can't be rendered.
- */
-export enum TgsErrorReason {
-    /** Not gzip, or a damaged one. */
-    NotGzip = "not_gzip",
-    /** Above a cap on the file, its JSON or its nesting. */
-    TooLarge = "too_large",
-    /** Not JSON, or not an animation as Lottie describes one. */
-    NotLottie = "not_lottie",
-    /** Wider or taller than {@link MAX_LOTTIE_SIDE}. */
-    TooBig = "too_big",
-    /** Longer than {@link MAX_LOTTIE_SECONDS}, or faster than {@link MAX_LOTTIE_FRAME_RATE}. */
-    TooLong = "too_long",
-    /** A layer or asset beyond what Telegram allows, such as an image, text or sound. */
-    Unsupported = "unsupported",
-}
-
-/**
- * A TGS file that can't be rendered, and why.
- */
-export class TgsError extends Error {
-    public constructor(
-        public readonly reason: TgsErrorReason,
-        detail?: string,
-    ) {
-        super(`The animation can't be rendered: ${reason}${detail ? ` (${detail})` : ""}`);
-        this.name = "TgsError";
-    }
+/** The error of a file that is damaged, or beyond what Telegram's format allows. */
+function unconvertible(detail: string): StickerImageError {
+    return new StickerImageError(StickerImageErrorReason.Unconvertible, detail);
 }
 
 /**
@@ -92,12 +67,12 @@ export interface TgsAnimation {
 
 /** Ungzips the file's bytes, stopping as soon as the output would pass {@link MAX_LOTTIE_JSON_BYTES}. */
 function gunzip(bytes: Uint8Array): Uint8Array {
-    if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) throw new TgsError(TgsErrorReason.NotGzip);
+    if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) throw unconvertible("not gzip");
     const chunks: Uint8Array[] = [];
     let total = 0;
     const stream = new Gunzip((chunk) => {
         total += chunk.length;
-        if (total > MAX_LOTTIE_JSON_BYTES) throw new TgsError(TgsErrorReason.TooLarge, "ungzipped");
+        if (total > MAX_LOTTIE_JSON_BYTES) throw unconvertible("too large ungzipped");
         chunks.push(chunk);
     });
     try {
@@ -105,8 +80,8 @@ function gunzip(bytes: Uint8Array): Uint8Array {
             stream.push(bytes.subarray(start, start + GUNZIP_STEP), start + GUNZIP_STEP >= bytes.length);
         }
     } catch (e) {
-        if (e instanceof TgsError) throw e;
-        throw new TgsError(TgsErrorReason.NotGzip);
+        if (e instanceof StickerImageError) throw e;
+        throw unconvertible("not gzip");
     }
     return concatBytes(...chunks);
 }
@@ -120,7 +95,7 @@ function checkNestingAndDropExpressions(root: Record<string, unknown>): void {
     const stack: Array<{ value: object; depth: number }> = [{ value: root, depth: 1 }];
     while (stack.length > 0) {
         const { value, depth } = stack.pop()!;
-        if (depth > MAX_LOTTIE_DEPTH) throw new TgsError(TgsErrorReason.TooLarge, "nesting");
+        if (depth > MAX_LOTTIE_DEPTH) throw unconvertible("nested too deep");
         if (isRecord(value) && typeof value.x === "string") delete value.x;
         for (const item of Object.values(value)) {
             if (typeof item === "object" && item !== null) stack.push({ value: item, depth: depth + 1 });
@@ -130,10 +105,10 @@ function checkNestingAndDropExpressions(root: Record<string, unknown>): void {
 
 /** Refuses a list of layers holding a type Telegram doesn't allow. */
 function checkLayers(layers: unknown): void {
-    if (!Array.isArray(layers)) throw new TgsError(TgsErrorReason.NotLottie, "layers");
+    if (!Array.isArray(layers)) throw unconvertible("no list of layers");
     for (const layer of layers) {
         if (!isRecord(layer) || !ALLOWED_LAYER_TYPES.has(layer.ty as number)) {
-            throw new TgsError(TgsErrorReason.Unsupported, `layer type ${isRecord(layer) ? String(layer.ty) : "?"}`);
+            throw unconvertible(`unsupported layer type ${isRecord(layer) ? String(layer.ty) : "?"}`);
         }
     }
 }
@@ -148,9 +123,9 @@ function checkAssetsAndDropFonts(data: Record<string, unknown>): void {
     delete data.segments;
     const { assets } = data;
     if (assets === undefined) return;
-    if (!Array.isArray(assets)) throw new TgsError(TgsErrorReason.NotLottie, "assets");
+    if (!Array.isArray(assets)) throw unconvertible("assets not a list");
     for (const asset of assets) {
-        if (!isRecord(asset) || !Array.isArray(asset.layers)) throw new TgsError(TgsErrorReason.Unsupported, "asset");
+        if (!isRecord(asset) || !Array.isArray(asset.layers)) throw unconvertible("unsupported asset");
         checkLayers(asset.layers);
     }
 }
@@ -166,33 +141,33 @@ function isPositive(value: unknown): value is number {
  * may only be shapes, solids, empty parents and compositions of those, as in Telegram's format, so that nothing in it
  * names a file to load; its fonts, glyphs, segments and expressions are dropped.
  *
- * @throws TgsError when the file can't be rendered
+ * @throws StickerImageError when the file can't be rendered
  */
 export async function readTgs(file: Blob): Promise<TgsAnimation> {
-    if (file.size > MAX_TGS_BYTES) throw new TgsError(TgsErrorReason.TooLarge, "file");
+    if (file.size > MAX_TGS_BYTES) throw unconvertible("too large");
     const json = gunzip(new Uint8Array(await file.arrayBuffer()));
 
     let data: unknown;
     try {
         data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(json));
     } catch {
-        throw new TgsError(TgsErrorReason.NotLottie, "JSON");
+        throw unconvertible("not JSON");
     }
-    if (!isRecord(data)) throw new TgsError(TgsErrorReason.NotLottie);
+    if (!isRecord(data)) throw unconvertible("not an object");
     checkNestingAndDropExpressions(data);
 
     const { w: width, h: height, fr: frameRate, ip: inPoint, op: outPoint } = data;
     if (!isPositive(width) || !isPositive(height) || !Number.isInteger(width) || !Number.isInteger(height)) {
-        throw new TgsError(TgsErrorReason.NotLottie, "size");
+        throw unconvertible("bad size");
     }
-    if (Math.max(width, height) > MAX_LOTTIE_SIDE) throw new TgsError(TgsErrorReason.TooBig);
+    if (Math.max(width, height) > MAX_LOTTIE_SIDE) throw new StickerImageError(StickerImageErrorReason.VideoTooBig);
     if (!isPositive(frameRate) || typeof inPoint !== "number" || typeof outPoint !== "number") {
-        throw new TgsError(TgsErrorReason.NotLottie, "timing");
+        throw unconvertible("bad timing");
     }
     const frames = outPoint - inPoint;
-    if (!Number.isFinite(frames) || frames <= 0) throw new TgsError(TgsErrorReason.NotLottie, "timing");
+    if (!Number.isFinite(frames) || frames <= 0) throw unconvertible("bad timing");
     if (frameRate > MAX_LOTTIE_FRAME_RATE || frames > MAX_LOTTIE_SECONDS * frameRate + 1) {
-        throw new TgsError(TgsErrorReason.TooLong);
+        throw new StickerImageError(StickerImageErrorReason.VideoTooLong);
     }
 
     checkLayers(data.layers);

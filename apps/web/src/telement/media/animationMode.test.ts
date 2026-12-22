@@ -42,11 +42,15 @@ describe("animationMode", () => {
         const onChange = vi.fn();
 
         const stop = watchAnimationMode("autoplayGifs", onChange);
-        expect(watch).toHaveBeenCalledWith("autoplayGifs", null, onChange);
-        expect(query.addEventListener).toHaveBeenCalledWith("change", onChange);
+        expect(watch).toHaveBeenCalledWith("autoplayGifs", null, expect.any(Function));
+        const listener = watch.mock.calls[0][2] as () => void;
+        expect(query.addEventListener).toHaveBeenCalledWith("change", listener);
+        vi.spyOn(SettingsStore, "getValue").mockReturnValue(false);
+        listener();
+        expect(onChange).toHaveBeenCalledExactlyOnceWith("hover");
 
         stop();
         expect(unwatch).toHaveBeenCalledWith("watcher");
-        expect(query.removeEventListener).toHaveBeenCalledWith("change", onChange);
+        expect(query.removeEventListener).toHaveBeenCalledWith("change", listener);
     });
 });

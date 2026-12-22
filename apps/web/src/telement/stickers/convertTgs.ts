@@ -16,7 +16,7 @@ import lottie from "lottie-web/build/player/lottie_light_canvas";
 import type { AnimationConfigWithData, AnimationItem } from "lottie-web";
 import { logger } from "matrix-js-sdk/src/logger";
 
-import { readTgs, type TgsAnimation, TgsErrorReason, TgsError } from "./tgs";
+import { readTgs, type TgsAnimation } from "./tgs";
 import { writeWebm, type WebmFrame } from "./webmWriter";
 import { STICKER_FILE_SIDE, stickerFileSize } from "./stickerSize";
 import { StickerImageErrorReason, StickerImageError } from "./stickerImageError";
@@ -275,18 +275,6 @@ async function canEncode(width: number, height: number): Promise<boolean> {
     }
 }
 
-/** What a TGS file that can't be rendered is, as a sticker that can't be made. */
-function tgsProblem(error: TgsError): StickerImageError {
-    switch (error.reason) {
-        case TgsErrorReason.TooBig:
-            return new StickerImageError(StickerImageErrorReason.VideoTooBig);
-        case TgsErrorReason.TooLong:
-            return new StickerImageError(StickerImageErrorReason.VideoTooLong);
-        default:
-            return new StickerImageError(StickerImageErrorReason.Unconvertible);
-    }
-}
-
 /**
  * How to convert a TGS file.
  */
@@ -309,13 +297,7 @@ export interface ConvertTgsOptions {
 export function convertTgsToWebm(file: Blob, { upscale, signal }: ConvertTgsOptions): Promise<Blob> {
     return serially(async () => {
         signal?.throwIfAborted();
-        let tgs: TgsAnimation;
-        try {
-            tgs = await readTgs(file);
-        } catch (e) {
-            if (e instanceof TgsError) throw tgsProblem(e);
-            throw e;
-        }
+        const tgs = await readTgs(file);
         const { width, height } = outputSize(tgs, upscale);
         if (!(await canEncode(width, height))) throw new StickerImageError(StickerImageErrorReason.NoEncoder);
 

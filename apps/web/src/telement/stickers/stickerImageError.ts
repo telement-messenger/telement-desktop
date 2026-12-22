@@ -35,8 +35,11 @@ export enum StickerImageErrorReason {
  * An image that can't become a sticker, and why.
  */
 export class StickerImageError extends Error {
-    public constructor(public readonly reason: StickerImageErrorReason) {
-        super(`The image can't become a sticker: ${reason}`);
+    public constructor(
+        public readonly reason: StickerImageErrorReason,
+        detail?: string,
+    ) {
+        super(`The image can't become a sticker: ${reason}${detail ? ` (${detail})` : ""}`);
         this.name = "StickerImageError";
     }
 }

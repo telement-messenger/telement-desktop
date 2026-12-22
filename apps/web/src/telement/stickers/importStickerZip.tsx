@@ -115,10 +115,8 @@ export async function importStickerZip(client: MatrixClient, file: File): Promis
  * tiles, for the user to review before Done saves it. A set split into several packs is reviewed one pack at a time,
  * "Title (1)" first, each opening once the one before is saved; closing one without saving stops there, deleting
  * nothing.
- *
- * @returns whether every pack of the set was saved
  */
-async function importStickerSet(client: MatrixClient, parsed: ParsedStickerZip): Promise<boolean> {
+async function importStickerSet(client: MatrixClient, parsed: ParsedStickerZip): Promise<void> {
     let plan: StickerPackDraft[] | undefined;
     let leftovers: ImagePack[] = [];
     // Of a set imported more than once, an update writes over the import written last
@@ -132,7 +130,7 @@ async function importStickerSet(client: MatrixClient, parsed: ParsedStickerZip):
             parsed.stickers.length,
             unneeded.map((pack) => pack.name ?? parsed.title),
         );
-        if (!choice) return false;
+        if (!choice) return;
         if (choice === "update") {
             plan = update;
             leftovers = unneeded;
@@ -140,10 +138,9 @@ async function importStickerSet(client: MatrixClient, parsed: ParsedStickerZip):
     }
 
     for (const draft of plan ?? planStickerPackImport(client, parsed)) {
-        if (!(await openImportEditor(client, draft))) return false;
+        if (!(await openImportEditor(client, draft))) return;
     }
     if (latest && leftovers.length > 0 && !(await deleteLeftoverImportedPacks(client, latest, leftovers))) {
         showShortToast(_t("telement|stickers|pack_remove_failed"));
     }
-    return true;
 }

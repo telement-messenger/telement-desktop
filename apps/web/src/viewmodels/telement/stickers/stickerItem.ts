@@ -7,11 +7,12 @@ Please see LICENSE files in the repository root for full details.
 
 import type { StickerItem } from "@element-hq/web-shared-components";
 import type { MatrixClient } from "matrix-js-sdk/src/matrix";
+import { sortBy } from "lodash";
 
 import { _t } from "../../../languageHandler";
 import { mediaFromMxc } from "../../../customisations/Media";
 import { type ImagePack, ImagePackSource } from "../../../telement/stickers/ImagePackStore";
-import { isAnimatedSticker, isVideoSticker } from "../../../telement/stickers/stickerAnimation";
+import { isAnimatedSticker, isVideoSticker, stickerStill } from "../../../telement/stickers/stickerAnimation";
 import { readStickerEmoji } from "../../../telement/stickers/stickerEmoji";
 import { type StickerEntry } from "../../../telement/stickers/stickerCollections";
 
@@ -30,9 +31,8 @@ export function stickerItem(client: MatrixClient, id: string, sticker: StickerEn
     const video = isVideoSticker(sticker.info);
     let stillSrc: string | null | undefined;
     if (isAnimatedSticker(sticker.info)) {
-        // A thumbnail that is the sticker itself, as some clients send, isn't a still
-        const still = sticker.info.thumbnail_url;
-        if (still && still !== sticker.url) stillSrc = mediaFromMxc(still, client).srcHttp;
+        const still = stickerStill(sticker);
+        if (still) stillSrc = mediaFromMxc(still, client).srcHttp;
         else if (!video) stillSrc = media.getThumbnailOfSourceHttp(STILL_SIZE, STILL_SIZE);
     }
     const emoji = readStickerEmoji({ body: sticker.body, info: sticker.info });
@@ -75,8 +75,5 @@ export function packsInStripOrder(packs: ImagePack[]): ImagePack[] {
                 return 2;
         }
     };
-    return packs
-        .map((pack, index) => ({ pack, index }))
-        .sort((a, b) => rank(a.pack) - rank(b.pack) || a.index - b.index)
-        .map(({ pack }) => pack);
+    return sortBy(packs, rank);
 }
