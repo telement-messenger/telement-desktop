@@ -800,7 +800,8 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         if (
             room &&
             this.getMainSplitContentType(room) !== MainSplitContentType.Timeline &&
-            newState.initialEventId !== this.state.initialEventId
+            // Telement: or to jump to the same event again, after the panel was closed
+            (newState.initialEventId !== this.state.initialEventId || newState.initialEventScrollIntoView)
         ) {
             // Ensure the right panel timeline is open to show the linked event
             this.context.rightPanelStore.setCard({ phase: RightPanelPhases.Timeline }, true, room.roomId);

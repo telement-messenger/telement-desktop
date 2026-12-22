@@ -8,8 +8,9 @@ Please see LICENSE files in the repository root for full details.
 // @vitest-environment happy-dom
 
 import React, { useImperativeHandle } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "test-utils-rtl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "test-utils-rtl";
+import userEvent from "@testing-library/user-event";
 import { type MatrixEvent, PendingEventOrdering, Room } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import { clientAndSDKContextRenderOptions, getRoomContext, mkMessage, stubClient, TestSDKContext } from "test-utils";
@@ -18,7 +19,9 @@ import TimelineCard from "./TimelineCard";
 import type TimelinePanel from "../../structures/TimelinePanel";
 import { type RoomContextType, TimelineRenderingType } from "../../../contexts/RoomContext";
 import { ScopedRoomContextProvider } from "../../../contexts/ScopedRoomContext";
+import { Action } from "../../../dispatcher/actions";
 import dis from "../../../dispatcher/dispatcher";
+import { RoomNotificationStateStore } from "../../../stores/notifications/RoomNotificationStateStore";
 import DMRoomMap from "../../../utils/DMRoomMap";
 import { RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks";
 import ResizeNotifier from "../../../utils/ResizeNotifier";
@@ -67,15 +70,20 @@ describe("TimelineCard", () => {
         event = mkMessage({ room: "!room:example.org", user: "@alice:example.org", msg: "Hello", event: true });
     });
 
+    // The button which jumps to the bottom watches the room's notifications
+    afterEach(() => RoomNotificationStateStore.instance.clearRoomStates());
+
     it("opens at the message the room shows", () => {
         renderCard({
             initialEventId: event.getId(),
             isInitialEventHighlighted: true,
+            initialEventScrollIntoView: true,
         });
 
         expect(timelineProps.current).toMatchObject({
             eventId: event.getId(),
             highlightedEventId: event.getId(),
+            eventScrollIntoView: true,
         });
     });
 
@@ -83,6 +91,42 @@ describe("TimelineCard", () => {
         renderCard({ replyToEvent: event });
 
         expect(screen.getByRole("button", { name: "Cancel reply" })).toBeVisible();
+    });
+
+    it("keeps the message it jumped to highlighted, and lets it be jumped to again", () => {
+        renderCard({
+            initialEventId: event.getId(),
+            isInitialEventHighlighted: true,
+            initialEventScrollIntoView: true,
+        });
+        const dispatch = vi.spyOn(dis, "dispatch");
+
+        act(() => timelineProps.current.onScroll?.(new Event("scroll")));
+        expect(dispatch).not.toHaveBeenCalled();
+
+        timelineProps.current.onEventScrolledIntoView?.(event.getId());
+        expect(dispatch).toHaveBeenCalledExactlyOnceWith({
+            action: Action.ViewRoom,
+            room_id: room.roomId,
+            event_id: event.getId(),
+            highlighted: true,
+            scroll_into_view: false,
+        });
+    });
+
+    it("goes to the bottom from the message it jumped to on its button's first press", async () => {
+        renderCard({
+            initialEventId: event.getId(),
+            isInitialEventHighlighted: true,
+            initialEventScrollIntoView: false,
+        });
+        act(() => timelineProps.current.onScroll?.(new Event("scroll")));
+        const dispatch = vi.spyOn(dis, "dispatch");
+
+        await userEvent.click(screen.getByRole("button", { name: "Scroll to most recent messages" }));
+
+        expect(dispatch).toHaveBeenCalledWith({ action: Action.ViewRoom, room_id: room.roomId });
+        expect(timeline.jumpToLiveTimeline).toHaveBeenCalledTimes(1);
     });
 
     it("jumps to a message sent from it, but not to one sent in a thread", () => {

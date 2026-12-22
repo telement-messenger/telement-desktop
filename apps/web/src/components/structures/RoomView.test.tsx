@@ -994,6 +994,30 @@ describe("RoomView", () => {
             expect(stores.rightPanelStore.isOpen).toEqual(true);
             expect(stores.rightPanelStore.currentCard.phase).toEqual(RightPanelPhases.Timeline);
         });
+
+        it("opens the timeline card again for the same permalink (Telement)", async () => {
+            vi.spyOn(room, "getMyMembership").mockReturnValue(KnownMembership.Join);
+            const event = mkMessage({ room: room.roomId, user: "@bob:example.org", msg: "Hello", event: true });
+            room.getUnfilteredTimelineSet().addLiveEvent(event, { addToState: false });
+            const ref = createRef<RoomView>();
+            await mountRoomView(ref);
+
+            for (let click = 0; click < 2; click++) {
+                act(() => stores.rightPanelStore.setCard({ phase: RightPanelPhases.RoomSummary }));
+                act(() =>
+                    defaultDispatcher.dispatch<ViewRoomPayload>(
+                        { action: Action.ViewRoom, room_id: room.roomId, event_id: event.getId() },
+                        true,
+                    ),
+                );
+
+                await waitFor(() =>
+                    expect(stores.rightPanelStore.currentCard.phase).toEqual(RightPanelPhases.Timeline),
+                );
+                // The card has jumped to the event
+                await waitFor(() => expect(ref.current!.state.initialEventScrollIntoView).toBe(false));
+            }
+        });
     });
 
     describe("player (Telement)", () => {

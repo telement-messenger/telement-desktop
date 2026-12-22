@@ -315,7 +315,9 @@ class TimelinePanel extends React.Component<IProps, IState> {
             void this.updateReadMarkerOnUserActivity();
             this.updateReadMarkerWhileAppFocused();
         }
-        this.initTimeline(this.props);
+        // Telement: a timeline that opens again after its jump, as the chat beside a call does, opens at the bottom
+        const jumped = this.props.eventScrollIntoView === false;
+        this.initTimeline(jumped ? { ...this.props, eventId: undefined } : this.props);
     }
 
     public componentDidUpdate(prevProps: Readonly<IProps>): void {

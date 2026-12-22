@@ -135,14 +135,18 @@ export default class TimelineCard extends React.Component<IProps, IState> {
                 atEndOfLiveTimeline: false,
             });
         }
+    };
 
-        if (this.context.initialEventId && this.context.isInitialEventHighlighted) {
+    // Telement: as RoomView does, so that the message keeps its highlight and can be jumped to again
+    private resetJumpToEvent = (eventId?: string): void => {
+        const { initialEventId, isInitialEventHighlighted, initialEventScrollIntoView } = this.context;
+        if (initialEventId && initialEventScrollIntoView && initialEventId === eventId) {
             dis.dispatch<ViewRoomPayload>({
                 action: Action.ViewRoom,
                 room_id: this.props.room.roomId,
-                event_id: this.context.initialEventId,
-                highlighted: false,
-                replyingToEvent: this.context.replyToEvent,
+                event_id: initialEventId,
+                highlighted: isInitialEventHighlighted,
+                scroll_into_view: false,
             });
         }
     };
@@ -160,6 +164,8 @@ export default class TimelineCard extends React.Component<IProps, IState> {
                 action: Action.ViewRoom,
                 room_id: this.props.room.roomId,
             });
+            // Telement: except when its scroll flag is cleared, as it is once the event was jumped to
+            this.timelinePanel.current?.jumpToLiveTimeline();
         } else {
             // Otherwise we have to jump manually
             this.timelinePanel.current?.jumpToLiveTimeline();
@@ -169,7 +175,7 @@ export default class TimelineCard extends React.Component<IProps, IState> {
 
     public render(): React.ReactNode {
         // Telement: the message to show and the reply come from RoomView, as this card opens after the store's update
-        const { initialEventId, isInitialEventHighlighted, replyToEvent } = this.context;
+        const { initialEventId, isInitialEventHighlighted, initialEventScrollIntoView, replyToEvent } = this.context;
         const highlightedEventId = isInitialEventHighlighted ? initialEventId : undefined;
 
         let jumpToBottom;
@@ -228,6 +234,8 @@ export default class TimelineCard extends React.Component<IProps, IState> {
                                     editState={this.state.editState}
                                     eventId={initialEventId}
                                     highlightedEventId={highlightedEventId}
+                                    eventScrollIntoView={initialEventScrollIntoView}
+                                    onEventScrolledIntoView={this.resetJumpToEvent}
                                     onScroll={this.onScroll}
                                 />
                             </EventPresentationContextProvider>

@@ -822,6 +822,18 @@ describe("TimelinePanel", () => {
         expect(props.onEventScrolledIntoView).toHaveBeenCalledTimes(2);
     });
 
+    it("opens at the bottom when its event was jumped to before, and jumps to it when asked again (Telement)", () => {
+        const [, room, events] = setupTestData();
+        const load = vi.spyOn(TimelineWindow.prototype, "load").mockClear();
+        const props = { ...getProps(room, events), eventId: events[0].getId(), eventScrollIntoView: false };
+
+        const { rerender } = render(<TimelinePanel {...props} />);
+        expect(load).toHaveBeenCalledExactlyOnceWith(undefined, 30);
+
+        rerender(<TimelinePanel {...props} eventScrollIntoView={true} />);
+        expect(load).toHaveBeenLastCalledWith(events[0].getId(), 30);
+    });
+
     it("paginates", async () => {
         const [client, room, events] = setupTestData();
         const eventsPage1 = events.slice(0, 1);
