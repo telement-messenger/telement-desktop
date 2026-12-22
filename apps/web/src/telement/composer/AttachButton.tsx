@@ -76,6 +76,7 @@ export function AttachButton({
     const client = useMatrixClientContext();
     const roomUpload = useRoomUploadViewModel();
     const photoOrVideoInput = useRef<HTMLInputElement>(null);
+    const paperclip = useRef<HTMLButtonElement>(null);
     const [locationMenuOpen, setLocationMenuOpen] = useState(false);
 
     const userId = client.getSafeUserId();
@@ -103,6 +104,13 @@ export function AttachButton({
         vm.setAvailability(pollsAvailable, locationAvailable);
     }, [vm, pollsAvailable, locationAvailable]);
 
+    // The menu item that had the focus before the location menu is gone, so the paperclip takes it, once the location
+    // menu lets go of it
+    const onLocationMenuFinished = (): void => {
+        setLocationMenuOpen(false);
+        setTimeout(() => paperclip.current?.focus());
+    };
+
     const onPhotosOrVideosChosen = (event: ChangeEvent<HTMLInputElement>): void => {
         void roomUpload.initiateViaInputFiles(Array.from(event.currentTarget.files ?? []));
     };
@@ -112,6 +120,7 @@ export function AttachButton({
             {/* The paperclip is at the composer's start, so its menu lines up with it rather than spilling over the
                 room list. The class lifts the menu off the composer's border (_TelegramComposer.pcss). */}
             <UploadButton
+                ref={paperclip}
                 vm={vm}
                 className="mx_AttachButton"
                 size="36px"
@@ -131,7 +140,7 @@ export function AttachButton({
             {locationMenuOpen && sender && (
                 <LocationShareMenu
                     menuPosition={menuPosition ?? {}}
-                    onFinished={() => setLocationMenuOpen(false)}
+                    onFinished={onLocationMenuFinished}
                     sender={sender}
                     roomId={room.roomId}
                     openMenu={() => setLocationMenuOpen(true)}

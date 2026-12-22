@@ -88,7 +88,8 @@ const LocationShareMenu: React.FC<Props> = ({
     const shouldAdvertiseLiveLabsFlag = shareType === LocationShareType.Live && !isLiveShareEnabled;
 
     return (
-        <ContextMenu {...menuPosition} onFinished={onFinished} managed={false}>
+        // Telement: locked, as the paperclip's menu that opens it takes the focus back to the paperclip as it closes
+        <ContextMenu {...menuPosition} onFinished={onFinished} managed={false} focusLock>
             <div className="mx_LocationShareMenu">
                 {shouldAdvertiseLiveLabsFlag && <EnableLiveShare onSubmit={onLiveShareEnableSubmit} />}
                 {!shouldAdvertiseLiveLabsFlag && !!shareType && (

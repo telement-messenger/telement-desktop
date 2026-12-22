@@ -63,7 +63,7 @@ export default class DialpadContextMenu extends React.Component<IProps, IState> 
 
     public render(): React.ReactNode {
         return (
-            <ContextMenu {...this.props}>
+            <ContextMenu {...this.props} managed={false} focusLock>
                 <div className="mx_DialPadContextMenuWrapper">
                     <div>
                         <AccessibleButton className="mx_DialPadContextMenu_cancel" onClick={this.onCancelClick}>

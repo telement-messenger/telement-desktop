@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "test-utils-rtl";
+import { act, fireEvent, render, screen, waitFor } from "test-utils-rtl";
 import { type UploadButton } from "@element-hq/web-shared-components";
 import { type MatrixEvent, type Room, RoomMember } from "matrix-js-sdk/src/matrix";
 import { createTestClient, mkMessage, mkStubRoom, stubClient } from "test-utils";
@@ -31,8 +31,9 @@ const menuOption = vi.hoisted(() => ({ type: "" }));
 // of the shared button; UploadButton's own tests check that the menu follows it.
 vi.mock("@element-hq/web-shared-components", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@element-hq/web-shared-components")>()),
-    UploadButton: ({ vm, menuAlign, menuClassName }: ComponentProps<typeof UploadButton>) => (
+    UploadButton: ({ vm, menuAlign, menuClassName, ref }: ComponentProps<typeof UploadButton>) => (
         <button
+            ref={ref}
             data-menu-align={menuAlign}
             data-menu-class={menuClassName}
             onClick={() => vm.onUploadOptionSelected(menuOption.type)}
@@ -42,7 +43,9 @@ vi.mock("@element-hq/web-shared-components", async (importOriginal) => ({
     ),
 }));
 
-const LocationShareMenu = vi.hoisted(() => vi.fn((_props: { replyToEvent?: MatrixEvent }) => null));
+const LocationShareMenu = vi.hoisted(() =>
+    vi.fn((_props: { replyToEvent?: MatrixEvent; onFinished: () => void }) => null),
+);
 vi.mock("../../components/views/location/LocationShareMenu", () => ({ default: LocationShareMenu }));
 
 describe("AttachButton", () => {
@@ -92,6 +95,16 @@ describe("AttachButton", () => {
         fireEvent.click(screen.getByRole("button", { name: "Attachment" }));
 
         expect(LocationShareMenu.mock.lastCall![0].replyToEvent).toBe(replyToEvent);
+    });
+
+    it("takes the focus back from the location menu", async () => {
+        renderButton();
+        const button = screen.getByRole("button", { name: "Attachment" });
+        fireEvent.click(button);
+
+        act(() => LocationShareMenu.mock.lastCall![0].onFinished());
+
+        await waitFor(() => expect(button).toHaveFocus());
     });
 
     it("uploads the photos and videos picked, clearing the picker so they can be picked again", () => {
