@@ -57,6 +57,7 @@ This area covers the user, room and space settings dialogs and every tab Telemen
 - Space settings: the Visibility tab, labelled "Security & privacy", has the lock icon the room and user tabs have (upstream: an eye); General has the outline settings icon (upstream: solid).
 - Focus is on the selected tab as the dialog opens, so Escape closes it at once. The focus ring appears only once a key is pressed.
 - Tabs are 36px pills with the icon 8px from their start, on the title's 24px edge, with the room list's hover and pressed fills. The selected tab is the room list's selection plate: #2481cc in light, #015d9c in light high contrast, #3d6a97 in dark, #2b5784 in dark high contrast, a step deeper hovered and pressed, with a white label and icon and a 2px white focus ring inset 4px from the plate's edge.
+- Tabs that don't fit the dialog's height, as with a large font, scroll to its bottom edge, the last one ending 24px over it. In forced colors, which drop the plate, the ring marks the selected tab from the start.
 - In windows up to 1024px wide the tabs are 36px circles holding only their icons, and only then does a tab show its name as a tooltip.
 - The Encryption tab's alert dot is white on the selected plate and red elsewhere.
 

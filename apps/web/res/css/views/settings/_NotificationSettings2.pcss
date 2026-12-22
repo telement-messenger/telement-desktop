@@ -7,11 +7,13 @@ Please see LICENSE files in the repository root for full details.
 */
 
 .mx_SettingsTab .mx_NotificationSettings2 {
-    /* The labs notice banner renders directly below this, so keep them apart. When it is absent
-       the margin collapses with the section's own, leaving the spacing below unchanged. */
-    .mx_NotificationSettings2_error {
+    /* Telement: the labs notice banner renders directly below the error, and the first card below either, so keep them
+       apart. The groups themselves are spaced as on every settings tab, without upstream's margins here */
+    :is(.mx_NotificationSettings2_error, .mx_SettingsBanner) {
         margin-bottom: var(--cpd-space-4x);
+    }
 
+    .mx_NotificationSettings2_error {
         /* The alert lays its actions out at flex-basis 0, which would otherwise break the label
            across lines rather than wrapping it below the message. */
         .mx_AccessibleButton {
@@ -36,16 +38,7 @@ Please see LICENSE files in the repository root for full details.
         }
     }
 
-    .mx_SettingsSection_subSections {
-        color: $primary-content;
-        gap: 32px;
-        display: flex;
-        flex-direction: column;
-    }
-
     .mx_SettingsSubsection_description {
-        margin-bottom: 20px;
-
         .mx_SettingsSubsection_text {
             .mx_NotificationSettings2_notificationBadge {
                 vertical-align: baseline;
@@ -56,15 +49,9 @@ Please see LICENSE files in the repository root for full details.
     }
 
     .mx_SettingsSubsection_content {
-        margin-top: 12px;
         gap: 12px;
         justify-items: stretch;
         justify-content: stretch;
-    }
-
-    .mx_StyledRadioButton_content {
-        margin-left: 10px;
-        margin-right: 10px;
     }
 
     .mx_TagComposer {

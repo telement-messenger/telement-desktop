@@ -324,6 +324,7 @@ exports[`<SecurityUserSettingsTab /> > renders security section 1`] = `
                         <input
                           class="_input"
                           id="mx_media_previews_off"
+                          name="media_previews"
                           type="radio"
                         />
                         <div
@@ -354,6 +355,7 @@ exports[`<SecurityUserSettingsTab /> > renders security section 1`] = `
                         <input
                           class="_input"
                           id="mx_media_previews_private"
+                          name="media_previews"
                           type="radio"
                         />
                         <div
@@ -385,6 +387,7 @@ exports[`<SecurityUserSettingsTab /> > renders security section 1`] = `
                           checked=""
                           class="_input"
                           id="mx_media_previews_on"
+                          name="media_previews"
                           type="radio"
                         />
                         <div

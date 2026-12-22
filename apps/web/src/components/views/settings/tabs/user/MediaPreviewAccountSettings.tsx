@@ -128,6 +128,7 @@ export const MediaPreviewAccountSettings: React.FC<{ roomId?: string }> = ({ roo
                             control={
                                 <RadioInput
                                     id={`mx_media_previews_${id}`}
+                                    name="media_previews"
                                     checked={current === value}
                                     onChange={(event) => event.target.checked && choose(value)}
                                 />

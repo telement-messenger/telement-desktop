@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -30,7 +30,7 @@ import settingsSearchStyles from "../../res/css/telement/_SettingsSearch.pcss?ra
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import darkTheme from "../../res/themes/dark/css/_dark.pcss?raw";
 import { cornerRadii, toBrowserCss } from "../test/telement/browserCss";
-import { mouseButton, settledStyle, tokenColor } from "../test/telement/computedStyle";
+import { mouseButton, sendCdp, settledStyle, tokenColor } from "../test/telement/computedStyle";
 import { COMPOUND_TOKENS } from "../test/telement/themes";
 
 const TAB_NAMES = ["Account", "Sessions", "Appearance", "Notifications"];
@@ -143,6 +143,21 @@ describe("Settings dialogs", () => {
                 expect([icon.left - rect.left, icon.top - rect.top]).toEqual([8, 8]);
             }
         });
+    });
+
+    it("scrolls the tabs a dialog is too short for, to 24px over its bottom, with room for their focus rings", () => {
+        const dialog = renderSettingsDialog({ responsive: false, search: true });
+        dialog.style.height = "220px";
+        // As _common.pcss gives a dialog, which the tabs' height is counted from
+        dialog.style.setProperty("--dialog-title-line-height", "28px");
+        const list = document.querySelector(".mx_TabbedView_tabLabels")!.getBoundingClientRect();
+        const first = tabs()[0].getBoundingClientRect();
+        expect(list.bottom).toBe(dialog.getBoundingClientRect().bottom);
+        expect([first.left - list.left, first.top - list.top]).toEqual([4, 4]);
+
+        const last = tabs().at(-1)!;
+        last.focus();
+        expect(list.bottom - last.getBoundingClientRect().bottom).toBe(24);
     });
 
     describe("search", () => {
@@ -448,6 +463,21 @@ describe("Settings dialog tab selection", () => {
     function tab(name: string): HTMLElement {
         return document.querySelector<HTMLElement>(`[data-testid="settings-tab-${name}"]`)!;
     }
+
+    it("rings the selected tab in forced colors, which drop its plate, after a click opened the dialog too", async () => {
+        document.documentElement.dataset.whatinput = "mouse";
+        onTestFinished(async () => {
+            delete document.documentElement.dataset.whatinput;
+            await sendCdp("Emulation.setEmulatedMedia", { features: [] });
+        });
+        renderInTheme("cpd-theme-light");
+        tab("Account").focus();
+        expect(tab("Account").matches(":focus-visible")).toBe(true);
+        expect(getComputedStyle(tab("Account")).outlineStyle).toBe("none");
+
+        await sendCdp("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
+        expect(getComputedStyle(tab("Account")).outlineStyle).not.toBe("none");
+    });
 
     describe.each(THEMES.map(([theme]) => theme))("in %s", (theme) => {
         it("marks the selected tab with the room list's selection plate, its label and icon in white", () => {

@@ -24,9 +24,15 @@ Please see LICENSE files in the repository root for full details.
     .mx_TabbedView_tabLabels {
         width: 220px;
         max-width: 220px;
-        position: fixed;
-        margin: 0; /* Remove the default value */
-        padding: 0; /* Remove the default value */
+        /* Telement: tabs that don't fit, such as with a large font, scroll to the dialog's bottom edge, which would clip
+           them, and end 24px over it. The other sides' 4px leave room for the tabs' focus rings */
+        --tabs-start: 0px;
+        position: absolute;
+        overflow-y: auto;
+        max-block-size: calc(100% - var(--tabs-start) - var(--cpd-space-6x));
+        margin: calc(var(--tabs-start) - var(--cpd-space-1x)) calc(-1 * var(--cpd-space-1x)) 0;
+        padding: var(--cpd-space-1x) var(--cpd-space-1x) var(--cpd-space-6x);
+        scroll-padding-block: var(--cpd-space-1x) var(--cpd-space-6x);
     }
 
     .mx_TabbedView_tabPanel {
@@ -42,7 +48,7 @@ Please see LICENSE files in the repository root for full details.
         width: 220px;
 
         + .mx_TabbedView_tabLabels {
-            margin-top: calc(var(--tl-control-size) + var(--cpd-space-4x));
+            --tabs-start: calc(var(--tl-control-size) + var(--cpd-space-4x));
         }
     }
 
@@ -78,9 +84,12 @@ Please see LICENSE files in the repository root for full details.
         }
 
         /* The dialog focuses it as it opens (data-autofocus), which the browser rings as keyboard focus even when a
-           click or tap opened the dialog, so the ring waits for a key press (what-input, MatrixChat.tsx) */
-        :root:not([data-whatinput="keyboard"]) &:focus-visible {
-            outline: none;
+           click or tap opened the dialog, so the ring waits for a key press (what-input, MatrixChat.tsx). Not in forced
+           colors, where the ring alone marks the tab, without its plate */
+        @media (forced-colors: none) {
+            :root:not([data-whatinput="keyboard"]) &:focus-visible {
+                outline: none;
+            }
         }
 
         @mixin forcedColorsOutline;
@@ -174,6 +183,8 @@ Please see LICENSE files in the repository root for full details.
         }
         .mx_TabbedView_tabLabels {
             width: auto;
+            /* Telement: a scrollbar would squeeze the round tabs */
+            scrollbar-width: none;
         }
         /* Telement: with only the tabs' icons, what goes above them is as wide as they are: the search is a round button
            there (SettingsSearchView) */
