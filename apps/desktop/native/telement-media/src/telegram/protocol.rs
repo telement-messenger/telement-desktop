@@ -67,7 +67,6 @@ pub enum Event {
         /// The newest first.
         favorites: Vec<FileInfo>,
         sticker_sets: Vec<SetInfo>,
-        emoji_sets: Vec<SetInfo>,
     },
     Set {
         set: SetInfo,
@@ -80,34 +79,22 @@ pub enum Event {
     },
     Progress {
         done: usize,
-        total: usize,
         bytes: u64,
-        total_bytes: u64,
     },
     File {
         id: String,
         path: String,
-        mimetype: String,
-        size: u64,
     },
-    FileFailed {
-        id: String,
-        error: &'static str,
-    },
+    FileFailed,
     Downloaded,
-    /// Telegram asked to slow down: the download goes on by itself after this many seconds.
-    Waiting {
-        seconds: u32,
-    },
+    /// Telegram asked to slow down: the listing or download goes on by itself after the wait.
+    Waiting,
     Cancelled,
     LoggedOut,
     Error {
         code: &'static str,
         #[serde(skip_serializing_if = "Option::is_none")]
         seconds: Option<u32>,
-        /// Telegram's own name of the error when the dialog has no words for it; never anything of the user's.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        detail: Option<String>,
     },
 }
 
@@ -119,15 +106,11 @@ impl Event {
                 ApiError::FloodWait(seconds) => Some(*seconds),
                 _ => None,
             },
-            detail: match error {
-                ApiError::Other(name) => Some(name.clone()),
-                _ => None,
-            },
         }
     }
 
     pub fn failure(code: &'static str) -> Self {
-        Self::Error { code, seconds: None, detail: None }
+        Self::Error { code, seconds: None }
     }
 }
 

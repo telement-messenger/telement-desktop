@@ -238,7 +238,6 @@ struct Tally {
     done: Cell<usize>,
     total: usize,
     bytes: Cell<u64>,
-    total_bytes: u64,
     told: Cell<u64>,
 }
 
@@ -266,7 +265,7 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
             match call().await {
                 Err(ApiError::FloodWait(seconds)) if seconds <= MAX_FLOOD_WAIT_SECONDS && waited < FLOOD_RETRIES => {
                     waited += 1;
-                    self.events.emit(Event::Waiting { seconds });
+                    self.events.emit(Event::Waiting);
                     tokio::time::sleep(Duration::from_secs(seconds.into())).await;
                 }
                 result => return result,
@@ -326,19 +325,16 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
     async fn library(&self) -> Result<(), ApiError> {
         self.require_signed_in()?;
         let gifs = self.patiently(|| self.api.saved_gifs()).await?;
-        let sets = self.patiently(|| self.api.sticker_sets(false)).await?;
+        let sets = self.patiently(|| self.api.sticker_sets()).await?;
         let favorites = match self.patiently(|| self.api.favorite_stickers()).await {
             Ok(favorites) => favorites,
             Err(error @ ApiError::FloodWait(_)) => return Err(error),
             Err(_) => Favorites::default(),
         };
-        // Custom emoji are listed for a later feature only, so the import goes on without them
-        let emoji_sets = self.api.sticker_sets(true).await.unwrap_or_default();
         self.events.emit(Event::Library {
             gifs: gifs.iter().map(|gif| FileInfo::of(gif, Vec::new())).collect(),
             favorites: FileInfo::of_stickers(&favorites.documents, &favorites.emoji),
             sticker_sets: sets.iter().map(SetInfo::of).collect(),
-            emoji_sets: emoji_sets.iter().map(SetInfo::of).collect(),
         });
         {
             let mut state = self.state.borrow_mut();
@@ -369,13 +365,12 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
         let Some((document, _)) = id.parse().ok().and_then(|id| self.state.borrow().document(id)) else { return };
         let path = self.dir.join(format!("thumb-{}", document.id));
         let quiet = |_: u64| {};
-        let whole = || async { self.fetch(&document, None, &path, &quiet).await.map(|_| ()) };
+        let whole = || self.fetch(&document, None, &path, &quiet);
         let got = match &document.preview {
             Some(Preview::Inline(bytes)) => std::fs::write(&path, bytes).map_err(ApiError::from),
             Some(Preview::Download(kind)) => match self.patiently(|| self.fetch(&document, Some(kind), &path, &quiet)).await {
-                Ok(_) => Ok(()),
                 Err(_) if document.size <= MAX_WHOLE_PREVIEW_BYTES => whole().await,
-                Err(error) => Err(error),
+                result => result,
             },
             None if document.size <= MAX_WHOLE_PREVIEW_BYTES => whole().await,
             None => return,
@@ -392,14 +387,13 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
         for id in ids {
             match id.parse().ok().and_then(|id| self.state.borrow().document(id)) {
                 Some(found) => wanted.push(found),
-                None => self.events.emit(Event::FileFailed { id: id.clone(), error: "unknown" }),
+                None => self.events.emit(Event::FileFailed),
             }
         }
         let tally = Tally {
             done: Cell::new(0),
             total: wanted.len(),
             bytes: Cell::new(0),
-            total_bytes: wanted.iter().map(|(document, _)| document.size).sum(),
             told: Cell::new(0),
         };
         self.tell(&tally);
@@ -423,12 +417,7 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
 
     fn tell(&self, tally: &Tally) {
         tally.told.set(tally.bytes.get());
-        self.events.emit(Event::Progress {
-            done: tally.done.get(),
-            total: tally.total,
-            bytes: tally.bytes.get(),
-            total_bytes: tally.total_bytes,
-        });
+        self.events.emit(Event::Progress { done: tally.done.get(), bytes: tally.bytes.get() });
     }
 
     /// Downloads one file, telling progress on the shared tally. Only a flood wait too long to sit out is an error of
@@ -456,14 +445,9 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
         tally.bytes.set(tally.bytes.get() - counted.get() + document.size);
         tally.done.set(tally.done.get() + 1);
         match result {
-            Ok(size) => self.events.emit(Event::File {
-                id: document.id.to_string(),
-                path: path_string(&path),
-                mimetype: document.mimetype.clone(),
-                size,
-            }),
+            Ok(()) => self.events.emit(Event::File { id: document.id.to_string(), path: path_string(&path) }),
             Err(error @ ApiError::FloodWait(_)) => return Err(error),
-            Err(error) => self.events.emit(Event::FileFailed { id: document.id.to_string(), error: error.code() }),
+            Err(_) => self.events.emit(Event::FileFailed),
         }
         if tally.bytes.get() - tally.told.get() >= PROGRESS_STEP_BYTES || tally.done.get() < tally.total {
             self.tell(tally);
@@ -491,14 +475,14 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
         self.state.borrow().document(id).map(|(document, _)| document)
     }
 
-    /// Downloads to `path`, removing what was written when it fails, and returns the size written.
+    /// Downloads to `path`, removing what was written when it fails.
     async fn fetch(
         &self,
         document: &Document,
         thumb: Option<&str>,
         path: &Path,
         progress: &dyn Fn(u64),
-    ) -> Result<u64, ApiError> {
+    ) -> Result<(), ApiError> {
         let mut file = File::create(path)?;
         self.partial.borrow_mut().insert(path.to_path_buf());
         let mut written = 0u64;
@@ -515,13 +499,10 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
         // Not synced to disk: Desktop reads the file right after, from the same machine's cache, and deletes it
         drop(file);
         self.partial.borrow_mut().remove(path);
-        match result {
-            Ok(()) => Ok(written),
-            Err(error) => {
-                let _ = std::fs::remove_file(path);
-                Err(error)
-            }
+        if result.is_err() {
+            let _ = std::fs::remove_file(path);
         }
+        result
     }
 }
 
@@ -695,8 +676,8 @@ mod tests {
             })
         }
 
-        async fn sticker_sets(&self, emoji: bool) -> Result<Vec<SetSummary>, ApiError> {
-            if emoji { Err(ApiError::Other("EMOJI".into())) } else { Ok(vec![summary(100)]) }
+        async fn sticker_sets(&self) -> Result<Vec<SetSummary>, ApiError> {
+            Ok(vec![summary(100)])
         }
 
         async fn sticker_set(&self, set: &SetSummary) -> Result<SetDetail, ApiError> {
@@ -809,7 +790,7 @@ mod tests {
             let mut h = harness(Fake::default());
             assert_eq!(
                 h.run(Command::Phone { phone: "+1 555".into() }).await,
-                vec![Event::Error { code: "invalidPhone", seconds: None, detail: None }]
+                vec![Event::Error { code: "invalidPhone", seconds: None }]
             );
             assert_eq!(
                 h.run(Command::Phone { phone: " +15550100 ".into() }).await,
@@ -817,7 +798,7 @@ mod tests {
             );
             assert_eq!(
                 h.run(Command::Code { code: "11111".into() }).await,
-                vec![Event::Error { code: "codeInvalid", seconds: None, detail: None }]
+                vec![Event::Error { code: "codeInvalid", seconds: None }]
             );
             assert_eq!(h.run(Command::Code { code: "12345".into() }).await, vec![signed()]);
         });
@@ -834,7 +815,7 @@ mod tests {
             );
             assert_eq!(
                 h.run(Command::Password { password: "nope".into() }).await,
-                vec![Event::Error { code: "passwordInvalid", seconds: None, detail: None }]
+                vec![Event::Error { code: "passwordInvalid", seconds: None }]
             );
             assert_eq!(h.run(Command::Password { password: "hunter2".into() }).await, vec![signed()]);
         });
@@ -870,17 +851,16 @@ mod tests {
             let mut h = harness(Fake::default());
             assert_eq!(
                 h.run(Command::Library).await,
-                vec![Event::Error { code: "notSignedIn", seconds: None, detail: None }]
+                vec![Event::Error { code: "notSignedIn", seconds: None }]
             );
             h.sign_in().await;
             let events = h.run(Command::Library).await;
-            let Event::Library { gifs, favorites, sticker_sets, emoji_sets } = &events[0] else { panic!("{events:?}") };
+            let Event::Library { gifs, favorites, sticker_sets } = &events[0] else { panic!("{events:?}") };
             assert_eq!(gifs.iter().map(|gif| gif.id.as_str()).collect::<Vec<_>>(), ["1", "2"]);
             assert_eq!(favorites.iter().map(|favorite| favorite.id.as_str()).collect::<Vec<_>>(), ["501", "102"]);
             assert_eq!(favorites[0].emoji, ["🐱", "😺"]);
             assert_eq!(favorites[1].emoji, ["👍"], "falls back to the document's own emoji");
             assert_eq!(sticker_sets[0].id, "100");
-            assert!(emoji_sets.is_empty());
             let Event::Set { set } = &events[1] else { panic!("{events:?}") };
             assert_eq!(set.kind, Some("video"));
             assert_eq!(set.cover.as_deref(), Some("101"));
@@ -901,11 +881,11 @@ mod tests {
             h.session.api.gifs_flood.set(Some(0));
             let events =
                 h.run(Command::Download { ids: vec!["1".into(), "101".into(), "999".into()] }).await;
-            assert_eq!(events[0], Event::FileFailed { id: "999".into(), error: "unknown" });
+            assert_eq!(events[0], Event::FileFailed);
             let files: Vec<_> = events
                 .iter()
                 .filter_map(|event| match event {
-                    Event::File { id, path, size, .. } => Some((id.clone(), path.clone(), *size)),
+                    Event::File { id, path } => Some((id.clone(), path.clone())),
                     _ => None,
                 })
                 .collect();
@@ -915,9 +895,9 @@ mod tests {
             assert_eq!(std::fs::metadata(&files[0].1).unwrap().len(), 300_000);
             assert!(files[1].1.ends_with("101.webm"));
             assert_eq!(h.session.api.gifs_listed.get(), 2, "the GIFs were listed again for a fresh reference");
-            assert!(events.contains(&Event::Progress { done: 0, total: 2, bytes: 0, total_bytes: 300_020 }));
-            assert!(events.iter().any(|event| matches!(event, Event::Progress { done: 0, bytes, .. } if *bytes >= 256 * 1024)));
-            assert_eq!(events[events.len() - 2], Event::Progress { done: 2, total: 2, bytes: 300_020, total_bytes: 300_020 });
+            assert!(events.contains(&Event::Progress { done: 0, bytes: 0 }));
+            assert!(events.iter().any(|event| matches!(event, Event::Progress { done: 0, bytes } if *bytes >= 256 * 1024)));
+            assert_eq!(events[events.len() - 2], Event::Progress { done: 2, bytes: 300_020 });
             assert_eq!(events[events.len() - 1], Event::Downloaded);
         });
     }
@@ -933,11 +913,11 @@ mod tests {
             let files: Vec<_> = events
                 .iter()
                 .filter_map(|event| match event {
-                    Event::File { id, mimetype, .. } => Some((id.as_str(), mimetype.as_str())),
+                    Event::File { id, .. } => Some(id.as_str()),
                     _ => None,
                 })
                 .collect();
-            assert_eq!(files, [("501", "image/webp"), ("102", "video/webm")]);
+            assert_eq!(files, ["501", "102"]);
             assert_eq!(h.session.api.favorites_listed.get(), 2, "listed again for a fresh reference");
         });
     }
@@ -975,7 +955,7 @@ mod tests {
             h.session.api.gifs_flood.set(Some(3600));
             assert_eq!(
                 h.run(Command::Library).await,
-                vec![Event::Error { code: "floodWait", seconds: Some(3600), detail: None }]
+                vec![Event::Error { code: "floodWait", seconds: Some(3600) }]
             );
         });
     }
@@ -988,7 +968,7 @@ mod tests {
             h.run(Command::Library).await;
             h.session.api.flood_once.borrow_mut().insert(102);
             let events = h.run(Command::Download { ids: vec!["101".into(), "102".into()] }).await;
-            assert!(events.contains(&Event::Waiting { seconds: 0 }));
+            assert!(events.contains(&Event::Waiting));
             let files = events.iter().filter(|event| matches!(event, Event::File { .. })).count();
             assert_eq!(files, 2);
             assert_eq!(events.last(), Some(&Event::Downloaded));
@@ -1003,15 +983,11 @@ mod tests {
             h.run(Command::Library).await;
             h.session.api.flood_mid_file.borrow_mut().insert(1);
             let events = h.run(Command::Download { ids: vec!["1".into()] }).await;
-            assert!(events.contains(&Event::Waiting { seconds: 0 }));
-            let overshot = events
-                .iter()
-                .any(|event| matches!(event, Event::Progress { bytes, total_bytes, .. } if bytes > total_bytes));
+            assert!(events.contains(&Event::Waiting));
+            let overshot =
+                events.iter().any(|event| matches!(event, Event::Progress { bytes, .. } if *bytes > 300_000));
             assert!(!overshot, "{events:?}");
-            assert_eq!(
-                events[events.len() - 2],
-                Event::Progress { done: 1, total: 1, bytes: 300_000, total_bytes: 300_000 }
-            );
+            assert_eq!(events[events.len() - 2], Event::Progress { done: 1, bytes: 300_000 });
         });
     }
 
@@ -1027,10 +1003,7 @@ mod tests {
             let files = events.iter().filter(|event| matches!(event, Event::File { .. })).count();
             assert_eq!(files, 40);
             assert_eq!(h.session.api.most_in_flight.get(), DOWNLOADS_AT_ONCE);
-            assert_eq!(
-                events[events.len() - 2],
-                Event::Progress { done: 40, total: 40, bytes: 800, total_bytes: 800 }
-            );
+            assert_eq!(events[events.len() - 2], Event::Progress { done: 40, bytes: 800 });
         });
     }
 
@@ -1135,7 +1108,7 @@ mod tests {
             h.session.handle(Command::Library).await;
             h.session.handle(Command::Cancel).await;
             let events = h.events.take();
-            assert!(events.contains(&Event::Error { code: "busy", seconds: None, detail: None }));
+            assert!(events.contains(&Event::Error { code: "busy", seconds: None }));
             assert_eq!(events.last(), Some(&Event::Cancelled));
         });
     }

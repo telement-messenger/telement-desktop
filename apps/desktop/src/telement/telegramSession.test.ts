@@ -65,8 +65,8 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
     } else if (command.cmd === "download") {
         const file = path.join(dir, "1.mp4");
         fs.writeFileSync(file, "gif bytes");
-        say({ event: "file", id: "1", path: file, mimetype: "video/mp4", size: 9 });
-        say({ event: "file", id: "2", path: "/etc/hosts", mimetype: "video/mp4", size: 9 });
+        say({ event: "file", id: "1", path: file });
+        say({ event: "file", id: "2", path: "/etc/hosts" });
         say({ event: "downloaded" });
     } else if (command.cmd === "crash") {
         process.exit(7);
@@ -140,7 +140,7 @@ describeOnPosix("TelegramSession", () => {
         const { session, events } = await started();
         session.send({ cmd: "download", ids: ["1", "2"] });
         await vi.waitFor(() => expect(events).toContainEqual({ event: "downloaded" }), WAIT);
-        expect(events).toContainEqual({ event: "file", id: "1", mimetype: "video/mp4", size: 9 });
+        expect(events).toContainEqual({ event: "file", id: "1" });
         expect(events.some((event) => event.id === "2")).toBe(false);
         expect(JSON.stringify(events)).not.toContain(os.tmpdir());
 
@@ -165,7 +165,7 @@ describeOnPosix("TelegramSession", () => {
     it("tells the web app when the helper stops by itself", async () => {
         const { session, events } = await started();
         session.send({ cmd: "crash" });
-        await vi.waitFor(() => expect(events).toContainEqual({ event: "exited", code: 7, signal: null }), WAIT);
+        await vi.waitFor(() => expect(events).toContainEqual({ event: "exited" }), WAIT);
         await session.end();
     });
 
@@ -182,7 +182,7 @@ describeOnPosix("TelegramSession", () => {
             (event) => events.push(event),
         );
 
-        await vi.waitFor(() => expect(events).toContainEqual(expect.objectContaining({ event: "exited" })), WAIT);
+        await vi.waitFor(() => expect(events).toContainEqual({ event: "exited" }), WAIT);
         await session.end();
         expect(folders()).toEqual(before);
     });

@@ -194,8 +194,8 @@ pub trait TelegramApi {
     async fn qr_scanned(&self, timeout: Duration);
     async fn saved_gifs(&self) -> Result<Vec<Document>, ApiError>;
     async fn favorite_stickers(&self) -> Result<Favorites, ApiError>;
-    /// The installed sticker sets, or the installed custom emoji sets.
-    async fn sticker_sets(&self, emoji: bool) -> Result<Vec<SetSummary>, ApiError>;
+    /// The installed sticker sets.
+    async fn sticker_sets(&self) -> Result<Vec<SetSummary>, ApiError>;
     async fn sticker_set(&self, set: &SetSummary) -> Result<SetDetail, ApiError>;
     /// Downloads a document, or its preview of the size type `thumb`, handing each part to `write`. Several downloads may
     /// run at once.

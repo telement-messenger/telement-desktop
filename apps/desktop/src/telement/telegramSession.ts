@@ -74,8 +74,8 @@ export class TelegramSession {
         private readonly emit: (event: TelegramEvent) => void,
     ) {
         this.exited = new Promise((resolve) =>
-            child.once("close", (code, signal) => {
-                if (!this.ended) this.emit({ event: "exited", code, signal });
+            child.once("close", () => {
+                if (!this.ended) this.emit({ event: "exited" });
                 resolve();
             }),
         );

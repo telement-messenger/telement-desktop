@@ -79,9 +79,9 @@ What Telement does with Telegram itself: importing saved GIFs, favorite stickers
 - One command runs at a time; another meanwhile gets `busy`, which the web app ignores. `thumbs` never waits (TL-TGM-003). `cancel` aborts the running command, deletes the files it was writing and answers `cancelled`.
 - Data centers: when `auth.sendCode` is answered with error 303, the client makes the named data center its home and sends the code again; when a QR token must move (`MigrateTo`), it makes that data center its home and imports the token there, in this order, so that a logout before the answer goes where the login is.
 - QR sign-in loop: export a token and send `qr {url}`; wait until `updateLoginToken` says it was scanned, at most 3 seconds; export again, which gives the same token until it ends (no new `qr` then), a new one, or the result. The wait never goes by the end Telegram gives with the token, as that is by Telegram's own clock. `AUTH_TOKEN_EXPIRED` asks for a new token; success sends `signedIn`; `SESSION_PASSWORD_NEEDED` fetches the password's settings and sends `passwordNeeded {hint}`.
-- Flood waits: while listing and downloading, previews included, a wait of up to 60 seconds is sat out, telling `waiting {seconds}`, up to 3 times for one call; a longer wait, or a fourth, ends the step with `floodWait` and its seconds. Each part of a file first sits out one such wait in place, without telling, as the file would start over. Sign-in calls never wait by themselves.
+- Flood waits: while listing and downloading, previews included, a wait of up to 60 seconds is sat out, telling `waiting`, up to 3 times for one call; a longer wait, or a fourth, ends the step with `floodWait` and its seconds. Each part of a file first sits out one such wait in place, without telling, as the file would start over. Sign-in calls never wait by themselves.
 - Ending: on `logout`, when stdin closes (also when Desktop crashes), and on Ctrl-C or, on macOS and Linux, SIGTERM or SIGHUP, the helper aborts its work, deletes partial files, calls `auth.logOut` with a 10-second limit, sends `loggedOut` and exits. It does so without knowing of a login too, as Telegram may have accepted a sign-in stopped before its answer. Desktop stops it 12 seconds after asking, then deletes the folder. As the app quits, in any way, Desktop deletes the folder at once and the helper logs out by itself.
-- A helper that stops by itself, or can't start, reaches the web app as `exited {code, signal}`.
+- A helper that stops by itself, or can't start, reaches the web app as `exited`.
 
 **Data and interop:** JSON lines over the helper's stdin and stdout. Telegram's 64-bit IDs travel as strings. A sign-in by phone number:
 
@@ -99,9 +99,9 @@ What Telement does with Telegram itself: importing saved GIFs, favorite stickers
 ```
 
 - Commands (`cmd`): `start {apiId, apiHash, dir, appVersion, langCode}`, `phone {phone}`, `code {code}`, `password {password}`, `qr`, `library`, `thumbs {ids}`, `download {ids}`, `cancel`, `logout`. Only Desktop sends `start` and `logout`; what the web app may send is in TL-TGM-010.
-- Events (`event`): `ready`; `codeSent {via, length?}`, `via` one of `app`, `sms`, `call`, `flashCall`, `missedCall`, `email`, `fragment`, `other`; `passwordNeeded {hint?}`; `qr {url}`; `signedIn {phone?}`, digits only; `library`, `set`, `libraryDone`, `thumb`, `progress`, `file`, `fileFailed`, `downloaded` (TL-TGM-003); `waiting {seconds}`; `cancelled`; `loggedOut`; `error {code, seconds?, detail?}`; and from Desktop, `exited {code, signal}`.
-- Error codes: those in TL-TGM-001, plus `notSignedIn` (`AUTH_KEY_UNREGISTERED`, `SESSION_REVOKED`, `SESSION_EXPIRED`, `USER_DEACTIVATED`), `fileExpired` (`FILE_REFERENCE_EXPIRED`, `FILE_REFERENCE_INVALID`), `qrExpired` (`AUTH_TOKEN_EXPIRED`), `unknown` (with `detail`, Telegram's error name), `badCommand`, `notStarted`, `alreadyStarted` and `busy`. `network` covers connection, transport and authentication failures.
-- MTProto methods: `auth.sendCode`, `auth.signIn`, `account.getPassword`, `auth.checkPassword` (SRP), `auth.exportLoginToken`, `auth.importLoginToken`, `messages.getSavedGifs`, `messages.getAllStickers`, `messages.getFavedStickers`, `messages.getStickerSet`, `messages.getEmojiStickers`, `upload.getFile`, `auth.logOut`, and what any client sends to connect: `initConnection`, and `auth.exportAuthorization` with `auth.importAuthorization` before a download from another data center.
+- Events (`event`): `ready`; `codeSent {via, length?}`, `via` one of `app`, `sms`, `call`, `flashCall`, `missedCall`, `email`, `fragment`, `other`; `passwordNeeded {hint?}`; `qr {url}`; `signedIn {phone?}`, digits only; `library`, `set`, `libraryDone`, `thumb`, `progress`, `file`, `fileFailed`, `downloaded` (TL-TGM-003); `waiting`; `cancelled`; `loggedOut`; `error {code, seconds?}`; and from Desktop, `exited`.
+- Error codes: those in TL-TGM-001, plus `notSignedIn` (`AUTH_KEY_UNREGISTERED`, `SESSION_REVOKED`, `SESSION_EXPIRED`, `USER_DEACTIVATED`), `fileExpired` (`FILE_REFERENCE_EXPIRED`, `FILE_REFERENCE_INVALID`), `qrExpired` (`AUTH_TOKEN_EXPIRED`), `unknown` (any other), `badCommand`, `notStarted`, `alreadyStarted` and `busy`. `network` covers connection, transport and authentication failures.
+- MTProto methods: `auth.sendCode`, `auth.signIn`, `account.getPassword`, `auth.checkPassword` (SRP), `auth.exportLoginToken`, `auth.importLoginToken`, `messages.getSavedGifs`, `messages.getAllStickers`, `messages.getFavedStickers`, `messages.getStickerSet`, `upload.getFile`, `auth.logOut`, and what any client sends to connect: `initConnection`, and `auth.exportAuthorization` with `auth.importAuthorization` before a download from another data center.
 
 **Settings:** None (credentials in TL-TGM-010).
 
@@ -126,24 +126,24 @@ What Telement does with Telegram itself: importing saved GIFs, favorite stickers
 
 **Behavior:**
 
-- Listing (`library`), in this order: saved GIFs (`messages.getSavedGifs`), installed sticker sets (`messages.getAllStickers`), favorite stickers, newest first (`messages.getFavedStickers`), and installed custom emoji sets (`messages.getEmojiStickers`), each with hash 0, so Telegram always sends the whole list. When the favorites fail, for any reason but a flood wait, or the emoji sets for any reason, they are empty and the rest goes on.
+- Listing (`library`), in this order: saved GIFs (`messages.getSavedGifs`), installed sticker sets (`messages.getAllStickers`) and favorite stickers, newest first (`messages.getFavedStickers`), each with hash 0, so Telegram always sends the whole list. When the favorites fail, for any reason but a flood wait, they are empty and the rest goes on.
 - The `library` event comes at once with the GIFs and favorites, each with its file's details, and the sets as summaries. Then each set's contents (`messages.getStickerSet`), three asked at once, each sent as a `set` event with its stickers, kind and cover. A set that fails, for any reason but a flood wait, stays without stickers: the checklist shows Telegram's count for it, and ticking it counts it as failed (TL-TGM-008). `libraryDone` ends the listing; the checklist's Import button waits for it.
 - A flood wait too long to sit out ends the listing with `floodWait`: before the `library` event the dialog shows only the wait's line with Close; after it, the line shows under the checklist and Import stays disabled with its spinner, so the user can only close.
 - A file's details: Telegram's document ID, mimetype, size, width and height, emoji (stickers), and `hasThumb`, true when the document has a Telegram preview or is at most 1 MB.
 - A sticker's emoji are those its set's emoji packs (or the favorites') list for it, in their order, else the one on the sticker itself, stored as TL-DAT-006 says.
 - A set's kind is `animated` when all its stickers are `application/x-tgsticker`, `video` when all are `video/webm`, `static` when none is either (normally `image/webp`; also a set without stickers), else `mixed`; its cover is its first sticker.
-- Custom emoji sets are listed for a later feature and never shown or imported.
+- The session doesn't ask for custom emoji sets.
 - Previews (`thumbs` with IDs): the first saved GIF's and the newest favorite's, when they have one, and each set's cover once the set is known.
     - Up to 4 download at once, beside any command; each ID once per session.
     - Which preview: the smallest of Telegram's preview sizes at least 96px on its longer side, else the largest of them; for a document with none, the cached preview's bytes, else its stripped preview rebuilt into a JPEG with Telegram's shared header; when that fails or there is none and the document is at most 1 MB, the document itself.
     - The type is read from the file's first bytes (JPEG, PNG, GIF, WebP, MP4, WebM, or gzip for TGS) and sent as `thumb {id, mimetype}`.
     - A video preview shows its first frame, at most 96px on its longer side, giving up after 5 seconds. An image shows as it is; a TGS shows nothing.
-- Downloads (`download` with IDs), of documents known from the listing (an unknown ID gets `fileFailed` with `unknown`):
+- Downloads (`download` with IDs), of documents known from the listing (an unknown ID gets `fileFailed`):
     - each data center's first file goes alone, as it may need the session's authorization copied there; the rest go five at a time;
-    - each file is written to `<id>.<ext>` in the session's folder (`mp4`, `gif`, `webp`, `png`, `jpg`, `webm`, `tgs`, else `bin`) and sent as `file {id, mimetype, size}`;
-    - progress `{done, total, bytes, totalBytes}` goes at the start, every 256 KB, after each file but the last, and at the end; a file counts its whole size once done or failed, and a retried file counts once;
+    - each file is written to `<id>.<ext>` in the session's folder (`mp4`, `gif`, `webp`, `png`, `jpg`, `webm`, `tgs`, else `bin`) and sent as `file {id}`;
+    - progress `{done, bytes}` goes at the start, every 256 KB, after each file but the last, and at the end; a file counts its whole size once done or failed, and a retried file counts once;
     - on an expired file reference, the file's source (the saved GIFs, the favorites or its set) is listed again and the file tried once more;
-    - any other failure but a long flood wait sends `fileFailed {id, error}` and the rest go on; a flood wait too long to sit out stops the download with its error;
+    - any other failure but a long flood wait sends `fileFailed` and the rest go on; a flood wait too long to sit out stops the download with its error;
     - `downloaded` ends it.
 - Handing over: the web app takes each file or preview once, by ID, without its path, and Desktop deletes it as it is read. `cancel` deletes the command's partial files; previews being downloaded go on.
 
@@ -173,8 +173,7 @@ What Telement does with Telegram itself: importing saved GIFs, favorite stickers
             "hasThumb": true
         }
     ],
-    "stickerSets": [{ "id": "773947703670341676", "title": "Trail days", "shortName": "TrailDays", "count": 130 }],
-    "emojiSets": []
+    "stickerSets": [{ "id": "773947703670341676", "title": "Trail days", "shortName": "TrailDays", "count": 130 }]
 }
 ```
 
@@ -540,12 +539,12 @@ Telement only reads the bridge's fields. Strings `telement|stickers|open_pack_el
 
 **Behavior:**
 
-- Scope: the session reads only saved GIFs, favorite stickers, installed sticker sets and the list of custom emoji sets (TL-TGM-002 lists every call). It reads no chats, contacts or messages, and handles no update but the QR login's.
+- Scope: the session reads only saved GIFs, favorite stickers and installed sticker sets (TL-TGM-002 lists every call). It reads no chats, contacts or messages, and handles no update but the QR login's.
 - The session's keys and the login are never written to disk; a client library that keeps a database must have it deleted at every logout. Downloads go to a temp folder of the session's own, each file deleted as it is used and the folder when the session ends.
 - It always logs out (`auth.logOut`): when the import is done or fails while importing, when the dialog closes in any way, and when Desktop quits or crashes (TL-TGM-002). The summary always ends "Telement signed out of Telegram."
 - Telegram shows the user a new login from "Telement Desktop", which ends with the import.
 - Phone numbers, codes, passwords, QR tokens and file contents are never logged. The password is checked with Telegram's SRP exchange, so it never goes to Telegram as text.
-- What reaches the web app from the session: the events without file paths; the account's phone number (digits only), which the dialog shows masked; the QR token inside the code's URL; and for an unknown error Telegram's error name, which the dialog doesn't show.
+- What reaches the web app from the session: the events without file paths; the account's phone number (digits only), which the dialog shows masked; and the QR token inside the code's URL.
 - What the web app may send: only `phone` (a string of 1 to 32 characters), `code` (1 to 16), `password` (1 to 1024), `qr`, `library`, `cancel`, `thumbs` and `download` (IDs, each matching `^-?\d{1,20}$`), checked field by field and passed on with those fields only. `start` and `logout` are Desktop's own, so the web app never handles the API credentials or the folder. Desktop ignores files reported outside the session's folder. A refused command gets `false`, which ends the import on its error screen.
 - The app's credentials: Telement's own API ID and hash from my.telegram.org, never in git. A build takes them from `telegram_api_id` and `telegram_api_hash` in the untracked `apps/desktop/telement/release/config.local.json`, or from `TELEMENT_TELEGRAM_API_ID` and `TELEMENT_TELEGRAM_API_HASH`, which count only together and win over the file (TL-FND-011). They are packed into the app's `config.json`, which anyone with the app can read. A user's own `config.json` can set them too (TL-NTF-011).
 - The ID must be a positive safe integer (a string that converts to one counts) and the hash 32 hexadecimal characters, either case; anything else counts as none, which hides the Settings row. The build says whether it has them, without printing them.

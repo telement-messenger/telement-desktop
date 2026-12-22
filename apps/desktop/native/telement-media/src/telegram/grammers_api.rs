@@ -246,14 +246,9 @@ impl TelegramApi for GrammersApi {
         })
     }
 
-    async fn sticker_sets(&self, emoji: bool) -> Result<Vec<SetSummary>, ApiError> {
-        let sets = if emoji {
-            self.client.invoke(&tl::functions::messages::GetEmojiStickers { hash: 0 }).await
-        } else {
-            self.client.invoke(&tl::functions::messages::GetAllStickers { hash: 0 }).await
-        }
-        .map_err(map_error)?;
-        Ok(match sets {
+    async fn sticker_sets(&self) -> Result<Vec<SetSummary>, ApiError> {
+        let request = tl::functions::messages::GetAllStickers { hash: 0 };
+        Ok(match self.client.invoke(&request).await.map_err(map_error)? {
             tl::enums::messages::AllStickers::Stickers(all) => all.sets.into_iter().map(set_summary).collect(),
             tl::enums::messages::AllStickers::NotModified => Vec::new(),
         })

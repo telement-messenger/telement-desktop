@@ -936,7 +936,7 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 - Every pack Telement creates, copies or imports has `usage: ["sticker"]`. Editing another app's pack keeps its `pack.usage`.
 - Inline emoticons in a message's `formatted_body` render through the server's thumbnail at the size the tag asks (at most 800×600), animated when "Autoplay GIFs" is on (the default); with it off, they play while hovered.
 - Image reactions (an `mxc://` URL as the reaction key) show only with upstream's Labs flag "Render custom images in reactions", off by default. Copy image skips custom reactions (TL-TML-019).
-- Telegram custom emoji sets: the zip import brings one in as an ordinary sticker pack, its 100px images kept at that size and shown at 208px in chats (TL-TGM-005); the account import lists them but doesn't import them (TL-TGM-001).
+- Telegram custom emoji sets: the zip import brings one in as an ordinary sticker pack, its 100px images kept at that size and shown at 208px in chats (TL-TGM-005); the account import leaves them out (TL-TGM-003).
 - Where an app's upstream offers a room's custom emoticons in the reaction picker, as Element's iOS app does, is settled with iOS ([open question 42](porting-guide.md#open-questions)).
 
 **Data and interop:** `pack.usage` and `images.<shortcode>.usage` values `emoticon` and `sticker` (TL-DAT-001). Inline emoticons in `formatted_body` as MSC2545 clients such as Cinny and FluffyChat send them, for example `<img data-mx-emoticon src="mxc://example.org/blob" alt=":blob:" title=":blob:" height="32">`. Showing them is the part to match: without it those messages show `:blob:` text.
