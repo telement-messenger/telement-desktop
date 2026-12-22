@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "test-utils-rtl";
+import { render, screen, waitFor } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 import { type Element as ParserElement, htmlToDOM } from "html-react-parser";
 
@@ -76,6 +76,18 @@ describe("CodeBlock", () => {
 
         await userEvent.click(screen.getByRole("button", { name: "Collapse" }));
         expect(pre).toHaveClass("mx_EventTile_collapsedCodeBlock");
+    });
+
+    it("highlights the code once, as highlighting it again would drop the text selected in it", async () => {
+        layout.collapsible = true;
+        const pre = renderBlock();
+        await waitFor(() => expect(pre.querySelector(".hljs-keyword")).not.toBeNull());
+        const keyword = pre.querySelector(".hljs-keyword");
+
+        await userEvent.click(screen.getByRole("button", { name: "Expand" }));
+        await import("highlight.js");
+
+        expect(pre.querySelector(".hljs-keyword")).toBe(keyword);
     });
 
     it("draws the expand button as the copy button beside it, so that their icons have the same color", async () => {

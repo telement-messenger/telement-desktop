@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, useState } from "react";
+import React, { type JSX, useCallback, useState } from "react";
 import classNames from "classnames";
 import { type DOMNode, type Element as ParserElement, domToReact } from "html-react-parser";
 import { textContent, getInnerHTML } from "domutils";
@@ -121,9 +121,13 @@ const CodeBlock: React.FC<Props> = ({ preNode }) => {
         }
     }
 
-    function highlightCodeRef(div: HTMLElement | null): void {
-        void highlightCode(div);
-    }
+    // Telement: highlighting replaces the code's nodes and drops the text selected in them, so it runs again only for
+    // new code or a changed setting
+    const highlightCodeRef = useCallback(
+        (div: HTMLElement | null): void => void highlightCode(div),
+        // oxlint-disable-next-line react-hooks/exhaustive-deps
+        [preNode, enableSyntaxHighlightLanguageDetection],
+    );
 
     let content = domToReact(preNode.children as DOMNode[]);
 
