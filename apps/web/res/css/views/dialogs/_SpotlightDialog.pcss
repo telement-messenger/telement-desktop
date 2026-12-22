@@ -39,7 +39,7 @@ Please see LICENSE files in the repository root for full details.
             transform: translateX(-50%);
             font-size: $font-12px;
             /* Whole pixels at every font size, so that the keys and their icons below stay on whole pixels too */
-            line-height: round($font-15px, 1px);
+            line-height: round(1.25em, 1px);
             color: $secondary-content;
 
             kbd {
@@ -168,6 +168,14 @@ Please see LICENSE files in the repository root for full details.
             /* Hide the enter prompt as in this state pressing enter would not actuate that option */
             .mx_SpotlightDialog_enterPrompt {
                 visibility: hidden;
+            }
+        }
+
+        /* Forced colors drop the fill, and recent chats have no enter prompt */
+        @media (forced-colors: active) {
+            &:focus-within + #mx_SpotlightDialog_content .mx_SpotlightDialog_recentlyViewed [aria-selected="true"] {
+                outline: var(--cpd-border-width-2) solid Highlight;
+                outline-offset: calc(-1 * var(--cpd-border-width-2));
             }
         }
     }
@@ -378,8 +386,6 @@ Please see LICENSE files in the repository root for full details.
                             margin-left: var(--cpd-space-2x);
                             overflow: hidden;
                             text-overflow: ellipsis;
-                            /* Telement: drawn as typed (telement/tokens.css) */
-                            font-feature-settings: var(--tl-font-feature-settings-identifier);
                         }
                     }
                     .mx_SpotlightDialog_result_publicRoomDescription {
@@ -435,6 +441,10 @@ Please see LICENSE files in the repository root for full details.
 
                     /* $secondary-content is legible at rest but only 4.2:1 against the hover
                        background ($quinary-content), so step up to $primary-content to keep WCAG AA. */
+                    .mx_SpotlightDialog_result_details {
+                        color: $primary-content;
+                    }
+
                     .mx_SpotlightDialog_result_publicRoomDetails {
                         .mx_SpotlightDialog_result_publicRoomHeader .mx_SpotlightDialog_result_publicRoomAlias,
                         .mx_SpotlightDialog_result_publicRoomDescription {
@@ -498,7 +508,7 @@ Please see LICENSE files in the repository root for full details.
             /* Telement: for a person or a public room, their user ID or room address, drawn as typed
                (telement/tokens.css) */
             font-feature-settings: var(--tl-font-feature-settings-identifier);
-            /* See .mx_SpotlightDialog_result_publicRoomAlias: 12px text needs 4.5:1 at rest too. */
+            /* See .mx_SpotlightDialog_result_publicRoomAlias: 13px text needs 4.5:1 at rest too. */
             color: $secondary-content;
             font-size: $font-12px;
             line-height: $font-15px;
