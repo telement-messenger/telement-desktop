@@ -722,8 +722,7 @@ export class MessageComposer extends React.Component<IProps, IState> {
                                     addEmoji={this.addEmoji}
                                     menuPosition={menuPosition}
                                     room={this.props.room}
-                                    relation={this.props.relation}
-                                    replyToEvent={this.props.replyToEvent}
+                                    threadId={this.threadId}
                                     isWysiwygLabEnabled={this.state.isWysiwygLabEnabled}
                                     isRichTextEnabled={this.state.isRichTextEnabled}
                                     onRichTextToggle={this.onRichTextToggle}

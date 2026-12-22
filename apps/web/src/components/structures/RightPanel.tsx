@@ -34,7 +34,7 @@ import { Action } from "../../dispatcher/actions";
 import { type XOR } from "../../@types/common";
 import { Key } from "../../Keyboard";
 import Modal from "../../Modal";
-import { RIGHT_PANEL_ID } from "../../telement/right-panel/panes";
+import { findPaneButton, RIGHT_PANEL_ID } from "../../telement/right-panel/panes";
 import { ComposerDrawerCard } from "../../telement/composer/ComposerDrawerCard";
 import ExtensionsCard from "../views/right_panel/ExtensionsCard";
 import MemberListView from "../views/rooms/MemberList/MemberListView";
@@ -186,7 +186,7 @@ export default class RightPanel extends React.Component<Props, IState> {
             return;
         }
         // The focus would go with the panel: it goes back to the button in the room header that opens the pane
-        const opener = document.querySelector<HTMLElement>(`[aria-controls="${RIGHT_PANEL_ID}"][aria-expanded="true"]`);
+        const opener = findPaneButton();
         this.close();
         opener?.focus();
     };

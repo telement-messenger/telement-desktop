@@ -46,10 +46,9 @@ vi.mock("../../emojipicker/EmojiPickerWithRecents", () => ({
     ),
 }));
 vi.mock("./StickersTab", () => ({
-    StickersTab: ({ room, relation, replyToEvent, onFinished }: StickersTabProps) => (
+    StickersTab: ({ room, threadId, onFinished }: StickersTabProps) => (
         <button onClick={onFinished}>
-            Stickers for {room.roomId} in {relation?.event_id ?? "the room"}, replying to{" "}
-            {replyToEvent?.getId() ?? "what its composer replies to"}
+            Stickers for {room.roomId} in {threadId ?? "the room"}
         </button>
     ),
 }));
@@ -97,28 +96,32 @@ describe("ComposerDrawerCard", () => {
         expect(screen.getByRole("tabpanel")).toBeInTheDocument();
     });
 
-    it("sends stickers to the room, replying to what its composer replies to when they're sent, and stays open", async () => {
+    it("sends stickers to the room and stays open", async () => {
         const hide = vi.spyOn(RightPanelStore.instance, "hide");
         render(<ComposerDrawerCard room={room} />);
         await userEvent.click(screen.getByRole("tab", { name: "Stickers" }));
 
-        await userEvent.click(
-            screen.getByRole("button", {
-                name: "Stickers for !room:example.org in the room, replying to what its composer replies to",
-            }),
-        );
+        await userEvent.click(screen.getByRole("button", { name: "Stickers for !room:example.org in the room" }));
 
         expect(hide).not.toHaveBeenCalled();
     });
 
-    it("shows the drawer above the composer again from its header", async () => {
+    it("shows the drawer above the composer again from its header, leaving the focus on the composer's button", async () => {
         vi.spyOn(RightPanelStore.instance, "isComposerDrawerOpen").mockReturnValue(true);
         const hide = vi.spyOn(RightPanelStore.instance, "hide").mockImplementation(() => {});
-        render(<ComposerDrawerCard room={room} />);
+        render(
+            <>
+                <button aria-controls="mx_RightPanel" aria-expanded="true">
+                    Emoji
+                </button>
+                <ComposerDrawerCard room={room} />
+            </>,
+        );
 
         await userEvent.click(screen.getByRole("button", { name: "Show above the composer" }));
 
         expect(hide).toHaveBeenCalledWith(room.roomId);
+        expect(screen.getByRole("button", { name: "Emoji" })).toHaveFocus();
         await waitFor(() => expect(SettingsStore.getValue("ComposerDrawer.docked")).toBe(false));
     });
 });

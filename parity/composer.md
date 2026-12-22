@@ -233,12 +233,12 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 - Tabs: "Emoji" and "Stickers" always, then "GIFs" only when the build has a GIPHY key, all in threads too. It opens on the tab used last in this session, Emoji at first.
 - It is 340px wide, with every tab's picker `min(450px, 80vh)` tall, so switching tabs never resizes it.
 - Corners are concentric with the pills inside: 26px at the top (36px pills 8px in), 24px at the bottom (32px tabs 8px in), 1px more on the outer menu for its border. Only search fields have selectable text.
-- The tab bar sits under a 1px separator, with 8px padding and 4px gaps. Tabs share the width, at least 32px tall, 13px semibold; the selected one has a subtle secondary fill and primary text, the others secondary text and a gray hover fill. Left and Right move between tabs, wrapping around. In the room's composer "Keep on the side" follows the tabs (TL-CMP-009).
+- The tab bar sits under a 1px separator, with 8px padding and 4px gaps. Tabs share the width, at least 32px tall, 13px semibold; the selected one has a subtle secondary fill and primary text, and an outline in forced colors, the others secondary text and a gray hover fill. Left and Right move between tabs, wrapping around. In the room's composer "Keep on the side" follows the tabs (TL-CMP-009).
 - Emoji tab: Element's emoji picker (TL-CMP-008) without its quick reactions bar and preview strip. A click inserts the emoji at the caret and leaves the drawer open; Enter inserts it and closes the drawer.
 - Stickers tab: TL-STK-002. GIFs tab: TL-STK-018. Sending a sticker or GIF closes the drawer.
 - Escape or a click outside closes it. Closing returns focus to the emoji button.
 - On open, focus goes to the emoji picker's selected category or the content's own choice, else the selected drawer tab, never the search field. A sticker's or GIF's menu opened from the drawer can take the focus.
-- Screen readers: the button, "Emoji", says it opens a popup and whether it is open; the tabs are a tab list.
+- Screen readers: the button, "Emoji", says it opens a dialog, which has the same name, and whether it is open; the tabs are a tab list.
 
 **Data and interop:** Picked emoji go into the emoji history, `m.recent_emoji` (TL-TML-020). "Frequently used" shows the 24 with the highest `total`, newer first among equals. Config `giphy.api_key` (TL-DAT-014). Strings `common|emoji`, `telement|composer|stickers`, `telement|composer|gifs`.
 
@@ -305,11 +305,11 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 
 - "Keep on the side" (a 32px button with a 20px sidebar icon and that tooltip, after the drawer's tabs) docks it and opens it in the right panel. Only the room's composer offers it; each device remembers the choice.
 - Docked, the emoji button opens and closes the drawer as a side pane in place of Room info, Threads or People, and they replace it in turn (TL-ROM-001). Screen readers hear that the button controls the panel.
-- The pane has the standard card header, titled after the open tab ("Emoji", "Stickers", "GIFs"), with a "Show above the composer" button (pop-out icon) that closes the pane and undocks. The drawer fills the pane, square-cornered, its tabs along the bottom.
+- The pane has the standard card header, titled after the open tab ("Emoji", "Stickers", "GIFs"), with a "Show above the composer" button (pop-out icon) that closes the pane and undocks, leaving the focus on the emoji button. The drawer fills the pane, square-cornered, its tabs along the bottom.
 - Emoji go to the room composer's caret; stickers and GIFs go to the room as TL-CMP-004 says. The drawer stays open after sending.
-- Open or closed carries from chat to chat, and is remembered across the home page and spaces' pages, which don't show it.
+- Open or closed carries from chat to chat, and is remembered across the home page, spaces' pages and rooms the user may only read, which don't show it. A thread or a verification opened from another chat takes its place.
 - It closes only from the emoji button, Escape in the pane, another pane, or undocking. Once undocked, it is closed in every room.
-- A thread's composer always opens the drawer above itself, without the dock button.
+- The composer of a thread, or of the chat beside a call or a maximized widget, always opens the drawer above itself, without the dock button.
 
 **Data and interop:** None. Right panel phase `"ComposerDrawer"`, kept in Element's per-room right panel state. Strings `telement|composer|dock`, `telement|composer|undock_drawer`.
 

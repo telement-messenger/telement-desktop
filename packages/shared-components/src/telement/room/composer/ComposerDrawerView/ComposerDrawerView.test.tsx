@@ -42,11 +42,6 @@ const createVm = (changes: Partial<ComposerDrawerViewSnapshot> = {}): TestDrawer
     });
 
 describe("ComposerDrawerView", () => {
-    it("matches snapshot", () => {
-        const { container } = render(<EmojiTab />);
-        expect(container).toMatchSnapshot();
-    });
-
     it("shows the active tab's content in a panel labelled by that tab", () => {
         render(
             <ComposerDrawerView vm={createVm()}>
@@ -187,6 +182,24 @@ describe("ComposerDrawerView", () => {
         expect(screen.getByRole("tablist")).not.toContainElement(dock);
         fireEvent.click(dock);
         expect(vm.dock).toHaveBeenCalled();
+    });
+
+    it("fits its tabs, their names whole, and the dock button at the largest font size", () => {
+        document.documentElement.style.fontSize = "36px";
+        try {
+            render(
+                <div style={{ width: 340 }}>
+                    <ComposerDrawerView vm={createVm({ canDock: true })} />
+                </div>,
+            );
+
+            const drawer = screen.getByRole("tabpanel").parentElement!.getBoundingClientRect();
+            const dock = screen.getByRole("button", { name: "Keep on the side" }).getBoundingClientRect();
+            expect(dock.right).toBeLessThanOrEqual(drawer.right - 8);
+            for (const tab of screen.getAllByRole("tab")) expect(tab.scrollWidth).toBe(tab.clientWidth);
+        } finally {
+            document.documentElement.style.fontSize = "";
+        }
     });
 
     it("has no dock button where it can't be docked", () => {

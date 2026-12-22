@@ -8,6 +8,7 @@ Please see LICENSE files in the repository root for full details.
 
 import { logger } from "matrix-js-sdk/src/logger";
 import { CryptoEvent } from "matrix-js-sdk/src/crypto-api";
+import { KnownMembership } from "matrix-js-sdk/src/types";
 
 import defaultDispatcher from "../../dispatcher/dispatcher";
 import { pendingVerificationRequestForUser } from "../../verification";
@@ -28,6 +29,7 @@ import { Action } from "../../dispatcher/actions";
 import { type ActiveRoomChangedPayload } from "../../dispatcher/payloads/ActiveRoomChangedPayload";
 import { SDKContextClass } from "../../contexts/SDKContextClass";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
+import { isVideoRoom } from "../../utils/video-rooms";
 
 /**
  * @see RightPanelStore#generateHistoryForPhase
@@ -60,6 +62,8 @@ export default class RightPanelStore extends ReadyWatchingStore {
     private viewedRoomId: string | null = null;
     /** Telement: whether the docked composer drawer was open in the last chat left, if one was left yet. */
     private composerDrawerOpen?: boolean;
+    /** Telement: the room last given cards before being viewed, which the docked composer drawer doesn't replace. */
+    private cardsSetForRoom?: string;
 
     private constructor() {
         super(defaultDispatcher);
@@ -74,6 +78,7 @@ export default class RightPanelStore extends ReadyWatchingStore {
         this.byRoom = {};
         this.viewedRoomId = null;
         this.composerDrawerOpen = undefined;
+        this.cardsSetForRoom = undefined;
     }
 
     protected async onReady(): Promise<any> {
@@ -198,6 +203,7 @@ export default class RightPanelStore extends ReadyWatchingStore {
         const rId = roomId ?? this.viewedRoomId ?? "";
         const history = cards.map((c) => ({ phase: c.phase, state: c.state ?? {} }));
         this.byRoom[rId] = { history, isOpen: true };
+        if (rId !== this.viewedRoomId) this.cardsSetForRoom = rId;
         this.show(rId);
         this.emitAndUpdateSettings();
     }
@@ -313,8 +319,12 @@ export default class RightPanelStore extends ReadyWatchingStore {
                     this.byRoom[this.viewedRoomId] ??
                     convertToStatePanel(SettingsStore.getValue("RightPanel.phases", this.viewedRoomId), room) ??
                     undefined;
-                // Telement: a room left with the drawer docked keeps it closed once it shows above the composer again
-                if (this.isComposerDrawerOpen(this.viewedRoomId) && !SettingsStore.getValue("ComposerDrawer.docked")) {
+                // Telement: a room left with the drawer docked keeps it closed once it shows above the composer again,
+                // or once the user may only read the room
+                if (
+                    this.isComposerDrawerOpen(this.viewedRoomId) &&
+                    !(SettingsStore.getValue("ComposerDrawer.docked") && this.isChat(this.viewedRoomId))
+                ) {
                     this.byRoom[this.viewedRoomId].isOpen = false;
                 }
             } else {
@@ -431,22 +441,33 @@ export default class RightPanelStore extends ReadyWatchingStore {
         }
     };
 
-    /** Telement: whether a room is viewed with a composer, unlike the home page and a space's landing page. */
+    /**
+     * Telement: whether a room is viewed with a composer, unlike the home page, a space's landing page, a video room,
+     * whose chat is in the side pane, and a joined room the user may only read. A room not joined yet counts, as
+     * joining it doesn't view it anew.
+     */
     private isChat(roomId: string | null): roomId is string {
-        return !!roomId && !this.mxClient?.getRoom(roomId)?.isSpaceRoom();
+        if (!roomId) return false;
+        const room = this.mxClient?.getRoom(roomId);
+        const readOnly = room?.getMyMembership() === KnownMembership.Join && !room.maySendMessage();
+        return !readOnly && !room?.isSpaceRoom() && !(room && isVideoRoom(room));
     }
 
     private handleViewedRoomChange(oldRoomId: string | null, newRoomId: string | null): void {
         if (!this.mxClient) return; // not ready, onReady will handle the first room
         // Telement: the docked composer drawer stays open, or closed, from chat to chat, as Telegram's sidebar does.
-        // It is remembered across the home page and spaces, which have no composer and so don't take the drawer.
+        // It is remembered across pages without a composer, which don't take the drawer, and gives way to cards just set
+        // for the new room, such as a thread opened from another chat.
         if (this.isChat(oldRoomId)) this.composerDrawerOpen = this.isComposerDrawerOpen(oldRoomId);
+        const cardsJustSet = newRoomId === this.cardsSetForRoom;
+        this.cardsSetForRoom = undefined;
         this.viewedRoomId = newRoomId;
         // load values from byRoomCache with the viewedRoomId.
         this.loadCacheFromSettings();
 
         if (
             this.composerDrawerOpen !== undefined &&
+            !cardsJustSet &&
             this.isChat(newRoomId) &&
             this.composerDrawerOpen !== this.isComposerDrawerOpen(newRoomId)
         ) {

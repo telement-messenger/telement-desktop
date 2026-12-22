@@ -53,53 +53,48 @@ Please see LICENSE files in the repository root for full details.
     gap: var(--cpd-space-1x);
 }
 
-.tab,
-.dock {
-    border: none;
-    border-radius: var(--tl-radius-control);
-    background: none;
-    cursor: pointer;
-}
-
-:is(.tab, .dock):hover {
-    background-color: var(--cpd-color-bg-subtle-primary);
-}
-
-:is(.tab, .dock):focus-visible {
-    outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-    outline-offset: calc(-1 * var(--cpd-border-width-2));
-}
-
-.dock {
-    display: grid;
-    flex: none;
-    place-items: center;
-    inline-size: var(--composer-drawer-tab-height);
-    block-size: var(--composer-drawer-tab-height);
-    padding: 0;
-    color: var(--cpd-color-icon-secondary);
-}
-
-.dock svg {
-    inline-size: var(--cpd-space-5x);
-    block-size: var(--cpd-space-5x);
-}
-
-.dock:hover {
-    color: var(--cpd-color-icon-primary);
-}
-
 .tab {
     flex: 1;
     min-block-size: var(--composer-drawer-tab-height);
-    padding: 0 var(--cpd-space-3x);
+    /* Narrow, so that the tabs and the dock button fit at the largest font size */
+    padding: 0 var(--cpd-space-1x);
+    border: none;
+    border-radius: var(--tl-radius-control);
+    background: none;
     color: var(--cpd-color-text-secondary);
     font: var(--cpd-font-body-sm-semibold);
+
+    &:hover {
+        background-color: var(--cpd-color-bg-subtle-primary);
+    }
+
+    &:active {
+        background-color: var(--tl-color-bg-subtle-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
+        outline-offset: calc(-1 * var(--cpd-border-width-2));
+    }
 }
 
 .selected {
     background-color: var(--cpd-color-bg-subtle-secondary);
     color: var(--cpd-color-text-primary);
+}
+
+/* Forced colors drop the fill */
+@media (forced-colors: active) {
+    .selected:not(:focus-visible) {
+        outline: var(--cpd-border-width-1) solid transparent;
+        outline-offset: calc(-1 * var(--cpd-border-width-1));
+    }
+}
+
+/* A 20px glyph */
+.dock {
+    flex: none;
+    padding: var(--cpd-space-1-5x);
 }
 
 /* A flex column, so the active tab's content can fill the panel and scroll inside it */

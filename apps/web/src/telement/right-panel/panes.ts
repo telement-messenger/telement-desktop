@@ -10,6 +10,11 @@ import { RightPanelPhases } from "../../stores/right-panel/RightPanelStorePhases
 /** The right panel's element id, which the buttons that open and close it name in `aria-controls`. */
 export const RIGHT_PANEL_ID = "mx_RightPanel";
 
+/** The button that opens the pane the right panel shows, which takes the focus back once the pane closes. */
+export function findPaneButton(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(`[aria-controls="${RIGHT_PANEL_ID}"][aria-expanded="true"]`);
+}
+
 /**
  * The phases of one of the right panel's panes. The panel shows one pane at a time, and the pane's button in the room
  * header opens and closes it. The first phase is the pane itself; the others are pages that replace it, from which the

@@ -6,7 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type JSX } from "react";
-import { type IEventRelation, type MatrixEvent, type Room } from "matrix-js-sdk/src/matrix";
+import { type Room } from "matrix-js-sdk/src/matrix";
 import { StickerPickerView, useCreateAutoDisposedViewModel } from "@element-hq/web-shared-components";
 
 import { StickerPickerViewModel } from "../../viewmodels/telement/stickers/StickerPickerViewModel";
@@ -15,10 +15,8 @@ import { useComposerTarget } from "./useComposerTarget";
 export interface StickersTabProps {
     /** The room the composer writes in. */
     room: Room;
-    /** The composer's relation, such as the thread it writes in. */
-    relation?: IEventRelation;
-    /** The message the composer replies to, if any. */
-    replyToEvent?: MatrixEvent;
+    /** The thread the composer writes in, if any. */
+    threadId?: string | null;
     /** Closes the drawer. */
     onFinished: () => void;
 }
@@ -29,6 +27,6 @@ export interface StickersTabProps {
  */
 export function StickersTab(props: Readonly<StickersTabProps>): JSX.Element {
     const target = useComposerTarget(props);
-    const vm = useCreateAutoDisposedViewModel(() => new StickerPickerViewModel({ ...target }));
+    const vm = useCreateAutoDisposedViewModel(() => new StickerPickerViewModel(target));
     return <StickerPickerView vm={vm} />;
 }

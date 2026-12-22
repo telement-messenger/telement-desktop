@@ -300,12 +300,19 @@ describe("RightPanelStore", () => {
 
     describe("Telement: the docked composer drawer", () => {
         const spaceId = "!space:example.org";
+        const readOnlyId = "!read-only:example.org";
+        const videoId = "!video:example.org";
 
         beforeEach(async () => {
             const space = mkStubRoom(spaceId, "Space", cli);
             vi.mocked(space.isSpaceRoom).mockReturnValue(true);
-            vi.mocked(cli.getRoom).mockImplementation((roomId) =>
-                roomId === spaceId ? space : mkStubRoom(roomId, "Chat", cli),
+            const readOnly = mkStubRoom(readOnlyId, "Announcements", cli);
+            vi.mocked(readOnly.maySendMessage).mockReturnValue(false);
+            const video = mkStubRoom(videoId, "Video", cli);
+            vi.mocked(video.isElementVideoRoom).mockReturnValue(true);
+            const pages = new Map([space, readOnly, video].map((room) => [room.roomId, room]));
+            vi.mocked(cli.getRoom).mockImplementation(
+                (roomId) => pages.get(roomId!) ?? mkStubRoom(roomId!, "Chat", cli),
             );
             await SettingsStore.setValue("ComposerDrawer.docked", null, SettingLevel.DEVICE, true);
             await viewRoom("!1:example.org");
@@ -349,9 +356,30 @@ describe("RightPanelStore", () => {
             expect(store.currentCardForRoom("!2:example.org").phase).toBe(RightPanelPhases.ThreadPanel);
         });
 
+        it("gives way to a thread opened from another chat", async () => {
+            setCard("!1:example.org", RightPanelPhases.ComposerDrawer);
+            store.setCards(
+                [
+                    { phase: RightPanelPhases.ThreadPanel },
+                    {
+                        phase: RightPanelPhases.ThreadView,
+                        state: { threadHeadEvent: { getId: () => "$thread" } as MatrixEvent },
+                    },
+                ],
+                true,
+                "!2:example.org",
+            );
+
+            await viewRoom("!2:example.org", "!1:example.org");
+
+            expect(store.currentCard.phase).toBe(RightPanelPhases.ThreadView);
+        });
+
         it.each([
             ["the home page", null],
             ["a space", spaceId],
+            ["a room the user may only read", readOnlyId],
+            ["a video room", videoId],
         ])("stays open across %s", async (_, betweenRoomId) => {
             setCard("!1:example.org", RightPanelPhases.ComposerDrawer);
 
@@ -364,6 +392,8 @@ describe("RightPanelStore", () => {
         it.each([
             ["the home page", null],
             ["a space", spaceId],
+            ["a room the user may only read", readOnlyId],
+            ["a video room", videoId],
         ])("stays closed across %s, even in a chat where it was left open", async (_, betweenRoomId) => {
             setCard("!2:example.org", RightPanelPhases.ComposerDrawer);
             setCard("!1:example.org", RightPanelPhases.ComposerDrawer);
@@ -375,12 +405,24 @@ describe("RightPanelStore", () => {
             expect(store.isComposerDrawerOpen("!2:example.org")).toBe(false);
         });
 
-        it("doesn't open in a space, which has no composer", async () => {
+        it.each([
+            ["a space", spaceId],
+            ["a room the user may only read", readOnlyId],
+            ["a video room", videoId],
+        ])("doesn't open in %s", async (_, roomId) => {
             setCard("!1:example.org", RightPanelPhases.ComposerDrawer);
 
-            await viewRoom(spaceId, "!1:example.org");
+            await viewRoom(roomId, "!1:example.org");
 
-            expect(store.isOpenForRoom(spaceId)).toBe(false);
+            expect(store.isOpenForRoom(roomId)).toBe(false);
+        });
+
+        it("closes in a room the user may only read by now", async () => {
+            setCard(readOnlyId, RightPanelPhases.ComposerDrawer);
+
+            await viewRoom(readOnlyId);
+
+            expect(store.isOpenForRoom(readOnlyId)).toBe(false);
         });
 
         it("keeps a chat's drawer closed once it shows above the composer again", async () => {

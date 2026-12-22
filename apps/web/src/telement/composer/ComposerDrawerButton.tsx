@@ -16,7 +16,7 @@ import ContextMenu, { aboveLeftOf, type MenuProps, useContextMenu } from "../../
 import { type ButtonEvent } from "../../components/views/elements/AccessibleButton";
 import { CollapsibleButton } from "../../components/views/rooms/CollapsibleButton";
 import { useSettingValue } from "../../hooks/useSettings";
-import { TimelineRenderingType } from "../../contexts/RoomContext";
+import { MainSplitContentType, TimelineRenderingType } from "../../contexts/RoomContext";
 import { useScopedRoomContext } from "../../contexts/ScopedRoomContext";
 import { RIGHT_PANEL_ID } from "../right-panel/panes";
 import { ComposerDrawer, createComposerDrawerViewModel } from "./ComposerDrawer";
@@ -61,17 +61,23 @@ function isOutsideMenu(element: HTMLElement): boolean {
 
 /**
  * The emoji button of the Telegram composer layout. It opens a drawer with Emoji, Stickers and GIFs tabs above the
- * composer, or, once the room composer's drawer was docked, opens and closes it in the side pane. A thread's composer,
- * whose thread fills the side pane, always opens it above itself.
+ * composer, or, once the room composer's drawer was docked, opens and closes it in the side pane. A thread, or the chat
+ * beside a call or a maximized widget, fills the side pane, so its composer always opens the drawer above itself.
  */
 export function ComposerDrawerButton({ menuPosition, ...drawerProps }: ComposerDrawerButtonProps): JSX.Element {
     const [menuDisplayed, button, openMenu, closeMenu] = useContextMenu();
     // Taken when the drawer opens: the send button appearing with the first emoji moves this button, and the drawer
     // shouldn't jump under the pointer while emoji are being picked.
     const [besideButton, setBesideButton] = useState<MenuProps>();
-    const { timelineRenderingType } = useScopedRoomContext("timelineRenderingType");
+    const { timelineRenderingType, mainSplitContentType } = useScopedRoomContext(
+        "timelineRenderingType",
+        "mainSplitContentType",
+    );
     const roomId = drawerProps.room.roomId;
-    const dockable = timelineRenderingType === TimelineRenderingType.Room && !drawerProps.relation;
+    const dockable =
+        timelineRenderingType === TimelineRenderingType.Room &&
+        mainSplitContentType === MainSplitContentType.Timeline &&
+        !drawerProps.threadId;
     const docked = useSettingValue("ComposerDrawer.docked") && dockable;
     const paneOpen = useComposerDrawerPaneOpen(roomId);
 
@@ -94,7 +100,14 @@ export function ComposerDrawerButton({ menuPosition, ...drawerProps }: ComposerD
         // Above the composer like its other menus, with the drawer's end on the end of the button that opened it
         const position = menuPosition ? { ...menuPosition, right: besideButton.right } : besideButton;
         drawer = (
-            <ContextMenu {...position} menuClassName="mx_ComposerDrawer_menu" onFinished={closeMenu} managed={false}>
+            <ContextMenu
+                {...position}
+                role="dialog"
+                aria-label={_t("common|emoji")}
+                menuClassName="mx_ComposerDrawer_menu"
+                onFinished={closeMenu}
+                managed={false}
+            >
                 <FocusLock returnFocus whiteList={isOutsideMenu}>
                     <ComposerDrawerPopover
                         {...drawerProps}
@@ -116,7 +129,7 @@ export function ComposerDrawerButton({ menuPosition, ...drawerProps }: ComposerD
                 onClick={onClick}
                 title={_t("common|emoji")}
                 inputRef={button}
-                aria-haspopup={docked ? undefined : true}
+                aria-haspopup={docked ? undefined : "dialog"}
                 aria-expanded={expanded}
                 aria-controls={docked ? RIGHT_PANEL_ID : undefined}
             >

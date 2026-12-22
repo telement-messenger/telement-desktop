@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, type KeyboardEvent, type PropsWithChildren, useId, useRef } from "react";
 import classNames from "classnames";
-import { Tooltip } from "@vector-im/compound-web";
+import { IconButton } from "@vector-im/compound-web";
 import { SidebarIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { type ViewModel, useViewModel } from "../../../../core/viewmodel";
@@ -133,11 +133,14 @@ export function ComposerDrawerView({
                     })}
                 </div>
                 {canDock && (
-                    <Tooltip label={_t("telement|composer|dock")}>
-                        <button type="button" className={styles.dock} onClick={vm.dock}>
-                            <SidebarIcon aria-hidden />
-                        </button>
-                    </Tooltip>
+                    <IconButton
+                        size="var(--composer-drawer-tab-height)"
+                        className={styles.dock}
+                        tooltip={_t("telement|composer|dock")}
+                        onClick={vm.dock}
+                    >
+                        <SidebarIcon aria-hidden />
+                    </IconButton>
                 )}
             </div>
         </div>

@@ -680,8 +680,8 @@ The composer is still a legacy class component (`MessageComposer.tsx`), with no 
 - **Docked:** "Keep on the side" after the tabs docks the drawer in the right panel, like Telegram Desktop's sidebar toggle; each device remembers it (`ComposerDrawer.docked`).
     - The composer's emoji button then opens and closes it there as a fourth side pane (`RightPanelPhases.ComposerDrawer`), in place of Room info, Threads or People, which in turn replace it. "Show above the composer" in its header undocks it.
     - Emoji go where the room's composer has its caret; stickers and GIFs go to the room, replying to what its composer replies to when sent.
-    - It stays open after sending and from chat to chat, and closed once closed, until the emoji button, Escape, another pane or undocking closes it.
-    - A thread's composer, whose thread fills the right panel, always opens the drawer above itself, without the dock button.
+    - It stays open after sending and from chat to chat, and closed once closed, until the emoji button, Escape, another pane or undocking closes it. Rooms the user may only read don't show it, and a thread or verification opened from another chat takes its place.
+    - A thread, or the chat beside a call or a maximized widget, fills the right panel, so its composer always opens the drawer above itself, without the dock button.
 - **Focus:** the drawer has its own focus lock, which must leave alone Compound's menus opened from the drawer (a sticker's, a GIF's), as they sit outside it and hold the focus themselves. Don't go back to Element's `ContextMenu` lock: it and a menu opened from the keyboard pulled the focus from each other endlessly, freezing the app.
 - A message of emoji alone gets stickers carrying them suggested in a panel on the composer's top line (see [stickers pane](#stickers-pane)). While it shows, the arrow keys, Enter and Escape typed in the text field go to it first, in the plain composer and the rich text lab alike.
 

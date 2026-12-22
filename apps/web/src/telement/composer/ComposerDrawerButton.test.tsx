@@ -9,8 +9,8 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type IEventRelation, Room } from "matrix-js-sdk/src/matrix";
-import { getRoomContext, mkEvent, stubClient } from "test-utils";
+import { Room } from "matrix-js-sdk/src/matrix";
+import { getRoomContext, stubClient } from "test-utils";
 import { render, screen, waitFor, within } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 
@@ -23,7 +23,7 @@ import {
 import { ComposerDrawerButton } from "./ComposerDrawerButton";
 import SdkConfig from "../../SdkConfig";
 import { ScopedRoomContextProvider } from "../../contexts/ScopedRoomContext";
-import { TimelineRenderingType } from "../../contexts/RoomContext";
+import { MainSplitContentType, TimelineRenderingType } from "../../contexts/RoomContext";
 import SettingsStore from "../../settings/SettingsStore";
 import { SettingLevel } from "../../settings/SettingLevel";
 import RightPanelStore from "../../stores/right-panel/RightPanelStore";
@@ -48,38 +48,29 @@ vi.mock("../../emojipicker/EmojiPickerWithRecents", () => ({
 
 // The Stickers tab has its own tests; this one stands in for it with what the drawer gives it
 vi.mock("./StickersTab", () => ({
-    StickersTab: ({ room, replyToEvent, onFinished }: StickersTabProps) => (
-        <button onClick={onFinished}>
-            Stickers for {room.roomId}, replying to {replyToEvent?.getId()}
-        </button>
+    StickersTab: ({ room, onFinished }: StickersTabProps) => (
+        <button onClick={onFinished}>Stickers for {room.roomId}</button>
     ),
 }));
 
 // The GIFs tab has its own tests too
 vi.mock("./GifsTab", () => ({
-    GifsTab: ({ room, relation, replyToEvent, apiKey, onFinished }: GifsTabProps) => (
+    GifsTab: ({ room, threadId, apiKey, onFinished }: GifsTabProps) => (
         <button onClick={onFinished}>
-            GIFs for {room.roomId} in {relation?.event_id ?? "the room"}, replying to {replyToEvent?.getId()}, with{" "}
-            {apiKey}
+            GIFs for {room.roomId} in {threadId ?? "the room"}, with {apiKey}
         </button>
     ),
 }));
 
 describe("ComposerDrawerButton", () => {
     const room = new Room("!room:example.org", stubClient(), "@me:example.org");
-    const replyToEvent = mkEvent({
-        event: true,
-        type: "m.room.message",
-        content: {},
-        user: "@a:example.org",
-        room: room.roomId,
-        id: "$reply",
-    });
 
-    const renderButton = (relation?: IEventRelation) => {
-        const props = { addEmoji: vi.fn(() => true), room, replyToEvent, relation };
+    const renderButton = (threadId?: string, mainSplitContentType = MainSplitContentType.Timeline) => {
+        const props = { addEmoji: vi.fn(() => true), room, threadId };
         render(
-            <ScopedRoomContextProvider {...getRoomContext(room, { timelineRenderingType: TimelineRenderingType.Room })}>
+            <ScopedRoomContextProvider
+                {...getRoomContext(room, { timelineRenderingType: TimelineRenderingType.Room, mainSplitContentType })}
+            >
                 <ComposerDrawerButton {...props} />
             </ScopedRoomContextProvider>,
         );
@@ -107,11 +98,12 @@ describe("ComposerDrawerButton", () => {
     it("tells assistive technologies that it opens the drawer, and whether it is open", async () => {
         renderButton();
         const button = screen.getByRole("button", { name: "Emoji" });
-        expect(button).toHaveAttribute("aria-haspopup", "true");
+        expect(button).toHaveAttribute("aria-haspopup", "dialog");
         expect(button).toHaveAttribute("aria-expanded", "false");
 
         await userEvent.click(button);
         expect(button).toHaveAttribute("aria-expanded", "true");
+        expect(screen.getByRole("dialog", { name: "Emoji" })).toContainElement(screen.getByRole("tablist"));
 
         await userEvent.keyboard("[Escape]");
         await waitFor(() => expect(screen.queryByRole("tablist")).toBeNull());
@@ -188,9 +180,7 @@ describe("ComposerDrawerButton", () => {
         const tabs = within(screen.getByRole("tablist")).getAllByRole("tab");
         expect(tabs.map((tab) => tab.textContent)).toEqual(["Emoji", "Stickers"]);
         await userEvent.click(screen.getByRole("tab", { name: "Stickers" }));
-        await userEvent.click(
-            screen.getByRole("button", { name: "Stickers for !room:example.org, replying to $reply" }),
-        );
+        await userEvent.click(screen.getByRole("button", { name: "Stickers for !room:example.org" }));
 
         await waitFor(() => expect(screen.queryByRole("tablist")).toBeNull());
     });
@@ -210,24 +200,14 @@ describe("ComposerDrawerButton", () => {
 
     it("has a GIFs tab after Stickers with a GIPHY key, sending in the composer's thread and closing the drawer", async () => {
         SdkConfig.put({ giphy: { api_key: "test-key" } });
-        const relation = { rel_type: "m.thread", event_id: "$thread" };
-        render(
-            <ComposerDrawerButton
-                addEmoji={vi.fn(() => true)}
-                room={room}
-                relation={relation}
-                replyToEvent={replyToEvent}
-            />,
-        );
+        renderButton("$thread");
         await userEvent.click(screen.getByRole("button", { name: "Emoji" }));
 
         const tabs = within(screen.getByRole("tablist")).getAllByRole("tab");
         expect(tabs.map((tab) => tab.textContent)).toEqual(["Emoji", "Stickers", "GIFs"]);
         await userEvent.click(screen.getByRole("tab", { name: "GIFs" }));
         await userEvent.click(
-            screen.getByRole("button", {
-                name: "GIFs for !room:example.org in $thread, replying to $reply, with test-key",
-            }),
+            screen.getByRole("button", { name: "GIFs for !room:example.org in $thread, with test-key" }),
         );
 
         await waitFor(() => expect(screen.queryByRole("tablist")).toBeNull());
@@ -289,15 +269,21 @@ describe("ComposerDrawerButton", () => {
             expect(button).toHaveAttribute("aria-expanded", "false");
         });
 
-        it("keeps a thread's drawer above its composer, without a dock button, as the thread fills the side pane", async () => {
-            await SettingsStore.setValue("ComposerDrawer.docked", null, SettingLevel.DEVICE, true);
-            renderButton({ rel_type: "m.thread", event_id: "$thread" });
+        it.each([
+            ["a thread", "$thread", undefined],
+            ["the chat beside a call", undefined, MainSplitContentType.Call],
+        ])(
+            "keeps the drawer of %s, which fills the side pane, above its composer",
+            async (_chat, threadId, content) => {
+                await SettingsStore.setValue("ComposerDrawer.docked", null, SettingLevel.DEVICE, true);
+                renderButton(threadId, content);
 
-            await userEvent.click(screen.getByRole("button", { name: "Emoji" }));
+                await userEvent.click(screen.getByRole("button", { name: "Emoji" }));
 
-            expect(screen.getByRole("tablist")).toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: "Keep on the side" })).toBeNull();
-            expect(RightPanelStore.instance.setCard).not.toHaveBeenCalled();
-        });
+                expect(screen.getByRole("tablist")).toBeInTheDocument();
+                expect(screen.queryByRole("button", { name: "Keep on the side" })).toBeNull();
+                expect(RightPanelStore.instance.setCard).not.toHaveBeenCalled();
+            },
+        );
     });
 });

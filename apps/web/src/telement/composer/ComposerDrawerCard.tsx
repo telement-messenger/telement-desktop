@@ -18,6 +18,7 @@ import { TimelineRenderingType } from "../../contexts/RoomContext";
 import BaseCard from "../../components/views/right_panel/BaseCard";
 import AccessibleButton from "../../components/views/elements/AccessibleButton";
 import Heading from "../../components/views/typography/Heading";
+import { findPaneButton } from "../right-panel/panes";
 import { ComposerDrawer, createComposerDrawerViewModel } from "./ComposerDrawer";
 import { undockComposerDrawer } from "./composerDrawerPane";
 
@@ -45,6 +46,13 @@ export function ComposerDrawerCard({ room }: Readonly<{ room: Room }>): JSX.Elem
     const { tabs, activeTab } = useViewModel(vm);
     const title = tabs.find((tab) => tab.id === activeTab)?.label;
 
+    const undock = (): void => {
+        // The focus would go with the pane: it goes back to the composer's button that opens the drawer
+        const opener = findPaneButton();
+        void undockComposerDrawer(room.roomId);
+        opener?.focus();
+    };
+
     const header = (
         <div className="mx_BaseCard_header_title">
             <Heading size="4" className="mx_BaseCard_header_title_heading" as="h1">
@@ -53,7 +61,7 @@ export function ComposerDrawerCard({ room }: Readonly<{ room: Room }>): JSX.Elem
             <AccessibleButton
                 className="mx_BaseCard_header_title_button--option"
                 title={_t("telement|composer|undock_drawer")}
-                onClick={() => void undockComposerDrawer(room.roomId)}
+                onClick={undock}
             >
                 <PopOutIcon />
             </AccessibleButton>
