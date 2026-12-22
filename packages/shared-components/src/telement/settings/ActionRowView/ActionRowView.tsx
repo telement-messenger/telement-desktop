@@ -70,6 +70,8 @@ export function ActionRowView({
     navigation,
     className,
     type = "button",
+    disabled,
+    onClick,
     ...props
 }: Readonly<ActionRowViewProps>): JSX.Element {
     return (
@@ -79,6 +81,9 @@ export function ActionRowView({
             type={type}
             className={classNames(rowStyles.row, rowStyles.interactive, styles[kind], className)}
             data-settings-row=""
+            // Rather than `disabled`, with which a row that is busy with what it was pressed for would lose the focus
+            aria-disabled={disabled || undefined}
+            onClick={disabled ? undefined : onClick}
             {...props}
         >
             {Icon && <Icon className={styles.icon} aria-hidden />}

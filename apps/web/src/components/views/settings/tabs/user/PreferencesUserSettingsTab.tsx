@@ -155,9 +155,6 @@ const SpellCheckSection: React.FC = () => {
 };
 
 export default class PreferencesUserSettingsTab extends React.Component<EmptyObject, IState> {
-    // Telement: previews are always on and sections always off, so the section only shows if a setting is added here
-    private static ROOM_LIST_SETTINGS: BooleanSettingKey[] = [];
-
     // Telement: sending with Ctrl/Cmd + Enter is a shortcut too, so it is here rather than under Composer
     private static KEYBINDINGS_SETTINGS: BooleanSettingKey[] = ["MessageComposerInput.ctrlEnterToSend"];
 
@@ -340,12 +337,6 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                         </SettingsSubsection>
                     )}
 
-                    {PreferencesUserSettingsTab.ROOM_LIST_SETTINGS.length > 0 && (
-                        <SettingsSubsection heading={_t("settings|preferences|room_list_heading")} formWrap>
-                            {this.renderGroup(PreferencesUserSettingsTab.ROOM_LIST_SETTINGS, SettingLevel.ACCOUNT)}
-                        </SettingsSubsection>
-                    )}
-
                     <SettingsSubsection
                         heading={_t("settings|preferences|keyboard_heading")}
                         description={_t(
@@ -390,24 +381,16 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                         formWrap
                     >
                         <SettingsFlag name="urlPreviewsEnabled" level={SettingLevel.DEVICE} />
-                        {/* Telement: each only applies while the toggle above is on, so it sits in under it, with the
-                            Notifications tab's class (_Notifications.pcss) */}
-                        <div className="mx_UserNotifSettings_dependentToggle">
-                            <SettingsFlag
-                                name="urlPreviewsEnabled_e2ee"
-                                level={SettingLevel.DEVICE}
-                                requires={["urlPreviewsEnabled"]}
-                            />
-                        </div>
-                        <div className="mx_UserNotifSettings_dependentToggle">
-                            <div className="mx_UserNotifSettings_dependentToggle">
-                                <SettingsFlag
-                                    name="urlPreviewsEnabled_e2ee_bundled_only"
-                                    level={SettingLevel.DEVICE}
-                                    requires={["urlPreviewsEnabled", "urlPreviewsEnabled_e2ee"]}
-                                />
-                            </div>
-                        </div>
+                        <SettingsFlag
+                            name="urlPreviewsEnabled_e2ee"
+                            level={SettingLevel.DEVICE}
+                            requires={["urlPreviewsEnabled"]}
+                        />
+                        <SettingsFlag
+                            name="urlPreviewsEnabled_e2ee_bundled_only"
+                            level={SettingLevel.DEVICE}
+                            requires={["urlPreviewsEnabled", "urlPreviewsEnabled_e2ee"]}
+                        />
                     </SettingsSubsection>
 
                     <SettingsSubsection heading={_t("settings|preferences|media_heading")} formWrap>

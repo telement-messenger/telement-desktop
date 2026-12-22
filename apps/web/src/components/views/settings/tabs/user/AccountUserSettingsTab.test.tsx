@@ -194,8 +194,9 @@ describe("<AccountUserSettingsTab />", () => {
 
     describe("deactivate account", () => {
         it("should not render section when account deactivation feature is disabled", () => {
-            vi.spyOn(SettingsStore, "getValue").mockImplementation(
-                (settingName) => settingName !== UIFeature.Deactivate,
+            const original = SettingsStore.getValue;
+            vi.spyOn(SettingsStore, "getValue").mockImplementation((settingName, ...rest) =>
+                settingName === UIFeature.Deactivate ? false : original(settingName, ...rest),
             );
             render(getComponent());
 
@@ -482,7 +483,10 @@ describe("<AccountUserSettingsTab />", () => {
                 const section = screen.getByTestId("mx_AccountEmailAddresses");
 
                 // the form can't be opened
-                expect(within(section).getByRole("button", { name: "Add Email Address" })).toBeDisabled();
+                expect(within(section).getByRole("button", { name: "Add Email Address" })).toHaveAttribute(
+                    "aria-disabled",
+                    "true",
+                );
             });
 
             it("should not allow removing phone numbers", async () => {
@@ -502,7 +506,10 @@ describe("<AccountUserSettingsTab />", () => {
 
                 const section = screen.getByTestId("mx_AccountPhoneNumbers");
 
-                expect(within(section).getByRole("button", { name: "Add Phone Number" })).toBeDisabled();
+                expect(within(section).getByRole("button", { name: "Add Phone Number" })).toHaveAttribute(
+                    "aria-disabled",
+                    "true",
+                );
             });
         });
     });

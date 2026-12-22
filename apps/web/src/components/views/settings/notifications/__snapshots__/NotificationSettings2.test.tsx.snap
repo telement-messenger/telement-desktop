@@ -79,39 +79,35 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
             </div>
           </div>
           <div
-            class="mx_UserNotifSettings_dependentToggle"
+            class="_inline-field mx_SettingsFlag_requires1"
           >
             <div
-              class="_inline-field"
+              class="_inline-field-control"
             >
               <div
-                class="_inline-field-control"
+                class="_container"
               >
+                <input
+                  class="_input"
+                  disabled=""
+                  id="mx_SettingsFlag_QgU2PomxwKpa"
+                  role="switch"
+                  type="checkbox"
+                />
                 <div
-                  class="_container"
-                >
-                  <input
-                    class="_input"
-                    disabled=""
-                    id="mx_SettingsFlag_QgU2PomxwKpa"
-                    role="switch"
-                    type="checkbox"
-                  />
-                  <div
-                    class="_ui"
-                  />
-                </div>
+                  class="_ui"
+                />
               </div>
-              <div
-                class="_inline-field-body"
+            </div>
+            <div
+              class="_inline-field-body"
+            >
+              <label
+                class="_label"
+                for="mx_SettingsFlag_QgU2PomxwKpa"
               >
-                <label
-                  class="_label"
-                  for="mx_SettingsFlag_QgU2PomxwKpa"
-                >
-                  Show message preview in desktop notification
-                </label>
-              </div>
+                Show message preview in desktop notification
+              </label>
             </div>
           </div>
           <div
@@ -893,38 +889,34 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
                 </div>
               </div>
               <div
-                class="mx_UserNotifSettings_dependentToggle"
+                class="_inline-field mx_SettingsFlag_requires1"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field-control"
                 >
                   <div
-                    class="_inline-field-control"
+                    class="_container"
                   >
+                    <input
+                      class="_input"
+                      id="mx_SettingsFlag_QRlYy75nfv5b"
+                      role="switch"
+                      type="checkbox"
+                    />
                     <div
-                      class="_container"
-                    >
-                      <input
-                        class="_input"
-                        id="mx_SettingsFlag_QRlYy75nfv5b"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
+                      class="_ui"
+                    />
                   </div>
-                  <div
-                    class="_inline-field-body"
+                </div>
+                <div
+                  class="_inline-field-body"
+                >
+                  <label
+                    class="_label"
+                    for="mx_SettingsFlag_QRlYy75nfv5b"
                   >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_QRlYy75nfv5b"
-                    >
-                      Consider all new activity as an unread message
-                    </label>
-                  </div>
+                    Consider all new activity as an unread message
+                  </label>
                 </div>
               </div>
               <div
@@ -1050,9 +1042,9 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
               data-settings-row=""
             >
               <button
+                aria-disabled="true"
                 class="_row _interactive _critical"
                 data-settings-row=""
-                disabled=""
                 type="button"
               >
                 <span
@@ -1152,39 +1144,35 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
             </div>
           </div>
           <div
-            class="mx_UserNotifSettings_dependentToggle"
+            class="_inline-field mx_SettingsFlag_requires1"
           >
             <div
-              class="_inline-field"
+              class="_inline-field-control"
             >
               <div
-                class="_inline-field-control"
+                class="_container"
               >
+                <input
+                  class="_input"
+                  disabled=""
+                  id="mx_SettingsFlag_QgU2PomxwKpa"
+                  role="switch"
+                  type="checkbox"
+                />
                 <div
-                  class="_container"
-                >
-                  <input
-                    class="_input"
-                    disabled=""
-                    id="mx_SettingsFlag_QgU2PomxwKpa"
-                    role="switch"
-                    type="checkbox"
-                  />
-                  <div
-                    class="_ui"
-                  />
-                </div>
+                  class="_ui"
+                />
               </div>
-              <div
-                class="_inline-field-body"
+            </div>
+            <div
+              class="_inline-field-body"
+            >
+              <label
+                class="_label"
+                for="mx_SettingsFlag_QgU2PomxwKpa"
               >
-                <label
-                  class="_label"
-                  for="mx_SettingsFlag_QgU2PomxwKpa"
-                >
-                  Show message preview in desktop notification
-                </label>
-              </div>
+                Show message preview in desktop notification
+              </label>
             </div>
           </div>
           <div
@@ -2168,38 +2156,34 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                 </div>
               </div>
               <div
-                class="mx_UserNotifSettings_dependentToggle"
+                class="_inline-field mx_SettingsFlag_requires1"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field-control"
                 >
                   <div
-                    class="_inline-field-control"
+                    class="_container"
                   >
+                    <input
+                      class="_input"
+                      id="mx_SettingsFlag_QRlYy75nfv5b"
+                      role="switch"
+                      type="checkbox"
+                    />
                     <div
-                      class="_container"
-                    >
-                      <input
-                        class="_input"
-                        id="mx_SettingsFlag_QRlYy75nfv5b"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
+                      class="_ui"
+                    />
                   </div>
-                  <div
-                    class="_inline-field-body"
+                </div>
+                <div
+                  class="_inline-field-body"
+                >
+                  <label
+                    class="_label"
+                    for="mx_SettingsFlag_QRlYy75nfv5b"
                   >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_QRlYy75nfv5b"
-                    >
-                      Consider all new activity as an unread message
-                    </label>
-                  </div>
+                    Consider all new activity as an unread message
+                  </label>
                 </div>
               </div>
               <div

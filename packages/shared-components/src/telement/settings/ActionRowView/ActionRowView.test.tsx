@@ -92,6 +92,25 @@ describe("ActionRowView", () => {
         );
     });
 
+    it("keeps the focus while it is disabled, and then does nothing", async () => {
+        const onClick = vi.fn();
+        const { rerender } = render(<ActionRowView onClick={onClick}>Mark all as read</ActionRowView>);
+        const row = screen.getByRole("button");
+        row.focus();
+
+        rerender(
+            <ActionRowView onClick={onClick} disabled>
+                Mark all as read
+            </ActionRowView>,
+        );
+        // Chromium takes the focus from a `disabled` button once it has rendered a frame
+        for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+        await userEvent.keyboard("{Enter}");
+
+        expect(row).toHaveFocus();
+        expect(onClick).not.toHaveBeenCalled();
+    });
+
     it("puts a 20px icon on the content edge before the label", () => {
         render(<CriticalWithIcon />);
         const row = screen.getByRole("button", { name: "Sign out" });
@@ -119,7 +138,7 @@ describe("ActionRowView", () => {
         render(<Disabled />);
         const row = screen.getByRole("button");
 
-        expect(row).toBeDisabled();
+        expect(row).toHaveAttribute("aria-disabled", "true");
         expect(getComputedStyle(row).color).toBe(tokenColor("--cpd-color-text-disabled"));
         await pointer.hover(row);
         expect(getComputedStyle(row).backgroundColor).toBe("rgba(0, 0, 0, 0)");

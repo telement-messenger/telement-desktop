@@ -317,17 +317,12 @@ describe("PreferencesUserSettingsTab", () => {
 
         it("sits in under previews in encrypted rooms, which sits in under previews, as each needs the one above", () => {
             renderTab();
-            const depth = (label: string): number => {
-                let depth = 0;
-                for (let row = screen.getByLabelText(label).parentElement; row; row = row.parentElement) {
-                    if (row.classList.contains("mx_UserNotifSettings_dependentToggle")) depth++;
-                }
-                return depth;
-            };
+            const level = (label: string): string | undefined =>
+                screen.getByLabelText(label).closest("[class*=mx_SettingsFlag_requires]")?.className.at(-1);
 
-            expect([depth("Enable previews"), depth("Enable previews in encrypted rooms"), depth(LABEL)]).toEqual([
-                0, 1, 2,
-            ]);
+            expect(level("Enable previews")).toBeUndefined();
+            expect(level("Enable previews in encrypted rooms")).toBe("1");
+            expect(level(LABEL)).toBe("2");
         });
     });
 });

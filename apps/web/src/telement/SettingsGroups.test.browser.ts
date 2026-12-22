@@ -88,7 +88,8 @@ import imageSizeLarge from "../../res/img/element-icons/settings/img-size-large.
 import { cornerRadii, moduleCss, toBrowserCss } from "../test/telement/browserCss";
 import { compositeColor, contrastOver, hoveredFill, mouseButton, tokenColor } from "../test/telement/computedStyle";
 import { loadInter } from "../test/telement/fonts";
-import { box, get, renderSettingsPanel } from "../test/telement/settingsDialog";
+import { box, get, middle } from "../test/telement/dom";
+import { renderSettingsPanel } from "../test/telement/settingsDialog";
 import { COMPOUND_TOKENS, THEMES } from "../test/telement/themes";
 
 /** In the order _components.pcss imports them, after _common.pcss, as in the app's bundle. */
@@ -770,7 +771,6 @@ describe.each(THEMES.map(([theme]) => theme))("Settings groups in %s", (theme) =
         const room = section("room", "", roomForm);
         /** A space's, whose form is a card of its own beside the Leave space card. */
         const space = section("space", "", roomForm + subsection("leave", "", "<div>Leave space</div>"));
-        const middle = (rect: DOMRect): number => (rect.top + rect.bottom) / 2;
 
         it.each([
             ["a room's", room, "#room-content"],
@@ -1096,7 +1096,7 @@ describe.each(THEMES.map(([theme]) => theme))("Settings groups in %s", (theme) =
         });
 
         it("keeps the secondary text's color on a disabled row, which has no fill, while the row is hovered", async () => {
-            const person = renderRow("disabled");
+            const person = renderRow('aria-disabled="true"');
             const fill = await hoveredFill(person);
 
             expect(person.matches(":hover")).toBe(true);
@@ -2097,18 +2097,17 @@ describe.each(THEMES.map(([theme]) => theme))("Settings groups in %s", (theme) =
         });
 
         it.each<"ltr" | "rtl">(["ltr", "rtl"])(
-            "indents a toggle that needs the one above it 24px under that one, as Sidebar does (%s)",
+            "indents a toggle 24px for each one above that it needs, as Sidebar does (%s)",
             (dir) => {
-                const toggle = (id: string, label: string, disabled = false): string =>
-                    fieldMarkup(createElement(SettingsToggleInput, { name: id, label, id, disabled }));
+                const toggle = (id: string, label: string, className?: string): string =>
+                    fieldMarkup(createElement(SettingsToggleInput, { name: id, label, id, className }));
                 renderTab(
                     theme,
                     `<div class="mx_SettingsSection"><div class="mx_SettingsSection_subSections">
                         <div class="mx_SettingsSubsection"><div class="mx_SettingsSubsection_content" id="top-card"><form>
                             ${toggle("desktop", "Enable desktop notifications for this device")}
-                            <div class="mx_UserNotifSettings_dependentToggle" id="body-row">
-                                ${toggle("body", "Show message in desktop notification", true)}
-                            </div>
+                            ${toggle("body", "Show message in desktop notification", "mx_SettingsFlag_requires1")}
+                            ${toggle("bundled", "Only show bundled previews", "mx_SettingsFlag_requires2")}
                             ${toggle("audio", "Enable audible notifications for this device")}
                         </form></div></div>
                     </div></div>`,
@@ -2117,6 +2116,7 @@ describe.each(THEMES.map(([theme]) => theme))("Settings groups in %s", (theme) =
                 const start = (id: string): number => box(`#${id}`)[dir === "ltr" ? "left" : "right"];
 
                 expect(Math.abs(start("body") - start("desktop"))).toBe(24);
+                expect(Math.abs(start("bundled") - start("desktop"))).toBe(48);
                 expect(start("audio")).toBe(start("desktop"));
             },
         );

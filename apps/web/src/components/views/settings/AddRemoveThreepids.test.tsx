@@ -9,9 +9,14 @@ Please see LICENSE files in the repository root for full details.
 // @vitest-environment happy-dom
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, waitFor, cleanup, within } from "test-utils-rtl";
+import { act, render, screen, waitFor, cleanup, within } from "test-utils-rtl";
 import { clearAllModals, stubClient } from "test-utils";
-import { type MatrixClient, MatrixError, ThreepidMedium } from "matrix-js-sdk/src/matrix";
+import {
+    type IRequestMsisdnTokenResponse,
+    type MatrixClient,
+    MatrixError,
+    ThreepidMedium,
+} from "matrix-js-sdk/src/matrix";
 import React from "react";
 import userEvent from "@testing-library/user-event";
 
@@ -165,6 +170,7 @@ describe("AddRemoveThreepids", () => {
         });
 
         expect(onChangeFn).toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Add Email Address" })).toHaveFocus();
     });
 
     it("should display an error if the link has not been clicked", async () => {
@@ -275,6 +281,43 @@ describe("AddRemoveThreepids", () => {
 
         expect(onChangeFn).toHaveBeenCalled();
     }, 10000);
+
+    it("should show the number being added while it is sent, not one cancelled before", async () => {
+        const sending = Promise.withResolvers<IRequestMsisdnTokenResponse>();
+        vi.mocked(client.requestAdd3pidMsisdnToken).mockReturnValue(sending.promise);
+        render(
+            <AddRemoveThreepids
+                mode="hs"
+                medium={ThreepidMedium.Phone}
+                threepids={[]}
+                isLoading={false}
+                onChange={() => {}}
+            />,
+            { wrapper: clientProviderWrapper },
+        );
+        const add = async (number: string): Promise<void> => {
+            await userEvent.click(screen.getByRole("button", { name: "Add Phone Number" }));
+            await userEvent.type(screen.getByRole("textbox", { name: "Phone Number" }), number);
+            await userEvent.click(screen.getByRole("button", { name: "Add" }));
+        };
+
+        await add(PHONE1_LOCALNUM);
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        await act(async () =>
+            sending.resolve({
+                sid: "1",
+                msisdn: PHONE1.address,
+                intl_fmt: `+${PHONE1.address}`,
+                success: true,
+                submit_url: "https://example.dummy",
+            }),
+        );
+
+        vi.mocked(client.requestAdd3pidMsisdnToken).mockReturnValue(new Promise(() => {}));
+        await add("07700900001");
+        expect(screen.getByText("07700900001")).toBeInTheDocument();
+        expect(screen.queryByText(new RegExp(PHONE1.address))).toBeNull();
+    });
 
     it("should remove an email address", async () => {
         const onChangeFn = vi.fn();

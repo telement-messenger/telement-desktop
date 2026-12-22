@@ -306,6 +306,7 @@ describe("<Notifications />", () => {
         setPushRuleEnabled: vi.fn(),
         setPushRuleActions: vi.fn(),
         getRooms: vi.fn().mockReturnValue([]),
+        getVisibleRooms: vi.fn().mockReturnValue([]),
         getAccountData: vi.fn().mockImplementation((eventType) => {
             if (eventType.startsWith(LOCAL_NOTIFICATION_SETTINGS_PREFIX.name)) {
                 return new MatrixEvent({
@@ -483,11 +484,11 @@ describe("<Notifications />", () => {
 
             expect(SettingsStore.getValue("notificationsEnabled")).toBe(false);
             expect(body).toBeDisabled();
-            expect(body.closest(".mx_UserNotifSettings_dependentToggle")).not.toBeNull();
+            expect(body.closest(".mx_SettingsFlag_requires1")).not.toBeNull();
             expect(
                 screen
                     .getByLabelText("Enable desktop notifications for this device")
-                    .closest(".mx_UserNotifSettings_dependentToggle"),
+                    .closest(".mx_SettingsFlag_requires1"),
             ).toBeNull();
         });
 
@@ -510,7 +511,7 @@ describe("<Notifications />", () => {
             expect(
                 screen
                     .getByLabelText("Consider all new activity as an unread message")
-                    .closest(".mx_UserNotifSettings_dependentToggle"),
+                    .closest(".mx_SettingsFlag_requires1"),
             ).not.toBeNull();
         });
 
@@ -1285,8 +1286,8 @@ describe("<Notifications />", () => {
 
             fireEvent.click(clearNotificationEl);
 
-            expect(clearNotificationEl).toBeDisabled();
-            await waitFor(() => expect(clearNotificationEl).toBeEnabled());
+            expect(clearNotificationEl).toHaveAttribute("aria-disabled", "true");
+            await waitFor(() => expect(clearNotificationEl).not.toHaveAttribute("aria-disabled"));
             expect(mockClient.sendReadReceipt).toHaveBeenCalled();
         });
 

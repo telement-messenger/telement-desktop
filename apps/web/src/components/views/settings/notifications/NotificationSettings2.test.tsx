@@ -224,7 +224,7 @@ describe("<Notifications />", () => {
         );
         await act(waitForUpdate);
         const dependent = (label: string): Element | null =>
-            screen.getByLabelText(label).closest(".mx_UserNotifSettings_dependentToggle");
+            screen.getByLabelText(label).closest(".mx_SettingsFlag_requires1");
 
         expect(dependent("Show message preview in desktop notification")).not.toBeNull();
         expect(dependent("Consider all new activity as an unread message")).not.toBeNull();

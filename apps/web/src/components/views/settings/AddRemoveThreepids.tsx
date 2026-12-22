@@ -311,14 +311,22 @@ const AddThreepidSection: React.FC<{ medium: "email" | "msisdn"; disabled?: bool
     const [newThreepidInput, setNewThreepidInput] = useState("");
     const [phoneCountryInput, setPhoneCountryInput] = useState("");
     const [verificationCodeInput, setVerificationCodeInput] = useState("");
-    // Telement: the form opens from a row, which takes the focus back when the form is cancelled
-    const [isOpen, setIsOpen] = useState(false);
-    const [wasCancelled, setWasCancelled] = useState(false);
+    // Telement: the form opens from a row, which takes the focus back when the form closes. Undefined until it first opens
+    const [isOpen, setIsOpen] = useState<boolean>();
     const [isVerifying, setIsVerifying] = useState(false);
     const [continueDisabled, setContinueDisabled] = useState(false);
     const [sentToMsisdn, setSentToMsisdn] = useState("");
 
     const client = useMatrixClientContext();
+
+    const close = useCallback(() => {
+        addTask.current = undefined;
+        setIsOpen(false);
+        setIsVerifying(false);
+        setContinueDisabled(false);
+        setNewThreepidInput("");
+        setVerificationCodeInput("");
+    }, []);
 
     const onPhoneCountryChanged = useCallback((country: PhoneNumberCountryDefinition) => {
         setPhoneCountryInput(country.iso2);
@@ -340,12 +348,7 @@ const AddThreepidSection: React.FC<{ medium: "email" | "msisdn"; disabled?: bool
             checkPromise
                 .then(([finished]) => {
                     if (finished) {
-                        addTask.current = undefined;
-                        setIsOpen(false);
-                        setWasCancelled(false);
-                        setIsVerifying(false);
-                        setNewThreepidInput("");
-                        setVerificationCodeInput("");
+                        close();
                         onChange();
                     }
                     setContinueDisabled(false);
@@ -382,25 +385,21 @@ const AddThreepidSection: React.FC<{ medium: "email" | "msisdn"; disabled?: bool
                     }
                 });
         },
-        [onChange, medium, verificationCodeInput],
+        [close, onChange, medium, verificationCodeInput],
     );
 
     const onOpenClick = useCallback(() => {
         setIsOpen(true);
     }, []);
 
-    const onCancelClick = useCallback((e: ButtonEvent) => {
-        e.stopPropagation();
-        e.preventDefault();
-
-        addTask.current = undefined;
-        setIsOpen(false);
-        setWasCancelled(true);
-        setIsVerifying(false);
-        setContinueDisabled(false);
-        setNewThreepidInput("");
-        setVerificationCodeInput("");
-    }, []);
+    const onCancelClick = useCallback(
+        (e: ButtonEvent) => {
+            e.stopPropagation();
+            e.preventDefault();
+            close();
+        },
+        [close],
+    );
 
     const onNewThreepidInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         setNewThreepidInput(e.target.value);
@@ -425,6 +424,7 @@ const AddThreepidSection: React.FC<{ medium: "email" | "msisdn"; disabled?: bool
             addTask.current = new AddThreepid(client);
             setIsVerifying(true);
             setContinueDisabled(true);
+            setSentToMsisdn("");
 
             const addPromise =
                 medium === "email"
@@ -517,7 +517,7 @@ const AddThreepidSection: React.FC<{ medium: "email" | "msisdn"; disabled?: bool
 
     if (!isOpen) {
         return (
-            <ActionRowView Icon={PlusIcon} onClick={onOpenClick} disabled={disabled} autoFocus={wasCancelled}>
+            <ActionRowView Icon={PlusIcon} onClick={onOpenClick} disabled={disabled} autoFocus={isOpen === false}>
                 {medium === "email"
                     ? _t("settings|general|add_email_dialog_title")
                     : _t("settings|general|add_msisdn_dialog_title")}

@@ -139,15 +139,12 @@ export default function NotificationSettings2(): JSX.Element {
                         }}
                     />
                     <SettingsFlag name="notificationsEnabled" level={SettingLevel.DEVICE} />
-                    {/* Telement: it only applies while desktop notifications are on, so it sits in under them */}
-                    <div className="mx_UserNotifSettings_dependentToggle">
-                        <SettingsFlag
-                            name="notificationBodyEnabled"
-                            label={_t("settings|notifications|desktop_notification_message_preview")}
-                            level={SettingLevel.DEVICE}
-                            requires={["notificationsEnabled"]}
-                        />
-                    </div>
+                    <SettingsFlag
+                        name="notificationBodyEnabled"
+                        label={_t("settings|notifications|desktop_notification_message_preview")}
+                        level={SettingLevel.DEVICE}
+                        requires={["notificationsEnabled"]}
+                    />
                     <SettingsFlag name="audioNotificationsEnabled" level={SettingLevel.DEVICE} />
                 </Form.Root>
                 <SettingsSubsection
@@ -367,14 +364,11 @@ export default function NotificationSettings2(): JSX.Element {
 
                     <Form.Root onSubmit={onSubmitPreventDefault}>
                         <SettingsFlag name="Notifications.showbold" level={SettingLevel.DEVICE} />
-                        {/* Telement: it only applies while the toggle above is on, so it sits in under it */}
-                        <div className="mx_UserNotifSettings_dependentToggle">
-                            <SettingsFlag
-                                name="Notifications.activityIsUnread"
-                                level={SettingLevel.DEVICE}
-                                requires={["Notifications.showbold"]}
-                            />
-                        </div>
+                        <SettingsFlag
+                            name="Notifications.activityIsUnread"
+                            level={SettingLevel.DEVICE}
+                            requires={["Notifications.showbold"]}
+                        />
                         <SettingsFlag name="Notifications.tac_only_notifications" level={SettingLevel.DEVICE} />
                     </Form.Root>
                 </SettingsSubsection>

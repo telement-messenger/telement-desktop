@@ -29,7 +29,6 @@ import settingsFieldsetStyles from "../../res/css/views/settings/_SettingsFields
 import settingsSectionStyles from "../../res/css/views/settings/tabs/_SettingsSection.pcss?raw";
 import settingsTabStyles from "../../res/css/views/settings/tabs/_SettingsTab.pcss?raw";
 import helpUserSettingsTabStyles from "../../res/css/views/settings/tabs/user/_HelpUserSettingsTab.pcss?raw";
-import voiceUserSettingsTabStyles from "../../res/css/views/settings/tabs/user/_VoiceUserSettingsTab.pcss?raw";
 import headingStyles from "../../res/css/views/typography/_Heading.pcss?raw";
 import compoundOverrides from "../../res/css/telement/_CompoundOverrides.pcss?raw";
 import notificationTargetsStyles from "../../res/css/telement/_NotificationTargets.pcss?raw";
@@ -47,7 +46,8 @@ import {
     tokenColor,
 } from "../test/telement/computedStyle";
 import { loadInter } from "../test/telement/fonts";
-import { box, get, renderSettingsPanel } from "../test/telement/settingsDialog";
+import { box, get } from "../test/telement/dom";
+import { renderSettingsPanel } from "../test/telement/settingsDialog";
 import { FOUND_CLASS, revealSetting } from "./settings/revealSetting";
 import { COMPOUND_TOKENS, THEMES } from "../test/telement/themes";
 
@@ -63,7 +63,6 @@ const APP_STYLES = [
     settingsSectionStyles,
     settingsTabStyles,
     helpUserSettingsTabStyles,
-    voiceUserSettingsTabStyles,
     headingStyles,
     compoundOverrides,
     notificationTargetsStyles,
@@ -609,9 +608,9 @@ describe.each(THEMES.map(([theme]) => theme))("Settings rows in %s", (theme) => 
 
     describe("the Voice & video tab", () => {
         /** A toggle alone, as a form holding the tab's groups renders it. */
-        const formToggle = (label: string, disabled = false): string =>
+        const formToggle = (label: string): string =>
             renderToStaticMarkup(
-                createElement(Form.Root, {}, createElement(SettingsToggleInput, { name: label, label, disabled })),
+                createElement(Form.Root, {}, createElement(SettingsToggleInput, { name: label, label })),
             ).replace(/^<form[^>]*>|<\/form>$/g, "");
         /** A device's row (ValueRowView): a button that opens the menu of devices, or without a menu a plain row. */
         const device = (id: string, value: string, menu: boolean): string => {
@@ -621,8 +620,6 @@ describe.each(THEMES.map(([theme]) => theme))("Settings rows in %s", (theme) => 
                 <span class="SettingsRow_end"><span class="SettingsRow_value">${value}</span></span>
             </${tag}>`;
         };
-        const dependent = (content: string): string =>
-            `<div class="mx_VoiceUserSettingsTab_dependentToggle">${content}</div>`;
 
         function renderVoice(microphone: string): void {
             renderTab(
@@ -630,13 +627,7 @@ describe.each(THEMES.map(([theme]) => theme))("Settings rows in %s", (theme) => 
                 `<form>
                     ${section("Microphone", `${microphone}${formToggle("Noise suppression")}`, true)}
                     ${section("Speaker", device("speaker", "No speakers detected", false), true)}
-                    ${section(
-                        "Calls",
-                        formToggle("Enable legacy voice/video calls") +
-                            dependent(formToggle("Allow peer-to-peer for 1:1 calls", true)) +
-                            dependent(""),
-                        true,
-                    )}
+                    ${section("Calls", formToggle("Enable legacy voice/video calls"), true)}
                 </form>`,
             );
         }
@@ -669,17 +660,6 @@ describe.each(THEMES.map(([theme]) => theme))("Settings rows in %s", (theme) => 
             for (const [i, group] of sections.slice(1).entries()) {
                 expect(group.getBoundingClientRect().top - sections[i].getBoundingClientRect().bottom).toBe(24);
             }
-        });
-
-        it("indents what legacy calls need 24px under their toggle, without room for what can't be set", () => {
-            renderVoice(device("microphone", "", false));
-            const card = [...document.querySelectorAll<HTMLElement>("[data-card]")].at(-1)!;
-            const [legacy, peerToPeer] = [...card.querySelectorAll("label")].map((label) => textBox(label));
-            const [needed, empty] = card.querySelectorAll<HTMLElement>(".mx_VoiceUserSettingsTab_dependentToggle");
-
-            expect(peerToPeer.left - legacy.left).toBe(24);
-            expect(empty.getClientRects()).toHaveLength(0);
-            expect(card.getBoundingClientRect().bottom - needed.getBoundingClientRect().bottom).toBe(12);
         });
     });
 });

@@ -135,6 +135,8 @@ export default class SettingsFlag extends React.Component<IProps, IState> {
         const disabledMessage = SettingsStore.disabledMessage(this.props.name);
         return (
             <SettingsToggleInput
+                // Telement: it sits in under the toggles it needs (_SettingsFlag.pcss)
+                className={this.props.requires && `mx_SettingsFlag_requires${this.props.requires.length}`}
                 id={this.id}
                 checked={this.state.value}
                 onChange={disabledMessage ? undefined : this.onChange}

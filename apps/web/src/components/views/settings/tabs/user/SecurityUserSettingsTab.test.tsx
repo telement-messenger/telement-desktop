@@ -170,7 +170,7 @@ describe("<SecurityUserSettingsTab />", () => {
             await userEvent.click(reject);
 
             expect(mockClient.leave).toHaveBeenCalledWith("!a:server.org");
-            expect([accept, reject].map((row) => row.hasAttribute("disabled"))).toEqual([true, true]);
+            expect([accept, reject].map((row) => row.hasAttribute("aria-disabled"))).toEqual([true, true]);
             expect(reject.querySelector(".mx_InlineSpinner")).not.toBeNull();
             expect(accept.querySelector(".mx_InlineSpinner")).toBeNull();
             await act(async () => leaving.resolve({}));
