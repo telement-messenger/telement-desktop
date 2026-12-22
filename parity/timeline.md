@@ -1031,7 +1031,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 **Data and interop:**
 
 - Replies are upstream's: `{"m.relates_to": {"m.in_reply_to": {"event_id": "$quoted"}}}`, with the quoted message's sender in `m.mentions.user_ids` unless that is the user. `m.mentions` is always present, `{}` when nobody is mentioned, which turns off the legacy body-matching push rules: on every message an app sends (text, emotes, edits, media, voice messages, video notes, stickers, GIFs and locations), not only replies. Polls, votes and poll ends carry none, as upstream. Where an SDK can't add it yet, as matrix-rust-sdk for static locations, the gap is accepted.
-- No reply fallback is sent in `body` or `formatted_body` (MSC2781). Incoming fallbacks (`> <@alice:example.org> ...` lines and `<mx-reply>`) are stripped before display.
+- No reply fallback is sent in `body` or `formatted_body` (MSC2781). Incoming fallbacks (`> <@alice:example.org> ...` lines and `<mx-reply>`) are stripped before display, from messages with an `m.in_reply_to`. An app that cannot see that relation, as matrix-rust-sdk does not give it for a chat's latest message or a quoted one, may strip where the first line starts with `> <@` or `> * <@`, and keeps the whole body if nothing would be left.
 - A reply inside a thread adds `m.in_reply_to` to the `m.thread` relation and sets `is_falling_back` to `false`. A thread message whose `is_falling_back` is `true` carries `m.in_reply_to` only for older clients and shows no quote; neither does a removed message.
 - Stickers, GIFs and video messages sent from the composer reply the same way (TL-CMP-004).
 

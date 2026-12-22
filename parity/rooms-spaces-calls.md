@@ -762,7 +762,7 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 
 **Data and interop:** Upstream: write the unstable names, read both.
 
-- Static location: `m.room.message` with `msgtype: "m.location"`, `body` and `geo_uri` (`geo:51.5,-0.12;u=35`), plus `org.matrix.msc3488.location` `{"uri", "description"}`, `org.matrix.msc3488.asset` `{"type": "m.self"}` (or `m.pin`), `org.matrix.msc3488.ts` and `org.matrix.msc1767.text`.
+- Static location: `m.room.message` with `msgtype: "m.location"`, `body` and `geo_uri` (`geo:51.5,-0.12;u=35`), plus `org.matrix.msc3488.location` `{"uri", "description"}`, `org.matrix.msc3488.asset` `{"type": "m.self"}` (or `m.pin`), `org.matrix.msc3488.ts` and `org.matrix.msc1767.text`. Without an asset it is the sender's own position; any other asset type than `m.self` is drawn as a plain pin, never with the sender's avatar.
 - Live location (MSC3672): a state event `org.matrix.msc3672.beacon_info` whose state key is the sharer's own Matrix ID, with `{"description", "timeout", "live": true, "org.matrix.msc3488.ts", "org.matrix.msc3488.asset"}` (`timeout` in milliseconds: 900000, 3600000 or 28800000), and position events `org.matrix.msc3672.beacon` with `org.matrix.msc3488.location`, `org.matrix.msc3488.ts` and an `m.reference` relation to the beacon info. Stop sends a new `beacon_info` with `live: false`.
 - The stable names are `m.location`, `m.asset`, `m.ts`, `m.beacon_info` and `m.beacon`; matrix-rust-sdk doesn't read the last two, an accepted gap.
 - The viewer's name is the sharer's room member name, else the beacon info's `description`, else the sharer's Matrix ID. "Live until" and the time left are its `org.matrix.msc3488.ts` plus `timeout`; "Updated" is the latest position's `org.matrix.msc3488.ts`.
