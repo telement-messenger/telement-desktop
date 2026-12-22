@@ -80,14 +80,17 @@ describe("RecordingRowView", () => {
     it.each([
         ["with large text in a default window", 586, "24px"],
         ["in a narrow thread", 420, "16px"],
-    ])("keeps the hint clear of the length and the round button %s", (_where, width, rootFontSize) => {
+    ])("ends the hint in an ellipsis, clear of the length and the round button, %s", (_where, width, rootFontSize) => {
         document.documentElement.style.fontSize = rootFontSize;
         onTestFinished(() => {
             document.documentElement.style.fontSize = "";
         });
         const row = renderRow(locked, width);
         const hintBox = getHint(row).getBoundingClientRect();
+        const hintText = screen.getByText("Click outside of circle to cancel");
 
+        expect(hintText.scrollWidth).toBeGreaterThan(hintText.clientWidth);
+        expect(getComputedStyle(hintText).textOverflow).toBe("ellipsis");
         expect(hintBox.left).toBeGreaterThan(screen.getByText("0:05,42").getBoundingClientRect().right);
         expect(hintBox.right).toBeLessThanOrEqual(row.getBoundingClientRect().right - 83);
     });

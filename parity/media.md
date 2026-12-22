@@ -404,7 +404,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - Devices: the camera and microphone chosen in Settings › Voice & video, 512 × 512 at 30fps, with the user's automatic gain, echo cancellation and noise suppression settings.
 - Warm-up: cameras send dark first frames, so recording (and the timer) starts after 10 frames, or after 1 second.
 - Stage: a 264px circle (shadow `0 6px 24px rgb(0 0 0 / 22%)`, gray (`bg-subtle-secondary`) until the picture arrives), centered on the chat's timeline above the composer. A 4px accent ring with round caps, 4.5px outside the circle, fills clockwise from the top over 60 seconds (hidden at 0). The live picture is mirrored; the recording isn't. The stage is an image named `Camera preview`.
-- Everything behind it but the composer is dimmed with the dialog backdrop color, fading in over 0.2s (no fade with reduced motion). Dialogs show over the camera.
+- Everything behind it but the composer, and a call in the room, is dimmed with the dialog backdrop color, fading in over 0.2s (no fade with reduced motion). Dialogs show over the camera.
 - Limit: at 60 seconds the recording stops and waits as if locked: the ring is full, the circle shows the first recorded frame, and the round button is Send. Nothing is sent by itself.
 - Locked: the live picture stays, with no playback before sending, as in Telegram for macOS. The hint reads `Click outside of circle to cancel`; a click elsewhere asks `Discard this video message?`; Escape cancels and Enter sends.
 - A recording shorter than 0.5 seconds is thrown away with the `Hold longer to record` toast (TL-CMP-011).

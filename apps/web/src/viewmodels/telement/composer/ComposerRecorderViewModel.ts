@@ -7,6 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import { type IEventRelation, type MatrixClient, type MatrixEvent, type Room } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
+import { CallState } from "matrix-js-sdk/src/webrtc/call";
 import {
     BaseViewModel,
     RecordMode,
@@ -23,7 +24,11 @@ import { SettingLevel } from "../../../settings/SettingLevel";
 import { PlaybackManager } from "../../../audio/PlaybackManager";
 import { RecordingState } from "../../../audio/VoiceRecording";
 import { type VoiceMessageRecording } from "../../../audio/VoiceMessageRecording";
+import { type Call } from "../../../models/Call";
+import { CallStore, CallStoreEvent } from "../../../stores/CallStore";
 import { VoiceRecordingStore } from "../../../stores/VoiceRecordingStore";
+import { LegacyCallHandlerEvent } from "../../../LegacyCallHandler";
+import { SDKContextClass } from "../../../contexts/SDKContextClass";
 import Modal from "../../../Modal";
 import ErrorDialog from "../../../components/views/dialogs/ErrorDialog";
 import { type TimelineRenderingType } from "../../../contexts/RoomContext";
@@ -147,6 +152,17 @@ export class ComposerRecorderViewModel
             modeAnnouncement: undefined,
         });
         this.disposables.track(() => this.tearDown());
+        // Answering a call doesn't always take the user away from this composer
+        this.disposables.trackListener(
+            SDKContextClass.instance.legacyCallHandler,
+            LegacyCallHandlerEvent.CallState,
+            (_roomId, state) => {
+                if (state === CallState.CreateAnswer) this.onCallAnswered();
+            },
+        );
+        this.disposables.trackListener(CallStore.instance, CallStoreEvent.ConnectedCalls, (calls, before) => {
+            if ((calls as Set<Call>).size > (before as Set<Call>).size) this.onCallAnswered();
+        });
     }
 
     private static storedMode(): RecordMode {
@@ -677,9 +693,13 @@ export class ComposerRecorderViewModel
         this.snapshot.merge(ComposerRecorderViewModel.idleSnapshot(this.mode));
     }
 
+    private onCallAnswered(): void {
+        if (this.snapshot.current.recording) this.tearDown();
+    }
+
     private tearDown(): void {
         if (this.modeHintTimer) clearTimeout(this.modeHintTimer);
-        // A voice recording stays, as Element's tile keeps it for when the user comes back to the room
+        // A voice recording stays, as Element's tile keeps it for review
         void this.takeVoiceRecording()?.stop();
         this.reset();
     }

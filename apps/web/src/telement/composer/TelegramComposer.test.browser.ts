@@ -36,6 +36,7 @@ import threadPanelStyles from "../../../res/css/views/right_panel/_ThreadPanel.p
 import replyPreviewStyles from "../../../res/css/views/rooms/_ReplyPreview.pcss?raw";
 import emojiButtonStyles from "../../../res/css/views/rooms/_EmojiButton.pcss?raw";
 import voiceRecordComposerTileStyles from "../../../res/css/views/rooms/_VoiceRecordComposerTile.pcss?raw";
+import legacyCallViewForRoomStyles from "../../../res/css/views/voip/_LegacyCallViewForRoom.pcss?raw";
 import playbackContainerStyles from "../../../res/css/views/audio_messages/_PlaybackContainer.pcss?raw";
 import waveformStyles from "../../../res/css/views/audio_messages/_Waveform.pcss?raw";
 import accessibleButtonStyles from "../../../res/css/views/elements/_AccessibleButton.pcss?raw";
@@ -124,6 +125,7 @@ describe("Telegram composer buttons", () => {
             ${toBrowserCss(editorStyles, commonStyles, fontSizes)}
             ${toBrowserCss(telegramComposerStyles, commonStyles, fontSizes)}
             ${toBrowserCss(videoNotesStyles, lightTheme)}
+            ${toBrowserCss(legacyCallViewForRoomStyles, lightTheme)}
             ${toBrowserCss(threadPanelStyles, fontSizes, lightTheme)}
             ${toBrowserCss(replyPreviewStyles, commonStyles)}
         `;
@@ -178,6 +180,35 @@ describe("Telegram composer buttons", () => {
         const covered = [".mx_AttachButton", ".mx_SendMessageComposer", ".mx_MessageComposer_button"];
         expect(covered.map(visibility)).toEqual(["hidden", "hidden", "hidden"]);
         expect([".mx_RecordButton button", ".mx_RecordingRow"].map(visibility)).toEqual(["visible", "visible"]);
+    });
+
+    it("dims the chat behind the camera of a video message, but not a call in the room, whose buttons work", () => {
+        document.body.innerHTML = `
+            <div class="cpd-theme-light mx_RoomView" style="display: flex; flex-direction: column; height: 400px">
+                <div class="mx_AuxPanel">
+                    <div class="mx_AppsDrawer" style="height: 40px"></div>
+                    <div class="mx_LegacyCallViewForRoom">
+                        <div class="mx_LegacyCallViewForRoom_ResizeWrapper">
+                            <div class="mx_LegacyCallView"><button>Hang up</button></div>
+                        </div>
+                    </div>
+                </div>
+                <main style="flex: 1"></main>
+                <div class="mx_MessageComposer">
+                    <div class="mx_MessageComposer_wrapper">
+                        <span class="mx_RecordButton mx_RecordButton_camera"></span>
+                    </div>
+                </div>
+            </div>
+        `;
+        const pressedAt = (selector: string): Element | null => {
+            const pressed = box(selector);
+            return document.elementFromPoint(pressed.left + 5, middle(pressed));
+        };
+
+        expect(pressedAt("main")).toBe(document.querySelector(".mx_MessageComposer"));
+        expect(pressedAt(".mx_AppsDrawer")).toBe(document.querySelector(".mx_MessageComposer"));
+        expect(pressedAt(".mx_LegacyCallView button")).toBe(document.querySelector(".mx_LegacyCallView button"));
     });
 
     it("keeps the formatting button's 24px icon on a control-sized target, like the other composer buttons", () => {

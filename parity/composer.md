@@ -377,7 +377,8 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
     - the disc follows the pointer leftward;
     - a lock capsule stands above the disc, its bottom 135px above the disc's center: 32px wide, 56px tall, canvas color, 1px gray border, light shadow (0 1px 4px, black at 12%). It holds a 20px accent lock 6px from its top and a 16px gray up chevron. Dragging up raises the lock with the pointer while the capsule closes from below to 32px and the chevron fades out by halfway.
 - Releasing sends. Dragging 120px left cancels (Telegram for macOS cancels by releasing outside the button). Dragging 100px up locks. Escape cancels at any point, and so does losing the pointer.
-- Locked: the round button becomes Send ("Send voice message" or "Send video message", 32px glyph). A click anywhere else asks "Discard this voice message?" or "Discard this video message?" with a red "Discard". Escape cancels and Enter sends, wherever the focus is, except while that question is open. A locked voice recording also has Stop (TL-CMP-013).
+- Locked: the round button becomes Send ("Send voice message" or "Send video message", 32px glyph). A click anywhere else asks "Discard this voice message?" or "Discard this video message?" with a red "Discard". Escape cancels and Enter sends, wherever the focus is, except while that question is open. A locked voice recording also has Stop (TL-CMP-013), where Enter stops it for review.
+- A call's buttons, in the toast of an incoming call and in a legacy call's view, take their own click and Enter while a recording is locked, without the question. Answering then keeps a voice recording for review and throws a video message away.
 - Enter or Space on the focused button starts a locked recording at once; Enter sends it only when pressed again, not while it is still held.
 - A held recording let go before anything was recorded, or under 0.5s, sends nothing and shows one toast, "Hold longer to record", for 3s; pressing again extends it. A locked recording under 0.5s sends nothing, silently.
 - Video messages stop at 60 seconds and wait, as if locked, for Send or a discard (TL-MED-013). A locked video has no preview.
@@ -610,7 +611,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 **Behavior:**
 
 - A key is offered, first to last, to:
-    1. a running recording, wherever the focus is: Escape cancels, Enter sends a locked or stopped one (TL-CMP-011);
+    1. a running recording, wherever the focus is: Escape cancels, Enter sends a locked or stopped one, except on Stop and a call's buttons (TL-CMP-011);
     2. Element's autocomplete while it is open: its own arrows, Tab, Enter and Escape;
     3. sticker suggestions while they show and the focus is in the text field: arrows, Enter and Escape (TL-CMP-014);
     4. the composer:

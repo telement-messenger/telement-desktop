@@ -52,10 +52,13 @@ function useCameraPosition(anchor: React.RefObject<HTMLElement | null>, shown: b
     return position;
 }
 
+/** A ringing call's toast and the view of a call, whose buttons work while a recording is locked. */
+const CALL = ".mx_IncomingCallToast, .mx_IncomingLegacyCallToast, .mx_LegacyCallView";
+
 /**
  * The composer's record button, with the round button and lock over the composer's corner while recording and, for a
  * video message, the camera over the dimmed chat. While recording, Escape anywhere cancels; Enter sends a locked
- * recording and a click elsewhere asks whether to discard it.
+ * recording, except on Stop and a call's buttons, and a click elsewhere asks whether to discard it.
  */
 export function RecordButton({ vm }: Readonly<ComposerRecorderProps>): JSX.Element {
     const { recording, mode } = useViewModel(vm);
@@ -67,8 +70,14 @@ export function RecordButton({ vm }: Readonly<ComposerRecorderProps>): JSX.Eleme
         if (!recording) return;
         // Dialogs opened from here, such as the one asking to discard the recording, take their own clicks
         const isElsewhere = ({ target }: Event): boolean =>
-            !(target instanceof Element && (root.current?.contains(target) || target.closest(".mx_Dialog_wrapper")));
+            !(
+                target instanceof Element &&
+                (root.current?.contains(target) || target.closest(`.mx_Dialog_wrapper, ${CALL}`))
+            );
         const onKeyDown = (event: KeyboardEvent): void => {
+            // Send and Stop, the buttons beside the record button, act on their own click, as a call's do
+            const ownsEnter = `.mx_RecordButton button:not(.mx_MessageComposer_button), ${CALL}`;
+            if (event.key === "Enter" && event.target instanceof Element && event.target.closest(ownsEnter)) return;
             // The Enter that started the recording repeats while it is held
             if (!event.repeat && vm.onKeyDown(event.key)) {
                 event.preventDefault();

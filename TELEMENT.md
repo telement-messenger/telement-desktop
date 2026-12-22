@@ -483,7 +483,8 @@ Code: `apps/web/src/telement/video-notes/`, with the record button in `apps/web/
 - **Interface:** Telegram for macOS's where it has one, except that cancelling is Telegram mobile's drag to the left (Telegram for macOS cancels by letting go outside the round button) and a locked recording has no preview (Telegram for iOS and Android show one). A note playing with sound grows, as on Telegram for iOS.
 - **The record button** takes the send slot while the field is empty:
     - A click switches between voice (the default) and video, which each device remembers. Pressing and holding records, releasing sends, dragging left cancels, and dragging up locks, the lock rising with the pointer.
-    - A locked recording's round button is Send; a click anywhere else asks whether to discard it. Escape cancels and Enter sends it.
+    - A locked recording's round button is Send; a click anywhere else asks whether to discard it. Escape cancels and Enter sends it, but on Stop Enter stops it for review.
+    - A call's buttons work while a recording is locked: answering keeps a voice recording for review and throws a video message away.
     - Letting go before anything was recorded, or within half a second, sends nothing and shows "Hold longer to record".
     - A video message is 60 seconds at most. It then stops and waits, as if locked, for Send or a discard; nothing sends by itself.
     - From the keyboard, Enter or Space on the button starts a locked recording, and the arrow keys switch between voice and video.

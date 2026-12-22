@@ -52,6 +52,11 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
+/* A call in the room stays over the dimmed chat too, so that it can be answered, muted and hung up */
+.mx_RoomView:has(.mx_RecordButton_camera) .mx_LegacyCallView {
+    z-index: 1002;
+}
+
 @keyframes mx_VideoNoteDim {
     from {
         opacity: 0;

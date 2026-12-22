@@ -61,6 +61,9 @@ function renderInRoom(vm: ComposerRecorderViewModel): void {
         <main className="mx_RoomView_body">
             <div className="mx_RoomView_timeline" />
             <div className="mx_MessageComposer">
+                <div className="mx_IncomingCallToast">
+                    <button>Join</button>
+                </div>
                 <div className="mx_MessageComposer_row">
                     <button>Elsewhere</button>
                     <RecordButton vm={vm} />
@@ -120,6 +123,22 @@ describe("ComposerRecorder", () => {
         expect(vm.onKeyDown).toHaveBeenCalledWith("Enter");
     });
 
+    it("leaves Enter to Stop, Send and a call's buttons, but not to the button that started the recording", () => {
+        const vm = mockVm({ phase: RecordPhase.LOCKED, recording: true, stopLabel: "Stop recording" });
+        renderInRoom(vm);
+
+        for (const name of ["Stop recording", "Send video message", "Join"]) {
+            // Not prevented, so that the browser clicks the button
+            expect(fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" })).toBe(true);
+        }
+        expect(vm.onKeyDown).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(screen.getByRole("button", { name: "Join" }), { key: "Escape" });
+        expect(vm.onKeyDown).toHaveBeenCalledWith("Escape");
+        expect(fireEvent.keyDown(screen.getByRole("button", { name: "Video message" }), { key: "Enter" })).toBe(false);
+        expect(vm.onKeyDown).toHaveBeenLastCalledWith("Enter");
+    });
+
     it("doesn't take the Enter held down to start a recording for the one that sends it", () => {
         const vm = mockVm({ phase: RecordPhase.LOCKED, recording: true });
         renderInRoom(vm);
@@ -152,6 +171,21 @@ describe("ComposerRecorder", () => {
         fireEvent.click(screen.getByRole("button", { name: "Send video message" }));
 
         expect(vm.onSend).toHaveBeenCalledTimes(1);
+        expect(vm.onClickOutside).not.toHaveBeenCalled();
+    });
+
+    it("lets a call's buttons take their press and click while a recording is locked", () => {
+        const vm = mockVm({ phase: RecordPhase.LOCKED, recording: true });
+        renderInRoom(vm);
+        const join = screen.getByRole("button", { name: "Join" });
+        const onEvent = vi.fn();
+        join.addEventListener("pointerdown", onEvent);
+        join.addEventListener("click", onEvent);
+
+        fireEvent.pointerDown(join);
+        fireEvent.click(join);
+
+        expect(onEvent).toHaveBeenCalledTimes(2);
         expect(vm.onClickOutside).not.toHaveBeenCalled();
     });
 

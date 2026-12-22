@@ -9,13 +9,18 @@ Please see LICENSE files in the repository root for full details.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MatrixClient, MatrixEvent, type Room, THREAD_RELATION_TYPE } from "matrix-js-sdk/src/matrix";
+import { CallState } from "matrix-js-sdk/src/webrtc/call";
 import { RecordMode, RecordPhase } from "@element-hq/web-shared-components";
 import { stubClient, mkStubRoom } from "test-utils";
 
 import SettingsStore from "../../../settings/SettingsStore";
 import { SettingLevel } from "../../../settings/SettingLevel";
 import { PlaybackManager } from "../../../audio/PlaybackManager";
+import { type Call } from "../../../models/Call";
+import { CallStore, CallStoreEvent } from "../../../stores/CallStore";
 import { VoiceRecordingStore } from "../../../stores/VoiceRecordingStore";
+import { LegacyCallHandlerEvent } from "../../../LegacyCallHandler";
+import { SDKContextClass } from "../../../contexts/SDKContextClass";
 import Modal from "../../../Modal";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
 import { TimelineRenderingType } from "../../../contexts/RoomContext";
@@ -104,6 +109,10 @@ describe("ComposerRecorderViewModel", () => {
         await vi.advanceTimersByTimeAsync(0);
     }
 
+    function callState(state: CallState): void {
+        SDKContextClass.instance.legacyCallHandler.emit(LegacyCallHandlerEvent.CallState, room.roomId, state);
+    }
+
     async function hold(): Promise<void> {
         vm.onPressStart(100, 100);
         await vi.advanceTimersByTimeAsync(HOLD_MS);
@@ -121,6 +130,7 @@ describe("ComposerRecorderViewModel", () => {
         vi.spyOn(SettingsStore, "getValue").mockImplementation(((name: string) => {
             if (name === "VideoNotes.recordVideo") return recordVideo;
             if (name === "scrollToBottomOnMessageSent") return scrollOnSend;
+            if (name === "activeCallRoomIds") return [];
             return undefined;
         }) as typeof SettingsStore.getValue);
         vi.spyOn(SettingsStore, "setValue").mockImplementation(async (_name, _room, _level, value) => {
@@ -696,6 +706,16 @@ describe("ComposerRecorderViewModel", () => {
             expect(vm.getSnapshot().phase).toBe(RecordPhase.LOCKED);
         });
 
+        it("isn't needed once the user answers a call, which throws a video message away", async () => {
+            vm.onKeyboardStart();
+            await settle();
+
+            callState(CallState.CreateAnswer);
+
+            expect(recorders[0].cancel).toHaveBeenCalled();
+            expect(vm.getSnapshot()).toMatchObject({ phase: RecordPhase.IDLE, recording: false });
+        });
+
         it("is left alone while nothing is locked", () => {
             expect(vm.onClickOutside()).toBe(false);
         });
@@ -873,6 +893,25 @@ describe("ComposerRecorderViewModel", () => {
             expect(voice.stop).toHaveBeenCalled();
             expect(VoiceRecordingStore.instance.disposeRecording).not.toHaveBeenCalled();
             createVm();
+        });
+
+        it.each([
+            ["a legacy call", () => callState(CallState.CreateAnswer)],
+            [
+                "Element Call",
+                () => CallStore.instance.emit(CallStoreEvent.ConnectedCalls, new Set([{} as Call]), new Set()),
+            ],
+        ])("keeps a locked recording for review once the user answers %s", async (_call, answer) => {
+            vm.onKeyboardStart();
+            await settle();
+            callState(CallState.Ringing);
+            expect(vm.getSnapshot().phase).toBe(RecordPhase.LOCKED);
+
+            answer();
+
+            expect(voice.stop).toHaveBeenCalled();
+            expect(VoiceRecordingStore.instance.disposeRecording).not.toHaveBeenCalled();
+            expect(vm.getSnapshot()).toMatchObject({ phase: RecordPhase.IDLE, recording: false });
         });
     });
 });
