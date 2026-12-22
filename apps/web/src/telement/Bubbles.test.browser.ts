@@ -17,8 +17,7 @@ import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css
 import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
 import githubMarkdown from "github-markdown-css/github-markdown-light.css?raw";
 
-// The package's built bundle needs Node's `process`, so the views' DOM is written out below and their stylesheets are
-// loaded from source
+// The views' DOM is written out below, and their stylesheets are loaded from source
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
@@ -70,6 +69,10 @@ import { baselineOf } from "../test/telement/textMetrics";
 const timestamp = '<div class="slotTimestamp"><a class="mx_MessageTimestamp content">12:48</a></div>';
 const plain = (text: string): string => `<div class="mx_EventTile_body translate" dir="auto">${text}</div>`;
 
+/** The sender's name as DisambiguatedProfileView renders it where clicking it does something. */
+const name = (sender: string): string =>
+    `<div class="slotSender"><div role="button" tabindex="0" style="display: inline-block; overflow: hidden; text-overflow: ellipsis">${sender}</div></div>`;
+
 /** The padlock of a message from an unverified device, 14px square as E2ePadlock draws it. */
 const PADLOCK = '<div class="slotPadlock"><div class="mx_E2ePadlock" style="width: 14px; height: 14px"></div></div>';
 
@@ -82,6 +85,8 @@ interface TileOptions {
     lineClass?: string;
     /** The reactions row, which ends the bubble. */
     footer?: string;
+    /** The name that heads the bubble. */
+    sender?: string;
 }
 
 /** An EventTileView in the bubble layout, as the room timeline renders it. */
@@ -95,6 +100,7 @@ function tile(
         padlock = false,
         lineClass = "",
         footer,
+        sender,
     }: TileOptions = {},
 ): string {
     const states = [
@@ -109,7 +115,7 @@ function tile(
     return `
         <li class="root mx_EventTile layoutBubble ${states.join(" ")}" data-testid="event-tile">
             <div class="line mx_EventTile_line ${lineClass}">
-                ${timestamp}${padlock ? PADLOCK : ""}${replyChain}
+                ${timestamp}${sender ? name(sender) : ""}${padlock ? PADLOCK : ""}${replyChain}
                 <div class="slotBody">${body}</div>
                 ${footer ? `<div class="slotFooter">${footer}</div>` : ""}
             </div>
@@ -271,6 +277,16 @@ const FAILED_PICTURE = `
         <svg class="ImageBodyView_errorIcon" width="16" height="16"></svg>Error downloading image
     </span>
 `;
+
+/** A video, a sticker and a round video note that failed to load, as their views render them. */
+const failed = (className: string): string =>
+    `<span class="${className}"><svg width="16" height="16"></svg>Error</span>`;
+const FAILED_MEDIA: Array<[string, string]> = [
+    ["picture", FAILED_PICTURE],
+    ["video", failed("mx_MVideoBody VideoBodyView_root VideoBodyView_error")],
+    ["sticker", failed("mx_MImageBody")],
+    ["round video note", failed("mx_VideoNoteBody")],
+];
 
 /** Media or a card with the caption whose body markup is `body`, as MessageEvent's CaptionBody renders them. */
 function captionContent(media: string, body: string): string {
@@ -962,6 +978,27 @@ describe("Bubble layout", () => {
             },
         );
 
+        it("ends a long name at the media's width, over media whose top corners are square", () => {
+            render(captioned(PICTURE, "The view", { sender: "Konstantin Rozhdestvensky from the design team" }));
+            const [line] = all(".line");
+            const media = box(line.querySelector(".mx_ImageBody_container")!);
+            const heading = box(line.querySelector(".slotSender > *")!);
+
+            expect(box(line).width).toBe(media.width);
+            expect(heading.left).toBe(textBoxes(line.querySelector(".mx_EventTile_caption")!)[0].left);
+            expect(heading.right).toBeLessThanOrEqual(media.right - 12);
+            expect(topRadii(line.querySelector(".mx_EventTile_content")!)).toEqual([0, 0]);
+        });
+
+        it("starts the name level with the caption over a reply quote too", () => {
+            render(captioned(PICTURE, "The view", { sender: "Alice", reply: "Quoted message" }));
+            const [line] = all(".line");
+
+            expect(box(line.querySelector(".slotSender > *")!).left).toBe(
+                textBoxes(line.querySelector(".mx_EventTile_caption")!)[0].left,
+            );
+        });
+
         it("leaves a picture without a caption as it was: no bubble, rounded by 12 all round", () => {
             render(tile(PICTURE, { lineClass: "lineMedia lineTimestampOverMedia" }));
             const [line] = all(".line");
@@ -984,6 +1021,39 @@ describe("Bubble layout", () => {
             expect(tail.content).not.toBe("none");
             expect(tail.backgroundColor).toBe(tokenColor(color, line));
             expect(own ? tail.right : tail.left).toBe("-6px");
+        });
+    });
+
+    describe("media that failed to load, without a caption", () => {
+        // The time is in the body's slot, as EventTileView puts it over media
+        const failedTile = (media: string, options: TileOptions): string =>
+            tile(`${media}${timestamp}`, { ...options, lineClass: "lineMedia lineTimestampOverMedia" }).replace(
+                timestamp,
+                "",
+            );
+
+        it.each(FAILED_MEDIA.flatMap(([kind, media]) => [false, true].map((own) => [kind, own, media] as const)))(
+            "has the plain time after the text in place of a %s, level with it (own: %s)",
+            (_kind, own, media) => {
+                render(failedTile(media, { own }));
+                const [line] = all(".line");
+                const text = textBoxes(line.querySelector(".slotBody > span")!)[0];
+                const time = timeOf(line);
+
+                expect(getComputedStyle(line.querySelector(".slotTimestamp")!).backgroundColor).toBe(
+                    "rgba(0, 0, 0, 0)",
+                );
+                expect(time.left).toBeGreaterThanOrEqual(text.right);
+                expect(Math.abs((time.top + time.bottom) / 2 - (text.top + text.bottom) / 2)).toBeLessThanOrEqual(1);
+            },
+        );
+
+        it("keeps the badge over a video that loaded", () => {
+            render(failedTile(VIDEO, {}));
+
+            expect(getComputedStyle(document.querySelector(".slotTimestamp")!).backgroundColor).toBe(
+                "rgba(0, 0, 0, 0.55)",
+            );
         });
     });
 
@@ -1155,6 +1225,16 @@ describe("Bubble layout", () => {
                 }
             },
         );
+
+        it.each(CARDS)("start the name above %s where a text bubble's is", (_name, body) => {
+            render(tile(plain("Hello"), { sender: "Alice" }), tile(body, { sender: "Alice", lineClass: "lineMedia" }));
+            const [text, card] = all(".line").map((line) => {
+                const { left, top } = box(line.querySelector(".slotSender > *")!);
+                return [left - box(line).left, top - box(line).top];
+            });
+
+            expect(card).toEqual(text);
+        });
 
         it.each(CARDS)("keep a reply quote above %s at a text bubble's inset", (_name, body) => {
             render(tile(body, { lineClass: "lineMedia", reply: "<blockquote>Are you coming?</blockquote>" }));
@@ -1436,6 +1516,60 @@ describe("Bubble layout", () => {
             expect(bubble.right - time.right).toBe(12);
             expect(overlaps(showMore, time)).toBe(false);
         });
+    });
+
+    describe("the focus ring", () => {
+        const href = 'href="https://telegram.org"';
+
+        it("is whole around the sender's name", async () => {
+            render(tile(plain("Hello"), { sender: "Alice" }));
+            const { sides, ring } = await focusRingSides(document.querySelector<HTMLElement>(".slotSender > *")!);
+
+            expect(sides).toEqual([ring, ring, ring, ring]);
+        });
+
+        it.each([
+            ["short", "Telegram"],
+            ["cut short", "Telegram, a new era of messaging, ".repeat(20)],
+        ])("is whole around the box of a preview's %s title", async (_name, title) => {
+            render(
+                tile(
+                    `<div class="mx_EventTile_content"><div class="MediaPreviewTile_tile" style="width: 300px"><div class="MediaPreviewTile_below">
+                        <div class="MediaPreviewComponents_textContent"><div class="MediaPreviewComponents_header"><a ${href}>${title}</a></div></div>
+                    </div></div></div>`,
+                ),
+            );
+            const header = document.querySelector<HTMLElement>(".MediaPreviewComponents_header")!;
+            const { sides, ring } = await focusRingSides(header.querySelector("a")!, header);
+
+            expect(sides).toEqual([ring, ring, ring, ring]);
+        });
+
+        it.each(["layoutBubble", "layoutGroup"])(
+            "is whole around a message or a caption that is only a link, and around its edited marker (%s)",
+            async (layout) => {
+                const edited = `
+                    <div class="TextualBody_annotated"><span class="mx_EventTile_body"><a ${href}>telegram.org</a></span>
+                    <button type="button" class="TextualBody_annotation TextualBody_editedMarker">(edited)</button></div>`;
+                const tiles = [
+                    tile(
+                        `<div class="mx_MTextBody mx_EventTile_content TextualBody_root" data-event-layout="bubble">${edited}</div>`,
+                    ),
+                    captioned(PICTURE, "", {}, edited),
+                    captioned(FILE, "", {}, edited),
+                ].join("");
+                render(
+                    layout === "layoutBubble"
+                        ? tiles
+                        : tiles.replaceAll("layoutBubble", layout).replaceAll('layout="bubble"', 'layout="group"'),
+                );
+
+                for (const control of all(".mx_EventTile_body a, .TextualBody_editedMarker")) {
+                    const { sides, ring } = await focusRingSides(control);
+                    expect(sides).toEqual([ring, ring, ring, ring]);
+                }
+            },
+        );
     });
 
     describe("links", () => {

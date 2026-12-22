@@ -1338,7 +1338,7 @@ searchWords = (text) =>
 
 - A 2px ring in the focus color, 1px outside the element, following its corners. A component's own ring (inset or none) wins.
 - A focused message is marked by the selected band instead of a ring (TL-TML-023). A focused panel separator is drawn in the focus color.
-- Pictures, video posters, hidden media and the floating video note draw the ring inside themselves over the picture, in the page's focus color even in the user's own bubbles, with a 1px white line inside it so it shows on any picture; above a caption its top corners follow the bubble's.
+- Pictures, video posters, hidden media and the floating video note draw the ring inside themselves over the picture, in the page's focus color even in the user's own bubbles, with a 1px white line inside it so it shows on any picture; above a caption its top corners follow the bubble's, or are square under the sender's name.
 - Menu items draw the ring inside their highlight (TL-FND-035). The selected settings tab is ringed in white, a ring's width inside its plate.
 - Scroll areas, timelines and viewers that a click focused draw no ring at the next key press; the controls in them keep theirs.
 - A tab focused as its dialog opens (TL-FND-048) is ringed only if the keyboard opened the dialog.

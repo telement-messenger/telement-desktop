@@ -31,6 +31,17 @@
     text-decoration: underline;
 }
 
+/* The title's box has the link's focus ring, as it would cut the ring off around the link */
+.header:has(> a:focus-visible) {
+    outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
+    outline-offset: var(--cpd-border-width-1);
+    border-radius: var(--tl-radius-inline);
+}
+
+.header a:focus-visible {
+    outline: none;
+}
+
 .body {
     font-size: var(--cpd-font-size-body-sm);
     color: var(--cpd-color-text-secondary);

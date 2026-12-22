@@ -34,8 +34,10 @@ import {
     type TextualBodyViewModel,
     type TextualBodyViewSnapshot,
 } from "../body/TextualBodyView";
+import { DisambiguatedProfileView, type DisambiguatedProfileViewSnapshot } from "./DisambiguatedProfile";
 import previewStyles from "./EventPreviewView/EventPreviewView.module.css";
 import { TextualEventView, type TextualEventViewSnapshot } from "./TextualEventView";
+import { tokenColor } from "../../../../test/utils/styles";
 
 const renderState: EventTileViewProps["root"] = {
     id: "event-line-1",
@@ -1090,59 +1092,6 @@ describe("EventTileView add-reaction control", () => {
     });
 });
 
-describe("EventTileView bubble layout reactions", () => {
-    const reactionsSnapshot: ReactionsRowViewSnapshot = {
-        ariaLabel: "Reactions",
-        isVisible: true,
-        showAddReactionButton: true,
-        addReactionButtonLabel: "Add reaction",
-        addReactionButtonVisible: true,
-    };
-
-    const renderAddReactionButton = (isOwnEvent: boolean, line?: EventTileViewLine): HTMLElement => {
-        const vm = new MockViewModel<ReactionsRowViewSnapshot>(reactionsSnapshot);
-        const { getByRole } = render(
-            <EventTileView
-                {...createProps({
-                    root: { ...renderState, state: { ...renderState.state, hasReply: false, isOwnEvent } },
-                    line,
-                    slots: {
-                        body: <span data-testid="body">Body</span>,
-                        footer: (
-                            <ReactionsRowView vm={vm}>
-                                <button type="button">Reaction</button>
-                            </ReactionsRowView>
-                        ),
-                    },
-                })}
-            />,
-            { presentation: { layout: "bubble" } },
-        );
-
-        return getByRole("button", { name: "Add reaction" });
-    };
-
-    it("moves the add-reaction control ahead of the reactions under your own picture", () => {
-        // The reactions under a message without a bubble end where it does for your own messages, so an add-reaction
-        // control left at the end of the row reserves space between the reactions and the picture's edge even while it
-        // is hidden.
-        expect(getComputedStyle(renderAddReactionButton(true, { media: true, timestampOverMedia: true })).order).toBe(
-            "-1",
-        );
-    });
-
-    it.each([true, false])(
-        "keeps the add-reaction control after the reactions inside a bubble (own: %s)",
-        (isOwnEvent) => {
-            // In a bubble the reactions start at the bubble's start for everyone, as in Telegram
-            const button = renderAddReactionButton(isOwnEvent);
-
-            expect(button.closest(`.${styles.line}`)).not.toBeNull();
-            expect(getComputedStyle(button).order).toBe("0");
-        },
-    );
-});
-
 describe("EventTileView placement", () => {
     const PIXEL_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=";
     const timestamp = <span>23:59</span>;
@@ -1155,6 +1104,16 @@ describe("EventTileView placement", () => {
             </div>
         </div>
     );
+    /** The sender's name, as the app draws it. */
+    const profile = (displayName: string): React.ReactElement => (
+        <DisambiguatedProfileView
+            vm={new MockViewModel<DisambiguatedProfileViewSnapshot>({ displayName, emphasizeDisplayName: true })}
+        />
+    );
+    const nameBox = (): DOMRect =>
+        screen.getByTestId("event-tile-slot-sender").firstElementChild!.getBoundingClientRect();
+    const padlock = <span style={{ display: "inline-block", width: 14, height: 14 }} />;
+    const messageBox = (): DOMRect => document.querySelector(".mx_EventTile_content")!.getBoundingClientRect();
     const editedTextBody = (text: string): React.ReactElement => (
         <TextualBodyView
             vm={
@@ -1489,17 +1448,29 @@ describe("EventTileView placement", () => {
             expect(text.top - quote.bottom).toBeCloseTo(4, 1);
         });
 
-        it("heads someone else's bubble with their name, level with its text", () => {
-            renderTiles("bubble", {
-                slots: { sender: <span data-testid="sender">Alice</span>, body: textBody("Hello") },
-            });
+        it("heads someone else's bubble with their name, level with its text, on a line of its height 2px above it", () => {
+            renderTiles("bubble", { slots: { sender: profile("Alice"), body: textBody("Hello") } });
+            const line = screen.getByTestId("event-tile-line");
             const text = lastLineOf(document.querySelector(".mx_EventTile_body")!);
-            const sender = screen.getByTestId("sender");
-            const name = sender.getBoundingClientRect();
+            const name = nameBox();
 
-            expect(sender.closest('[data-testid="event-tile-line"]')).not.toBeNull();
+            expect(line).toContainElement(screen.getByText("Alice"));
             expect(name.left).toBeCloseTo(text.left, 1);
-            expect(name.bottom).toBeLessThanOrEqual(text.top);
+            expect(name.height).toBeCloseTo(20, 1);
+            expect(name.top - line.getBoundingClientRect().top).toBeCloseTo(8, 1);
+            expect(messageBox().top - name.bottom).toBeCloseTo(2, 1);
+        });
+
+        it("keeps a padlock beside the message under the name", () => {
+            renderTiles("bubble", {
+                slots: { sender: profile("Alice"), padlock, body: textBody("From an unverified device") },
+            });
+            const padlockBox = screen.getByTestId("event-tile-slot-padlock").getBoundingClientRect();
+            const message = messageBox();
+
+            expect(message.top - nameBox().bottom).toBeCloseTo(2, 1);
+            expect(padlockBox.top).toBeCloseTo(message.top, 1);
+            expect(padlockBox.right).toBeLessThanOrEqual(message.left);
         });
 
         describe("in a run of one sender's messages", () => {
@@ -1740,7 +1711,6 @@ describe("EventTileView placement", () => {
     const middle = (box: DOMRect): number => (box.top + box.bottom) / 2;
     const lineBox = (): DOMRect => screen.getByTestId("event-tile-line").getBoundingClientRect();
     const rowBox = (): DOMRect => screen.getByRole("toolbar", { name: "Reactions" }).getBoundingClientRect();
-    const messageBox = (): DOMRect => document.querySelector(".mx_EventTile_content")!.getBoundingClientRect();
     const lastChipBox = (): DOMRect => screen.getAllByTestId("chip").at(-1)!.getBoundingClientRect();
 
     describe("reactions in the bubble layout", () => {
@@ -1830,16 +1800,16 @@ describe("EventTileView placement", () => {
         it("keeps a padlock beside the message, with the reactions under both", () => {
             renderTiles("bubble", {
                 slots: {
-                    padlock: <span data-testid="padlock" style={{ display: "inline-block", width: 14, height: 14 }} />,
+                    padlock,
                     body: textBody("From an unverified device"),
                     footer: reactions(1),
                 },
             });
-            const padlock = screen.getByTestId("event-tile-slot-padlock").getBoundingClientRect();
+            const padlockBox = screen.getByTestId("event-tile-slot-padlock").getBoundingClientRect();
             const message = messageBox();
 
-            expect(padlock.top).toBeCloseTo(message.top, 1);
-            expect(padlock.right).toBeLessThanOrEqual(message.left);
+            expect(padlockBox.top).toBeCloseTo(message.top, 1);
+            expect(padlockBox.right).toBeLessThanOrEqual(message.left);
             expect(rowBox().left - lineBox().left).toBeCloseTo(12, 1);
             expect(rowBox().top).toBeGreaterThanOrEqual(message.bottom);
         });
@@ -1922,6 +1892,21 @@ describe("EventTileView placement", () => {
                 );
             },
         );
+
+        it("keeps the name above another person's emoji where a bubble's is, with the badge still beside the emoji", () => {
+            renderTiles(
+                "bubble",
+                { slots: { body: emojiBody("👍") } },
+                { slots: { sender: profile("Konstantin Rozhdestvensky"), body: emojiBody("👍") } },
+            );
+            const [plain, named] = screen
+                .getAllByTestId("event-tile-line")
+                .map((element) => element.getBoundingClientRect());
+
+            expect(nameBox().width).toBeGreaterThan(named.width);
+            expect(nameBox().left - named.left).toBeCloseTo(13, 1);
+            expect(named.width).toBeCloseTo(plain.width, 1);
+        });
 
         it("ends right-to-left emoji with the badge on the left", () => {
             renderTiles("bubble", { slots: { body: emojiBody("👍") } });
@@ -2076,12 +2061,9 @@ describe("EventTileView placement", () => {
 
         it("draws the pin in the time's secondary color", () => {
             renderTiles("bubble", { slots: { body: textBody("Hello"), pin } });
-            const probe = document.createElement("span");
-            probe.style.color = "var(--cpd-color-text-secondary)";
-            screen.getByTestId("event-tile-line").append(probe);
 
             expect(getComputedStyle(screen.getByTestId("event-tile-slot-pin")).color).toBe(
-                getComputedStyle(probe).color,
+                tokenColor("--cpd-color-text-secondary", screen.getByTestId("event-tile-line")),
             );
         });
 
@@ -2161,7 +2143,10 @@ describe("EventTileView placement", () => {
 });
 
 describe("EventTileView bubble layout decryption failure", () => {
-    const renderDecryptionFailure = (replyChain?: React.ReactNode): void => {
+    const renderDecryptionFailure = (
+        replyChain?: React.ReactNode,
+        slots?: Partial<EventTileViewProps["slots"]>,
+    ): void => {
         render(
             <EventTileView
                 {...createProps({
@@ -2173,6 +2158,7 @@ describe("EventTileView bubble layout decryption failure", () => {
                         padlock: <span data-testid="padlock" style={{ display: "block", width: 14, height: 14 }} />,
                         replyChain,
                         body: <div data-testid="body">Unable to decrypt message</div>,
+                        ...slots,
                     },
                 })}
             />,
@@ -2200,6 +2186,32 @@ describe("EventTileView bubble layout decryption failure", () => {
         expect(body.top).toBeGreaterThan(reply.bottom);
         expect(body.left).toBeGreaterThan(shield.right);
         expect(shield.top + shield.height / 2).toBeCloseTo(body.top + body.height / 2, 0);
+    });
+
+    it.each([
+        ["with a shield", {}],
+        ["without one, as in a thread", { padlock: undefined }],
+    ])("stacks the name, a quoted reply, the message %s and its reactions", (_name, slots) => {
+        renderDecryptionFailure(<div data-testid="reply">Quoted message</div>, {
+            sender: <span data-testid="sender">Alice</span>,
+            footer: <span data-testid="footer">Reactions</span>,
+            ...slots,
+        });
+        const [sender, reply, body, footer] = ["sender", "reply", "body", "footer"].map((testId) =>
+            screen.getByTestId(testId).getBoundingClientRect(),
+        );
+
+        expect(reply.top).toBeGreaterThanOrEqual(sender.bottom);
+        expect(body.top).toBeGreaterThanOrEqual(reply.bottom);
+        expect(footer.top).toBeGreaterThanOrEqual(body.bottom);
+    });
+
+    it("puts reactions under a message without a name or a quoted reply", () => {
+        renderDecryptionFailure(undefined, { footer: <span data-testid="footer">Reactions</span> });
+
+        expect(screen.getByTestId("footer").getBoundingClientRect().top).toBeGreaterThanOrEqual(
+            screen.getByTestId("body").getBoundingClientRect().bottom,
+        );
     });
 
     it("lays out a message without a shield like any other bubble, as in ThreadView", () => {

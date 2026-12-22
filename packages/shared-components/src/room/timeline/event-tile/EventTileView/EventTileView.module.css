@@ -266,7 +266,7 @@
     margin-block-end: 0;
 }
 
-.root .line.lineTimestampOverMedia .slotBody > .slotTimestamp,
+.root .line.lineTimestampOverMedia .slotBody:where(:not(:has(> span > svg))) > .slotTimestamp,
 .root.layoutBubble .line:has(> .slotBody :global(.mx_MLocationBody_map)) > .slotTimestamp,
 .root.layoutBubble:not(.stateHasReply)
     .line:not(.lineEmote, .lineMedia):has(> .slotBody > :global(.mx_EventTile_content) :global(.mx_EventTile_bigEmoji))
@@ -299,10 +299,56 @@
     inset-inline-end: calc(var(--cpd-space-2x) + var(--event-tile-body-padding, 1px));
 }
 
+/* Telement: a picture, video, sticker or round video note that failed to load is a line of text, a span that starts with
+   an icon, so its time is a text's: plain, in a column at the line's end. In bubbles it is laid out like the text of a
+   map that failed to load. */
+.root:not(.layoutIrc) .line.lineTimestampOverMedia:has(> .slotBody > span > svg) {
+    padding-inline-end: var(--event-tile-timestamp-gutter);
+
+    > .slotBody {
+        position: static;
+
+        > span {
+            vertical-align: top;
+        }
+
+        > .slotTimestamp > * {
+            font: var(--cpd-font-body-xs-regular);
+        }
+    }
+
+    .layoutBubble & {
+        padding-inline-start: var(--event-tile-bubble-padding-inline);
+
+        > .slotBody > .slotTimestamp {
+            inset-block-end: 0;
+            align-items: center;
+        }
+    }
+}
+
 .root.stateInfo {
     padding-top: 0;
     font-size: var(--cpd-font-size-body-sm);
     color: var(--cpd-color-text-secondary);
+}
+
+/* Telement: text and captions clip what overflows them 3px out, so that the focus ring of a link or of the edited marker
+   at their edge shows whole. Unlike the hidden overflow this replaces, clipping doesn't contain floats or let the text
+   shrink. What holds a caption and its media in a bubble clips them in its own way (below). */
+.root:is(.layoutGroup, .layoutBubble):not(.stateInfo)
+    .line:not(.layoutBubble > .lineMedia)
+    > .slotBody
+    > :global(.mx_EventTile_content):not(:global(.mx_EditMessageComposer), :global(.mx_EditWysiwygComposer)),
+.root:is(.layoutGroup, .layoutBubble)
+    .line
+    > .slotBody
+    > :global(.mx_EventTile_content)
+    > :global(.mx_EventTile_caption) {
+    display: flow-root;
+    min-inline-size: 0;
+    overflow: clip !important;
+    overflow-clip-margin: 3px;
 }
 
 /* An informational row's time digits are centered on the text at every font size: trimmed to them, the time has padding
@@ -1135,7 +1181,7 @@
        the time stands on its baseline, which is the summary's, rather than below it */
     .line:not(:has(> .slotFooter:not(:empty))):has(> .slotBody > :global(.mx_MPollBody)) > .slotTimestamp {
         align-items: baseline;
-        font-size: 0.75rem;
+        font-size: var(--cpd-font-size-body-sm);
 
         &::before {
             content: "\200b";
@@ -1216,10 +1262,8 @@
             overflow: clip;
         }
 
-        /* The thread timeline puts an empty file body under the media, which the gap would turn into space. */
         > .slotBody > :global(.mx_EventTile_content) > :is(:global(.mx_ImageBody), :global(.mx_MVideoBody)) {
             --MBody-border-radius: 0;
-            --image-body-content-gap: 0;
             align-items: center;
             margin-block-end: 0;
         }
@@ -1308,12 +1352,35 @@
             background: var(--event-tile-bubble-self-background);
         }
 
+        /* The name is padded like the caption and ends at the media's width too. The media under it is away from the
+           bubble's top corners. */
+        > .slotSender {
+            contain: inline-size;
+            margin-block-start: var(--event-tile-bubble-padding-block);
+            margin-inline: var(--event-tile-bubble-padding-inline);
+        }
+
+        &:has(> .slotSender) {
+            --event-tile-media-ring-start-start-radius: 0;
+            --event-tile-media-ring-start-end-radius: 0;
+
+            > .slotBody > :global(.mx_EventTile_content) {
+                border-start-start-radius: 0;
+                border-start-end-radius: 0;
+            }
+        }
+
         /* Under a reply quote the media is inset like the quote, and the quote wraps within the media's width too. */
         .stateHasReply & {
             padding: var(--event-tile-bubble-padding-block) var(--event-tile-bubble-padding-inline);
 
             --event-tile-media-ring-start-start-radius: initial;
             --event-tile-media-ring-start-end-radius: initial;
+
+            > .slotSender {
+                margin-block-start: 0;
+                margin-inline: 0;
+            }
 
             > .slotReplyChain > * {
                 contain: inline-size;
@@ -1418,7 +1485,8 @@
             margin-block-start: var(--event-tile-bubble-padding-block);
         }
 
-        /* A caption, a reply quote and reactions keep a text bubble's inset. */
+        /* The name, a caption, a reply quote and reactions keep a text bubble's inset. */
+        > .slotSender,
         > .slotBody > :global(.mx_EventTile_content) > :global(.mx_EventTile_caption),
         > .slotReplyChain > *,
         > .slotFooter {
@@ -1622,18 +1690,16 @@
         /* Level with the text, which the body pads by 1px */
         padding-inline: var(--event-tile-body-padding, 1px);
         max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
         /* A row of its own where the line is a grid */
         grid-column: 1 / -1;
         /* 2px over what comes under it, as in Telegram, rather than the line's gap between its parts */
         margin-block-end: calc(var(--cpd-space-0-5x) - var(--event-tile-bubble-gap));
     }
 
-    /* A captioned picture's bubble has no padding of its own, so the name takes a text bubble's. */
-    .lineMedia > .slotSender {
-        padding: var(--event-tile-bubble-padding-block) var(--event-tile-bubble-padding-inline) 0;
+    .line > .slotSender > * {
+        white-space: nowrap;
+        /* On the baseline, its box would leave room for descenders under it */
+        vertical-align: top;
     }
 
     /* Slots. Keep the bubble body content as a direct flex item, matching the
@@ -1777,7 +1843,7 @@
 
     /* A padlock stays beside the message, in a column of its own, rather than on a line above it. */
     &:not(.stateHasReply, .stateEncryptionFailure)
-        .line:not(.lineMedia):has(> .slotFooter:not(:empty)):has(> .slotPadlock) {
+        .line:not(.lineMedia):has(> .slotSender, > .slotFooter:not(:empty)):has(> .slotPadlock) {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
     }
@@ -1846,14 +1912,10 @@
         inset-inline-end: 0;
     }
 
-    /* Under your own message without a bubble the reactions end where it does, so the reactions row puts its
-       add-reaction control at the start. Left at the end it reserves space between the reactions and the message's
-       edge even while hidden, and the reactions stop short of it. In a bubble they start at its start, as in
+    /* Under your own message without a bubble the reactions end where it does. In a bubble they start at its start, as in
        Telegram. */
     &.stateOwnEvent > .slotFooter {
         justify-content: flex-end;
-
-        --event-tile-reactions-add-button-order: -1;
     }
 
     &.stateOwnEvent .slotThreadInfo {
@@ -2016,12 +2078,6 @@
                 background-color: var(--tl-color-bg-bubble-own-text-selection);
                 color: var(--tl-color-on-bubble-own);
             }
-
-            /* A mention is a white pill here, so the person icon of someone who isn't in the room takes the bubble's
-               color, as the pill's name does */
-            :global(.mx_Pill) {
-                --cpd-color-text-secondary: var(--event-tile-bubble-self-background);
-            }
         }
 
         /* The reply quote's sender, line and text are all white, as in Telegram */
@@ -2058,6 +2114,7 @@
                 :global(.mx_TextualBody_urlPreviews)
             ) {
             --cpd-color-text-secondary: var(--tl-color-on-bubble-own);
+            --tl-color-text-secondary-on-pressed: var(--tl-color-on-bubble-own);
             --cpd-color-icon-secondary: var(--tl-color-on-bubble-own);
         }
 
@@ -2274,6 +2331,18 @@
             inset-inline-end: 0;
         }
 
+        /* The name is above the emoji, level with other names, and as wide as it needs without widening their box, whose
+           end the badge is at. */
+        > .slotSender {
+            inline-size: 0;
+            padding-inline-start: calc(var(--event-tile-bubble-padding-inline) + var(--event-tile-body-padding, 1px));
+        }
+
+        > .slotSender > * {
+            width: max-content;
+            max-width: var(--event-tile-bubble-line-max-width);
+        }
+
         /* The badge is 20px tall, centered on the reactions' 24px row */
         &:has(> .slotFooter:not(:empty)) > .slotTimestamp {
             inset-block-end: var(--cpd-space-0-5x);
@@ -2448,11 +2517,9 @@
             margin-inline: calc(14px + var(--event-tile-bubble-gap)) 0;
         }
 
-        /* Informational rows stay left-aligned even for own events. Keep the
-           reaction controls in their natural order, with add-reaction last. */
+        /* Informational rows stay left-aligned even for own events. */
         &.stateOwnEvent .slotFooter {
             justify-content: flex-start;
-            --event-tile-reactions-add-button-order: 0;
         }
 
         /* Text in a block of its own (TextualEventView and most other bodies) flows inline, so that the time can follow
@@ -2494,11 +2561,17 @@
         .line {
             display: grid;
             grid-template:
+                "sender sender" auto
                 "reply reply" auto
                 "shield body" auto
                 / auto 1fr;
-            /* The reply row is empty unless a reply is quoted, which keeps its own gap below. */
+            /* The rows of the name and of a quoted reply are empty without them, and both keep their own gap below. */
             row-gap: 0;
+        }
+
+        .line > .slotSender {
+            grid-area: sender;
+            margin-block-end: var(--cpd-space-0-5x);
         }
 
         .slotPadlock {
@@ -2507,7 +2580,11 @@
         }
 
         /* The body and reply slots have no box of their own here, so the areas go to what they hold. The body goes beside
-           the shield; without one, as in a thread, it keeps the first column. */
+           the shield; without one, as in a thread, it keeps the first column of the same row, the grid's last. */
+        .slotBody > * {
+            grid-row: -2;
+        }
+
         .slotPadlock ~ .slotBody > * {
             grid-area: body;
         }
@@ -2517,8 +2594,9 @@
             margin-block-end: var(--event-tile-bubble-gap);
         }
 
-        /* The grid's rows have no gap, so the reactions keep all of their 8px themselves. */
+        /* The grid's rows have no gap, so the reactions keep all of their 8px themselves, under the message. */
         .line > .slotFooter {
+            grid-row: -1;
             margin-block-start: var(--cpd-space-2x);
         }
 
@@ -2596,7 +2674,7 @@
     :is(:global(.cpd-theme-light), :global(.cpd-theme-dark)) :has(> [data-tl-wallpaper="gradient"]) {
         .root
             .line.lineTimestampOverMedia:has(
-                > .slotBody :is(:global(.mx_VideoNoteBody), :global(.mx_MStickerBody_wrapper))
+                > .slotBody :is(div:global(.mx_VideoNoteBody), :global(.mx_MStickerBody_wrapper))
             )
             .slotBody
             > .slotTimestamp,
@@ -3262,11 +3340,6 @@
         width: unset;
         margin-inline-start: auto;
         text-align: initial;
-    }
-
-    /* Slots. */
-    .slotBody {
-        --image-body-content-gap: 0;
     }
 
     /* States. */
