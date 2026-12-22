@@ -43,8 +43,6 @@ export class PlaybackManager {
 
     public destroyPlaybackInstance(playback: ManagedPlayback): void {
         this.instances = this.instances.filter((p) => p !== playback);
-        const entry = this.findShared(playback);
-        if (entry) this.eventPlaybacks.delete(entry[0]);
     }
 
     /**

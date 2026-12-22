@@ -9,16 +9,18 @@ Please see LICENSE files in the repository root for full details.
 
 import EventEmitter from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type MatrixClient, type MatrixEvent, MatrixEventEvent, RoomEvent } from "matrix-js-sdk/src/matrix";
+import { type MatrixClient, type MatrixEvent, MatrixEventEvent, type Room, RoomEvent } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 import { findLast } from "lodash";
 
 import { MessagePlayer, MessagePlayerEvent } from "./MessagePlayer";
 import { type Playback, PlaybackState } from "../../audio/Playback";
 import { PlaybackManager } from "../../audio/PlaybackManager";
+import { PlaybackQueue } from "../../audio/PlaybackQueue";
 import { MockedPlayback } from "../../audio/__mocks__";
 import { Action } from "../../dispatcher/actions";
 import defaultDispatcher from "../../dispatcher/dispatcher";
+import { UPDATE_EVENT } from "../../stores/AsyncStore";
 import { getMediaVisibility } from "../../utils/media/mediaVisibility";
 import { registerVideoNote } from "../video-notes/videoNotePlayback";
 import { playDetachedVideoNote } from "./playDetachedVideoNote";
@@ -108,6 +110,7 @@ describe("MessagePlayer", () => {
         vi.spyOn(PlaybackManager.instance, "acquireEventPlayback").mockImplementation(
             (eventId) => playbacks.get(eventId) as unknown as Playback | undefined,
         );
+        vi.spyOn(PlaybackQueue, "forRoom").mockReturnValue({ unsortedEnqueue: vi.fn() } as unknown as PlaybackQueue);
         vi.mocked(getMediaVisibility).mockReturnValue(true);
         const room = {
             name: "Trip to Lisbon",
@@ -222,6 +225,56 @@ describe("MessagePlayer", () => {
         expect(warn).toHaveBeenCalled();
         expect(createEventPlayback).not.toHaveBeenCalled();
         expect(player.track?.event).toBe(first);
+    });
+
+    it.each([
+        ["no view shows", false],
+        ["a view shows too", true],
+    ])("keeps the track when the next voice message, which %s, can't be decoded", async (_shown, isShown) => {
+        const [first, second] = [voice("$first"), voice("$second")];
+        events = [first, second];
+        shown(first).setState(PlaybackState.Playing);
+        const undecodable = isShown ? shown(second) : new MockedPlayback(PlaybackState.Decoding, 10, 0);
+        undecodable.prepare.mockRejectedValue(new Error("Unable to decode audio data"));
+        download = () => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) } as unknown as Blob);
+        vi.spyOn(PlaybackManager.instance, "createEventPlayback").mockReturnValue(undecodable as unknown as Playback);
+        const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+
+        await player.next();
+
+        expect(warn).toHaveBeenCalled();
+        expect(player.track?.event).toBe(first);
+        expect(undecodable.play).not.toHaveBeenCalled();
+        expect(PlaybackManager.instance.releasePlayback).toHaveBeenCalledWith(undecodable);
+    });
+
+    it("picks up a voice message no view shows where the user left it, and forgets where once it ends", async () => {
+        const [first, second] = [voice("$first"), voice("$second")];
+        events = [first, second];
+        const clocks = "mx_voice_message_clocks_!room:example.org";
+        localStorage.setItem(clocks, JSON.stringify([["$second", 4]]));
+        vi.mocked(PlaybackQueue.forRoom).mockReturnValue(new PlaybackQueue({ roomId: "!room:example.org" } as Room));
+        shown(first).setState(PlaybackState.Playing);
+        const secondPlayback = new MockedPlayback(PlaybackState.Decoding, 10, 0);
+        secondPlayback.prepare.mockImplementationOnce(async () => secondPlayback.setState(PlaybackState.Stopped));
+        download = () => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) } as unknown as Blob);
+        vi.spyOn(PlaybackManager.instance, "createEventPlayback").mockReturnValue(
+            secondPlayback as unknown as Playback,
+        );
+
+        await player.next();
+        expect(secondPlayback.skipTo).toHaveBeenCalledWith(4);
+
+        // Its tile shows while it plays, as when the user opens its chat
+        secondPlayback.setState(PlaybackState.Playing);
+        const listeners = secondPlayback.listenerCount(UPDATE_EVENT);
+        player.followVoice(second, secondPlayback as unknown as Playback);
+        expect(secondPlayback.listenerCount(UPDATE_EVENT)).toBe(listeners);
+        secondPlayback.liveData.update([9.9, 10]);
+        secondPlayback.setState(PlaybackState.Stopped);
+
+        expect(secondPlayback.skipTo).toHaveBeenCalledTimes(1);
+        expect(localStorage.getItem(clocks)).toBe("[]");
     });
 
     it("steps through the voice messages of a thread, not its room's", async () => {
@@ -496,30 +549,30 @@ describe("MessagePlayer", () => {
     it("plays a voice message that a view is still decoding once it's ready, unless the player closed meanwhile", async () => {
         const [first, second] = [voice("$first"), voice("$second")];
         events = [first, second];
-        const preparing = (event: MatrixEvent): MockedPlayback => {
+        const preparing = (event: MatrixEvent): [MockedPlayback, ready: () => void] => {
             const playback = new MockedPlayback(PlaybackState.Preparing, 10, 0);
+            const decoding = Promise.withResolvers<void>();
+            playback.prepare.mockReturnValue(decoding.promise);
             playbacks.set(event.getId()!, playback);
-            return playback;
-        };
-        const ready = (playback: MockedPlayback): void => {
-            playback.setState(PlaybackState.Stopped);
-            playback.emit(PlaybackState.Stopped);
+            return [playback, decoding.resolve];
         };
 
-        const firstPlayback = preparing(first);
+        const [firstPlayback, firstReady] = preparing(first);
         const playingFirst = player.playEvent(first);
-        await vi.waitFor(() => expect(player.track?.event).toBe(first));
-        expect(firstPlayback.play).not.toHaveBeenCalled();
-        ready(firstPlayback);
+        await vi.waitFor(() => expect(firstPlayback.prepare).toHaveBeenCalled());
+        expect(player.track).toBeNull();
+        firstReady();
         await playingFirst;
+        expect(player.track?.event).toBe(first);
         expect(firstPlayback.play).toHaveBeenCalled();
 
-        const secondPlayback = preparing(second);
+        const [secondPlayback, secondReady] = preparing(second);
         const playingSecond = player.playEvent(second);
-        await vi.waitFor(() => expect(player.track?.event).toBe(second));
+        await vi.waitFor(() => expect(secondPlayback.prepare).toHaveBeenCalled());
         player.close();
-        ready(secondPlayback);
+        secondReady();
         await playingSecond;
+        expect(player.track).toBeNull();
         expect(secondPlayback.play).not.toHaveBeenCalled();
     });
 
@@ -569,5 +622,22 @@ describe("MessagePlayer", () => {
         player.close();
         expect(client.listenerCount(RoomEvent.Timeline)).toBe(0);
         expect(client.listenerCount(MatrixEventEvent.Decrypted)).toBe(0);
+        expect(client.listenerCount(RoomEvent.Redaction)).toBe(0);
+    });
+
+    it("closes once its message is deleted, not another one", () => {
+        const [first, second] = [voice("$first"), voice("$second")];
+        events = [first, second];
+        const playback = shown(first);
+        playback.setState(PlaybackState.Playing);
+
+        second.isRedacted = () => true;
+        client.emit(RoomEvent.Redaction, message("$redaction", {}));
+        expect(player.track?.event).toBe(first);
+
+        first.isRedacted = () => true;
+        client.emit(RoomEvent.Redaction, message("$redaction", {}));
+        expect(player.track).toBeNull();
+        expect(playback.pause).toHaveBeenCalled();
     });
 });

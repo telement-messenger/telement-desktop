@@ -19,13 +19,12 @@ import { type PlayerTrack, type PlayerTrackListener } from "./PlayerTrack";
 export class VoiceTrack implements PlayerTrack {
     public readonly kind = "voice";
     private lastState: PlaybackState;
-    private released = false;
     /** Whether the track holds a share of the playback, which only a playback of an event's clip has. */
     private readonly holding: boolean;
 
     /**
      * @param event The voice message.
-     * @param playback Its playback, of which the track takes a share that {@link release} gives back.
+     * @param playback Its playback, once decoded, of which the track takes a share that {@link release} gives back.
      * @param listener Told of what happens to it.
      */
     public constructor(
@@ -55,17 +54,8 @@ export class VoiceTrack implements PlayerTrack {
         return this.playback === playback;
     }
 
-    public async play(): Promise<void> {
-        const state = this.playback.currentState;
-        // The playback has nothing to play until it decodes, which a view may have started already
-        if (state === PlaybackState.Decoding) {
-            await this.playback.prepare();
-        } else if (state === PlaybackState.Preparing) {
-            await new Promise((resolve) => this.playback.once(PlaybackState.Stopped, resolve));
-        }
-        // The user may have closed the player or played another message meanwhile
-        if (this.released) return;
-        await this.playback.play();
+    public play(): Promise<void> {
+        return this.playback.play();
     }
 
     public pause(): Promise<void> {
@@ -81,8 +71,6 @@ export class VoiceTrack implements PlayerTrack {
     }
 
     public release(): void {
-        if (this.released) return;
-        this.released = true;
         this.playback.off(UPDATE_EVENT, this.onState);
         if (this.playback.currentState === PlaybackState.Playing) void this.playback.pause();
         if (this.holding) PlaybackManager.instance.releasePlayback(this.playback);

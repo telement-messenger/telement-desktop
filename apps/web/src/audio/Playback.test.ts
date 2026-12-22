@@ -487,4 +487,29 @@ describe("Playback", () => {
             expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:audio");
         });
     });
+
+    describe("shared by the views of its message", () => {
+        it("tells every view that the clip can't be decoded", async () => {
+            const undecodable = new Error("Unable to decode audio data");
+            vi.spyOn(logger, "error").mockImplementation(() => {});
+            mockAudioContext.decodeAudioData.mockRejectedValue(undecodable);
+            const playback = new Playback(new ArrayBuffer(8));
+
+            await expect(playback.prepare()).rejects.toBe(undecodable);
+            await expect(playback.prepare()).rejects.toBe(undecodable);
+        });
+
+        it("keeps no file once they went away while it was decoded", async () => {
+            const decoded = Promise.withResolvers<typeof mockAudioBuffer>();
+            mockAudioContext.decodeAudioData.mockReturnValue(decoded.promise);
+            const playback = new Playback(new ArrayBuffer(8));
+            const preparing = playback.prepare();
+
+            playback.destroy();
+            decoded.resolve(mockAudioBuffer);
+            await preparing;
+
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+        });
+    });
 });

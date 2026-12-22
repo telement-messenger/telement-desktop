@@ -16,6 +16,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 
 import { type Playback, PlaybackState } from "../../audio/Playback";
 import { PlaybackManager } from "../../audio/PlaybackManager";
+import { PlaybackQueue } from "../../audio/PlaybackQueue";
 import { Action } from "../../dispatcher/actions";
 import defaultDispatcher from "../../dispatcher/dispatcher";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
@@ -122,10 +123,14 @@ export class MessagePlayer
         return !!this.current && !!this.neighbor(this.current.event, 1);
     }
 
-    /** Follows the playback of a voice message that a view shows, which becomes the player's track once it plays. */
+    /**
+     * Follows the playback of a voice message, which becomes the player's track once it plays, and picks up where the
+     * user left the message once it is ready.
+     */
     public followVoice(event: MatrixEvent, playback: Playback): void {
         if (this.followed.has(playback)) return;
         this.followed.add(playback);
+        PlaybackQueue.forRoom(event.getRoomId()!).unsortedEnqueue(event, playback);
         playback.on(UPDATE_EVENT, (state: PlaybackState) => {
             if (state !== PlaybackState.Playing) return;
             if (this.current instanceof VoiceTrack && this.current.plays(playback)) return;
@@ -197,8 +202,8 @@ export class MessagePlayer
     }
 
     /**
-     * Plays a voice or video message from where it was left, unless the user closes the player or plays another
-     * message while it loads.
+     * Plays a voice or video message from where it was left, unless it can't be loaded, or the user closes the player
+     * or plays another message while it loads.
      */
     public async playEvent(event: MatrixEvent): Promise<void> {
         const trackChange = this.trackChange.signal;
@@ -210,14 +215,18 @@ export class MessagePlayer
         }
         const playback = await this.loadVoice(event);
         if (!playback) return;
-        if (trackChange.aborted) {
-            PlaybackManager.instance.releasePlayback(playback);
+        try {
+            this.followVoice(event, playback);
+            await playback.prepare();
+            if (trackChange.aborted) return;
+            this.setTrack(new VoiceTrack(event, playback, this));
+        } catch (e) {
+            logger.warn("Couldn't decode a voice message to play", e);
             return;
+        } finally {
+            // The track holds its own share now
+            PlaybackManager.instance.releasePlayback(playback);
         }
-        this.followVoice(event, playback);
-        this.setTrack(new VoiceTrack(event, playback, this));
-        // The track holds its own share now
-        PlaybackManager.instance.releasePlayback(playback);
         await this.current?.play();
     }
 
@@ -278,22 +287,28 @@ export class MessagePlayer
 
     /**
      * Follows the messages that arrive or decrypt while there is a track, which can give it a message before or after
-     * it while it is paused.
+     * it while it is paused, and those deleted, which can be the track's.
      */
     private followNewMessages(follow: boolean): void {
         if (follow && !this.followedClient) {
             this.followedClient = this.getClient();
             this.followedClient.on(RoomEvent.Timeline, this.onNewMessage);
             this.followedClient.on(MatrixEventEvent.Decrypted, this.onNewMessage);
+            this.followedClient.on(RoomEvent.Redaction, this.onRedaction);
         } else if (!follow && this.followedClient) {
             this.followedClient.off(RoomEvent.Timeline, this.onNewMessage);
             this.followedClient.off(MatrixEventEvent.Decrypted, this.onNewMessage);
+            this.followedClient.off(RoomEvent.Redaction, this.onRedaction);
             this.followedClient = undefined;
         }
     }
 
     private onNewMessage = (event: MatrixEvent): void => {
         if (this.current && event.getRoomId() === this.current.event.getRoomId()) this.changed();
+    };
+
+    private onRedaction = (): void => {
+        if (this.current?.event.isRedacted()) this.close();
     };
 
     /**

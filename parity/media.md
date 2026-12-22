@@ -662,7 +662,7 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 
 - Every view of a voice message or audio file (its timeline tile, a reply quote, a thread root, the pinned messages card) shares one playback per event: all show the same progress and control the same clip, which ends when the last view and the player have let go.
 - A playback counts as ended only when it stops after playing, so a view appearing doesn't start the next message.
-- A voice message resumes where the user stopped in it (upstream). Autoplay of the next message is the player's (TL-MED-023).
+- A voice message resumes where the user stopped in it (upstream), also when the player starts it. Autoplay of the next message is the player's (TL-MED-023).
 - Fixes Element's bug [element-web#22911](https://github.com/element-hq/element-web/issues/22911), proposed upstream as [element-web#36188](https://github.com/element-hq/element-web/pull/36188).
 
 **Data and interop:** Local storage `mx_voice_message_clocks_<roomId>` (upstream): a JSON array of `[eventId, seconds]` pairs, removed for a message that played to its end. Never synced.
@@ -695,9 +695,9 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 
 **Desktop reference:**
 
-- Code: [playbackSpeed.ts](../apps/web/src/telement/media/playbackSpeed.ts), [MVoiceMessageBody.tsx](../apps/web/src/components/views/messages/MVoiceMessageBody.tsx).
+- Code: [playbackSpeed.ts](../apps/web/src/telement/media/playbackSpeed.ts), [MessagePlayer.ts](../apps/web/src/telement/player/MessagePlayer.ts).
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Playback speed, [Next version](../TELEMENT.md#next-version).
-- Tests: `playbackSpeed.test.ts`, `MVoiceMessageBody.test.tsx`.
+- Tests: `playbackSpeed.test.ts`, `MessagePlayer.test.ts`.
 
 **Priority:** P1
 
@@ -720,7 +720,7 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
     - Progress: a 2px accent line along the bottom edge, over the border. It is a slider (`Position`, its value text the time played) that grows to 4px on hover, while dragged and with keyboard focus; dragging or the arrow keys seek. In forced colors the played part takes the highlight color.
 - No volume control, and no unplayed or listened mark: nothing records that a message was heard.
 - Next: when a track ends, the next voice message or round video message (with media shown) after it in the same timeline plays at the same speed: the thread's when the message is in a thread, else the room's. Other events, redacted messages and messages that can't be decrypted are skipped. It goes up to the newest loaded message, then the player closes. Previous and Next use the same list, which new messages update.
-- A next voice message that no view has downloaded is downloaded by the player; if that fails the current track stays. A next round video message plays in its place when the timeline shows it, else floating (TL-MED-025).
+- A next voice message that no view has downloaded is downloaded by the player. If it can't be downloaded or decoded, the current track stays. A next round video message plays in its place when the timeline shows it, else floating (TL-MED-025).
 
 **Data and interop:** None sent.
 

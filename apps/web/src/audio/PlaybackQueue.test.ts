@@ -114,13 +114,4 @@ describe("PlaybackQueue", () => {
         expect(playbackQueue.clockStates.has("$foo:bar")).toBe(false);
         expect(playback.skipTo).not.toHaveBeenCalled();
     });
-
-    it("listens once to a playback that several views of its message share", () => {
-        const mockEvent = { getId: vi.fn().mockReturnValue("$foo:bar") } as unknown as Mocked<MatrixEvent>;
-        const playback = new MockedPlayback(PlaybackState.Stopped, 30, 0);
-        playbackQueue.unsortedEnqueue(mockEvent, playback as unknown as Playback);
-        playbackQueue.unsortedEnqueue(mockEvent, playback as unknown as Playback);
-
-        expect(playback.listenerCount(UPDATE_EVENT)).toBe(1);
-    });
 });

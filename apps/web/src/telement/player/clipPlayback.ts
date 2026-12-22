@@ -10,9 +10,10 @@ import { type IContent, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { type Playback } from "../../audio/Playback";
 import { PlaybackManager } from "../../audio/PlaybackManager";
 
-/** The waveform an audio message carries (MSC1767), scaled to the 0 to 1 a playback takes. */
+/** The waveform an audio message carries (MSC1767), if it is a list, scaled to the 0 to 1 a playback takes. */
 export function voiceWaveform(content: IContent): number[] | undefined {
-    return content["org.matrix.msc1767.audio"]?.waveform?.map((sample: number) => sample / 1024);
+    const waveform = content["org.matrix.msc1767.audio"]?.waveform;
+    return Array.isArray(waveform) ? waveform.map((sample) => sample / 1024) : undefined;
 }
 
 /**

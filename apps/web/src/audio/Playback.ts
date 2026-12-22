@@ -52,6 +52,8 @@ export class Playback extends EventEmitter implements IDestroyable, PlaybackInte
     private readonly clock: PlaybackClock;
     private readonly fileSize: number;
     private speed = 1;
+    private preparing?: Promise<void>;
+    private destroyed = false;
 
     /**
      * Creates a new playback instance from a buffer.
@@ -73,8 +75,8 @@ export class Playback extends EventEmitter implements IDestroyable, PlaybackInte
     }
 
     /**
-     * Telement: how fast the clip plays, as a multiple of its own speed, keeping its pitch. Voice messages play at the
-     * speed of the pill beside their length.
+     * Telement: how fast the clip plays, as a multiple of its own speed, keeping its pitch. The player sets it for voice
+     * messages.
      */
     public get rate(): number {
         return this.speed;
@@ -137,6 +139,7 @@ export class Playback extends EventEmitter implements IDestroyable, PlaybackInte
     }
 
     public destroy(): void {
+        this.destroyed = true;
         // Telement: listeners hear where the clip got to, but not that it stopped: its views went away, the clip didn't
         // end, so the voice message queue mustn't play the next one.
         this.clock.flagStop();
@@ -153,14 +156,15 @@ export class Playback extends EventEmitter implements IDestroyable, PlaybackInte
         }
     }
 
-    public async prepare(): Promise<void> {
+    public prepare(): Promise<void> {
         // don't attempt to decode the media again
         // AudioContext.decodeAudioData detaches the array buffer `this.buf`
         // meaning it cannot be re-read
-        if (this.state !== PlaybackState.Decoding) {
-            return;
-        }
+        // Telement: every view that shares the playback waits for the one decoding, and learns when it failed
+        return (this.preparing ??= this.decode());
+    }
 
+    private async decode(): Promise<void> {
         this.state = PlaybackState.Preparing;
 
         // Telement: every clip plays through an audio element, which keeps its pitch when sped up. Clips up to 5mb are
@@ -206,6 +210,9 @@ export class Playback extends EventEmitter implements IDestroyable, PlaybackInte
             // Update the waveform to the real waveform once we have channel data to use. We don't
             // exactly trust the user-provided waveform to be accurate...
             this.resampledWaveform = await PlaybackEncoder.instance.getPlaybackWaveform(audioBuf.getChannelData(0));
+
+            // Telement: every view may have gone meanwhile, and nothing would revoke the URL of a clip created now
+            if (this.destroyed) return;
 
             // The decoded length is known, so the element loads while the clip waits to be played
             this.createElement().src = URL.createObjectURL(playable);

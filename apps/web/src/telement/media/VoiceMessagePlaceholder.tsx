@@ -44,7 +44,7 @@ export function VoiceMessagePlaceholder({
     const durationSeconds = getInfoDurationSeconds(mxEvent);
 
     return (
-        <MediaBody className="mx_VoiceMessagePrimaryContainer" aria-busy={true}>
+        <MediaBody className="mx_VoiceMessagePrimaryContainer">
             <MediaDownloadRing
                 parts={getMediaDownloadParts(mxEvent)}
                 onCancel={onCancel}
