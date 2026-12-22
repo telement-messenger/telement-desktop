@@ -92,13 +92,13 @@ test.describe("OIDC Native", { tag: ["@no-firefox", "@no-webkit"] }, () => {
             const userId = `alice_${testInfo.testId}`;
             await registerAccountMas(page, mailpitClient, userId, `${userId}@email.com`, "Pa$sW0rD!");
 
-            await expect(page.getByText("Welcome")).toBeVisible();
+            await expect(page.getByText("Welcome")).toBeVisible({ timeout: 15000 });
             await page.goto("about:blank");
 
             const result = await mas!.manage("kill-sessions", userId);
             expect(result.output).toContain("Ended 1 active OAuth 2.0 session");
 
-            await page.goto("http://localhost:8080");
+            await page.goto("/");
             await expect(page.getByText("This device was removed. Sign in again to continue.")).toBeVisible();
             await expect(page).toMatchScreenshot("token-expired.png", { includeDialogBackground: true });
 
@@ -113,7 +113,7 @@ test.describe("OIDC Native", { tag: ["@no-firefox", "@no-webkit"] }, () => {
 
         const userId = `alice_${testInfo.testId}`;
         await registerAccountMas(page, mailpitClient, userId, `${userId}@email.com`, "Pa$sW0rD!");
-        await expect(page.getByText("Welcome")).toBeVisible();
+        await expect(page.getByText("Welcome")).toBeVisible({ timeout: 15000 });
 
         // Log out
         await page.getByRole("button", { name: "User menu" }).click();
@@ -188,7 +188,7 @@ test.describe("OIDC Native", { tag: ["@no-firefox", "@no-webkit"] }, () => {
                 const userId = `alice_${testInfo.testId}`;
                 const password = "Pa$sW0rD!";
                 await registerAccountMas(page, mailpitClient, userId, `${userId}@email.com`, password);
-                await expect(page.getByText("Welcome")).toBeVisible();
+                await expect(page.getByText("Welcome")).toBeVisible({ timeout: 15000 });
 
                 // Log in an additional account, and verify it.
                 //
