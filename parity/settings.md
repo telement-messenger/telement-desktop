@@ -479,7 +479,7 @@ Device-level settings stay local: `deviceNotificationsEnabled`, `notificationsEn
 
 **Behavior:**
 
-- Group label "Chat wallpaper", help under the card: "Behind the messages in every chat, in the message bubbles layout. Each one has a light and a dark version."
+- Group label "Chat wallpaper", help under the card: "Behind the messages in every chat, in the message bubbles layout. Each one has a light and a dark version. High contrast themes don't show them."
 - Tiles, in order: Blue, Meadow, Lavender, Peach, Pattern only, None. Each is 84px wide: a 112px preview with 8px corners and the name 8px under it; tiles 12px apart in a row, rows 16px apart.
 - The previews draw each wallpaper as the timeline would in the current theme, on the timeline's own color, with the pattern tile at 320px so several doodles show; a hairline keeps a pale preview apart from the card. None shows a 28px block icon in the tertiary icon color.
 - It is one radio group named "Chat wallpaper", so the arrow keys move the choice. The chosen tile has a 2px accent outline 2px outside the preview and a 20px accent check ringed in white in its corner; the keyboard ring goes around the whole tile.

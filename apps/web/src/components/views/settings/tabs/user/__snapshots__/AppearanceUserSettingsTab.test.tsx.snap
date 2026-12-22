@@ -485,7 +485,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
               <div
                 class="mx_SettingsSubsection_text"
               >
-                Behind the messages in every chat, in the message bubbles layout. Each one has a light and a dark version.
+                Behind the messages in every chat, in the message bubbles layout. Each one has a light and a dark version. High contrast themes don't show them.
               </div>
             </div>
           </div>
