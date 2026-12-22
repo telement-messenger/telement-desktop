@@ -29,6 +29,7 @@ import React, {
     useState,
 } from "react";
 import { copyPlainTextToClipboard, sanitizeHtml } from "@element-hq/element-web-shared-utils";
+import { scrollSidewaysOnWheel } from "@element-hq/web-shared-components";
 import {
     ChatIcon,
     RoomIcon,
@@ -98,7 +99,6 @@ import { isLocalRoom } from "../../../../utils/localRoom/isLocalRoom";
 import RoomAvatar from "../../avatars/RoomAvatar";
 import { filterBoolean } from "../../../../utils/arrays";
 import { transformSearchTerm } from "../../../../utils/SearchInput";
-import { scrollSidewaysOnWheel } from "../../../../telement/search-dialog/scrollSidewaysOnWheel";
 import { isImagePackRoom } from "../../../../telement/stickers/imagePackRoom";
 import { Filter } from "./Filter";
 

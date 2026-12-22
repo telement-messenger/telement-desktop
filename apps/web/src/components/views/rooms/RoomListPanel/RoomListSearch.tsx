@@ -9,7 +9,10 @@ import React, { useEffect, type JSX, useContext } from "react";
 import { RoomListSearchView, useCreateAutoDisposedViewModel } from "@element-hq/web-shared-components";
 
 import { RoomListSearchViewModel } from "../../../../viewmodels/room-list/RoomListSearchViewModel";
-import { type ChatListSearchViewModel } from "../../../../viewmodels/telement/room-list/ChatListSearchViewModel";
+import {
+    CHAT_LIST_SEARCH_RESULTS_ID,
+    type ChatListSearchViewModel,
+} from "../../../../viewmodels/telement/room-list/ChatListSearchViewModel";
 import { SDKContext } from "../../../../contexts/SDKContext.ts";
 
 type RoomListSearchProps = {
@@ -31,15 +34,11 @@ type RoomListSearchProps = {
 export function RoomListSearch({ activeSpace, search }: RoomListSearchProps): JSX.Element {
     const sdkContext = useContext(SDKContext);
     const vm = useCreateAutoDisposedViewModel(
-        () => new RoomListSearchViewModel({ activeSpace, legacyCallHandler: sdkContext.legacyCallHandler, search }),
+        () => new RoomListSearchViewModel({ activeSpace, legacyCallHandler: sdkContext.legacyCallHandler }),
     );
     useEffect(() => {
         vm.setActiveSpace(activeSpace);
     }, [activeSpace, vm]);
-    // Telement: the panel makes the search anew when React's development mode remounts it
-    useEffect(() => {
-        vm.setSearch(search);
-    }, [search, vm]);
 
-    return <RoomListSearchView vm={vm} />;
+    return <RoomListSearchView vm={vm} search={search} resultsId={CHAT_LIST_SEARCH_RESULTS_ID} />;
 }

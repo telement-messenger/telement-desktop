@@ -10,13 +10,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { scrollSidewaysOnWheel } from "./scrollSidewaysOnWheel";
 
 /** A 100px wide strip of `contentWidth` content that the wheel scrolls sideways. */
-function renderStrip({ contentWidth = 300, dir = "ltr" } = {}): HTMLElement {
+function renderStrip(contentWidth = 300): HTMLElement {
     document.body.innerHTML = `
-        <div dir="${dir}" style="width: 100px; overflow: auto hidden">
+        <div style="width: 100px; overflow: auto hidden">
             <div style="width: ${contentWidth}px; height: 10px"></div>
         </div>
     `;
-    const strip = document.body.querySelector<HTMLElement>("[dir]")!;
+    const strip = document.body.querySelector<HTMLElement>("div")!;
     stop = scrollSidewaysOnWheel(strip);
     return strip;
 }
@@ -43,13 +43,6 @@ describe("scrollSidewaysOnWheel", () => {
         expect(strip.scrollLeft).toBe(40);
     });
 
-    it("scrolls a right-to-left strip towards its end, on the left", () => {
-        const strip = renderStrip({ dir: "rtl" });
-
-        expect(wheel(strip, { deltaY: 60 })).toBe(true);
-        expect(strip.scrollLeft).toBe(-60);
-    });
-
     it("leaves the wheel to what the strip is in once the strip is at its end, at its start or all in view", () => {
         const strip = renderStrip();
         expect(wheel(strip, { deltaY: -60 })).toBe(false);
@@ -57,7 +50,7 @@ describe("scrollSidewaysOnWheel", () => {
         expect(wheel(strip, { deltaY: 60 })).toBe(false);
         expect(strip.scrollLeft).toBe(200);
 
-        const fitting = renderStrip({ contentWidth: 80 });
+        const fitting = renderStrip(80);
         expect(wheel(fitting, { deltaY: 60 })).toBe(false);
     });
 

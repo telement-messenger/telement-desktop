@@ -24,10 +24,15 @@ import { SDKContext } from "../../../../contexts/SDKContext.ts";
 import { openSearchOnTyping } from "../../../../telement/room-list/openSearchOnTyping";
 import ToastContainer from "../../../structures/ToastContainer";
 
+interface RoomListViewProps {
+    /** Telement: whether the toasts dock here, or over the search's results while those cover the list. */
+    showToasts: boolean;
+}
+
 /**
  * RoomListView component using shared components with proper MVVM pattern.
  */
-export function RoomListView(): JSX.Element {
+export function RoomListView({ showToasts }: RoomListViewProps): JSX.Element {
     const sdkContext = useContext(SDKContext);
 
     // Create and auto-dispose ViewModel instance
@@ -69,7 +74,7 @@ export function RoomListView(): JSX.Element {
             renderAvatar={renderAvatar}
             onKeyDown={onKeyDown}
             // Docked above the first room rather than floating over the room list's top, as Telegram does
-            toasts={<ToastContainer />}
+            toasts={showToasts && <ToastContainer />}
         />
     );
 }

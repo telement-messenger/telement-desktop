@@ -56,10 +56,12 @@ export class LandmarkNavigation {
     public static findAndFocusNextLandmark(currentLandmark: Landmark, backwards = false): void {
         let landmark = currentLandmark;
         let element: HTMLElement | null | undefined = null;
-        while (element === null) {
+        do {
             landmark = LandmarkNavigation.getLandmark(landmark, backwards);
             element = landmarkToDomElementMap[landmark]();
-        }
+            // Telement: the chat list is inert under the search's results, and the whole panel while it is collapsed
+            if (element?.closest("[inert]")) element = null;
+        } while (element === null && landmark !== currentLandmark);
         element?.focus({ focusVisible: true });
     }
 }

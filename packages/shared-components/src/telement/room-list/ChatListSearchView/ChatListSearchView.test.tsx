@@ -8,11 +8,12 @@ Please see LICENSE files in the repository root for full details.
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "@vector-im/compound-web/dist/style.css";
 import "../../tokens.css";
-import { render, screen } from "@test-utils";
+import { fireEvent, render, screen } from "@test-utils";
 import { composeStories } from "@storybook/react-vite";
 import React from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { userEvent as browserUserEvent } from "vitest/browser";
 
 import * as stories from "./ChatListSearchView.stories";
 import {
@@ -21,6 +22,7 @@ import {
     type ChatListSearchViewSnapshot,
 } from "./ChatListSearchView";
 import { MockViewModel } from "../../../core/viewmodel";
+import { tokenColor } from "../../../test/utils/styles";
 
 const { Recent, Results, Loading, NoResults } = composeStories(stories);
 
@@ -72,6 +74,17 @@ describe("ChatListSearchView", () => {
         expect(screen.getByRole("option", { name: /Anna: the holiday photos are up/ })).toHaveTextContent(
             "AAnna14:02Anna: the holiday photos are up",
         );
+    });
+
+    it("fills the result Enter opens as a pressed row, so that a hovered one looks different", async () => {
+        render(<Results />);
+        const active = screen.getByRole("option", { selected: true });
+        const other = screen.getAllByRole("option").find((option) => option !== active)!;
+
+        await browserUserEvent.hover(other);
+        expect(getComputedStyle(other).backgroundColor).toBe(tokenColor("--cpd-color-bg-action-tertiary-hovered"));
+        await browserUserEvent.hover(active);
+        expect(getComputedStyle(active).backgroundColor).toBe(tokenColor("--cpd-color-bg-action-secondary-pressed"));
     });
 
     it("opens a result and shows more of the server's, keeping the field's focus", async () => {
@@ -127,6 +140,22 @@ describe("ChatListSearchView", () => {
         expect(active.right).toBeLessThanOrEqual(strip.right);
     });
 
+    it("scrolls the recent chats sideways with a mouse wheel, as they show no scrollbar", () => {
+        const recentChats = Array.from({ length: 8 }, (_, index) => ({ id: `r${index}`, title: `Chat ${index}` }));
+        render(
+            <div style={{ inlineSize: 200 }}>
+                <ChatListSearchView
+                    vm={new TestViewModel({ ...empty, recentChats })}
+                    renderAvatar={() => null}
+                    id="results"
+                />
+            </div>,
+        );
+        const strip = screen.getByRole("listbox", { name: "Recent chats" });
+        fireEvent.wheel(strip, { deltaY: 60 });
+        expect(strip.scrollLeft).toBe(60);
+    });
+
     it("loads older messages once the end of the list is in view", async () => {
         const vm = new TestViewModel({
             ...empty,
@@ -138,12 +167,19 @@ describe("ChatListSearchView", () => {
         await vi.waitFor(() => expect(vm.loadMoreMessages).toHaveBeenCalled());
     });
 
+    it("loads older messages when the newest matches are all ones it leaves out, before it says nothing matches", async () => {
+        const vm = new TestViewModel({ ...empty, query: "ho", messagesMore: true });
+        render(<ChatListSearchView vm={vm} renderAvatar={() => null} id="results" />);
+        await vi.waitFor(() => expect(vm.loadMoreMessages).toHaveBeenCalled());
+        expect(screen.queryByText("No results")).toBeNull();
+    });
+
     it("shows spinners while the server answers, and says when nothing matches and why messages may be missing", () => {
         const { unmount } = render(<Loading />);
         expect(screen.getAllByRole("progressbar")).toHaveLength(2);
         unmount();
         render(<NoResults />);
-        expect(screen.getByText("No results")).toBeVisible();
+        expect(screen.getByRole("status")).toHaveTextContent("No results");
         expect(screen.getByText(/can be searched only in Telement Desktop/)).toBeVisible();
     });
 });

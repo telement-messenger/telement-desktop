@@ -8,10 +8,9 @@
 // @vitest-environment happy-dom
 
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
-import { stubClient, TestSDKContext, tearDownAfterTest } from "test-utils";
+import { TestSDKContext, tearDownAfterTest } from "test-utils";
 
 import { RoomListSearchViewModel } from "./RoomListSearchViewModel";
-import { ChatListSearchViewModel } from "../telement/room-list/ChatListSearchViewModel";
 import { MetaSpace } from "../../stores/spaces";
 import { shouldShowComponent } from "../../customisations/helpers/UIComponents";
 import defaultDispatcher from "../../dispatcher/dispatcher";
@@ -33,11 +32,7 @@ vi.mock("../../Keyboard", async (importOriginal) => ({
 describe("RoomListSearchViewModel", () => {
     const context = new TestSDKContext();
 
-    let search: ChatListSearchViewModel;
-
     beforeEach(() => {
-        search = new ChatListSearchViewModel({ client: stubClient() });
-        tearDownAfterTest(search);
         vi.mocked(shouldShowComponent).mockReturnValue(true);
         context._LegacyCallHandler = new LegacyCallHandler(context);
         vi.spyOn(context._LegacyCallHandler, "getSupportsPstnProtocol").mockReturnValue(false);
@@ -54,7 +49,6 @@ describe("RoomListSearchViewModel", () => {
             const vm = new RoomListSearchViewModel({
                 activeSpace: MetaSpace.Home,
                 legacyCallHandler: context.legacyCallHandler,
-                search,
             });
             tearDownAfterTest(vm);
 
@@ -66,7 +60,6 @@ describe("RoomListSearchViewModel", () => {
             const vm = new RoomListSearchViewModel({
                 activeSpace: MetaSpace.VideoRooms,
                 legacyCallHandler: context.legacyCallHandler,
-                search,
             });
             tearDownAfterTest(vm);
 
@@ -78,7 +71,6 @@ describe("RoomListSearchViewModel", () => {
             const vm = new RoomListSearchViewModel({
                 activeSpace: MetaSpace.Home,
                 legacyCallHandler: context.legacyCallHandler,
-                search,
             });
             tearDownAfterTest(vm);
 
@@ -90,7 +82,6 @@ describe("RoomListSearchViewModel", () => {
             const vm = new RoomListSearchViewModel({
                 activeSpace: MetaSpace.Home,
                 legacyCallHandler: context.legacyCallHandler,
-                search,
             });
             tearDownAfterTest(vm);
 
@@ -102,7 +93,6 @@ describe("RoomListSearchViewModel", () => {
             const vm = new RoomListSearchViewModel({
                 activeSpace: MetaSpace.Home,
                 legacyCallHandler: context.legacyCallHandler,
-                search,
             });
             tearDownAfterTest(vm);
 
@@ -117,7 +107,6 @@ describe("RoomListSearchViewModel", () => {
             const vm = new RoomListSearchViewModel({
                 activeSpace: MetaSpace.Home,
                 legacyCallHandler: context.legacyCallHandler,
-                search,
             });
             tearDownAfterTest(vm);
 
@@ -126,62 +115,11 @@ describe("RoomListSearchViewModel", () => {
     });
 
     describe("actions", () => {
-        it("hands the field's text, focus and keys to the search, and shows what the search holds", () => {
-            const vm = new RoomListSearchViewModel({
-                activeSpace: MetaSpace.Home,
-                legacyCallHandler: context.legacyCallHandler,
-                search,
-            });
-            tearDownAfterTest(vm);
-
-            vm.onSearchOpen();
-            expect(vm.getSnapshot()).toMatchObject({ searchOpen: true, query: "" });
-            vm.onQueryChange("holiday ");
-            expect(vm.getSnapshot()).toMatchObject({ query: "holiday ", searchOpen: true });
-            expect(search.getSnapshot().query).toBe("holiday");
-            expect(vm.onSearchKey("Escape")).toBe(true);
-            expect(vm.getSnapshot().query).toBe("");
-            vm.onSearchBlur();
-            expect(vm.getSnapshot().searchOpen).toBe(false);
-        });
-
-        it("follows another search it is given, as when the panel is remounted", () => {
-            const vm = new RoomListSearchViewModel({
-                activeSpace: MetaSpace.Home,
-                legacyCallHandler: context.legacyCallHandler,
-                search,
-            });
-            tearDownAfterTest(vm);
-            const other = new ChatListSearchViewModel({ client: stubClient() });
-            tearDownAfterTest(other);
-
-            vm.setSearch(other);
-            vm.onQueryChange("garden");
-            expect(other.getSnapshot().query).toBe("garden");
-            expect(search.getSnapshot().query).toBe("");
-            search.setQuery("ignored");
-            expect(vm.getSnapshot().query).toBe("garden");
-        });
-
-        it("asks for the field's focus when something asks for the search, as ⇧⌘F does", () => {
-            const vm = new RoomListSearchViewModel({
-                activeSpace: MetaSpace.Home,
-                legacyCallHandler: context.legacyCallHandler,
-                search,
-            });
-            tearDownAfterTest(vm);
-
-            defaultDispatcher.dispatch({ action: Action.FocusChatListSearch }, true);
-
-            expect(vm.getSnapshot()).toMatchObject({ focusRequest: 1, searchOpen: true });
-        });
-
         it("should fire OpenDialPad action when onDialPadClick is called", () => {
             const fireSpy = vi.spyOn(defaultDispatcher, "fire");
             const vm = new RoomListSearchViewModel({
                 activeSpace: MetaSpace.Home,
                 legacyCallHandler: context.legacyCallHandler,
-                search,
             });
             tearDownAfterTest(vm);
 
@@ -194,7 +132,6 @@ describe("RoomListSearchViewModel", () => {
             const vm = new RoomListSearchViewModel({
                 activeSpace: MetaSpace.Home,
                 legacyCallHandler: context.legacyCallHandler,
-                search,
             });
             tearDownAfterTest(vm);
 
@@ -209,7 +146,6 @@ describe("RoomListSearchViewModel", () => {
         const vm = new RoomListSearchViewModel({
             activeSpace: MetaSpace.Home,
             legacyCallHandler: context.legacyCallHandler,
-            search,
         });
         tearDownAfterTest(vm);
 

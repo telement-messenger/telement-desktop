@@ -9,7 +9,7 @@
 
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import React from "react";
-import { render, screen } from "test-utils-rtl";
+import { act, render, screen } from "test-utils-rtl";
 import { clientAndSDKContextRenderOptions, createTestClient, TestSDKContext } from "test-utils";
 import userEvent from "@testing-library/user-event";
 
@@ -18,6 +18,7 @@ import { shouldShowComponent } from "../../../../customisations/helpers/UICompon
 import { MetaSpace } from "../../../../stores/spaces";
 import { LandmarkNavigation } from "../../../../accessibility/LandmarkNavigation";
 import { ReleaseAnnouncementStore } from "../../../../stores/ReleaseAnnouncementStore";
+import ToastStore from "../../../../stores/ToastStore";
 
 vi.mock("../../../../customisations/helpers/UIComponents", () => ({
     shouldShowComponent: vi.fn(),
@@ -74,6 +75,35 @@ describe("<RoomListPanel />", () => {
         await userEvent.keyboard("{Escape}");
         expect(screen.queryByRole("region", { name: "Search results" })).toBeNull();
         expect(field).not.toHaveFocus();
+    });
+
+    it("closes an empty search once the focus leaves the panel, not on its way to the results' buttons", async () => {
+        renderComponent();
+        await userEvent.click(screen.getByRole("combobox", { name: "Search (Ctrl+Shift+F)" }));
+        await userEvent.tab();
+        const clearSearch = screen.getByRole("button", { name: "Clear search" });
+        expect(clearSearch).toHaveFocus();
+        expect(screen.getByRole("region", { name: "Search results" })).toBeInTheDocument();
+
+        act(() => clearSearch.blur());
+        expect(screen.queryByRole("region", { name: "Search results" })).toBeNull();
+    });
+
+    it("shows the toasts over the search's results while they cover the list, leaving the focus in the field", async () => {
+        const toasts = ToastStore.sharedInstance();
+        const Toast = (): React.JSX.Element => <button onClick={() => toasts.dismissToast("call")}>Decline</button>;
+        toasts.addOrReplaceToast({ key: "call", title: "Call", component: Toast, priority: 1 });
+        renderComponent();
+        expect(screen.getAllByRole("alert", { hidden: true })).toHaveLength(1);
+
+        const field = screen.getByRole("combobox", { name: "Search (Ctrl+Shift+F)" });
+        await userEvent.click(field);
+        // Only the results' toast is left, out of the inert list
+        expect(screen.getAllByRole("alert", { hidden: true })).toEqual([screen.getByRole("alert")]);
+        await userEvent.click(screen.getByRole("button", { name: "Decline" }));
+        expect(screen.queryByRole("alert", { hidden: true })).toBeNull();
+        // The focus would go away with the toast, and an empty search closes only as the focus leaves
+        expect(field).toHaveFocus();
     });
 
     it("should not render the RoomListSearch component when UIComponent.FilterContainer is at false", () => {

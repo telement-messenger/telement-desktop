@@ -446,9 +446,9 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 **Desktop reference:**
 
-- [SpotlightDialog.tsx](../apps/web/src/components/views/dialogs/spotlight/SpotlightDialog.tsx), [RoomResultContextMenus.tsx](../apps/web/src/components/views/dialogs/spotlight/RoomResultContextMenus.tsx), [scrollSidewaysOnWheel.ts](../apps/web/src/telement/search-dialog/scrollSidewaysOnWheel.ts), [_SpotlightDialog.pcss](../apps/web/res/css/views/dialogs/_SpotlightDialog.pcss)
+- [SpotlightDialog.tsx](../apps/web/src/components/views/dialogs/spotlight/SpotlightDialog.tsx), [RoomResultContextMenus.tsx](../apps/web/src/components/views/dialogs/spotlight/RoomResultContextMenus.tsx), [scrollSidewaysOnWheel.ts](../packages/shared-components/src/telement/core/scrollSidewaysOnWheel.ts), [_SpotlightDialog.pcss](../apps/web/res/css/views/dialogs/_SpotlightDialog.pcss)
 - TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Chat list search, Keyboard).
-- Tests: [SpotlightDialog.test.tsx](../apps/web/src/components/views/dialogs/spotlight/SpotlightDialog.test.tsx), [RoomResultContextMenus.test.tsx](../apps/web/src/components/views/dialogs/spotlight/RoomResultContextMenus.test.tsx), [scrollSidewaysOnWheel.test.browser.ts](../apps/web/src/telement/search-dialog/scrollSidewaysOnWheel.test.browser.ts), [spotlight.spec.ts](../apps/web/playwright/e2e/spotlight/spotlight.spec.ts).
+- Tests: [SpotlightDialog.test.tsx](../apps/web/src/components/views/dialogs/spotlight/SpotlightDialog.test.tsx), [RoomResultContextMenus.test.tsx](../apps/web/src/components/views/dialogs/spotlight/RoomResultContextMenus.test.tsx), [scrollSidewaysOnWheel.test.ts](../packages/shared-components/src/telement/core/scrollSidewaysOnWheel.test.ts), [spotlight.spec.ts](../apps/web/playwright/e2e/spotlight/spotlight.spec.ts).
 
 **On phones:**
 

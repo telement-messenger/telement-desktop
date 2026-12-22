@@ -14,6 +14,7 @@ import compoundLightSemantic from "@vector-im/compound-design-tokens/assets/web/
 import compoundDarkTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-dark-base.css?raw";
 import compoundDarkSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-dark-semantic.css?raw";
 import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
+import { scrollSidewaysOnWheel } from "@element-hq/web-shared-components";
 import sharedComponentsStyles from "@element-hq/web-shared-components/dist/element-web-shared-components.css?raw";
 
 import commonStyles from "../../../../../res/css/_common.pcss?raw";
@@ -24,7 +25,6 @@ import lightTheme from "../../../../../res/themes/light/css/_light.pcss?raw";
 import { cornerRadii, toBrowserCss } from "../../../../test/telement/browserCss";
 import { sendCdp, tokenColor } from "../../../../test/telement/computedStyle";
 import { resetPixelRatio, screenPixels, setPixelRatio } from "../../../../test/telement/paintedPixels";
-import { scrollSidewaysOnWheel } from "../../../../telement/search-dialog/scrollSidewaysOnWheel";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -371,7 +371,7 @@ describe("SpotlightDialog styles", () => {
         expect(radii(".mx_SpotlightDialog_enterPrompt").topLeft).toBe(4);
         const prompt = element("#mx_SpotlightDialog_keyboardPrompt");
         const height = prompt.getBoundingClientRect().height;
-        expect(height).toBe(31);
+        expect(height).toBe(32);
         expect(cornerRadii(prompt)).toEqual({ x: height / 2, y: height / 2 });
     });
 
@@ -413,8 +413,8 @@ describe("SpotlightDialog styles", () => {
 
         for (const key of document.querySelectorAll("#mx_SpotlightDialog_keyboardPrompt kbd")) {
             const box = key.getBoundingClientRect();
-            expect(box.width).toBe(19);
-            expect(box.height).toBe(19);
+            expect(box.width).toBe(20);
+            expect(box.height).toBe(20);
             const path = key.querySelector("path")!;
             const bounds = path.getBBox();
             const matrix = path.getScreenCTM()!;
@@ -438,7 +438,7 @@ describe("SpotlightDialog styles", () => {
                     getComputedStyle(element("#mx_SpotlightDialog_keyboardPrompt")).lineHeight,
                 );
 
-                expect(lineHeight).toBe(Math.round((rootSize * 15) / 16));
+                expect(lineHeight).toBe(rootSize);
                 for (const key of document.querySelectorAll("#mx_SpotlightDialog_keyboardPrompt kbd")) {
                     const box = key.getBoundingClientRect();
                     const icon = key.querySelector("svg")!.getBoundingClientRect();

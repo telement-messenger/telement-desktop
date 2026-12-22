@@ -33,7 +33,6 @@ Please see LICENSE files in the repository root for full details.
     background: none;
     color: var(--cpd-color-text-action-accent);
     font: var(--cpd-font-body-sm-regular);
-    cursor: pointer;
 }
 
 /* A result as a chat list row: the avatar, then the name with its date, and the line under it */
@@ -44,13 +43,25 @@ Please see LICENSE files in the repository root for full details.
     margin-inline: var(--cpd-space-2x);
     padding: var(--cpd-space-1-5x) var(--cpd-space-2x);
     border-radius: var(--tl-radius-row);
-    cursor: pointer;
 }
 
 .row:hover,
-.peer:hover,
-.active {
+.peer:hover {
     background-color: var(--cpd-color-bg-action-tertiary-hovered);
+}
+
+/* The result Enter opens, hovered or not */
+.active,
+.active:hover {
+    background-color: var(--cpd-color-bg-action-secondary-pressed);
+    --cpd-color-text-secondary: var(--tl-color-text-secondary-on-pressed);
+}
+
+@media (forced-colors: active) {
+    .active {
+        outline: var(--cpd-border-width-2) solid Highlight;
+        outline-offset: calc(-1 * var(--cpd-border-width-2));
+    }
 }
 
 .avatar {
@@ -113,7 +124,6 @@ Please see LICENSE files in the repository root for full details.
     inline-size: 68px;
     padding: var(--cpd-space-1x);
     border-radius: var(--tl-radius-row);
-    cursor: pointer;
 }
 
 .peerName {

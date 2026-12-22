@@ -7,6 +7,8 @@ Please see LICENSE files in the repository root for full details.
 
 import {
     BaseViewModel,
+    type ChatListSearchFieldActions,
+    type ChatListSearchFieldSnapshot,
     type ChatListSearchItem,
     type ChatListSearchViewActions,
     type ChatListSearchViewSnapshot,
@@ -36,7 +38,7 @@ import { BreadcrumbsStore } from "../../../stores/BreadcrumbsStore";
 import { MessagePreviewStore } from "../../../stores/message-preview/MessagePreviewStore";
 import DMRoomMap from "../../../utils/DMRoomMap";
 import { isLocalRoom } from "../../../utils/localRoom/isLocalRoom";
-import { compareRoomsByRecency } from "../../../utils/room/sortRoomsByRecency";
+import { sortRoomsByRecency } from "../../../utils/room/sortRoomsByRecency";
 import { DirectoryMember, startDmOnFirstMessage } from "../../../utils/direct-messages";
 import { isImagePackRoom, isImagePackRoomType } from "../../../telement/stickers/imagePackRoom";
 import { formatChatListTimestamp } from "../../../telement/room-list/formatChatListTimestamp";
@@ -81,15 +83,8 @@ interface Entry {
     keepsOpen?: boolean;
 }
 
-/** The view's snapshot, with what the search field shows. */
-export interface ChatListSearchState extends ChatListSearchViewSnapshot {
-    /** What the field holds as typed, spaces included; {@link ChatListSearchViewSnapshot.query} is it trimmed. */
-    text: string;
-    /** Whether the results show in place of the chat list. */
-    open: boolean;
-    /** Goes up each time something asks for the search field's focus. */
-    focusRequest: number;
-}
+/** What the results and the search field show. */
+export interface ChatListSearchState extends ChatListSearchViewSnapshot, ChatListSearchFieldSnapshot {}
 
 /** What the search runs against. */
 export interface ChatListSearchViewModelProps {
@@ -129,12 +124,14 @@ function searchableRooms(client: MatrixClient): Room[] {
  */
 export class ChatListSearchViewModel
     extends BaseViewModel<ChatListSearchState, ChatListSearchViewModelProps>
-    implements ChatListSearchViewActions
+    implements ChatListSearchViewActions, ChatListSearchFieldActions
 {
     private readonly entries = new Map<string, Entry>();
     private globalEntries: Entry[] = [];
     private messageEntries: Entry[] = [];
     private globalExpanded = false;
+    /** Whether the arrow keys picked the active result, which then stays when others arrive above it. */
+    private activePicked = false;
     private messageResults?: ISearchResults;
     private serverTimer?: ReturnType<typeof setTimeout>;
     private abort?: AbortController;
@@ -166,19 +163,18 @@ export class ChatListSearchViewModel
         this.openResults();
     }
 
-    /** Shows the results, as when the field is clicked. */
     public openResults = (): void => {
         if (this.snapshot.current.open) return;
         this.snapshot.merge({ open: true });
         this.refresh();
     };
 
-    /** The field lost the focus: an empty search closes, one with results stays, as after opening a message. */
+    /** An empty search closes, one with results stays, as after opening a message. */
     public onBlur = (): void => {
-        if (!this.snapshot.current.query) this.close();
+        const { open, query } = this.snapshot.current;
+        if (open && !query) this.close();
     };
 
-    /** The field's text changed. */
     public setQuery = (text: string): void => {
         const query = text.trim();
         if (query === this.snapshot.current.query && this.snapshot.current.open) {
@@ -199,11 +195,6 @@ export class ChatListSearchViewModel
         this.snapshot.merge({ ...EMPTY, focusRequest: this.snapshot.current.focusRequest });
     };
 
-    /**
-     * A key in the search field. The arrow keys move through the results, Enter opens the one they reached, and
-     * Escape clears the field, then closes the search.
-     * @returns whether it used the key
-     */
     public onKey = (key: string): boolean => {
         const { open, text, activeId } = this.snapshot.current;
         switch (key) {
@@ -215,6 +206,7 @@ export class ChatListSearchViewModel
                 const index = activeId ? ids.indexOf(activeId) : -1;
                 const step = key === "ArrowDown" ? 1 : -1;
                 const next = index < 0 ? (step > 0 ? 0 : ids.length - 1) : clamp(index + step, 0, ids.length - 1);
+                this.activePicked = true;
                 this.snapshot.merge({ activeId: ids[next] });
                 return true;
             }
@@ -244,6 +236,8 @@ export class ChatListSearchViewModel
     public showMoreGlobal = (): void => {
         this.globalExpanded = true;
         this.refresh();
+        // The button that was pressed is gone, and with it the focus it may have had
+        this.focus();
     };
 
     public loadMoreMessages = (): void => {
@@ -265,7 +259,9 @@ export class ChatListSearchViewModel
 
     public clearRecentSearches = (): void => {
         void SettingsStore.setValue(RECENT_SEARCHES, null, SettingLevel.ACCOUNT, []);
-        this.refresh();
+        // Not read back from the setting, which changes only once the server has sent it
+        this.snapshot.merge({ recentSearches: [], activeId: undefined });
+        this.focus();
     };
 
     private stopServerSearch(): void {
@@ -278,6 +274,7 @@ export class ChatListSearchViewModel
         this.generation++;
         this.stopServerSearch();
         this.globalExpanded = false;
+        this.activePicked = false;
         this.globalEntries = [];
         this.messageEntries = [];
         this.messageResults = undefined;
@@ -340,7 +337,7 @@ export class ChatListSearchViewModel
             ...shown,
             globalMore: !this.globalExpanded && this.globalEntries.length > GLOBAL_SHOWN,
             // The first result is the one Enter opens until the arrow keys pick another
-            activeId: activeId && ids.includes(activeId) ? activeId : ids[0],
+            activeId: this.activePicked && activeId && ids.includes(activeId) ? activeId : ids[0],
             messagesNotice: this.messagesNotice(),
         });
     }
@@ -351,20 +348,19 @@ export class ChatListSearchViewModel
         const lower = query.toLowerCase();
         const normalized = normalize(query);
         const myUserId = client.getSafeUserId();
-        return searchableRooms(client)
-            .filter((room) => {
-                if (room.normalizedName?.includes(normalized)) return true;
-                if (room.getCanonicalAlias()?.toLowerCase().includes(lower)) return true;
-                if (!DMRoomMap.shared().getUserIdForRoomId(room.roomId)) return false;
-                return room
-                    .getMembers()
-                    .some(
-                        (member) =>
-                            member.userId !== myUserId &&
-                            (member.name.toLowerCase().includes(lower) || member.userId.toLowerCase().includes(lower)),
-                    );
-            })
-            .sort((a, b) => compareRoomsByRecency(a, b, myUserId));
+        const rooms = searchableRooms(client).filter((room) => {
+            if (room.normalizedName?.includes(normalized)) return true;
+            if (room.getCanonicalAlias()?.toLowerCase().includes(lower)) return true;
+            if (!DMRoomMap.shared().getUserIdForRoomId(room.roomId)) return false;
+            return room
+                .getMembers()
+                .some(
+                    (member) =>
+                        member.userId !== myUserId &&
+                        (member.name.toLowerCase().includes(lower) || member.userId.toLowerCase().includes(lower)),
+                );
+        });
+        return sortRoomsByRecency(rooms, myUserId);
     }
 
     private roomEntry(room: Room, prefix: string, remember: boolean): Entry {

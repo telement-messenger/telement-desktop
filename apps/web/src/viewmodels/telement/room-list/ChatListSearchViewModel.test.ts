@@ -94,7 +94,9 @@ describe("ChatListSearchViewModel", () => {
         recentSearches = ["!design:example.org"];
         vi.spyOn(SettingsStore, "getValue").mockImplementation(((name: string) =>
             name === "SpotlightSearch.recentSearches" ? recentSearches : false) as typeof SettingsStore.getValue);
+        // Account settings change once the server has sent them back
         vi.spyOn(SettingsStore, "setValue").mockImplementation(async (_name, _room, _level, value) => {
+            await Promise.resolve();
             recentSearches = value as string[];
         });
         vi.spyOn(BreadcrumbsStore.instance, "rooms", "get").mockReturnValue([rooms[2], rooms[0]]);
@@ -120,6 +122,8 @@ describe("ChatListSearchViewModel", () => {
 
         vm.clearRecentSearches();
         expect(ids("recentSearches")).toEqual([]);
+        // The button that was pressed goes away, so the field takes the focus
+        expect(vm.getSnapshot().focusRequest).toBe(1);
         vm.onBlur();
         expect(vm.getSnapshot().open).toBe(false);
     });
@@ -162,6 +166,7 @@ describe("ChatListSearchViewModel", () => {
         expect(ids("global")).toHaveLength(GLOBAL_SHOWN);
         expect(vm.getSnapshot().globalMore).toBe(true);
         vm.showMoreGlobal();
+        expect(vm.getSnapshot().focusRequest).toBe(1);
         expect(ids("global")).toEqual([
             ...Array.from({ length: GLOBAL_SHOWN + 1 }, (_, n) => `person-@h${n}:example.org`),
             "public-!spain:example.org",
@@ -259,9 +264,10 @@ describe("ChatListSearchViewModel", () => {
         expect(vm.getSnapshot().messagesNotice).toBeUndefined();
     });
 
-    it("opens a chat, remembering it first among the recent searches as the search dialog does, and closes", () => {
+    it("opens a chat, remembering it first among the recent searches as the search dialog does, and closes", async () => {
         vm.setQuery("trip");
         vm.select("chat-!trip:example.org");
+        await vi.advanceTimersByTimeAsync(0);
         expect(defaultDispatcher.dispatch).toHaveBeenCalledWith({
             action: Action.ViewRoom,
             room_id: "!trip:example.org",
@@ -276,10 +282,11 @@ describe("ChatListSearchViewModel", () => {
         expect(ids("recentSearches")).toEqual(["searched-!trip:example.org", "searched-!design:example.org"]);
     });
 
-    it("keeps the ten newest recent searches", () => {
+    it("keeps the ten newest recent searches", async () => {
         recentSearches = Array.from({ length: 10 }, (_, n) => `!old${n}:example.org`);
         vm.setQuery("trip");
         vm.select("chat-!trip:example.org");
+        await vi.advanceTimersByTimeAsync(0);
         expect(recentSearches).toHaveLength(10);
         expect(recentSearches[0]).toBe("!trip:example.org");
         expect(recentSearches.at(-1)).toBe("!old8:example.org");
@@ -326,6 +333,27 @@ describe("ChatListSearchViewModel", () => {
             room_id: "!design:example.org",
             show_room_tile: true,
         });
+    });
+
+    it("keeps the first result ready for Enter as others arrive above it, until the arrow keys pick one", async () => {
+        let answer!: (people: Awaited<ReturnType<MatrixClient["searchUserDirectory"]>>) => void;
+        vi.mocked(client.searchUserDirectory).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        vi.mocked(eventSearch).mockResolvedValue({
+            results: [message(rooms[0], "$found", "zebra crossing", 1000)],
+            highlights: [],
+            count: 1,
+        } as unknown as ISearchResults);
+
+        vm.setQuery("zebra");
+        await vi.advanceTimersByTimeAsync(SERVER_SEARCH_DELAY_MS);
+        expect(vm.getSnapshot().activeId).toBe("message-$found");
+        answer({ limited: false, results: [{ user_id: "@zebra:example.org" }] });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(vm.getSnapshot().activeId).toBe("person-@zebra:example.org");
+
+        vm.onKey("ArrowDown");
+        vm.showMoreGlobal();
+        expect(vm.getSnapshot().activeId).toBe("message-$found");
     });
 
     it("asks for the field's focus when ⇧⌘F asks for the search, starting with a character typed on the list", () => {

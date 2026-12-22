@@ -523,6 +523,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 - Docked: on the list's 12px content edge, 12px corners, no shadow, padded 12px × 16px (border included), the description spanning the card. A toast stacked behind is outlined, with the same corners.
 - At the narrowest panel width the action button wraps under the other button. An incoming call toast's Decline and Join share the width equally (each grows from 131px), and Join wraps under Decline when both don't fit.
+- While the search's results cover the list (TL-LST-019), the toasts dock at the top of the results instead, 12px under the search row.
 - Toasts float only beside a module's full-screen view, where the chat list isn't shown.
 - While the chat list panel is collapsed, its toasts are hidden with it, an incoming call's included (read from the code, untested; open question 22).
 
@@ -613,9 +614,9 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 **Behavior:**
 
 - Telegram's search pill (TL-FND-040), placeholder and accessible name "Search (⇧⌘F)" on macOS, "Search (Ctrl+Shift+F)" elsewhere: a combobox controlling the results, in a search landmark.
-- Opens the results: a click on the field; Ctrl/Cmd+Shift+F; Edit › Search All Chats (TL-NTF-003); Ctrl/Cmd+F when no room is open; a character typed while the chat list has focus (TL-LST-021); typing or an arrow key in the field. Focus alone doesn't open them.
-- Keys in the field: Up and Down move through the results (the first press picks the first or last); Enter opens the active result, which is the first one until the arrows pick another (before anything is typed, Enter waits for the arrows). Escape clears the text; Escape in an empty field closes the search and leaves the field.
-- Losing focus with an empty field (or only spaces) closes the search; with text, the results stay. Clicking a result keeps the focus in the field.
+- Opens the results: a click on the field; Ctrl/Cmd+Shift+F; Edit › Search All Chats (TL-NTF-003); Ctrl/Cmd+F when no room is open; a character typed while the chat list has focus (TL-LST-021); typing or an arrow key in the field. Focus alone doesn't open them. The keys and the menu item expand the chat list panel first when it is collapsed.
+- Keys in the field: Up and Down move through the results (the first press picks the first or last); Enter opens the active result, which is the first one until the arrows pick another (before anything is typed, Enter waits for the arrows). Escape clears the text; Escape in an empty field closes the search and leaves the field. Keys with a modifier keep their other meaning, such as Alt+Down for the next chat (TL-LST-024).
+- An empty search (or only spaces) closes once the focus leaves the chat list panel, so Tab reaches the results' buttons, and when the pointer clears the field, wherever the focus is; with text, the results stay. Clicking a result or a toast over them keeps the focus in the field, and "Clear" and "Show more", which go away once pressed, give it back.
 - Opening a chat, person or public room closes the search, and the list scrolls to the opened chat. Opening a message leaves the results open for the next one.
 - Ctrl/Cmd+K opens the search dialog (TL-ROM-013). Ctrl/Cmd+F in a room searches only that room (TL-TML-028).
 
@@ -650,16 +651,16 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 - The results cover everything under the search row; the list behind can't be reached and keeps its scroll position. The region is named "Search results", each section by its heading.
 - Before anything is typed:
-    - "Recent chats": a sideways strip of the 8 chats opened most recently (52px avatars in 68px cells, names in 11px, no scrollbar).
+    - "Recent chats": a sideways strip of the 8 chats opened most recently (52px avatars in 68px cells, names in 11px, no scrollbar), which a mouse wheel scrolls too.
     - "Recent": up to 10 chats picked from earlier searches, newest first, with an accent "Clear" text button.
     - With neither: the hint "Search your chats, people and messages.".
 - With a query:
     - "Chats", at once, latest activity first: the user's joined or invited rooms and DMs whose normalized name contains the query (lower case; accents, hidden characters, spaces and punctuation removed), whose address contains it, or, for a DM, whose other member's name or Matrix ID contains it. Subtitle: the DM partner's Matrix ID, or "N members".
     - "Global search", after a pause: people from the server's user directory and public rooms from the user's own server's directory, 20 of each asked for, people first, 5 shown until "Show more" (an accent text button at the end of the heading). It leaves out the user, people with a DM the user is in or invited to (by `m.direct`, so a DM the user left doesn't count), and rooms the user is in or invited to. People show their Matrix ID; rooms "N members". A failed directory search shows nothing for it.
     - "Messages", after the same pause: messages and stickers of all chats, newest first, more loading when the end of the list comes into view. Room names and topics the server also matches are left out. Each shows the chat's name, the date in the chat list format (TL-LST-010) and "Sender: text".
-    - "No results" when nothing matches and nothing is loading.
+    - "No results" when nothing matches, nothing is loading and the server has no more pages of messages.
 - Server searches start 350ms after the last key; their sections show a spinner from the first key, so "No results" doesn't flash. An answer to an older query is dropped.
-- Rows: 42px avatar, 15px semibold name with a 13px date at the end, 13px secondary line, 8px corners, 16px from the panel's edge; headings are 13px semibold secondary text.
+- Rows: 42px avatar, 15px semibold name with a 13px date at the end, 13px secondary line, 8px corners, 16px from the panel's edge; headings are 13px semibold secondary text. The active result has the pressed fill, a hovered one the hover fill.
 - Opening: a chat opens it; a person starts a DM that is created with the first message; a public room opens a preview through the user's server; a message opens its chat at it. A chat chosen from "Chats" or "Recent" moves to the front of the recent searches; one from the strip doesn't.
 - Never listed: unsent DMs and sticker pack rooms (TL-LST-023).
 - No media tabs, unlike Telegram, as Matrix search can't filter by type.

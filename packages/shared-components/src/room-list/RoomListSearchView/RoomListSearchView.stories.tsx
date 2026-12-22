@@ -15,28 +15,32 @@ import {
     type RoomListSearchViewSnapshot,
 } from "./RoomListSearchView";
 import { useMockedViewModel } from "../../core/viewmodel";
+import { type ChatListSearchFieldSnapshot } from "../../telement/room-list/ChatListSearchView";
 import { withViewDocs } from "../../../.storybook/withViewDocs";
 
-type RoomListSearchProps = RoomListSearchViewSnapshot & RoomListSearchViewActions;
+type RoomListSearchProps = RoomListSearchViewSnapshot &
+    RoomListSearchViewActions & {
+        /** Telement: what the field shows of the search. */
+        search: ChatListSearchFieldSnapshot;
+    };
 
 const RoomListSearchViewWrapperImpl = ({
-    onQueryChange,
-    onSearchOpen,
-    onSearchBlur,
-    onSearchKey,
     onDialPadClick,
     onExploreClick,
+    search,
     ...rest
 }: RoomListSearchProps): JSX.Element => {
     const vm = useMockedViewModel(rest, {
-        onQueryChange,
-        onSearchOpen,
-        onSearchBlur,
-        onSearchKey,
         onDialPadClick,
         onExploreClick,
     });
-    return <RoomListSearchView vm={vm} />;
+    const searchVm = useMockedViewModel(search, {
+        setQuery: fn(),
+        openResults: fn(),
+        onBlur: fn(),
+        onKey: fn(() => false),
+    });
+    return <RoomListSearchView vm={vm} search={searchVm} resultsId="chat-list-search-results" />;
 };
 const RoomListSearchViewWrapper = withViewDocs(RoomListSearchViewWrapperImpl, RoomListSearchView);
 
@@ -48,14 +52,7 @@ const meta = {
         displayExploreButton: true,
         displayDialButton: false,
         searchShortcut: "⇧⌘F",
-        query: "",
-        searchOpen: false,
-        resultsId: "chat-list-search-results",
-        focusRequest: 0,
-        onQueryChange: fn(),
-        onSearchOpen: fn(),
-        onSearchBlur: fn(),
-        onSearchKey: fn(() => false),
+        search: { text: "", open: false, focusRequest: 0 },
         onDialPadClick: fn(),
         onExploreClick: fn(),
     },
@@ -94,8 +91,7 @@ export const AllButtons: Story = {
 /** Telement: a search under way, whose results take the chat list's place. */
 export const Searching: Story = {
     args: {
-        query: "holiday",
-        searchOpen: true,
+        search: { text: "holiday", open: true, focusRequest: 0 },
     },
     // The results the open field controls, which the chat list panel shows under it
     decorators: [

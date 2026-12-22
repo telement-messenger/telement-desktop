@@ -27,6 +27,7 @@ import { useMatrixClientContext } from "../../../../contexts/MatrixClientContext
 import { SDKContext } from "../../../../contexts/SDKContext.ts";
 import { ChatListSearchViewModel } from "../../../../viewmodels/telement/room-list/ChatListSearchViewModel";
 import { ChatListSearchResults } from "../../../../telement/room-list/ChatListSearchResults";
+import ToastContainer from "../../../structures/ToastContainer";
 
 type RoomListPanelProps = {
     /**
@@ -89,7 +90,11 @@ export const RoomListPanel: React.FC<RoomListPanelProps> = ({ activeSpace }) => 
             align="stretch"
             aria-label={_t("room_list|list_title")}
             onFocus={onFocus}
-            onBlur={onBlur}
+            onBlur={(ev: React.FocusEvent): void => {
+                onBlur();
+                // Telement: an empty search closes once the focus leaves the panel, so Tab reaches the results' buttons
+                if (!ev.currentTarget.contains(ev.relatedTarget)) search.onBlur();
+            }}
             onKeyDown={onKeyDown}
         >
             {displayRoomSearch && <RoomListSearch activeSpace={activeSpace} search={search} />}
@@ -98,10 +103,14 @@ export const RoomListPanel: React.FC<RoomListPanelProps> = ({ activeSpace }) => 
             <div className="mx_RoomListPanel_body">
                 <div className="mx_RoomListPanel_list" inert={searching} aria-hidden={searching || undefined}>
                     <RoomListHeaderView vm={vm} />
-                    <RoomListView />
+                    <RoomListView showToasts={!searching} />
                 </div>
                 {searching && (
                     <div className="mx_RoomListPanel_searchResults">
+                        {/* A toast goes away with the focus its buttons take, so the field keeps it */}
+                        <div onMouseDown={(ev) => ev.preventDefault()}>
+                            <ToastContainer />
+                        </div>
                         <ChatListSearchResults vm={search} />
                     </div>
                 )}

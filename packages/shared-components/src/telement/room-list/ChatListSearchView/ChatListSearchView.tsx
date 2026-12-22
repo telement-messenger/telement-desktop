@@ -5,12 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, type ReactNode, useEffect, useRef } from "react";
+import React, { type JSX, memo, type ReactNode, useEffect, useRef } from "react";
 import classNames from "classnames";
 import { InlineSpinner } from "@vector-im/compound-web";
 
 import { type ViewModel, useViewModel } from "../../../core/viewmodel";
 import { _t } from "../../../core/i18n/i18n";
+import { scrollSidewaysOnWheel } from "../../core/scrollSidewaysOnWheel";
 import styles from "./ChatListSearchView.module.css";
 
 /** One result of the chat list's search. */
@@ -63,6 +64,35 @@ export interface ChatListSearchViewActions {
 
 export type ChatListSearchViewModel = ViewModel<ChatListSearchViewSnapshot, ChatListSearchViewActions>;
 
+/** What the chat list's search field shows of the search it drives. */
+export interface ChatListSearchFieldSnapshot extends Pick<ChatListSearchViewSnapshot, "activeId"> {
+    /** What the field holds as typed, spaces included; {@link ChatListSearchViewSnapshot.query} is it trimmed. */
+    text: string;
+    /** Whether the results show in place of the chat list. */
+    open: boolean;
+    /** Goes up each time something, such as ⇧⌘F, asks for the field's focus. */
+    focusRequest: number;
+}
+
+export interface ChatListSearchFieldActions {
+    /** The user typed in the field, or cleared it. */
+    setQuery: (text: string) => void;
+    /**
+     * The user clicked the field, which shows the results. Focus alone, as from landmark navigation, doesn't, so that
+     * the chat list stays where the keyboard expects it.
+     */
+    openResults: () => void;
+    /** The user is done with the field: an empty search closes. */
+    onBlur: () => void;
+    /**
+     * A key in the field. The arrow keys move through the results, Enter opens the one they reached, and Escape clears
+     * the field, then closes the search. Returns whether it used the key.
+     */
+    onKey: (key: string) => boolean;
+}
+
+export type ChatListSearchFieldViewModel = ViewModel<ChatListSearchFieldSnapshot, ChatListSearchFieldActions>;
+
 export interface ChatListSearchViewProps {
     vm: ChatListSearchViewModel;
     /** Draws a result's avatar at the size asked for. */
@@ -111,7 +141,7 @@ function Option({
 }
 
 /** A result's row: its avatar, then its name with its date, and the line under it. */
-function Row({
+const Row = memo(function Row({
     item,
     active,
     vm,
@@ -134,7 +164,7 @@ function Row({
             </span>
         </Option>
     );
-}
+});
 
 /** A heading with its link, then its results as a listbox, then what follows them, such as a spinner. */
 function Section({
@@ -198,6 +228,7 @@ export function ChatListSearchView({ vm, renderAvatar, id }: Readonly<ChatListSe
             <>
                 {recentChats.length > 0 && (
                     <div
+                        ref={scrollSidewaysOnWheel}
                         className={styles.strip}
                         role="listbox"
                         aria-orientation="horizontal"
@@ -240,11 +271,17 @@ export function ChatListSearchView({ vm, renderAvatar, id }: Readonly<ChatListSe
             </>
         );
     } else {
-        const { chats, global, globalMore, globalLoading, messages, messagesLoading, messagesNotice } = snapshot;
-        const nothing = !chats.length && !global.length && !messages.length && !globalLoading && !messagesLoading;
+        const { chats, global, globalMore, globalLoading, messages, messagesNotice } = snapshot;
+        // A page of the server's may hold only what the search leaves out, so the next one can still have messages
+        const messagesPending = snapshot.messagesLoading || snapshot.messagesMore;
+        const nothing = !chats.length && !global.length && !messages.length && !globalLoading && !messagesPending;
         body = (
             <>
-                {nothing && <p className={styles.empty}>{_t("telement|chat_search|no_results")}</p>}
+                {nothing && (
+                    <p role="status" className={styles.empty}>
+                        {_t("telement|chat_search|no_results")}
+                    </p>
+                )}
                 {chats.length > 0 && (
                     <Section id={`${id}-chats`} title={_t("telement|chat_search|chats")} options={rows(chats)} />
                 )}
@@ -269,9 +306,9 @@ export function ChatListSearchView({ vm, renderAvatar, id }: Readonly<ChatListSe
                         {globalLoading && global.length === 0 && <Loading />}
                     </Section>
                 )}
-                {(messages.length > 0 || messagesLoading || messagesNotice) && (
+                {(messages.length > 0 || messagesPending || messagesNotice) && (
                     <Section id={`${id}-messages`} title={_t("telement|chat_search|messages")} options={rows(messages)}>
-                        {messagesLoading && <Loading />}
+                        {snapshot.messagesLoading && <Loading />}
                         {messagesNotice && <p className={styles.notice}>{messagesNotice}</p>}
                         <div ref={sentinel} aria-hidden="true" />
                     </Section>

@@ -14,7 +14,9 @@ import styles from "./RoomListSearchView.module.css";
 import { type ViewModel, useViewModel } from "../../core/viewmodel";
 import { Flex } from "../../core/utils/Flex";
 import { useI18n } from "../../core/i18n/i18nContext";
+import { isModifiedKeyEvent } from "../../core/VirtualizedList/virtualized-list";
 import { SearchFieldView } from "../../telement/core/SearchFieldView";
+import { type ChatListSearchFieldViewModel } from "../../telement/room-list/ChatListSearchView";
 import { controlIconButtonProps } from "../../telement/core/controlIconButtonProps";
 
 export interface RoomListSearchViewSnapshot {
@@ -31,47 +33,9 @@ export interface RoomListSearchViewSnapshot {
      * For example: "⇧⌘F" on macOS or "Ctrl+Shift+F" on other platforms.
      */
     searchShortcut: string;
-    /**
-     * Telement: what the search field holds.
-     */
-    query: string;
-    /**
-     * Telement: whether the search results show in place of the chat list.
-     */
-    searchOpen: boolean;
-    /**
-     * Telement: the id of the results' list, which the field controls.
-     */
-    resultsId: string;
-    /**
-     * Telement: the id of the result the arrow keys reached, which Enter opens.
-     */
-    activeResultId?: string;
-    /**
-     * Telement: goes up each time something, such as ⇧⌘F, asks for the field's focus.
-     */
-    focusRequest: number;
 }
 
 export interface RoomListSearchViewActions {
-    /**
-     * Telement: the user typed in the search field, or cleared it.
-     */
-    onQueryChange: (query: string) => void;
-    /**
-     * Telement: the user clicked the search field, which shows the results in place of the chat list. Focus alone, as
-     * from landmark navigation, doesn't, so that the chat list stays where the keyboard expects it.
-     */
-    onSearchOpen: () => void;
-    /**
-     * Telement: the search field lost the focus; an empty search then closes.
-     */
-    onSearchBlur: () => void;
-    /**
-     * Telement: a key in the search field: the arrow keys move through the results, Enter opens one, Escape clears the
-     * field, then closes the search. Returns whether it used the key.
-     */
-    onSearchKey: (key: string) => boolean;
     /**
      * Handles the click event on the dial pad button.
      */
@@ -92,30 +56,30 @@ interface RoomListSearchViewProps {
      * The view model for the room list search component.
      */
     vm: RoomListSearchViewModel;
+    /**
+     * Telement: the search the field drives, whose results ({@link ChatListSearchView}) take the chat list's place.
+     */
+    search: ChatListSearchFieldViewModel;
+    /**
+     * Telement: the id of the results, which the field controls.
+     */
+    resultsId: string;
 }
 
 /**
  * A search component to be displayed at the top of the room list.
  * The component provides search functionality, optional dial pad access, and optional room exploration.
- * Telement: the search is a real field, whose results ({@link ChatListSearchView}) take the chat list's place.
+ * Telement: the search is a real field.
  *
  * @example
  * ```tsx
- * <RoomListSearchView vm={roomListSearchViewModel} />
+ * <RoomListSearchView vm={roomListSearchViewModel} search={chatListSearchViewModel} resultsId="results" />
  * ```
  */
-export function RoomListSearchView({ vm }: Readonly<RoomListSearchViewProps>): JSX.Element {
+export function RoomListSearchView({ vm, search, resultsId }: Readonly<RoomListSearchViewProps>): JSX.Element {
     const { translate: _t } = useI18n();
-    const {
-        displayExploreButton,
-        displayDialButton,
-        searchShortcut,
-        query,
-        searchOpen,
-        resultsId,
-        activeResultId,
-        focusRequest,
-    } = useViewModel(vm);
+    const { displayExploreButton, displayDialButton, searchShortcut } = useViewModel(vm);
+    const { text, open, activeId, focusRequest } = useViewModel(search);
     const field = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -123,13 +87,21 @@ export function RoomListSearchView({ vm }: Readonly<RoomListSearchViewProps>): J
     }, [focusRequest]);
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-        const closing = event.key === "Escape" && query === "";
-        if (vm.onSearchKey(event.key)) {
+        // With a modifier they are the app's shortcuts, such as Alt+Down for the next chat, or move the caret
+        if (isModifiedKeyEvent(event)) return;
+        const closing = event.key === "Escape" && text === "";
+        if (search.onKey(event.key)) {
             event.preventDefault();
             event.stopPropagation();
             // Escape in an empty field closes the search, which leaves the field too
             if (closing) event.currentTarget.blur();
         }
+    };
+
+    // A search left open, as after opening a message, closes with its text even when the field doesn't have the focus
+    const releaseFocus = (): void => {
+        field.current?.blur();
+        search.onBlur();
     };
 
     return (
@@ -144,16 +116,16 @@ export function RoomListSearchView({ vm }: Readonly<RoomListSearchViewProps>): J
                 id="room-list-search-field"
                 ref={field}
                 className={styles.search}
-                value={query}
-                onChange={vm.onQueryChange}
-                onClick={vm.onSearchOpen}
-                onBlur={vm.onSearchBlur}
+                value={text}
+                onChange={search.setQuery}
+                releaseFocus={releaseFocus}
+                onClick={search.openResults}
                 onKeyDown={onKeyDown}
                 placeholder={_t("telement|room_list|search_with_shortcut", { shortcut: searchShortcut })}
                 role="combobox"
-                aria-expanded={searchOpen}
-                aria-controls={searchOpen ? resultsId : undefined}
-                aria-activedescendant={searchOpen ? activeResultId : undefined}
+                aria-expanded={open}
+                aria-controls={open ? resultsId : undefined}
+                aria-activedescendant={open ? activeId : undefined}
                 aria-autocomplete="list"
             />
             {/* Plain 36px icon buttons with 24px icons, transparent until hovered like the room list header's */}

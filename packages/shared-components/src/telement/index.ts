@@ -35,6 +35,7 @@ export type { MediaAnimation } from "./core/MediaAnimation";
 export { normalizeSearchText, searchWords } from "./core/searchText";
 export * from "./core/SearchFieldView";
 export * from "./core/icons/DoubleCheckIcon";
+export * from "./core/scrollSidewaysOnWheel";
 export * from "./core/useOpenOnPress";
 export * from "./core/controlIconButtonProps";
 export * from "./room-list/RoomListSyncStatusView";

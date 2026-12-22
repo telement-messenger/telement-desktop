@@ -20,7 +20,11 @@ import {
     type RoomListSearchViewActions,
     type RoomListSearchViewSnapshot,
 } from "./RoomListSearchView";
-import { MockViewModel } from "../../core/viewmodel/MockViewModel";
+import { BaseViewModel, MockViewModel } from "../../core/viewmodel";
+import {
+    type ChatListSearchFieldActions,
+    type ChatListSearchFieldSnapshot,
+} from "../../telement/room-list/ChatListSearchView";
 import { tokenColor } from "../../test/utils/styles";
 
 const { Default, WithDialPad, WithoutExplore, AllButtons } = composeStories(stories);
@@ -53,94 +57,100 @@ describe("RoomListSearchView", () => {
     });
 
     describe("User interactions", () => {
-        const onQueryChange = vi.fn();
-        const onSearchOpen = vi.fn();
-        const onSearchBlur = vi.fn();
-        const onSearchKey = vi.fn((key: string) => key === "ArrowDown");
         const onDialPadClick = vi.fn();
         const onExploreClick = vi.fn();
 
         class TestViewModel extends MockViewModel<RoomListSearchViewSnapshot> implements RoomListSearchViewActions {
-            public onQueryChange = onQueryChange;
-            public onSearchOpen = onSearchOpen;
-            public onSearchBlur = onSearchBlur;
-            public onSearchKey = onSearchKey;
             public onDialPadClick = onDialPadClick;
             public onExploreClick = onExploreClick;
         }
 
-        const snapshot = (more: Partial<RoomListSearchViewSnapshot> = {}): RoomListSearchViewSnapshot => ({
-            displayExploreButton: false,
-            displayDialButton: false,
-            searchShortcut: "⇧⌘F",
-            query: "",
-            searchOpen: false,
-            resultsId: "results",
-            focusRequest: 0,
-            ...more,
-        });
+        class TestSearch
+            extends BaseViewModel<ChatListSearchFieldSnapshot, void>
+            implements ChatListSearchFieldActions
+        {
+            public setQuery = vi.fn((text: string) => this.show({ text }));
+            public openResults = vi.fn();
+            public onBlur = vi.fn();
+            public onKey = vi.fn((key: string) => key.length > 1);
+
+            public constructor(snapshot: Partial<ChatListSearchFieldSnapshot>) {
+                super(undefined, { text: "", open: false, focusRequest: 0, ...snapshot });
+            }
+
+            public show(more: Partial<ChatListSearchFieldSnapshot>): void {
+                this.snapshot.merge(more);
+            }
+        }
+
+        function renderSearch(
+            snapshot: Partial<ChatListSearchFieldSnapshot> = {},
+            buttons: Partial<RoomListSearchViewSnapshot> = {},
+        ): TestSearch {
+            const vm = new TestViewModel({
+                displayExploreButton: false,
+                displayDialButton: false,
+                searchShortcut: "⇧⌘F",
+                ...buttons,
+            });
+            const search = new TestSearch(snapshot);
+            render(<RoomListSearchView vm={vm} search={search} resultsId="results" />);
+            return search;
+        }
 
         it("is a real field that searches as the user types, and opens the results when clicked", async () => {
             const user = userEvent.setup();
-            render(<RoomListSearchView vm={new TestViewModel(snapshot())} />);
+            const search = renderSearch();
 
             const field = screen.getByRole("combobox", { name: "Search (⇧⌘F)" });
             expect(field).toHaveAttribute("aria-expanded", "false");
             await user.click(field);
-            expect(onSearchOpen).toHaveBeenCalledTimes(1);
+            expect(search.openResults).toHaveBeenCalledTimes(1);
             await user.type(field, "h");
-            expect(onQueryChange).toHaveBeenCalledWith("h");
-            await user.tab();
-            expect(onSearchBlur).toHaveBeenCalled();
+            expect(search.setQuery).toHaveBeenCalledWith("h");
         });
 
         it("takes the focus when asked, as by ⇧⌘F, and leaves the field when Escape closes an empty search", async () => {
             const user = userEvent.setup();
-            // A view model whose snapshot changes, as the search's does when ⇧⌘F asks for the field
-            let current = snapshot();
-            const listeners = new Set<() => void>();
-            const vm = Object.assign(new TestViewModel(current), {
-                getSnapshot: () => current,
-                subscribe: (listener: () => void) => {
-                    listeners.add(listener);
-                    return () => listeners.delete(listener);
-                },
-            });
-            render(<RoomListSearchView vm={vm} />);
+            const search = renderSearch();
             const field = screen.getByRole("combobox");
             expect(field).not.toHaveFocus();
 
-            current = { ...current, focusRequest: 1, searchOpen: true };
-            act(() => listeners.forEach((listener) => listener()));
-            await vi.waitFor(() => expect(field).toHaveFocus());
-            onSearchKey.mockReturnValueOnce(true);
+            act(() => search.show({ focusRequest: 1, open: true }));
+            expect(field).toHaveFocus();
             await user.keyboard("{Escape}");
-            expect(onSearchKey).toHaveBeenLastCalledWith("Escape");
+            expect(search.onKey).toHaveBeenLastCalledWith("Escape");
             expect(field).not.toHaveFocus();
         });
 
-        it("points at its results and the one the arrow keys reached, and gives the view model the keys", async () => {
+        it("points at its results and the one the arrow keys reached, and gives the search the keys", async () => {
             const user = userEvent.setup();
-            render(
-                <RoomListSearchView
-                    vm={new TestViewModel(snapshot({ query: "ho", searchOpen: true, activeResultId: "row-1" }))}
-                />,
-            );
+            const search = renderSearch({ text: "ho", open: true, activeId: "row-1" });
 
             const field = screen.getByRole("combobox");
             expect(field).toHaveAttribute("aria-expanded", "true");
             expect(field).toHaveAttribute("aria-controls", "results");
             expect(field).toHaveAttribute("aria-activedescendant", "row-1");
             field.focus();
+            // The app's shortcut for the next chat, not a move through the results
+            await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+            expect(search.onKey).not.toHaveBeenCalledWith("ArrowDown");
             await user.keyboard("{ArrowDown}");
-            expect(onSearchKey).toHaveBeenCalledWith("ArrowDown");
+            expect(search.onKey).toHaveBeenCalledWith("ArrowDown");
+        });
+
+        it("ends the search when its text is cleared with the pointer, also without the focus in the field", async () => {
+            const search = renderSearch({ text: "ho", open: true });
+
+            await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+            expect(search.setQuery).toHaveBeenCalledWith("");
+            expect(search.onBlur).toHaveBeenCalled();
         });
 
         it("should call onDialPadClick when dial pad button is clicked", async () => {
             const user = userEvent.setup();
-            const vm = new TestViewModel(snapshot({ displayDialButton: true }));
-
-            render(<RoomListSearchView vm={vm} />);
+            renderSearch({}, { displayDialButton: true });
 
             await user.click(screen.getByRole("button", { name: "Open dial pad" }));
             expect(onDialPadClick).toHaveBeenCalledTimes(1);
@@ -148,9 +158,7 @@ describe("RoomListSearchView", () => {
 
         it("should call onExploreClick when explore button is clicked", async () => {
             const user = userEvent.setup();
-            const vm = new TestViewModel(snapshot({ displayExploreButton: true }));
-
-            render(<RoomListSearchView vm={vm} />);
+            renderSearch({}, { displayExploreButton: true });
 
             await user.click(screen.getByRole("button", { name: "Explore rooms" }));
             expect(onExploreClick).toHaveBeenCalledTimes(1);

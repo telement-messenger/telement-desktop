@@ -21,6 +21,8 @@ import SettingsStore from "../../settings/SettingsStore";
 import { SettingLevel } from "../../settings/SettingLevel";
 import { AutoCollapse } from "./auto-collapse/AutoCollapse";
 import { type CallStore } from "../../stores/CallStore";
+import { Action } from "../../dispatcher/actions";
+import defaultDispatcher from "../../dispatcher/dispatcher";
 
 function getInitialState(): ResizerViewSnapshot {
     const shouldStartCollapsed =
@@ -86,6 +88,14 @@ export class ResizerViewModel
         );
         this.disposables.track(() => this.onLeftPanelResize.cancel());
         this.disposables.track(() => this.endDrag?.());
+
+        // Telement: the chat list's search field is in this panel, and can't take the focus while the panel is collapsed
+        const dispatcherRef = defaultDispatcher.register(({ action }) => {
+            if (action !== Action.FocusChatListSearch) return;
+            this.onSeparatorClick();
+            this.snapshot.merge({ isCollapsed: false });
+        });
+        this.disposables.track(() => defaultDispatcher.unregister(dispatcherRef));
     }
 
     public onLeftPanelResize = debounce((panelSize: PanelSize): void => {

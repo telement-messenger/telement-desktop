@@ -120,4 +120,32 @@ describe("KeyboardLandmarkUtils", () => {
         LandmarkNavigation.findAndFocusNextLandmark(Landmark.ROOM_SEARCH, true);
         expect(screen.getByTestId("mx_SpaceButton_active")).toHaveFocus();
     });
+
+    it("skips the room list while it is inert, as under the search's results", () => {
+        render(
+            <div>
+                <button id="room-list-search-field">ROOM_SEARCH</button>
+                <div inert>
+                    <button className="mx_RoomListItemView">ROOM_TILE</button>
+                </div>
+                <button className="mx_HomePage">HOME_PAGE</button>
+            </div>,
+        );
+
+        LandmarkNavigation.findAndFocusNextLandmark(Landmark.ROOM_SEARCH);
+        expect(screen.getByText("HOME_PAGE")).toHaveFocus();
+        LandmarkNavigation.findAndFocusNextLandmark(Landmark.MESSAGE_COMPOSER_OR_HOME, true);
+        expect(screen.getByText("ROOM_SEARCH")).toHaveFocus();
+    });
+
+    it("leaves the focus where it is when no landmark can take it", () => {
+        render(
+            <div inert>
+                <button id="room-list-search-field">ROOM_SEARCH</button>
+            </div>,
+        );
+
+        LandmarkNavigation.findAndFocusNextLandmark(Landmark.MESSAGE_COMPOSER_OR_HOME);
+        expect(document.body).toHaveFocus();
+    });
 });

@@ -18,6 +18,8 @@ import { ResizerViewModel } from "./ResizerViewModel";
 import SettingsStore from "../../settings/SettingsStore";
 import { SettingLevel } from "../../settings/SettingLevel";
 import { CallStore } from "../../stores/CallStore";
+import { Action } from "../../dispatcher/actions";
+import defaultDispatcher from "../../dispatcher/dispatcher";
 
 /** The pointer handlers only read where the pointer is, so that is all a test has to give them. */
 const pointerAt = (x: number, y: number) => ({ clientX: x, clientY: y }) as PointerEvent;
@@ -163,6 +165,21 @@ describe("LeftPanelResizerViewModel", () => {
             vm.onPointerUp();
             expect(mockHandle.resize).toHaveBeenCalledWith("100%");
         });
+    });
+
+    it("should expand the collapsed panel when something asks for the chat list's search, so that its field can take the focus", async () => {
+        await SettingsStore.setValue("RoomList.isPanelCollapsed", null, SettingLevel.DEVICE, true);
+        const vm = tearDownAfterTest(new ResizerViewModel(CallStore.instance));
+        const mockHandle = {
+            resize: vi.fn(),
+            isCollapsed: vi.fn().mockReturnValue(true),
+        } as unknown as PanelImperativeHandle;
+        vm.setPanelHandle(mockHandle);
+
+        defaultDispatcher.fire(Action.FocusChatListSearch, true);
+
+        expect(mockHandle.resize).toHaveBeenCalledWith("100%");
+        expect(vm.getSnapshot().isCollapsed).toBe(false);
     });
 
     it("should collapse panel on click when panel is expanded", () => {
