@@ -22,6 +22,7 @@ import userEvent from "@testing-library/user-event";
 
 import PreferencesUserSettingsTab from "./PreferencesUserSettingsTab";
 import SettingsStore from "../../../../../settings/SettingsStore";
+import { SettingLevel } from "../../../../../settings/SettingLevel";
 import MatrixClientBackedController from "../../../../../settings/controllers/MatrixClientBackedController";
 import PlatformPeg from "../../../../../PlatformPeg";
 import { getSortedLanguagesWithLabels } from "../../../../../i18n/utils";
@@ -240,6 +241,29 @@ describe("PreferencesUserSettingsTab", () => {
             expect(
                 within(group("Start-up and window behaviour")).getByRole("switch", { name: "Warn before quitting" }),
             ).toBeInTheDocument();
+        });
+
+        it("shows opening Telement at login as a value row, which puts the old value back when saving fails", async () => {
+            const original = SettingsStore.canSetValue;
+            const canSetValue = vi
+                .spyOn(SettingsStore, "canSetValue")
+                .mockImplementation((setting, roomId, level) =>
+                    setting === "Electron.autoLaunch" ? true : original(setting, roomId, level),
+                );
+            const setValue = vi.spyOn(SettingsStore, "setValue").mockRejectedValue(new Error("No"));
+            onTestFinished(() => {
+                canSetValue.mockRestore();
+                setValue.mockRestore();
+            });
+            renderTab();
+            const row = screen.getByRole("button", { name: /when you log in to your computer/ });
+            expect(row).toHaveTextContent(/No$/);
+
+            await userEvent.click(row);
+            await userEvent.click(screen.getByRole("menuitemradio", { name: "Yes" }));
+
+            expect(setValue).toHaveBeenCalledWith("Electron.autoLaunch", null, SettingLevel.PLATFORM, "enabled");
+            await waitFor(() => expect(row).toHaveTextContent(/No$/));
         });
 
         it("puts sending with Ctrl + Enter under Keyboard shortcuts rather than Composer", () => {

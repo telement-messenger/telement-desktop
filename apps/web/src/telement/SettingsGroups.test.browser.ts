@@ -51,7 +51,6 @@ import accessibleButtonStyles from "../../res/css/views/elements/_AccessibleButt
 import copyableTextStyles from "../../res/css/views/elements/_CopyableText.pcss?raw";
 import dropdownStyles from "../../res/css/views/elements/_Dropdown.pcss?raw";
 import fieldStyles from "../../res/css/views/elements/_Field.pcss?raw";
-import settingsDropdownStyles from "../../res/css/views/elements/_SettingsDropdown.pcss?raw";
 import settingsFlagStyles from "../../res/css/views/elements/_SettingsFlag.pcss?raw";
 import styledRadioButtonStyles from "../../res/css/views/elements/_StyledRadioButton.pcss?raw";
 import tagComposerStyles from "../../res/css/views/elements/_TagComposer.pcss?raw";
@@ -107,7 +106,6 @@ const APP_STYLES = [
     copyableTextStyles,
     dropdownStyles,
     fieldStyles,
-    settingsDropdownStyles,
     settingsFlagStyles,
     styledRadioButtonStyles,
     tagComposerStyles,
@@ -186,7 +184,7 @@ afterEach(() => {
 /**
  * Renders `sections` as a tab of the user settings dialog, as BaseDialog, TabbedView and SettingsTab lay it out, in a
  * container of the theme.
- * @returns The theme's container, where its colors resolve.
+ * @returns The dialog, where the colors of what it holds resolve.
  */
 function renderTab(theme: string, sections: string, dir: "ltr" | "rtl" = "ltr"): HTMLElement {
     return renderSettingsPanel(
@@ -1110,43 +1108,22 @@ describe.each(THEMES.map(([theme]) => theme))("Settings groups in %s", (theme) =
     });
 
     describe("fields", () => {
-        it("spans the startup dropdown and the system font field across the card", () => {
+        it("spans the system font field across the card", () => {
             renderTab(
                 theme,
-                section(
-                    "preferences",
-                    "",
-                    subsection(
-                        "startup",
-                        "Startup",
-                        `<div class="mx_SettingsDropdown">
-                            <label class="mx_SettingsDropdown_label">Start</label>
-                            <div class="mx_Dropdown">
-                                <div class="mx_AccessibleButton mx_Dropdown_input mx_no_textinput" role="button" id="startup-input">
-                                    <div class="mx_Dropdown_option">No</div>
-                                </div>
+                `<div class="mx_SettingsSubsection">
+                    <div class="mx_SettingsSubsection_content mx_SettingsSubsection_contentStretch" id="font-card">
+                        <form>
+                            <div class="mx_Field mx_Field_input mx_AppearanceUserSettingsTab_checkboxControlledField" id="custom">
+                                <input id="custom-input"><label for="custom-input">Font</label>
                             </div>
-                        </div>`,
-                    ),
-                ) +
-                    `<div class="mx_SettingsSubsection">
-                        <div class="mx_SettingsSubsection_content mx_SettingsSubsection_contentStretch" id="font-card">
-                            <form>
-                                <div class="mx_Field mx_Field_input mx_AppearanceUserSettingsTab_checkboxControlledField" id="custom">
-                                    <input id="custom-input"><label for="custom-input">Font</label>
-                                </div>
-                            </form>
-                        </div>
-                    </div>`,
+                        </form>
+                    </div>
+                </div>`,
             );
+            const edges = contentBox("#font-card");
 
-            for (const [card, field] of [
-                ["#startup-card", "#startup-input"],
-                ["#font-card", "#custom"],
-            ]) {
-                const edges = contentBox(card);
-                expect([box(field).left, box(field).right]).toEqual([edges.left, edges.right]);
-            }
+            expect([box("#custom").left, box("#custom").right]).toEqual([edges.left, edges.right]);
         });
 
         it("draws no floated label on a field named only by its group's label, such as the font size", () => {

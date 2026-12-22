@@ -30,8 +30,8 @@ import PlatformPeg from "../../../../../PlatformPeg";
 import { IS_MAC } from "../../../../../Keyboard";
 import SpellCheckSettings from "../../SpellCheckSettings";
 import * as TimezoneHandler from "../../../../../TimezoneHandler";
-import { type BooleanSettingKey, type SettingKey } from "../../../../../settings/Settings.tsx";
-import SettingsDropdown from "../../../elements/SettingsDropdown.tsx";
+import { type BooleanSettingKey, type SettingKey, SETTINGS } from "../../../../../settings/Settings.tsx";
+import { useSettingValueAt } from "../../../../../hooks/useSettings";
 import { useLocalStorageState } from "../../../../../hooks/useLocalStorageState";
 import { SettingsValueRow } from "../../../../../telement/settings/SettingsValueRow";
 
@@ -154,6 +154,26 @@ const SpellCheckSection: React.FC = () => {
     );
 };
 
+/** Telement: whether the desktop app opens at login, a value row where Element has a dropdown. */
+const AutoLaunchRow: React.FC = () => {
+    const autoLaunch = useSettingValueAt(SettingLevel.PLATFORM, "Electron.autoLaunch");
+    if (!SettingsStore.canSetValue("Electron.autoLaunch", null, SettingLevel.PLATFORM)) return null;
+
+    return (
+        <SettingsValueRow
+            label={_t("settings|start_automatically|label", { brand: SdkConfig.get().brand })}
+            options={SETTINGS["Electron.autoLaunch"].options!.map(({ value, label }) => ({
+                key: value,
+                label: _t(label),
+            }))}
+            selectedKey={autoLaunch}
+            onSelect={(value) =>
+                SettingsStore.setValue("Electron.autoLaunch", null, SettingLevel.PLATFORM, value as typeof autoLaunch)
+            }
+        />
+    );
+};
+
 export default class PreferencesUserSettingsTab extends React.Component<EmptyObject, IState> {
     // Telement: sending with Ctrl/Cmd + Enter is a shortcut too, so it is here rather than under Composer
     private static KEYBINDINGS_SETTINGS: BooleanSettingKey[] = ["MessageComposerInput.ctrlEnterToSend"];
@@ -198,7 +218,7 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
         // Autocomplete delay (niche text box)
     ];
 
-    /** Telement: the desktop app's settings, which are together under Start-up and window behaviour. */
+    /** Telement: the desktop app's settings, which are together under Start-up and window behavior. */
     private static DESKTOP_SETTINGS: SettingKey[] = [
         "Electron.autoLaunch",
         "Electron.showTrayIcon",
@@ -303,12 +323,7 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                             heading={_t("settings|preferences|startup_window_behaviour_label")}
                             formWrap
                         >
-                            <SettingsDropdown
-                                settingKey="Electron.autoLaunch"
-                                label={_t("settings|start_automatically|label", { brand })}
-                                level={SettingLevel.PLATFORM}
-                                hideIfCannotSet
-                            />
+                            <AutoLaunchRow />
                             <SettingsFlag name="Electron.showTrayIcon" level={SettingLevel.PLATFORM} hideIfCannotSet />
                             <SettingsFlag
                                 name="Electron.enableHardwareAcceleration"
