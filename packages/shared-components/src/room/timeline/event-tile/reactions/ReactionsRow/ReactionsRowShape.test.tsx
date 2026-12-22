@@ -19,7 +19,7 @@ import * as buttonStories from "../ReactionsRowButton/ReactionsRowButton.stories
 import { textBox, tokenColor } from "../../../../../test/utils/styles";
 import { loadInter } from "../../../../../test/utils/fonts";
 
-const { Default } = composeStories(stories);
+const { Default, WithShowAllButton } = composeStories(stories);
 const { Default: Reaction } = composeStories(buttonStories);
 
 /** A custom emoji's picture. */
@@ -118,8 +118,9 @@ describe("Reactions row shape", () => {
     it.each([
         ["a reaction", (): HTMLElement => chips()[0]],
         ["the add-reaction button", addReactionButton],
-    ])("rings %s focused from the keyboard with Compound's focus ring, around its pill", async (_, target) => {
-        render(<Default />);
+        ["the button that shows all reactions", (): HTMLElement => screen.getByRole("button", { name: "Show all" })],
+    ])("rings %s focused from the keyboard with Compound's focus ring", async (_, target) => {
+        render(<WithShowAllButton />);
         const control = target();
         await tabTo(control);
 

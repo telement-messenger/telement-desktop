@@ -390,7 +390,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 - Chips are 24px pills without a border: an accent tint (`bg-badge-accent`) for other people's, the solid accent with white text for the user's own. Hovered: accent 500 (own: accent hovered). Pressed: accent 600 (own: accent pressed). Counts are 13px medium tabular digits.
 - While three or fewer people reacted with an emoji, up to three 16px avatars replace the count, in DMs too, each overlapping the next by 4px with a 1.5px gap cut around it.
 - The tooltip names who reacted and the emoji ("reacted with"; upstream used the shortcode). A custom image reaction shows its shortcode.
-- Clicking a chip adds or removes the user's reaction. New ones come from the message menu (TL-TML-020), as bubbles have no add-reaction button. A message with more than nine different reactions shows the first eight and a "Show all" button (upstream).
+- Clicking a chip adds or removes the user's reaction. To assistive technologies it is a toggle button, pressed while the user's reaction is on it. New ones come from the message menu (TL-TML-020), as bubbles have no add-reaction button. A message with more than nine different reactions shows the first eight and a "Show all" button (upstream).
 
 **Data and interop:** `m.reaction` with `{"m.relates_to": {"rel_type": "m.annotation", "event_id": "$target", "key": "👍"}}`; removing one redacts the user's own reaction event. Custom image reactions use an `mxc://` key and render only with the lab `feature_render_reaction_images` (upstream). Avatars are 16px `crop` thumbnails of the reactors' room avatars.
 

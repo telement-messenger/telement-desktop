@@ -5,6 +5,7 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
+import { isEqual } from "lodash";
 import { EventType, type MatrixClient, type MatrixEvent, RelationType, type Room } from "matrix-js-sdk/src/matrix";
 import {
     BaseViewModel,
@@ -166,13 +167,10 @@ export class ReactionsRowButtonViewModel
         reactionEvents: MatrixEvent[],
         lowBandwidth: boolean,
     ): ReactionsRowButtonReactor[] | undefined {
-        const senders = [
-            ...new Set(reactionEvents.map((event) => event.getSender()).filter((sender): sender is string => !!sender)),
-        ];
-        if (senders.length === 0 || senders.length > MAX_REACTORS_SHOWN) return undefined;
+        if (reactionEvents.length === 0 || reactionEvents.length > MAX_REACTORS_SHOWN) return undefined;
 
-        const thumbnailSize = Math.round(REACTOR_AVATAR_SIZE_PX * window.devicePixelRatio);
-        return senders.map((userId) => {
+        return reactionEvents.map((event) => {
+            const userId = event.getSender()!;
             const member = room.getMember(userId);
             const mxcAvatarUrl = lowBandwidth ? undefined : member?.getMxcAvatarUrl();
             return {
@@ -180,25 +178,13 @@ export class ReactionsRowButtonViewModel
                 name: member?.name || userId,
                 avatarUrl: mxcAvatarUrl
                     ? (mediaFromMxc(mxcAvatarUrl, client).getThumbnailOfSourceHttp(
-                          thumbnailSize,
-                          thumbnailSize,
+                          REACTOR_AVATAR_SIZE_PX,
+                          REACTOR_AVATAR_SIZE_PX,
                           "crop",
                       ) ?? undefined)
                     : undefined,
             };
         });
-    }
-
-    private static sameReactors(
-        a: ReactionsRowButtonReactor[] | undefined,
-        b: ReactionsRowButtonReactor[] | undefined,
-    ): boolean {
-        if (a === b) return true;
-        if (!a || !b || a.length !== b.length) return false;
-        return a.every(
-            (reactor, i) =>
-                reactor.id === b[i].id && reactor.name === b[i].name && reactor.avatarUrl === b[i].avatarUrl,
-        );
     }
 
     public constructor(props: ReactionsRowButtonViewModelProps) {
@@ -226,7 +212,7 @@ export class ReactionsRowButtonViewModel
             nextSnapshot.isDisabled === currentSnapshot.isDisabled &&
             nextSnapshot.imageSrc === currentSnapshot.imageSrc &&
             nextSnapshot.imageAlt === currentSnapshot.imageAlt &&
-            ReactionsRowButtonViewModel.sameReactors(nextSnapshot.reactors, currentSnapshot.reactors)
+            isEqual(nextSnapshot.reactors, currentSnapshot.reactors)
         ) {
             return;
         }

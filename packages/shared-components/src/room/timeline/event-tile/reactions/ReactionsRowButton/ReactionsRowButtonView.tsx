@@ -128,6 +128,7 @@ export function ReactionsRowButtonView({ vm }: Readonly<ReactionsRowButtonViewPr
                 tabIndex={0}
                 aria-label={ariaLabel}
                 aria-disabled={ariaDisabled}
+                aria-pressed={isSelected}
                 onClick={isDisabled ? undefined : vm.onClick}
                 onMouseEnter={() => vm.setHoveredOrFocused(true)}
                 onMouseLeave={() => vm.setHoveredOrFocused(false)}

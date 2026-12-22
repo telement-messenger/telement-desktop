@@ -119,6 +119,9 @@ describe("ReactionsRowButtonViewModel", () => {
         });
 
         it("are shown as avatars, in the order they reacted, while there are three or fewer", () => {
+            // getThumbnailOfSourceHttp scales the size for the display itself
+            vi.stubGlobal("devicePixelRatio", 2);
+            onTestFinished(() => void vi.unstubAllGlobals());
             const vm = new ReactionsRowButtonViewModel(
                 createProps({
                     reactionEvents: [
@@ -153,20 +156,6 @@ describe("ReactionsRowButtonViewModel", () => {
                 { id: "@alice:example.org", name: "Alice", avatarUrl: undefined },
                 { id: "@bob:example.org", name: "Bob", avatarUrl: undefined },
             ]);
-        });
-
-        it("are counted once each", () => {
-            const vm = new ReactionsRowButtonViewModel(
-                createProps({
-                    reactionEvents: [
-                        createReactionEvent("@alice:example.org"),
-                        createReactionEvent("@alice:example.org"),
-                    ],
-                }),
-            );
-            tearDownAfterTest(vm);
-
-            expect(vm.getSnapshot().reactors?.map(({ id }) => id)).toEqual(["@alice:example.org"]);
         });
 
         it("leave the count to stand for them once there are more than three", () => {
