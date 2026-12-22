@@ -26,6 +26,9 @@ interface SaveFilePickerWindow {
     showSaveFilePicker?(options: { suggestedName: string }): Promise<PickedFile>;
 }
 
+/** Whether the save dialog is open. Chromium refuses a second one, as a double click asks for, and that downloads. */
+let pickerOpen = false;
+
 function isCancelled(error: unknown): boolean {
     return error instanceof DOMException && error.name === "AbortError";
 }
@@ -52,10 +55,14 @@ export async function saveFileAs(fileName: string, loadFile: () => Promise<Blob>
         await download(fileName, loadFile);
         return;
     }
+    if (pickerOpen) return;
 
     let picked: PickedFile;
+    pickerOpen = true;
     try {
-        picked = await pickerWindow.showSaveFilePicker({ suggestedName: fileName });
+        picked = await pickerWindow.showSaveFilePicker({ suggestedName: fileName }).finally(() => {
+            pickerOpen = false;
+        });
     } catch (error) {
         if (isCancelled(error)) return;
         // The dialog is refused when the click is too long ago or the page is embedded, so download instead.

@@ -90,6 +90,31 @@ describe("<MAudioBody />", () => {
         expect(await screen.findByRole("button", { name: "Play" })).toBeInTheDocument();
     });
 
+    it("shows no error in another view of the message whose download is cancelled in one", async () => {
+        const downloads = [Promise.withResolvers<Blob>(), Promise.withResolvers<Blob>()];
+        await act(() =>
+            render(
+                <>
+                    {downloads.map(({ promise }, index) => (
+                        <MAudioBody
+                            key={index}
+                            mxEvent={event}
+                            mediaEventHelper={{ sourceBlob: { value: promise } } as unknown as MediaEventHelper}
+                        />
+                    ))}
+                </>,
+            ),
+        );
+
+        await userEvent.click(screen.getAllByRole("button", { name: "Cancel download" })[0]);
+        await act(async () => {
+            for (const { reject } of downloads) reject(new DOMException("The download was cancelled", "AbortError"));
+        });
+
+        expect(screen.queryByText("Error processing audio message")).not.toBeInTheDocument();
+        expect(screen.getAllByRole("button", { name: "Download" })).toHaveLength(2);
+    });
+
     it("should show the body as the title when there is no filename", async () => {
         await act(() => render(<MAudioBody mxEvent={event} mediaEventHelper={mediaEventHelper} />));
         expect(await screen.findByRole("region", { name: "Audio player" })).toBeInTheDocument();

@@ -20,10 +20,10 @@ interface MediaDownload {
 
 /** The downloads of media files running now, by the file's mxc:// address. */
 const downloads = new Map<string, Set<MediaDownload>>();
-const listeners = new Map<string, Set<() => void>>();
+const listeners = new Map<string, Set<(cancelled: boolean) => void>>();
 
-function notify(mxc: string): void {
-    listeners.get(mxc)?.forEach((listener) => listener());
+function notify(mxc: string, cancelled = false): void {
+    listeners.get(mxc)?.forEach((listener) => listener(cancelled));
 }
 
 function add(mxc: string, download: MediaDownload): void {
@@ -103,11 +103,12 @@ export function getMediaDownload(mxc: string): MediaDownloadProgress | undefined
 }
 
 /**
- * Calls `listener` whenever a download of the media file starts, progresses or ends.
+ * Calls `listener` whenever a download of the media file starts, progresses or ends, with `true` when the user
+ * cancelled the file's downloads, which are about to fail.
  *
  * @returns A function that stops calling it.
  */
-export function watchMediaDownload(mxc: string, listener: () => void): () => void {
+export function watchMediaDownload(mxc: string, listener: (cancelled: boolean) => void): () => void {
     let set = listeners.get(mxc);
     if (!set) listeners.set(mxc, (set = new Set()));
     set.add(listener);
@@ -119,5 +120,8 @@ export function watchMediaDownload(mxc: string, listener: () => void): () => voi
 
 /** Cancels the downloads of a media file, which then fail with an `AbortError`. */
 export function cancelMediaDownload(mxc: string): void {
-    downloads.get(mxc)?.forEach((download) => download.controller.abort());
+    const cancelled = downloads.get(mxc);
+    downloads.delete(mxc);
+    notify(mxc, true);
+    cancelled?.forEach((download) => download.controller.abort());
 }

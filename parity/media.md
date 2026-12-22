@@ -175,7 +175,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 
 - Where: the message menu's `Save as…` (download glyph) on any sent message with a file (`m.image`, `m.video`, `m.audio` including voice messages, `m.file`, `m.sticker`); file tiles in the timeline and in the Files card; the action bar that keyboard focus shows; and the viewers (button, Ctrl+S or Cmd+S).
 - The action bar's action is named `Save as…`, then `Downloading` or `Decrypting` with a spinner, and is disabled meanwhile, as the viewers' buttons are.
-- In Telement Desktop and Chromium the system's save dialog opens first with the suggested name, before the file is downloaded and decrypted. Cancelling does nothing. If the dialog can't open, and in other browsers, the file downloads the usual way. A failed write discards the partial file.
+- In Telement Desktop and Chromium the system's save dialog opens first with the suggested name, before the file is downloaded and decrypted. Cancelling does nothing, and neither does asking again while the dialog is open. If the dialog can't open, and in other browsers, the file downloads the usual way. A failed write discards the partial file.
 - Name: the message's `filename`, else `body`, else `download`. A picture, video or sound whose name has no known extension (voice messages, stickers) gets one from `info.mimetype`: `audio/mpeg` → `mp3`, `audio/ogg` → `ogg`, `video/quicktime` → `mov`, else the type's first extension.
 - Failure: an error dialog `Couldn't save the file`, `An error occurred while saving this file.` and the error's text.
 - A module's `allowDownloadingMedia` hint can forbid saving a message's file: the menu item and the viewer buttons are hidden while the answer is pending, when it is no and when the check fails.
@@ -212,7 +212,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - Large, over pictures: a 48px disc in the media overlay color (TL-MED-008) with a white ring 4px inside its edge and a 24px white glyph, centered over the picture's blurred preview or gray loading box. While it shows, clicking the picture doesn't open the viewer.
 - Small, in players: a 32px disc in the play button's colors and place, with the ring 3px inside its edge and a 20px glyph. The player keeps its full size meanwhile: a voice message shows the waveform and duration its content carries, an audio file its player.
 - Counting: the file's `Content-Length`, else `info.size` for a part that hasn't started. An encrypted picture counts its file and its encrypted thumbnail together; an unencrypted thumbnail isn't counted. If any part's size is unknown, the ring turns instead.
-- Cancel stops every download of that file, in every view. The ring stays with its arrow, and the file is fetched from the start when the arrow is pressed or the message shows again.
+- Cancel stops every download of that file, in every view. Each ring stays with its arrow, and the file is fetched from the start when the arrow is pressed or the message shows again. No view shows an error.
 - When a file downloads twice at once (the timeline and Save as…), the first download's progress shows.
 - Focus ring: 2px, 1px outside the disc. In forced colors the disc takes the canvas color, with the ring, the glyph and a 1px border in the text color.
 

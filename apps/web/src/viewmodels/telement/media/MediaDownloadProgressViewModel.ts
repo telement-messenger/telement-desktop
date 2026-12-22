@@ -30,7 +30,7 @@ export interface MediaDownloadPart {
 export interface MediaDownloadProgressViewModelProps {
     /** The files whose downloads the ring shows together. */
     parts: MediaDownloadPart[];
-    /** Called once the downloads are cancelled, so that the media stops waiting for them. */
+    /** Called as the downloads are cancelled, here or in another view of a file, before they fail. */
     onCancel: () => void;
     /** Called when the user starts the downloads again. */
     onRestart: () => void;
@@ -56,8 +56,13 @@ export class MediaDownloadProgressViewModel
         this.update();
     }
 
-    private readonly update = (): void => {
+    private readonly update = (cancelled = false): void => {
         if (this.snapshot.current.state === "cancelled") return;
+        if (cancelled) {
+            this.snapshot.merge({ state: "cancelled", progress: undefined });
+            this.props.onCancel();
+            return;
+        }
         this.snapshot.merge({ progress: this.computeProgress() });
     };
 
@@ -82,9 +87,7 @@ export class MediaDownloadProgressViewModel
     }
 
     public cancel = (): void => {
-        this.snapshot.merge({ state: "cancelled", progress: undefined });
         for (const { mxc } of this.props.parts) cancelMediaDownload(mxc);
-        this.props.onCancel();
     };
 
     public restart = (): void => {

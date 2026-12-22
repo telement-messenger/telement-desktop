@@ -80,6 +80,26 @@ describe("saveFileAs", () => {
             expect(FileDownloader).not.toHaveBeenCalled();
         });
 
+        it("ignores a second click while the dialog is open, and opens it again afterwards", async () => {
+            const { promise: picking, reject: refuse } = Promise.withResolvers<typeof picked>();
+            const showSaveFilePicker = (window as PickerWindow).showSaveFilePicker!;
+            // Chromium's answer to a second dialog
+            showSaveFilePicker
+                .mockReturnValueOnce(picking)
+                .mockRejectedValueOnce(new DOMException("File picker already active.", "NotAllowedError"));
+
+            const first = saveFileAs("video.mp4", () => Promise.resolve(blob));
+            await saveFileAs("video.mp4", () => Promise.resolve(blob));
+            expect(showSaveFilePicker).toHaveBeenCalledTimes(1);
+            expect(FileDownloader).not.toHaveBeenCalled();
+
+            refuse(new DOMException("cancelled", "AbortError"));
+            await first;
+            showSaveFilePicker.mockReset().mockResolvedValue(picked);
+            await saveFileAs("video.mp4", () => Promise.resolve(blob));
+            expect(writable.write).toHaveBeenCalledWith(blob);
+        });
+
         it("neither loads nor saves the file when the dialog is cancelled", async () => {
             (window as PickerWindow).showSaveFilePicker!.mockRejectedValue(new DOMException("cancelled", "AbortError"));
             const loadFile = vi.fn().mockResolvedValue(blob);

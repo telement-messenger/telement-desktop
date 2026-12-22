@@ -12,22 +12,23 @@ import { type MediaDownloadPart, MediaDownloadProgressViewModel } from "./MediaD
 
 describe("MediaDownloadProgressViewModel", () => {
     const progress = new Map<string, mediaDownloads.MediaDownloadProgress>();
-    const listeners = new Map<string, () => void>();
+    const listeners = new Map<string, Set<(cancelled: boolean) => void>>();
 
     /** Reports a download's progress, as the downloads do. */
-    const report = (mxc: string, value: mediaDownloads.MediaDownloadProgress | undefined): void => {
+    const report = (mxc: string, value?: mediaDownloads.MediaDownloadProgress, cancelled = false): void => {
         if (value) progress.set(mxc, value);
         else progress.delete(mxc);
-        listeners.get(mxc)?.();
+        listeners.get(mxc)?.forEach((listener) => listener(cancelled));
     };
 
     beforeEach(() => {
         vi.spyOn(mediaDownloads, "getMediaDownload").mockImplementation((mxc) => progress.get(mxc));
         vi.spyOn(mediaDownloads, "watchMediaDownload").mockImplementation((mxc, listener) => {
-            listeners.set(mxc, listener);
-            return () => listeners.delete(mxc);
+            const set = listeners.get(mxc) ?? new Set();
+            listeners.set(mxc, set.add(listener));
+            return () => set.delete(listener);
         });
-        vi.spyOn(mediaDownloads, "cancelMediaDownload").mockImplementation((mxc) => report(mxc, undefined));
+        vi.spyOn(mediaDownloads, "cancelMediaDownload").mockImplementation((mxc) => report(mxc, undefined, true));
     });
 
     afterEach(() => {
@@ -78,7 +79,7 @@ describe("MediaDownloadProgressViewModel", () => {
         report("mxc://server/picture", { loaded: 20 });
         expect(vm.getSnapshot().progress).toBe(0.3);
 
-        report("mxc://server/thumbnail", undefined);
+        report("mxc://server/thumbnail");
         expect(vm.getSnapshot().progress).toBe(0.4);
     });
 
@@ -100,11 +101,25 @@ describe("MediaDownloadProgressViewModel", () => {
         expect(vm.getSnapshot().progress).toBe(0.1);
     });
 
+    it("shows a cancel in every view of the file, each of which starts its own download again", () => {
+        const parts = [{ mxc: "mxc://server/thumbnail" }, { mxc: "mxc://server/picture" }];
+        const [timeline, thread] = [create(parts), create(parts)];
+
+        timeline.vm.cancel();
+
+        expect(thread.vm.getSnapshot().state).toBe("cancelled");
+        expect(thread.onCancel).toHaveBeenCalledTimes(1);
+
+        timeline.vm.restart();
+        expect(thread.vm.getSnapshot().state).toBe("cancelled");
+        expect(thread.onRestart).not.toHaveBeenCalled();
+    });
+
     it("stops watching the downloads once disposed", () => {
         const { vm } = create();
 
         vm.dispose();
 
-        expect(listeners.size).toBe(0);
+        expect(listeners.get("mxc://server/picture")!.size).toBe(0);
     });
 });

@@ -97,7 +97,7 @@ describe("mediaDownloads", () => {
         expect(getMediaDownload(MXC)).toBeUndefined();
     });
 
-    it("cancels a download, which then fails", async () => {
+    it("cancels the downloads of a file, which then fail, telling its watchers first", async () => {
         vi.stubGlobal(
             "fetch",
             vi.fn(
@@ -110,12 +110,16 @@ describe("mediaDownloads", () => {
             ),
         );
 
-        const download = fetchMedia(MXC, "https://server/file");
+        const downloads = [fetchMedia(MXC, "https://server/file"), fetchMedia(MXC, "https://server/file")];
         expect(getMediaDownload(MXC)).toEqual({ loaded: 0 });
+        const listener = vi.fn(() => expect(getMediaDownload(MXC)).toBeUndefined());
+        const stopWatching = watchMediaDownload(MXC, listener);
 
         cancelMediaDownload(MXC);
+        expect(listener).toHaveBeenCalledExactlyOnceWith(true);
 
-        await expect(download).rejects.toThrow("The download was cancelled");
+        for (const download of downloads) await expect(download).rejects.toThrow("The download was cancelled");
         expect(getMediaDownload(MXC)).toBeUndefined();
+        stopWatching();
     });
 });
