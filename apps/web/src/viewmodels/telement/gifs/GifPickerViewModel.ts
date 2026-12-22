@@ -13,13 +13,12 @@ import {
     type GifPickerViewModel as GifPickerViewModelInterface,
     type GifPickerViewSnapshot,
 } from "@element-hq/web-shared-components";
-import { ClientEvent, type MatrixClient, type MatrixEvent, type Room } from "matrix-js-sdk/src/matrix";
+import { ClientEvent, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { _t, getCurrentLanguage } from "../../../languageHandler";
 import SettingsStore from "../../../settings/SettingsStore";
 import { SettingLevel } from "../../../settings/SettingLevel";
-import { type TimelineRenderingType } from "../../../contexts/RoomContext";
 import { mediaFromMxc } from "../../../customisations/Media";
 import { getSavedGifs, SAVED_GIFS_EVENT_TYPE, type SavedGif } from "../../../telement/gifs/savedGifs";
 import { GiphyClient, type GiphyPage } from "../../../telement/gifs/GiphyClient";
@@ -30,21 +29,11 @@ import { animationMode, watchAnimationMode } from "../../../telement/media/anima
 import { unsaveGif } from "../../../telement/gifs/toggleSavedGif";
 import { showShortToast } from "../../../telement/toast/showShortToast";
 import { getComposerReply } from "../../../telement/composer/composerReplies";
+import { type ComposerTarget } from "../../../telement/composer/useComposerTarget";
 
-export interface GifPickerViewModelProps {
-    client: MatrixClient;
-    /** The room the composer writes in, where GIFs go. */
-    room: Room;
-    /** The thread the composer writes in, if any. */
-    threadId?: string | null;
-    /** The message to reply to; without it, the composer's reply at the time a GIF is sent. */
-    replyToEvent?: MatrixEvent;
-    /** Where the composer is, whose reply preview goes once a GIF is sent. */
-    timelineRenderingType: TimelineRenderingType;
+export interface GifPickerViewModelProps extends ComposerTarget {
     /** The GIPHY key GIF search uses. */
     apiKey: string;
-    /** Called once a GIF is sent; closes a drawer that isn't docked. */
-    onFinished: () => void;
 }
 
 const SAVED = "saved";
@@ -150,9 +139,7 @@ export class GifPickerViewModel
 
         props.client.on(ClientEvent.AccountData, this.onAccountData);
         this.disposables.track(() => props.client.off(ClientEvent.AccountData, this.onAccountData));
-        this.disposables.track(
-            watchAnimationMode("autoplayGifs", () => this.snapshot.merge({ animation: animationMode("autoplayGifs") })),
-        );
+        this.disposables.track(watchAnimationMode("autoplayGifs", (animation) => this.snapshot.merge({ animation })));
         const noticeWatcher = SettingsStore.watchSetting("Gifs.privacyNoticeDismissed", null, () =>
             this.snapshot.merge({ showPrivacyNotice: !SettingsStore.getValue("Gifs.privacyNoticeDismissed") }),
         );
@@ -187,8 +174,10 @@ export class GifPickerViewModel
         return searchKey(this.selectedTab.slice(EMOJI_TAB_PREFIX.length));
     }
 
-    /** Loads a list's first page, dropping it first if it failed. */
-    private reloadIfFailed(key: string): void {
+    /** Loads the shown list's first page, dropping it first if it failed. */
+    private reloadIfFailed(): void {
+        const key = this.shownKey();
+        if (key === null) return;
         const status = this.lists.get(key)?.status;
         if (status !== "loading" && status !== "ready") this.lists.delete(key);
         this.loadFirstPage(key);
@@ -326,7 +315,7 @@ export class GifPickerViewModel
         window.clearTimeout(this.searchTimer);
         this.query = "";
         this.selectedTab = id;
-        this.loadShownList();
+        this.reloadIfFailed();
         this.update();
     };
 
@@ -344,17 +333,15 @@ export class GifPickerViewModel
 
     public submitSearch = (): void => {
         window.clearTimeout(this.searchTimer);
-        // Enter tries a search that failed again
-        const key = this.shownKey();
-        if (key !== null) this.reloadIfFailed(key);
+        this.reloadIfFailed();
         this.update();
     };
 
     public send = (gifId: string): void => {
         const gif = this.gridGifs.get(gifId);
         if (!gif) return;
-        const { room, threadId, replyToEvent, timelineRenderingType } = this.props;
-        const replyTo = replyToEvent ?? getComposerReply(room.roomId, threadId);
+        const { room, threadId, timelineRenderingType } = this.props;
+        const replyTo = getComposerReply(room.roomId, threadId);
         const options = { threadId, replyTo, context: timelineRenderingType };
         const sending = "giphy" in gif ? sendGif(room, gif.giphy, options) : sendSavedGif(room, gif.saved, options);
         sending.catch((e) => {
@@ -408,7 +395,7 @@ export class GifPickerViewModel
             return;
         }
         if (list.status !== "loading") {
-            this.reloadIfFailed(key);
+            this.reloadIfFailed();
             this.update();
         }
     };

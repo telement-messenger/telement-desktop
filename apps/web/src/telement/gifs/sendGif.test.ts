@@ -21,7 +21,6 @@ import SettingsStore from "../../settings/SettingsStore";
 import { TimelineRenderingType } from "../../contexts/RoomContext";
 import { LOCAL_ROOM_ID_PREFIX, LocalRoom } from "../../models/LocalRoom";
 import { type Media, mediaFromMxc } from "../../customisations/Media";
-import { GifDownloadError } from "./downloadGifFile";
 import type { GiphyGif } from "./parseGiphyResponse";
 import { SAVED_GIFS_EVENT_TYPE, type SavedGif } from "./savedGifs";
 import { sendGif, sendSavedGif } from "./sendGif";
@@ -353,7 +352,7 @@ describe("sendGif", () => {
             async () => new Response("<html></html>", { headers: { "Content-Type": "text/html" } }),
         );
 
-        await expect(sendGif(room, gif)).rejects.toBeInstanceOf(GifDownloadError);
+        await expect(sendGif(room, gif)).rejects.toThrow("Got 200 text/html");
         expect(client.uploadContent).not.toHaveBeenCalled();
         expect(client.sendMessage).not.toHaveBeenCalled();
         expect(ContentMessages.sharedInstance().getCurrentUploads()).toEqual([]);

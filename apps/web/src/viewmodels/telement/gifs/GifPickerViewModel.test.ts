@@ -18,7 +18,6 @@ import { GiphyError } from "../../../telement/gifs/GiphyError";
 import { type GiphyGif } from "../../../telement/gifs/parseGiphyResponse";
 import { type GiphyPage } from "../../../telement/gifs/GiphyClient";
 import { SAVED_GIFS_EVENT_TYPE, type SavedGif } from "../../../telement/gifs/savedGifs";
-import { GifDownloadError } from "../../../telement/gifs/downloadGifFile";
 import { sendGif, sendSavedGif } from "../../../telement/gifs/sendGif";
 import { showShortToast } from "../../../telement/toast/showShortToast";
 import {
@@ -317,17 +316,23 @@ describe("GifPickerViewModel", () => {
         ["unavailable", new GiphyError("unavailable", 500)],
         ["unavailable", new TypeError("Failed to fetch")],
         ["badKey", new GiphyError("badKey", 401)],
-    ] as const)("says %s when GIPHY fails with %s, and tries again on Retry", async (status, error) => {
-        giphy.trending.mockRejectedValueOnce(error);
-        createVm();
-        await vi.waitFor(() => expect(vm.getSnapshot().status).toBe(status));
+    ] as const)(
+        "says %s when GIPHY fails with %s, and tries again on Retry or a click on the tab",
+        async (status, error) => {
+            giphy.trending.mockRejectedValueOnce(error).mockRejectedValueOnce(error);
+            createVm();
+            await vi.waitFor(() => expect(vm.getSnapshot().status).toBe(status));
 
-        vm.retry();
+            vm.retry();
+            expect(vm.getSnapshot().status).toBe("loading");
+            await vi.waitFor(() => expect(vm.getSnapshot().status).toBe(status));
 
-        expect(vm.getSnapshot().status).toBe("loading");
-        await vi.waitFor(() => expect(vm.getSnapshot().status).toBe("ready"));
-        expect(giphy.trending).toHaveBeenCalledTimes(2);
-    });
+            vm.selectTab("trending");
+            expect(vm.getSnapshot().status).toBe("loading");
+            await vi.waitFor(() => expect(vm.getSnapshot().status).toBe("ready"));
+            expect(giphy.trending).toHaveBeenCalledTimes(3);
+        },
+    );
 
     it("says when a search finds nothing", async () => {
         giphy.search.mockResolvedValue(page([]));
@@ -349,24 +354,7 @@ describe("GifPickerViewModel", () => {
         await vi.waitFor(() => expect(vm.getSnapshot().status).toBe("ready"));
     });
 
-    it("sends a GIF from GIPHY where the composer would, closing the drawer", async () => {
-        const replyToEvent = { getId: () => "$reply" } as never;
-        createVm({ threadId: "$thread", replyToEvent, timelineRenderingType: TimelineRenderingType.Thread });
-        await vi.waitFor(() => expect(vm.getSnapshot().status).toBe("ready"));
-
-        vm.send("1-cat");
-
-        expect(sendGif).toHaveBeenCalledWith(chat, expect.objectContaining({ id: "cat" }), {
-            threadId: "$thread",
-            replyTo: replyToEvent,
-            context: TimelineRenderingType.Thread,
-        });
-        expect(onFinished).toHaveBeenCalled();
-        vm.send("unknown");
-        expect(sendGif).toHaveBeenCalledTimes(1);
-    });
-
-    it("replies to what the composer replies to when a GIF is sent, from the docked drawer", async () => {
+    it("sends a GIF from GIPHY where the composer would, as its reply then, closing the drawer", async () => {
         const replyToEvent = { getId: () => "$reply" } as never;
         createVm({ threadId: "$thread", timelineRenderingType: TimelineRenderingType.Thread });
         await vi.waitFor(() => expect(vm.getSnapshot().status).toBe("ready"));
@@ -380,6 +368,9 @@ describe("GifPickerViewModel", () => {
             replyTo: replyToEvent,
             context: TimelineRenderingType.Thread,
         });
+        expect(onFinished).toHaveBeenCalled();
+        vm.send("unknown");
+        expect(sendGif).toHaveBeenCalledTimes(1);
     });
 
     it("sends one of the user's GIFs from their homeserver", () => {
@@ -441,7 +432,7 @@ describe("GifPickerViewModel", () => {
     });
 
     it("says in a toast when a GIF couldn't be sent", async () => {
-        vi.mocked(sendGif).mockRejectedValueOnce(new GifDownloadError("failed"));
+        vi.mocked(sendGif).mockRejectedValueOnce(new Error("Failed to fetch"));
         createVm();
         await vi.waitFor(() => expect(vm.getSnapshot().status).toBe("ready"));
 

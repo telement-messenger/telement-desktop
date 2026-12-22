@@ -123,7 +123,7 @@ function uploadGif(
  * confirmation, then puts it first among the user's GIFs. The upload bar says "Preparing GIF…" while it downloads.
  *
  * @returns the content sent, or undefined when the upload failed or was cancelled, or a guest has to register first
- * @throws GifDownloadError when the GIF couldn't be downloaded from GIPHY, or is too large to send
+ * @throws when the GIF couldn't be downloaded from GIPHY, or is too large to send
  */
 export async function sendGif(
     room: Room,

@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { downloadGifFile, GifDownloadError } from "./downloadGifFile";
+import { downloadGifFile } from "./downloadGifFile";
 import type { GiphyGif, GiphyImage, GiphyRenditionName } from "./parseGiphyResponse";
 
 const MB = 1024 * 1024;
@@ -41,6 +41,8 @@ function makeGif(
 function gifResponse(bytes: number, headers: Record<string, string> = {}): Response {
     return new Response(new Uint8Array(bytes), { headers: { "Content-Type": "image/gif", ...headers } });
 }
+
+const TOO_LARGE = "No rendition of the GIF is small enough to send";
 
 describe("downloadGifFile", () => {
     const fetchMock = vi.fn<typeof fetch>();
@@ -109,7 +111,7 @@ describe("downloadGifFile", () => {
             { downsized_medium: ORIGINAL },
         );
 
-        await expect(downloadGifFile(gif, { uploadLimit: 1500 })).rejects.toMatchObject({ reason: "tooLarge" });
+        await expect(downloadGifFile(gif, { uploadLimit: 1500 })).rejects.toThrow(TOO_LARGE);
         expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([ORIGINAL, SMALL]);
     });
 
@@ -117,13 +119,12 @@ describe("downloadGifFile", () => {
         const error = downloadGifFile(makeGif({ original: 6 * MB, downsized_medium: 5.5 * MB, downsized: 2 * MB }), {
             uploadLimit: MB,
         });
-        await expect(error).rejects.toBeInstanceOf(GifDownloadError);
-        await expect(error).rejects.toMatchObject({ reason: "tooLarge" });
+        await expect(error).rejects.toThrow(TOO_LARGE);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("fails without a copy to send", async () => {
-        await expect(downloadGifFile(makeGif({ fixed_height: 1000 }))).rejects.toMatchObject({ reason: "failed" });
+        await expect(downloadGifFile(makeGif({ fixed_height: 1000 }))).rejects.toThrow(TOO_LARGE);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -131,16 +132,23 @@ describe("downloadGifFile", () => {
         [
             "GIPHY's web page for the GIF",
             () => new Response("<html></html>", { headers: { "Content-Type": "text/html" } }),
+            "Got 200 text/html",
         ],
-        ["a file of another type", () => new Response("RIFF", { headers: { "Content-Type": "image/webp" } })],
-        ["an error", () => new Response("Not found", { status: 404, headers: { "Content-Type": "image/gif" } })],
-        ["an empty file", () => gifResponse(0)],
-    ])("fails on %s, without trying smaller copies", async (_, response) => {
+        [
+            "a file of another type",
+            () => new Response("RIFF", { headers: { "Content-Type": "image/webp" } }),
+            "Got 200 image/webp",
+        ],
+        [
+            "an error",
+            () => new Response("Not found", { status: 404, headers: { "Content-Type": "image/gif" } }),
+            "Got 404 image/gif",
+        ],
+        ["an empty file", () => gifResponse(0), "Got an empty file"],
+    ])("fails on %s, without trying smaller copies", async (_, response, message) => {
         fetchMock.mockImplementation(async () => response());
 
-        const error = downloadGifFile(makeGif({ original: 1000, downsized: 500 }));
-        await expect(error).rejects.toBeInstanceOf(GifDownloadError);
-        await expect(error).rejects.toMatchObject({ reason: "failed" });
+        await expect(downloadGifFile(makeGif({ original: 1000, downsized: 500 }))).rejects.toThrow(message);
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
@@ -149,10 +157,10 @@ describe("downloadGifFile", () => {
         await expect(downloadGifFile(makeGif({ original: 1000 }))).resolves.toBeInstanceOf(File);
     });
 
-    it("fails when the network does, keeping the cause", async () => {
-        const cause = new TypeError("Failed to fetch");
-        fetchMock.mockRejectedValueOnce(cause);
-        await expect(downloadGifFile(makeGif({ original: 1000 }))).rejects.toMatchObject({ reason: "failed", cause });
+    it("fails when the network does", async () => {
+        const error = new TypeError("Failed to fetch");
+        fetchMock.mockRejectedValueOnce(error);
+        await expect(downloadGifFile(makeGif({ original: 1000 }))).rejects.toBe(error);
     });
 
     it("rejects with the abort reason when aborted", async () => {
@@ -163,6 +171,5 @@ describe("downloadGifFile", () => {
         });
         const download = downloadGifFile(makeGif({ original: 1000 }), { signal: controller.signal });
         await expect(download).rejects.toMatchObject({ name: "AbortError" });
-        await expect(download).rejects.not.toBeInstanceOf(GifDownloadError);
     });
 });
