@@ -481,8 +481,6 @@
             "forward": "Forward",
             "full_screen": "Full screen",
             "mute": "Mute",
-            "playback_speed": "Playback speed",
-            "playback_speed_value": "Playback speed: %(rate)s",
             "position": "%(currentTime)s of %(duration)s",
             "seek": "Playback position",
             "title": "Video view",

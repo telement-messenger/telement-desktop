@@ -21,10 +21,10 @@ import {
     ZoomInIcon,
     ZoomOutIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
-import { IconButton } from "@vector-im/compound-web";
 
 import { _t } from "../../../core/i18n/i18n";
 import { type ViewModel, useViewModel } from "../../../core/viewmodel";
+import { ViewerButton } from "../ViewerButton";
 import { ViewerSender } from "../ViewerSender";
 import styles from "./DocumentLightboxView.module.css";
 
@@ -128,10 +128,6 @@ interface DocumentLightboxViewProps {
      * View model providing render state and actions.
      */
     vm: DocumentLightboxViewModel;
-    /**
-     * Optional host CSS class.
-     */
-    className?: string;
 }
 
 /**
@@ -144,7 +140,6 @@ interface DocumentLightboxViewProps {
  */
 export function DocumentLightboxView({
     vm,
-    className,
     children,
 }: Readonly<PropsWithChildren<DocumentLightboxViewProps>>): JSX.Element {
     const {
@@ -195,7 +190,7 @@ export function DocumentLightboxView({
 
     return (
         <div
-            className={classNames(highContrast ? "cpd-theme-dark-hc" : "cpd-theme-dark", styles.root, className)}
+            className={classNames(highContrast ? "cpd-theme-dark-hc" : "cpd-theme-dark", styles.root)}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
@@ -258,65 +253,34 @@ export function DocumentLightboxView({
                     )}
                     {canZoom && (
                         <>
-                            <IconButton
-                                className={styles.iconButton}
-                                size="36px"
-                                aria-label={_t("pdf_viewer|zoom_out")}
-                                tooltip={_t("pdf_viewer|zoom_out")}
-                                tooltipPlacement="bottom"
-                                onClick={vm.zoomOut}
-                            >
+                            <ViewerButton label={_t("pdf_viewer|zoom_out")} onClick={vm.zoomOut}>
                                 <ZoomOutIcon />
-                            </IconButton>
-                            <IconButton
-                                className={styles.iconButton}
-                                size="36px"
-                                aria-label={_t("pdf_viewer|zoom_in")}
-                                tooltip={_t("pdf_viewer|zoom_in")}
-                                tooltipPlacement="bottom"
-                                onClick={vm.zoomIn}
-                            >
+                            </ViewerButton>
+                            <ViewerButton label={_t("pdf_viewer|zoom_in")} onClick={vm.zoomIn}>
                                 <ZoomInIcon />
-                            </IconButton>
+                            </ViewerButton>
                         </>
                     )}
                     {canSave && (
-                        <IconButton
-                            className={styles.iconButton}
-                            size="36px"
-                            aria-label={_t("telement|media|save_as")}
-                            tooltip={_t("telement|media|save_as")}
-                            tooltipPlacement="bottom"
-                            disabled={saving}
-                            onClick={vm.onSaveClick}
-                        >
+                        <ViewerButton label={_t("telement|media|save_as")} disabled={saving} onClick={vm.onSaveClick}>
                             <DownloadIcon />
-                        </IconButton>
+                        </ViewerButton>
                     )}
                     {hasOptions && (
-                        <IconButton
-                            className={classNames(styles.iconButton, styles.optionsButton)}
-                            size="36px"
-                            aria-label={_t("common|options")}
+                        <ViewerButton
+                            label={_t("common|options")}
+                            // The overflow glyph is thinner, so the viewers draw it 28px
+                            style={{ padding: "var(--cpd-space-1x)" }}
                             aria-haspopup="menu"
                             aria-expanded={optionsOpen}
-                            tooltip={_t("common|options")}
-                            tooltipPlacement="bottom"
                             onClick={(event) => vm.onOptionsClick(event.currentTarget)}
                         >
                             <OverflowHorizontalIcon />
-                        </IconButton>
+                        </ViewerButton>
                     )}
-                    <IconButton
-                        className={styles.iconButton}
-                        size="36px"
-                        aria-label={_t("action|close")}
-                        tooltip={_t("action|close")}
-                        tooltipPlacement="bottom"
-                        onClick={vm.onClose}
-                    >
+                    <ViewerButton label={_t("action|close")} onClick={vm.onClose}>
                         <CloseIcon />
-                    </IconButton>
+                    </ViewerButton>
                 </div>
             </div>
             <div className={styles.stage}>{children}</div>

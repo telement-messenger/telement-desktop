@@ -11,7 +11,6 @@ Please see LICENSE files in the repository root for full details.
     --bar-padding: var(--tl-inset-menu);
     /* How far the controls float above the bottom edge, which is also where the video's space ends. */
     --bar-inset: var(--cpd-space-6x);
-    --slider-height: var(--cpd-space-6x);
 
     container: video-lightbox / inline-size;
     position: relative;
@@ -70,16 +69,6 @@ Please see LICENSE files in the repository root for full details.
     display: flex;
     flex-shrink: 0;
     gap: var(--cpd-space-3x);
-}
-
-/* Compound draws icon buttons in the secondary icon color; the viewer draws every control in one bright color. */
-.iconButton {
-    --cpd-color-icon-secondary: var(--cpd-color-icon-primary);
-}
-
-/* Compound draws the icon 3/4 of the button; the top bar keeps 24px icons, like the image viewer's. */
-.actions .iconButton {
-    padding: calc((var(--tl-control-size) - var(--cpd-space-6x)) / 2);
 }
 
 /* The video reaches down under the floating controls, which hide while it plays. A video limited by the window's
@@ -166,14 +155,13 @@ Please see LICENSE files in the repository root for full details.
     background-color: color-mix(in srgb, var(--cpd-color-bg-subtle-primary) 90%, transparent);
 }
 
-.controls .iconButton {
+.controls > button {
     --cpd-color-bg-subtle-primary: var(--control-hover-color);
 }
 
 /* The bar's padding leaves no room for a focus ring around a control, so the rings sit on the controls' edges,
    concentric with the bar. */
-.controls .iconButton:focus-visible,
-.range:focus-visible,
+.controls > button:focus-visible,
 .speedButton:focus-visible {
     outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
     outline-offset: 0;
@@ -190,81 +178,35 @@ Please see LICENSE files in the repository root for full details.
     flex-shrink: 0;
     min-width: 4ch;
     font: var(--cpd-font-body-sm-medium);
+    line-height: 1cap;
+    text-box: trim-both cap alphabetic;
     font-variant-numeric: tabular-nums;
     text-align: center;
 }
 
-/* Sliders: a thin track filled up to the value, set in --fill, with a round handle. */
 .range {
-    --fill: 0%;
-    --track-height: var(--cpd-space-1x);
-    --thumb-size: var(--cpd-space-3x);
-    --fill-direction: to right;
+    composes: range from "../../settings/SliderRowView/SliderRowView.module.css";
+}
 
-    appearance: none;
-    height: var(--slider-height);
-    margin: 0;
-    background: transparent;
+/* Two classes each, as the built stylesheet has the shared slider's rules after these */
+.controls .range {
+    --slider-thumb: var(--cpd-space-3x);
+    --slider-color: var(--cpd-color-icon-primary);
+    --slider-color-hovered: var(--cpd-color-icon-primary);
+    --slider-rest: var(--cpd-color-alpha-gray-600);
 
-    &:dir(rtl) {
-        --fill-direction: to left;
+    &:disabled {
+        opacity: 0.5;
     }
 }
 
-.range::-webkit-slider-runnable-track {
-    height: var(--track-height);
-    border-radius: var(--tl-radius-control);
-    background: linear-gradient(
-        var(--fill-direction),
-        var(--cpd-color-icon-primary) var(--fill),
-        var(--cpd-color-alpha-gray-600) var(--fill)
-    );
+.controls .seekBar {
+    min-inline-size: 96px;
 }
 
-.range::-moz-range-track {
-    height: var(--track-height);
-    border-radius: var(--tl-radius-control);
-    background: linear-gradient(
-        var(--fill-direction),
-        var(--cpd-color-icon-primary) var(--fill),
-        var(--cpd-color-alpha-gray-600) var(--fill)
-    );
-}
-
-.range::-webkit-slider-thumb {
-    appearance: none;
-    width: var(--thumb-size);
-    height: var(--thumb-size);
-    margin-top: calc((var(--track-height) - var(--thumb-size)) / 2);
-    border: none;
-    border-radius: var(--tl-radius-control);
-    background-color: var(--cpd-color-icon-primary);
-}
-
-.range::-moz-range-thumb {
-    width: var(--thumb-size);
-    height: var(--thumb-size);
-    border: none;
-    border-radius: var(--tl-radius-control);
-    background-color: var(--cpd-color-icon-primary);
-}
-
-.range:focus-visible {
-    border-radius: var(--tl-radius-control);
-}
-
-.range:disabled {
-    opacity: 0.5;
-}
-
-.seekBar {
-    flex: 1;
-    min-width: 96px;
-}
-
-.volume {
-    flex-shrink: 0;
-    width: 80px;
+.controls .volume {
+    flex: none;
+    inline-size: 80px;
 }
 
 .speed {
@@ -282,6 +224,8 @@ Please see LICENSE files in the repository root for full details.
     background: none;
     color: var(--cpd-color-icon-primary);
     font: var(--cpd-font-body-sm-semibold);
+    line-height: 1cap;
+    text-box: trim-both cap alphabetic;
     font-variant-numeric: tabular-nums;
 }
 
@@ -304,7 +248,7 @@ Please see LICENSE files in the repository root for full details.
     padding: calc(var(--tl-inset-menu) - var(--cpd-border-width-1));
     border: var(--cpd-border-width-1) solid var(--cpd-color-border-interactive-secondary);
     border-radius: var(--tl-radius-menu);
-    background-color: var(--cpd-color-bg-canvas-default);
+    background-color: var(--tl-color-bg-floating);
     box-shadow: var(--tl-shadow-floating);
 }
 
@@ -312,7 +256,7 @@ Please see LICENSE files in the repository root for full details.
 .speedMenuItem {
     display: flex;
     align-items: center;
-    gap: var(--tl-menu-icon-gap);
+    justify-content: space-between;
     min-block-size: var(--tl-menu-row-size);
     padding: var(--cpd-space-1x) var(--cpd-space-3x);
     border: none;
@@ -325,11 +269,11 @@ Please see LICENSE files in the repository root for full details.
 
 .speedMenuItem:hover,
 .speedMenuItem:focus-visible {
-    background-color: var(--cpd-color-bg-action-secondary-hovered);
+    background-color: var(--tl-color-bg-floating-hovered);
 }
 
 .speedMenuItem:active {
-    background-color: var(--cpd-color-bg-action-secondary-pressed);
+    background-color: var(--tl-color-bg-floating-pressed);
 }
 
 /* Inside the highlight, as in the other menus */
@@ -338,8 +282,9 @@ Please see LICENSE files in the repository root for full details.
     outline-offset: calc(-1 * var(--cpd-border-width-2));
 }
 
-.speedMenuRadio {
-    flex-shrink: 0;
+.speedMenuItem > svg {
+    inline-size: var(--cpd-space-4x);
+    block-size: var(--cpd-space-4x);
 }
 
 /* On narrow screens the seek bar takes a row of its own above the buttons, which keep play at the start and the
@@ -353,7 +298,7 @@ Please see LICENSE files in the repository root for full details.
 
     /* The speed button is in the second row, under the seek bar's row and the gap between the rows. */
     .speedMenu {
-        --bar-above-speed: calc(var(--bar-padding) + var(--slider-height) + var(--cpd-space-2x));
+        --bar-above-speed: calc(var(--bar-padding) + var(--cpd-space-6x) + var(--cpd-space-2x));
     }
 
     .mute {

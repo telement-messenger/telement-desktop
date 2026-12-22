@@ -20,6 +20,7 @@ import React, {
 } from "react";
 import classNames from "classnames";
 import {
+    CheckIcon,
     CloseIcon,
     DownloadIcon,
     ExitFullScreenIcon,
@@ -31,14 +32,14 @@ import {
     VolumeOffSolidIcon,
     VolumeOnSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
-import { IconButton, InlineSpinner, RadioInput } from "@vector-im/compound-web";
+import { InlineSpinner } from "@vector-im/compound-web";
 
 import { _t } from "../../../core/i18n/i18n";
 import { type ViewModel, useViewModel } from "../../../core/viewmodel";
+import { formatPlaybackSpeed } from "../formatPlaybackSpeed";
+import { ViewerButton } from "../ViewerButton";
 import { ViewerSender } from "../ViewerSender";
 import styles from "./VideoLightboxView.module.css";
-
-const noop = (): void => {};
 
 /**
  * Render states of the video viewer.
@@ -233,23 +234,14 @@ interface VideoLightboxViewProps {
      * Ref to the video element, which the view model plays and seeks.
      */
     videoRef?: Ref<HTMLVideoElement>;
-    /**
-     * Optional host CSS class.
-     */
-    className?: string;
 }
 
 interface RangeStyle extends CSSProperties {
-    "--fill": string;
-}
-
-function formatRate(rate: number): string {
-    return `${rate}×`;
+    "--slider-fill": number;
 }
 
 function fillStyle(value: number, max: number): RangeStyle {
-    const fraction = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;
-    return { "--fill": `${fraction * 100}%` };
+    return { "--slider-fill": max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0 };
 }
 
 /**
@@ -285,7 +277,7 @@ function useSpeedMenuFocus(
  * While the video plays and the user is idle, the bars and the pointer fade out. The bars only turn transparent, so
  * screen readers still reach every control.
  */
-export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLightboxViewProps>): JSX.Element {
+export function VideoLightboxView({ vm, videoRef }: Readonly<VideoLightboxViewProps>): JSX.Element {
     const {
         state,
         senderName,
@@ -448,12 +440,9 @@ export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLig
 
     return (
         <div
-            className={classNames(
-                highContrast ? "cpd-theme-dark-hc" : "cpd-theme-dark",
-                styles.root,
-                { [styles.controlsHidden]: !controlsVisible },
-                className,
-            )}
+            className={classNames(highContrast ? "cpd-theme-dark-hc" : "cpd-theme-dark", styles.root, {
+                [styles.controlsHidden]: !controlsVisible,
+            })}
             role="dialog"
             aria-modal="true"
             aria-label={_t("telement|video_lightbox|title")}
@@ -483,52 +472,28 @@ export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLig
                 </div>
                 <div className={styles.actions} onPointerEnter={onBarPointerEnter} onPointerLeave={onBarPointerLeave}>
                     {canSave && (
-                        <IconButton
-                            className={styles.iconButton}
-                            size="36px"
-                            aria-label={_t("telement|media|save_as")}
-                            tooltip={_t("telement|media|save_as")}
-                            tooltipPlacement="bottom"
-                            disabled={saving}
-                            onClick={vm.onSaveClick}
-                        >
+                        <ViewerButton label={_t("telement|media|save_as")} disabled={saving} onClick={vm.onSaveClick}>
                             <DownloadIcon />
-                        </IconButton>
+                        </ViewerButton>
                     )}
                     {canForward && (
-                        <IconButton
-                            className={styles.iconButton}
-                            size="36px"
-                            aria-label={_t("telement|video_lightbox|forward")}
-                            tooltip={_t("telement|video_lightbox|forward")}
-                            tooltipPlacement="bottom"
-                            onClick={vm.onForwardClick}
-                        >
+                        <ViewerButton label={_t("telement|video_lightbox|forward")} onClick={vm.onForwardClick}>
                             <ForwardIcon />
-                        </IconButton>
+                        </ViewerButton>
                     )}
-                    <IconButton
-                        className={styles.iconButton}
-                        size="36px"
-                        aria-label={_t("common|options")}
+                    <ViewerButton
+                        label={_t("common|options")}
+                        // The overflow glyph is thinner, so the viewers draw it 28px
+                        style={{ padding: "var(--cpd-space-1x)" }}
                         aria-haspopup="menu"
                         aria-expanded={optionsOpen}
-                        tooltip={_t("common|options")}
-                        tooltipPlacement="bottom"
                         onClick={(event) => vm.onOptionsClick(event.currentTarget)}
                     >
                         <OverflowHorizontalIcon />
-                    </IconButton>
-                    <IconButton
-                        className={styles.iconButton}
-                        size="36px"
-                        aria-label={_t("action|close")}
-                        tooltip={_t("action|close")}
-                        tooltipPlacement="bottom"
-                        onClick={vm.onClose}
-                    >
+                    </ViewerButton>
+                    <ViewerButton label={_t("action|close")} onClick={vm.onClose}>
                         <CloseIcon />
-                    </IconButton>
+                    </ViewerButton>
                 </div>
             </div>
 
@@ -587,18 +552,15 @@ export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLig
             {/* A video that can't be played has nothing to control: saving it is what the error suggests. */}
             {state !== VideoLightboxViewState.ERROR && (
                 <div className={styles.controls} onPointerEnter={onBarPointerEnter} onPointerLeave={onBarPointerLeave}>
-                    <IconButton
-                        className={styles.iconButton}
-                        size="36px"
-                        aria-label={playLabel}
-                        tooltip={playLabel}
+                    <ViewerButton
+                        label={playLabel}
                         tooltipPlacement="top"
                         // The host's focus lock moves focus here when the viewer opens.
                         data-autofocus
                         onClick={vm.togglePlay}
                     >
                         {playing ? <PauseSolidIcon /> : <PlaySolidIcon />}
-                    </IconButton>
+                    </ViewerButton>
                     <div className={styles.timeline}>
                         <span className={styles.time}>{currentTimeLabel}</span>
                         <input
@@ -619,16 +581,14 @@ export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLig
                         />
                         <span className={styles.time}>{durationLabel}</span>
                     </div>
-                    <IconButton
-                        className={classNames(styles.iconButton, styles.mute)}
-                        size="36px"
-                        aria-label={muteLabel}
-                        tooltip={muteLabel}
+                    <ViewerButton
+                        className={styles.mute}
+                        label={muteLabel}
                         tooltipPlacement="top"
                         onClick={vm.toggleMute}
                     >
                         {soundOff ? <VolumeOffSolidIcon /> : <VolumeOnSolidIcon />}
-                    </IconButton>
+                    </ViewerButton>
                     <input
                         ref={volumeRef}
                         type="range"
@@ -646,9 +606,7 @@ export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLig
                             ref={speedButtonRef}
                             type="button"
                             className={styles.speedButton}
-                            aria-label={_t("telement|video_lightbox|playback_speed_value", {
-                                rate: formatRate(playbackRate),
-                            })}
+                            aria-label={_t("telement|player|speed", { speed: formatPlaybackSpeed(playbackRate) })}
                             aria-haspopup="menu"
                             aria-expanded={speedMenuOpen}
                             // Safari and macOS Firefox would move focus to the viewer, and that closes the open menu
@@ -656,7 +614,7 @@ export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLig
                             onMouseDown={(event): void => event.preventDefault()}
                             onClick={vm.toggleSpeedMenu}
                         >
-                            {formatRate(playbackRate)}
+                            {formatPlaybackSpeed(playbackRate)}
                         </button>
                         {speedMenuOpen && (
                             <div
@@ -664,7 +622,7 @@ export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLig
                                 className={styles.speedMenu}
                                 role="menu"
                                 tabIndex={-1}
-                                aria-label={_t("telement|video_lightbox|playback_speed")}
+                                aria-label={_t("telement|player|speed_menu")}
                                 onKeyDown={onSpeedMenuKeyDown}
                             >
                                 {VIDEO_PLAYBACK_RATES.map((rate) => (
@@ -676,30 +634,17 @@ export function VideoLightboxView({ vm, videoRef, className }: Readonly<VideoLig
                                         aria-checked={rate === playbackRate}
                                         onClick={(): void => vm.setPlaybackRate(rate)}
                                     >
-                                        {/* Compound's radio marks the current speed, as in Telement's other menus */}
-                                        <RadioInput
-                                            className={styles.speedMenuRadio}
-                                            inert
-                                            checked={rate === playbackRate}
-                                            onChange={noop}
-                                        />
-                                        {formatRate(rate)}
+                                        {formatPlaybackSpeed(rate)}
+                                        {rate === playbackRate && <CheckIcon aria-hidden />}
                                     </button>
                                 ))}
                             </div>
                         )}
                     </div>
                     {canFullscreen && (
-                        <IconButton
-                            className={styles.iconButton}
-                            size="36px"
-                            aria-label={fullscreenLabel}
-                            tooltip={fullscreenLabel}
-                            tooltipPlacement="top"
-                            onClick={vm.toggleFullscreen}
-                        >
+                        <ViewerButton label={fullscreenLabel} tooltipPlacement="top" onClick={vm.toggleFullscreen}>
                             {fullscreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
-                        </IconButton>
+                        </ViewerButton>
                     )}
                 </div>
             )}

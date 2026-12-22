@@ -167,6 +167,22 @@ describe("video viewer", () => {
         expect(actions.onEscape).toHaveBeenCalledTimes(1);
     });
 
+    it("draws its sliders as the app's, in its own color and sizes", () => {
+        const { viewer } = renderViewer();
+        const [seekBar, volume] = [...viewer.querySelectorAll<HTMLElement>("input[type=range]")];
+
+        for (const slider of [seekBar, volume]) {
+            const style = getComputedStyle(slider);
+            expect(style.getPropertyValue("--slider-direction")).toBe("to right");
+            expect(style.getPropertyValue("--slider-thumb")).toBe("12px");
+            expect(style.getPropertyValue("--slider-color")).toBe(
+                getComputedStyle(viewer).getPropertyValue("--cpd-color-icon-primary"),
+            );
+        }
+        expect(volume.getBoundingClientRect().width).toBe(80);
+        expect(getComputedStyle(seekBar).minInlineSize).toBe("96px");
+    });
+
     it("draws no focus ring around itself in the app's styles when a key is pressed after a click on the video", async () => {
         const { viewer } = renderViewer();
         await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Play");

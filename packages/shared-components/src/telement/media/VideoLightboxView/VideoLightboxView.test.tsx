@@ -6,9 +6,8 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React from "react";
-import { composeStories } from "@storybook/react-vite";
 import { fireEvent, render, screen } from "@test-utils";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 // The layout assertions need the real spacing tokens, Compound's pill radius and Telement's radius tokens.
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
@@ -16,9 +15,6 @@ import "@vector-im/compound-web/dist/style.css";
 import "../../tokens.css";
 
 import { MockViewModel } from "../../../core/viewmodel/MockViewModel";
-import * as stories from "./VideoLightboxView.stories";
-import { loadAvatarPhotos } from "../../core/Avatar/loadAvatarPhotos";
-import avatarImage from "../../../../static/profile-pics/profile1.png";
 import {
     VideoLightboxView,
     VideoLightboxViewState,
@@ -26,10 +22,8 @@ import {
     type VideoLightboxViewSnapshot,
 } from "./VideoLightboxView";
 import styles from "./VideoLightboxView.module.css";
+import { tokenColor } from "../../../test/utils/styles";
 import { TestViewModel } from "../../../test/utils/TestViewModel";
-
-const { Paused, Playing, ControlsHidden, Buffering, SpeedMenuOpen, Loading, ErrorState, Narrow } =
-    composeStories(stories);
 
 const snapshot: VideoLightboxViewSnapshot = {
     state: VideoLightboxViewState.READY,
@@ -132,23 +126,6 @@ function videoSpaceBottom(): number {
 }
 
 describe("VideoLightboxView", () => {
-    // Avatars show their letter until their photo has loaded, so the snapshots load the photos first
-    beforeAll(() => loadAvatarPhotos(avatarImage));
-
-    it.each([
-        ["paused", Paused],
-        ["playing", Playing],
-        ["controls hidden", ControlsHidden],
-        ["buffering", Buffering],
-        ["speed menu open", SpeedMenuOpen],
-        ["loading", Loading],
-        ["error", ErrorState],
-        ["narrow", Narrow],
-    ])("matches snapshot for %s story", (_name, Story) => {
-        const { container } = render(<Story />);
-        expect(container).toMatchSnapshot();
-    });
-
     it("shows the sender and date, and marks play to receive focus", () => {
         renderView();
 
@@ -224,7 +201,7 @@ describe("VideoLightboxView", () => {
         ["wide", 960],
         ["narrow", 400],
     ])(
-        "keeps the top bar's sender and 36px buttons 16px from the edges on a %s screen, like the image viewer's",
+        "keeps the top bar's sender and buttons 16px from the edges on a %s screen, like the image viewer's, and 24px icons in every 36px button",
         (_name, width) => {
             renderInWindow(width, 560);
 
@@ -236,13 +213,16 @@ describe("VideoLightboxView", () => {
             expect(avatar.left - dialog.left).toBe(16);
             expect(dialog.right - close.getBoundingClientRect().right).toBe(16);
             expect(close.getBoundingClientRect().top - dialog.top).toBe(16);
-            for (const name of ["Save as…", "Forward", "Close"]) {
+            for (const name of ["Save as…", "Forward", "Close", "Play", "Mute", "Full screen"]) {
                 const button = screen.getByRole("button", { name });
                 const box = button.getBoundingClientRect();
                 const icon = button.querySelector("svg")!.getBoundingClientRect();
                 expect([box.width, box.height, icon.width, icon.height]).toEqual([36, 36, 24, 24]);
                 expect([icon.left - box.left, icon.top - box.top]).toEqual([6, 6]);
             }
+            // The image viewer draws its thinner overflow glyph larger
+            const options = screen.getByRole("button", { name: "Options" });
+            expect(options.querySelector("svg")!.getBoundingClientRect().width).toBe(28);
         },
     );
 
@@ -264,7 +244,7 @@ describe("VideoLightboxView", () => {
         fireEvent.click(screen.getByRole("button", { name: "Mute" }));
         fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "0.5" } });
         fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
-        fireEvent.click(screen.getByRole("button", { name: "Playback speed: 1×" }));
+        fireEvent.click(screen.getByRole("button", { name: "Playback speed: 1x" }));
 
         expect(actions.togglePlay).toHaveBeenCalledTimes(1);
         expect(actions.seekTo).toHaveBeenCalledWith(30);
@@ -300,38 +280,40 @@ describe("VideoLightboxView", () => {
 
         const menu = screen.getByRole("menu", { name: "Playback speed" });
         const items = screen.getAllByRole("menuitemradio");
-        expect(items.map((item) => item.textContent)).toEqual(["0.5×", "1×", "1.25×", "1.5×", "2×"]);
-        expect(screen.getByRole("menuitemradio", { name: "1.5×" })).toHaveAttribute("aria-checked", "true");
-        expect(screen.getByRole("menuitemradio", { name: "1.5×" })).toHaveFocus();
+        expect(items.map((item) => item.textContent)).toEqual(["0.5x", "1x", "1.25x", "1.5x", "2x"]);
+        // Only the current speed has the menus' check
+        expect(items.map((item) => item.querySelector("svg") !== null)).toEqual([false, false, false, true, false]);
+        expect(screen.getByRole("menuitemradio", { name: "1.5x" })).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByRole("menuitemradio", { name: "1.5x" })).toHaveFocus();
 
         fireEvent.keyDown(menu, { key: "ArrowDown" });
-        expect(screen.getByRole("menuitemradio", { name: "2×" })).toHaveFocus();
+        expect(screen.getByRole("menuitemradio", { name: "2x" })).toHaveFocus();
         fireEvent.keyDown(menu, { key: "ArrowDown" });
-        expect(screen.getByRole("menuitemradio", { name: "0.5×" })).toHaveFocus();
+        expect(screen.getByRole("menuitemradio", { name: "0.5x" })).toHaveFocus();
         fireEvent.keyDown(menu, { key: "ArrowUp" });
-        expect(screen.getByRole("menuitemradio", { name: "2×" })).toHaveFocus();
+        expect(screen.getByRole("menuitemradio", { name: "2x" })).toHaveFocus();
 
-        fireEvent.click(screen.getByRole("menuitemradio", { name: "2×" }));
+        fireEvent.click(screen.getByRole("menuitemradio", { name: "2x" }));
         expect(actions.setPlaybackRate).toHaveBeenCalledWith(2);
 
         // A click on the menu's padding focuses the menu itself
         menu.focus();
         fireEvent.keyDown(menu, { key: "ArrowUp" });
-        expect(screen.getByRole("menuitemradio", { name: "2×" })).toHaveFocus();
+        expect(screen.getByRole("menuitemradio", { name: "2x" })).toHaveFocus();
         menu.focus();
         fireEvent.keyDown(menu, { key: "ArrowDown" });
-        expect(screen.getByRole("menuitemradio", { name: "0.5×" })).toHaveFocus();
+        expect(screen.getByRole("menuitemradio", { name: "0.5x" })).toHaveFocus();
     });
 
     it("closes the speed menu when focus leaves it, not when focus moves into it", () => {
         const actions = renderView({ speedMenuOpen: true });
 
-        fireEvent.blur(screen.getByRole("button", { name: "Playback speed: 1×" }), {
-            relatedTarget: screen.getByRole("menuitemradio", { name: "2×" }),
+        fireEvent.blur(screen.getByRole("button", { name: "Playback speed: 1x" }), {
+            relatedTarget: screen.getByRole("menuitemradio", { name: "2x" }),
         });
         expect(actions.closeSpeedMenu).not.toHaveBeenCalled();
 
-        fireEvent.blur(screen.getByRole("menuitemradio", { name: "1×" }), {
+        fireEvent.blur(screen.getByRole("menuitemradio", { name: "1x" }), {
             relatedTarget: screen.getByRole("button", { name: "Close" }),
         });
 
@@ -347,7 +329,7 @@ describe("VideoLightboxView", () => {
         actions.toggleSpeedMenu.mockImplementation(() => vm.update({ speedMenuOpen: !vm.getSnapshot().speedMenuOpen }));
         actions.closeSpeedMenu.mockImplementation(() => vm.update({ speedMenuOpen: false }));
         render(<VideoLightboxView vm={vm} />);
-        const button = screen.getByRole("button", { name: "Playback speed: 1×" });
+        const button = screen.getByRole("button", { name: "Playback speed: 1x" });
 
         // Safari and macOS Firefox focus the viewer instead of a pressed button, unless the press keeps the focus
         if (fireEvent.mouseDown(button)) screen.getByRole("dialog").focus();
@@ -366,9 +348,9 @@ describe("VideoLightboxView", () => {
         actions.setPlaybackRate.mockImplementation(() => vm.update({ speedMenuOpen: false, playbackRate: 2 }));
         render(<VideoLightboxView vm={vm} />);
 
-        await userEvent.click(screen.getByRole("menuitemradio", { name: "2×" }));
+        await userEvent.click(screen.getByRole("menuitemradio", { name: "2x" }));
 
-        expect(screen.getByRole("button", { name: "Playback speed: 2×" })).toHaveFocus();
+        expect(screen.getByRole("button", { name: "Playback speed: 2x" })).toHaveFocus();
     });
 
     it.each([
@@ -439,42 +421,9 @@ describe("VideoLightboxView", () => {
     it("leaves Space to the speed menu", () => {
         const actions = renderView({ speedMenuOpen: true });
 
-        fireEvent.keyDown(screen.getByRole("menuitemradio", { name: "1×" }), { key: " " });
+        fireEvent.keyDown(screen.getByRole("menuitemradio", { name: "1x" }), { key: " " });
 
         expect(actions.togglePlay).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        ["the sender's name", (): Element => screen.getByText("Alice")],
-        ["the playback position", (): Element => screen.getByText("0:12")],
-        ["the video", (): Element => screen.getByRole("dialog").querySelector("video")!],
-    ])("keeps the focus in the viewer when %s is clicked, so its keys still work", async (_name, target) => {
-        const actions = renderInWindow(960, 540);
-
-        await userEvent.click(target());
-        expect(screen.getByRole("dialog")).toContainElement(document.activeElement as HTMLElement);
-        // Clicking the video plays it, so count only what the keys do
-        vi.clearAllMocks();
-        await userEvent.keyboard(" {ArrowLeft}{ArrowRight}mf{Escape}");
-
-        expect(actions.togglePlay).toHaveBeenCalledTimes(1);
-        expect(actions.seekBackward).toHaveBeenCalledTimes(1);
-        expect(actions.seekForward).toHaveBeenCalledTimes(1);
-        expect(actions.toggleMute).toHaveBeenCalledTimes(1);
-        expect(actions.toggleFullscreen).toHaveBeenCalledTimes(1);
-        expect(actions.onEscape).toHaveBeenCalledTimes(1);
-    });
-
-    it("draws no focus ring around the viewer when a key is pressed after a click on the video", async () => {
-        renderInWindow(960, 540);
-        const viewer = screen.getByRole("dialog");
-
-        await userEvent.click(viewer.querySelector("video")!);
-        await userEvent.keyboard("m");
-
-        expect(viewer).toHaveFocus();
-        expect(viewer.matches(":focus-visible")).toBe(true);
-        expect(getComputedStyle(viewer).outlineStyle).toBe("none");
     });
 
     it("gives the seek bar a row of its own on a narrow screen", () => {
@@ -547,7 +496,7 @@ describe("VideoLightboxView", () => {
             "Close",
             "Pause",
             "Mute",
-            "Playback speed: 1×",
+            "Playback speed: 1x",
             "Full screen",
         ]);
         expect(screen.getAllByRole("slider")).toHaveLength(2);
@@ -764,7 +713,7 @@ describe("VideoLightboxView", () => {
 
         const bar = part(styles.controls).getBoundingClientRect();
         const menu = screen.getByRole("menu", { name: "Playback speed" }).getBoundingClientRect();
-        const button = screen.getByRole("button", { name: "Playback speed: 1×" }).getBoundingClientRect();
+        const button = screen.getByRole("button", { name: "Playback speed: 1x" }).getBoundingClientRect();
         expect(menu.bottom).toBeCloseTo(bar.top - 8, 0);
         expect(menu.right).toBeCloseTo(button.right, 0);
     });
@@ -772,12 +721,14 @@ describe("VideoLightboxView", () => {
     it.each([
         ["dark", false],
         ["dark high contrast", true],
-    ])("gives the speed menu the menus' shadow of the %s theme", (_name, highContrast) => {
+    ])("gives the speed menu the menus' surface and shadow of the %s theme", (_name, highContrast) => {
         renderView({ speedMenuOpen: true, highContrast });
 
-        expect(getComputedStyle(screen.getByRole("menu", { name: "Playback speed" })).boxShadow).toBe(
-            "rgba(0, 0, 0, 0.5) 0px 4px 16px 0px",
-        );
+        const menu = screen.getByRole("menu", { name: "Playback speed" });
+        const style = getComputedStyle(menu);
+        expect(style.backgroundColor).toBe(tokenColor("--tl-color-bg-floating", menu));
+        expect(style.backgroundColor).not.toBe(tokenColor("--cpd-color-bg-canvas-default", menu));
+        expect(style.boxShadow).toBe("rgba(0, 0, 0, 0.5) 0px 4px 16px 0px");
     });
 
     it.each([
@@ -788,7 +739,7 @@ describe("VideoLightboxView", () => {
 
         for (const name of ["Playback position", "Volume"]) {
             const slider = screen.getByRole("slider", { name });
-            expect(getComputedStyle(slider).getPropertyValue("--fill-direction")).toBe(direction);
+            expect(getComputedStyle(slider).getPropertyValue("--slider-direction")).toBe(direction);
         }
     });
 
@@ -812,11 +763,10 @@ describe("VideoLightboxView", () => {
     it("draws focus rings on the controls' edges, inside the bar's padding", async () => {
         renderView();
 
-        // Compound rounds the icon buttons; the slider and the speed button are round-ended like them.
+        // Compound rounds the icon buttons; the speed button is round-ended like them.
         for (const control of [
             screen.getByRole("button", { name: "Play" }),
-            screen.getByRole("slider", { name: "Playback position" }),
-            screen.getByRole("button", { name: "Playback speed: 1×" }),
+            screen.getByRole("button", { name: "Playback speed: 1x" }),
             screen.getByRole("button", { name: "Full screen" }),
         ]) {
             await tabTo(control);

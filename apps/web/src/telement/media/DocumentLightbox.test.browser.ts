@@ -31,6 +31,10 @@ import sharedComponentsStyles from "@element-hq/web-shared-components/dist/eleme
 import {
     type DocumentLightboxViewSnapshot,
     DocumentLightboxView,
+    I18nApi,
+    I18nContext,
+    MessageTimestampView,
+    type MessageTimestampViewModel,
     MockViewModel,
     registerTranslations,
 } from "@element-hq/web-shared-components";
@@ -40,17 +44,20 @@ import {
 import telementTokens from "../../../../../packages/shared-components/src/telement/tokens.css?raw";
 // eslint-disable-next-line no-restricted-imports
 import sharedStrings from "../../../../../packages/shared-components/src/i18n/strings/en_EN.json";
+import commonStyles from "../../../res/css/_common.pcss?raw";
 import fontSizes from "../../../res/css/_font-sizes.pcss?raw";
 import focusRing from "../../../res/css/telement/FocusRing.pcss?raw";
 import imageViewStyles from "../../../res/css/views/elements/_ImageView.pcss?raw";
 import lightTheme from "../../../res/themes/light/css/_light.pcss?raw";
 import { toBrowserCss } from "../../test/telement/browserCss";
+import { tokenColor } from "../../test/telement/computedStyle";
 import { loadInter } from "../../test/telement/fonts";
 import { documentLightboxActions } from "./documentLightbox-mocks";
 
 const h = createElement;
 const markup = (node: ReactNode): string => renderToStaticMarkup(node);
 const noop = (): void => {};
+const DATE = "Thu, Nov 26, 2026, 10:05 AM";
 
 let stylesheet: HTMLStyleElement;
 let removeInter: () => void;
@@ -64,12 +71,20 @@ const imageButton = (label: string, icon: ReactNode, extraClass = ""): string =>
 /** ImageView for a message over the lightbox, without the rotate buttons that the document viewer drops. */
 function imageViewHtml(): string {
     const avatar = markup(h(Avatar, { id: "@alice:example.org", name: "Alice", size: "32px", type: "round" }));
+    const vm: MessageTimestampViewModel = new MockViewModel({
+        ts: DATE,
+        tsSentAt: DATE,
+        inhibitTooltip: true,
+        href: "#",
+    });
+    const timestamp = h(MessageTimestampView, { vm, className: "mx_MessageTimestamp" });
+    const date = markup(h(I18nContext.Provider, { value: new I18nApi() }, timestamp));
     return `
         <div class="cpd-theme-dark mx_ImageView" role="dialog" aria-label="Image view">
             <div class="mx_ImageView_panel">
                 <div class="mx_ImageView_info_wrapper">
                     ${avatar}
-                    <div class="mx_ImageView_info"><div class="mx_ImageView_info_sender">Alice</div></div>
+                    <div class="mx_ImageView_info"><div class="mx_ImageView_info_sender">Alice</div>${date}</div>
                 </div>
                 <div class="mx_ImageView_title">report.pdf (64.8 KB)</div>
                 <div class="mx_ImageView_toolbar">
@@ -89,7 +104,7 @@ const snapshot: DocumentLightboxViewSnapshot = {
     senderName: "Alice",
     senderId: "@alice:example.org",
     canViewSender: false,
-    dateLabel: "Thu, Nov 26, 2026, 10:05 AM",
+    dateLabel: DATE,
     dateHref: "#",
     title: "report.pdf (64.8 KB)",
     pageCount: 0,
@@ -107,6 +122,8 @@ const snapshot: DocumentLightboxViewSnapshot = {
 function renderViewers(): { image: HTMLElement; document: HTMLElement } {
     const container = window.document.createElement("div");
     container.className = "cpd-theme-light";
+    // The app's font stack refers to it, and without it no text has a font of its own
+    container.style.setProperty("--emoji-font-family", "''");
     window.document.body.append(container);
     const frame = (id: string, child: ReactNode, html?: string): ReactNode =>
         h(
@@ -188,7 +205,13 @@ function buttonGeometry(viewer: HTMLElement, label: string): number[] {
 
 function text(element: Element): object {
     const style = getComputedStyle(element);
-    return { family: style.fontFamily, size: style.fontSize, weight: style.fontWeight };
+    return {
+        family: style.fontFamily,
+        size: style.fontSize,
+        weight: style.fontWeight,
+        lineHeight: style.lineHeight,
+        color: style.color,
+    };
 }
 
 describe("document viewer's top bar", () => {
@@ -205,7 +228,10 @@ describe("document viewer's top bar", () => {
             @layer compound-web { ${compoundStyles} }
             @layer shared-components { ${telementTokens} }
             ${sharedComponentsStyles}
-            @layer app-web { ${toBrowserCss(imageViewStyles, fontSizes, lightTheme)} }
+            @layer app-web {
+                ${toBrowserCss(commonStyles, fontSizes, lightTheme)}
+                ${toBrowserCss(imageViewStyles, fontSizes, lightTheme)}
+            }
         `;
         document.head.append(stylesheet);
     });
@@ -255,6 +281,12 @@ describe("document viewer's top bar", () => {
         expect([documentAvatar.width, documentAvatar.height]).toEqual([imageAvatar.width, imageAvatar.height]);
         expect(box(documentName).left - documentAvatar.right).toBe(box(imageName).left - imageAvatar.right);
         expect(text(documentName)).toEqual(text(imageName));
+        expect(getComputedStyle(documentName).fontWeight).toBe("600");
+
+        // The app's own link color, in a later layer than the viewer's, stays off the date
+        const documentDate = viewers.document.querySelector("a")!;
+        expect(text(documentDate)).toEqual(text(viewers.image.querySelector(".mx_MessageTimestamp")!));
+        expect(getComputedStyle(documentDate).color).toBe(tokenColor("--cpd-color-text-secondary", viewers.document));
     });
 
     it("centers the file's name in the bar in the picture viewer's size", () => {
@@ -271,6 +303,20 @@ describe("document viewer's top bar", () => {
         );
         expect(getComputedStyle(documentTitle).fontSize).toBe(getComputedStyle(imageTitle).fontSize);
         expect(getComputedStyle(documentTitle).textAlign).toBe("center");
+    });
+
+    it("keeps the file's name clear of the page field and the buttons in a narrow window", async () => {
+        const viewer = await renderInFocusLock(noop, {
+            pageCount: 12,
+            title: "Spring guide cover brief.pdf (64.8 KB)",
+        });
+        viewer.style.width = "640px";
+
+        const title = box(textElement(viewer, "Spring guide cover brief.pdf (64.8 KB)"));
+        const pageInput = viewer.querySelector("[data-testid=pdf-page-input]")!;
+        expect(box(viewer).width).toBe(640);
+        expect(title.right).toBeLessThanOrEqual(box(pageInput).left);
+        expect(box(button(viewer, "Close")).width).toBe(36);
     });
 
     it("opens with the focus on its first control, the sender's avatar, as the picture viewer does", async () => {

@@ -50,11 +50,15 @@ Please see LICENSE files in the repository root for full details.
 }
 
 /* The three parts share the bar equally, so the title stays in the middle whatever the sender's and the toolbar's
-   widths */
+   widths. In a narrow window the sender and the title give way to the toolbar, which keeps the room it needs. */
 .sender,
 .title,
 .toolbar {
     flex: 1 1 0;
+}
+
+.sender,
+.title {
     min-width: 0;
 }
 
@@ -71,9 +75,7 @@ Please see LICENSE files in the repository root for full details.
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    font: var(--cpd-font-body-xs-regular);
-    /* The picture viewer's 12px, which falls between Compound's sizes */
-    font-size: 0.75rem;
+    font: var(--cpd-font-body-sm-regular);
     text-align: center;
     overflow-wrap: anywhere;
 }
@@ -84,20 +86,6 @@ Please see LICENSE files in the repository root for full details.
     justify-content: flex-end;
     gap: var(--cpd-space-3x);
     padding-inline-end: var(--cpd-space-4x);
-}
-
-/* Compound draws icon buttons in the secondary icon color; the viewer draws every control in one bright color, and
-   keeps the picture viewer's 24px icons rather than Compound's 3/4 of the button. */
-.toolbar .iconButton {
-    --cpd-color-icon-secondary: var(--cpd-color-icon-primary);
-
-    flex-shrink: 0;
-    padding: calc((var(--tl-control-size) - var(--cpd-space-6x)) / 2);
-}
-
-/* The overflow glyph is thinner, so the picture viewer draws it 28px */
-.toolbar .optionsButton {
-    padding: calc((var(--tl-control-size) - 28px) / 2);
 }
 
 .pageField {

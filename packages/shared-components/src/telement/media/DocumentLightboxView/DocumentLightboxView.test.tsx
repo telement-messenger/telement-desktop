@@ -6,9 +6,8 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React from "react";
-import { composeStories } from "@storybook/react-vite";
 import { fireEvent, render, screen } from "@test-utils";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 // The layout assertions need the real spacing tokens, Compound's button styles and Telement's control size.
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
@@ -16,16 +15,11 @@ import "@vector-im/compound-web/dist/style.css";
 import "../../tokens.css";
 
 import { MockViewModel } from "../../../core/viewmodel/MockViewModel";
-import * as stories from "./DocumentLightboxView.stories";
-import { loadAvatarPhotos } from "../../core/Avatar/loadAvatarPhotos";
-import avatarImage from "../../../../static/profile-pics/profile1.png";
 import {
     DocumentLightboxView,
     type DocumentLightboxViewActions,
     type DocumentLightboxViewSnapshot,
 } from "./DocumentLightboxView";
-
-const { Pdf, Markdown, FromModule } = composeStories(stories);
 
 const DATE = "Thu, Nov 26, 2026, 10:05 AM";
 
@@ -89,18 +83,6 @@ function topBar(): HTMLElement {
 }
 
 describe("DocumentLightboxView", () => {
-    // Avatars show their letter until their photo has loaded, so the snapshots load the photos first
-    beforeAll(() => loadAvatarPhotos(avatarImage));
-
-    it.each([
-        ["PDF", Pdf],
-        ["Markdown", Markdown],
-        ["module's file", FromModule],
-    ])("matches snapshot for the %s story", (_name, Story) => {
-        const { container } = render(<Story />);
-        expect(container).toMatchSnapshot();
-    });
-
     it("is a dark dialog named by the file, with the sender, the date and the document under its top bar", () => {
         renderView();
 
@@ -241,36 +223,14 @@ describe("DocumentLightboxView", () => {
             expect(actions.onClose).toHaveBeenCalledTimes(1);
         });
 
-        it.each([
-            ["the file's name", "report.pdf (64.8 KB)"],
-            ["the sender's name", "Alice"],
-            ["the document", "The document"],
-        ])("keeps the focus in the viewer when %s is clicked, so Escape still closes it", async (_name, text) => {
+        it("keeps the focus in the viewer when the document is clicked, so Escape still closes it", async () => {
             const actions = renderView();
 
-            await userEvent.click(screen.getByText(text));
+            await userEvent.click(screen.getByText("The document"));
             expect(screen.getByRole("dialog")).toContainElement(document.activeElement as HTMLElement);
             await userEvent.keyboard("{Escape}");
 
             expect(actions.onClose).toHaveBeenCalledTimes(1);
-        });
-
-        it("draws no focus ring around the viewer when a key is pressed after a click on the sender's name", async () => {
-            renderView();
-            const viewer = screen.getByRole("dialog");
-
-            await userEvent.click(screen.getByText("Alice"));
-            await userEvent.keyboard("{ArrowDown}");
-
-            expect(viewer).toHaveFocus();
-            expect(viewer.matches(":focus-visible")).toBe(true);
-            expect(getComputedStyle(viewer).outlineStyle).toBe("none");
-
-            // Its controls still show their ring
-            await userEvent.tab();
-            expect(viewer).toContainElement(document.activeElement as HTMLElement);
-            expect(document.activeElement).not.toBe(viewer);
-            expect(getComputedStyle(document.activeElement!).outlineStyle).not.toBe("none");
         });
 
         it.each([

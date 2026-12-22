@@ -162,6 +162,18 @@ export const FromModule: Story = {
     },
 };
 
+/** In a narrow window the page field and the buttons keep their room, and the sender and the file's name take less. */
+export const Narrow: Story = {
+    decorators: [
+        // The viewer fills the window in the app, so it fills the frame here.
+        (Story) => (
+            <div style={{ width: "640px", height: "100%" }}>
+                <Story />
+            </div>
+        ),
+    ],
+};
+
 export const Saving: Story = {
     args: {
         saving: true,
