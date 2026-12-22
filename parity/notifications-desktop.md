@@ -50,7 +50,8 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 - Notifications come by push while the app is in the background or not running (TL-NTF-016), with the same titles and bodies. In the foreground Desktop's rules apply: nothing for the chat on screen, the usual notification for others.
 - Where the notification already shows the sender, as a phone's conversation notification does, the body doesn't repeat the name: an audio file is its `body` without Desktop's "`<sender>`: " prefix, a voice message "Voice message", a poll "Poll: `<question>`", a location "Shared their location".
-- A push whose event can't be fetched or decrypted shows a general notification, "You have new messages", as Element X does.
+- A push whose event can't be fetched or decrypted shows a general notification, "You have new messages", as Element X does. Recommended: it belongs to the chat the push names and closes with that chat's other notifications, once the chat has no unread notifications, also when it was read elsewhere; when the event can be read later, its own notification replaces it. Without a chat it closes when the app opens or when a push reports no unread chats.
+- An incoming call needs a push while the app isn't in the foreground. So with "Enable notifications for this device" off, which also removes the phone's pusher (TL-NTF-016), a call shows only while the app is open, without ringing, where Desktop always shows it.
 - Notifications are grouped by chat and show the sender's avatar. "Show message" off keeps only the title; the system's lock-screen privacy comes on top. Telegram's phone apps add switches Telement lacks (Names on lock-screen, In-App Preview, Sounds and Vibrate).
 - Accepted: a deleted message's text can stay in its notification until the next push or until the chat is read, as no push rule matches a redaction; a silence set in another session while the app is closed can miss one push.
 - Permission is asked once after sign-in and, if dismissed, again after the first message sent in a chat with others. Tapping a notification opens the room, or the thread for a thread event.
@@ -70,7 +71,8 @@ How Telement tells the user about new messages outside the open chat (notificati
     - rooms that aren't chats: spaces, local rooms and sticker pack rooms (room types `m.image_pack` and `com.beeper.image_pack`, which upstream counted);
     - low priority rooms with only activity;
     - muted rooms, whose gray counter (TL-LST-012) shows in the room list only; a muted room still counts while it holds an unsent message or an invite;
-    - a room marked as unread with no count.
+    - a room marked as unread with no count;
+    - unread messages in threads, which show in the space panel's Threads button instead (TL-ROM-004).
 - It updates with each sync and at most every 100 ms after a room's state changes. Signing out, or a client that can't run, sets it to 0.
 - macOS: the Dock badge, hidden at 0. Linux: the launcher's badge, where supported. Windows: a taskbar overlay, a 16×16 red (`#d00`) circle with the count in white bold sans-serif, "99+" above 99, described as "You have N unread notification(s)."; none at 0.
 - Sync failing: the Windows overlay shows the count, or "×" without one, on `#f00`, described as "Error". macOS, Linux, the favicon and the tray icon never show the error (for the last two, an upstream bug).
@@ -84,7 +86,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 - The overlay and favicon badges stay Element's red ([open question 36](porting-guide.md#open-questions)) and the Dock badge the system's, as Telegram's is; Telement's own counters use the accent (TL-LST-013).
 - Telegram's Badge Counter settings have no counterpart: Telement always counts chats, never muted ones, as Telegram does with Include Muted Chats and Count Unread Messages off.
 
-**Data and interop:** Derived from the server's unread counts (`unread_notifications` and `unread_thread_notifications` in sync), `m.push_rules`, invites, local unsent messages and the room type in `m.room.create`. Nothing is written.
+**Data and interop:** Derived from the server's unread counts (`unread_notifications` in sync, which leaves out threads as the sync filter asks for `unread_thread_notifications`), `m.push_rules`, invites, local unsent messages and the room type in `m.room.create`. Nothing is written.
 
 **Settings:** `Electron.showTrayIcon` (platform level, default true, Windows and Linux only; stored as `minimizeToTray`) in Settings › Preferences › Start-up and window behavior (TL-SET-019). There is no setting for the badge.
 
@@ -96,7 +98,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 **On phones:**
 
-- The app icon's badge shows the same number. A push sets it from its unread count (TL-NTF-016) and the next sync corrects it: Synapse's default count (`push.group_unread_count_by_room: true`) has the rooms with unread notifications and the invites, but not unsent messages.
+- The app icon's badge shows the same number. A push sets it from its unread count (TL-NTF-016) and the next sync corrects it: Synapse's default count (`push.group_unread_count_by_room: true`) has the rooms with unread notifications, those with only unread thread messages included, and the invites, but not unsent messages. An app that keeps its own total while a push arrives uses that instead.
 - Where the launcher draws a dot or a number from the notifications shown, keep one notification per unread chat and none for muted chats. There is no tray, window title or close-to-tray.
 
 **Priority:** P1

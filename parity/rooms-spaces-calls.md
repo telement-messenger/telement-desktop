@@ -163,7 +163,10 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 - Button order: module buttons; the call's guest link while viewing a call; the call buttons, or Join while a call is on that the user hasn't joined; a video room's chat toggle; Search messages; Threads; Notifications (labs `feature_notifications`); Room info; the People face pile (not in DMs).
 - Buttons are 36px with 24px outline icons (video-call, voice-call, search, threads, info, notifications, chat). A button whose pane, call or menu is open draws its glyph in the accent without a fill, also on the gray hover fill; in forced colors it gets an outline.
 - Search messages: tooltip "Search messages"; toggles the in-room search bar (TL-TML-028) and is announced as expanded while it is open.
-- Threads: tooltip "Threads", with upstream's unread dot, in the accent for a mention too.
+- Threads: tooltip "Threads", with upstream's unread dot:
+    - in the accent when any of the room's threads has unread notifications or mentions, by the server's count for each thread;
+    - else in `--cpd-color-icon-primary` when a thread the app has loaded ends in unread messages that don't notify. The user's own messages, deleted and hidden ones, edits, reactions and events without a message of their own (membership, call answers and hang-ups, addresses, server rules, live location updates) don't count;
+    - none in a muted chat.
 - Room info: tooltip "Room info", or "Space info" in a space (TL-ROM-009). The name area also opens it; its focus ring is row-shaped, 8px from the header's top and bottom, 8px past the sides, 8px radius.
 - People face pile: a 36px pill with up to three 20px avatars 8px from its top, bottom and start, then the compact member count, labeled "N members"; the count turns accent semibold while the People pane is open.
 - Calls:
