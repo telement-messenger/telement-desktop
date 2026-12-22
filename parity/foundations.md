@@ -140,7 +140,7 @@ Values are CSS custom properties: `--cpd-*` names are Compound's (compound-desig
 - "Use Telement Desktop" and download prompts link to https://git.hloth.dev/telement/telement-desktop/releases, with `vector-icons/1024.png` as their logo.
 - Link previews of the web app (`og:image`) use https://telement.hloth.dev/logo.png, also the OAuth logo (TL-FND-008).
 - Help links go to Element's help pages: `help_url` https://element.io/help, `help_encryption_url` https://element.io/help#encryption, `help_key_storage_url` https://element.io/help#encryption5.
-- `web_base_url` keeps Element's default (app.element.io) until Telement hosts its own. It is used for Jitsi widget links and links copied from inside the app.
+- `web_base_url` is Telement's own web client, https://telement.hloth.dev/. It is used for Jitsi widget links and links copied from inside the app.
 - Nothing links to Element's issue tracker (TL-FND-017), terms or privacy policy (TL-FND-009). Telement has no issue tracker yet.
 
 **Data and interop:** config `branding.logo_link_url`, `help_url`, `help_encryption_url`, `help_key_storage_url`, `desktop_builds`; constants `TELEMENT_SOURCE_URL` and `TELEMENT_RELEASES_URL`; string `telement|auth_footer|source_code` ("Source code"). The `feedback` config is removed and ignored if a deployment still sets it (TL-DAT-014).
@@ -279,7 +279,7 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **Behavior:**
 
-- Element's: the identity server `vector.im`, the Scalar integration manager (`scalar.vector.im`), Jitsi at `meet.element.io`, Element Call, Element's help pages, `web_base_url` app.element.io, and mobile.element.io (the mobile guide's sign-in button).
+- Element's: the identity server `vector.im`, the Scalar integration manager (`scalar.vector.im`), Jitsi at `meet.element.io`, Element Call, Element's help pages, and mobile.element.io (the mobile guide's sign-in button).
 - GIPHY (`api.giphy.com` and its media hosts) receives the user's IP address and search queries, only while the GIFs tab is used (TL-STK-017).
 - Telegram's servers are contacted only during an account import on Desktop. `t.me` links open in the browser.
 - Telement's own: Desktop updates from git.hloth.dev (TL-NTF-004) and the apt repository on Linux.

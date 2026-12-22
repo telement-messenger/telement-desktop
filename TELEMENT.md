@@ -346,7 +346,7 @@ The script builds the web app, the [media helper](#media-helper) and the third-p
     - It replaces Element's update feed with Telement's (`update_base_url`, see [updates](#updates)).
     - It drops crash report upload (`bug_report_endpoint_url`, so no "submit debug logs"), PostHog analytics, Element's terms and privacy links, and Element's map tile key: `map_style_url` is OpenFreeMap's `https://tiles.openfreemap.org/styles/liberty`, which needs no key, and a homeserver's tile server wins over it. The web app's `config.sample.json` has it too.
     - Like Element's, it names the homeserver with both `default_server_name` and `default_server_config`. The first is deprecated and logs a console warning on every start, but without it a start with no session and no network names the server `matrix-client.matrix.org` on the login page instead of matrix.org.
-- `web_base_url` and `help_url` keep Element's defaults (`app.element.io`, Element's help center) until Telement hosts its own. `web_base_url` is used for Jitsi widget links and links copied from inside the app.
+- `web_base_url` is Telement's own web client, `https://telement.hloth.dev/` (see [web client](#web-client)); it is used for Jitsi widget links and for links and pictures of the app itself that are opened or copied from the right-click menu, and needs its trailing slash. `help_url` keeps Element's help center until Telement has its own.
 - `apps/desktop/package.json` sets the product name, so `pnpm start` in `apps/desktop` uses the Telement profile and never opens Element Desktop's data. It also sets the publisher, homepage and repository shown in installer metadata.
 - `apps/desktop/telement/packaging.ts`, called from `electron-builder.ts` for the `telement-desktop` variant, sets what the variant JSON can't, such as the deb's metadata and revision (see [versions](#versions-and-release-tags)), the license files, the text of macOS's camera and microphone prompts, and an `afterPack` that runs before upstream's and adds the [media helper](#media-helper).
 - Telement as a whole is licensed under AGPL-3.0-only: many upstream files are "AGPL-3.0-only OR LicenseRef-Element-Commercial", so the GPL-3.0 option of other files isn't available for the app. The packages ship `LICENSE-AGPL-3.0`, `COPYRIGHT`, `THIRD-PARTY-NOTICES.txt` (Rust crates are used under Apache-2.0 where they offer it) and `THIRD-PARTY-LICENSES` with the LGPL-3.0 and GPL-3.0 that diff-dom needs, which the credits in Help & about name (LGPL-3.0 section 4c).
@@ -391,6 +391,20 @@ Desktop updates itself from Forgejo's latest release. From the version after 1.1
     - Update starts the new app without command line options, in its default profile; with `--profile-dir`, on macOS quit instead, which also installs the update, and start it again; on Windows use Update, then start the app again with its options.
     - For older installs' feeds, `release.ts <directory> --file-base http://<address>:8765/` writes feeds pointing at the server, without signing.
     - What has been tried is in [known gaps](#known-gaps).
+
+### Web client
+
+The web app's release file is hosted at `https://telement.hloth.dev`, whose other paths serve the apps:
+
+- `/config.json`: Desktop's `config.json` without `update_base_url`, `web_base_url` and the keys of `config.local.json`, as everyone can read it. So GIF search is off.
+- `/logo.png`: the logo of sign-in's consent page and of link previews.
+- `/.well-known/assetlinks.json` and `/apple-app-site-association`: links that open the phone apps, once those claim any.
+- `/_matrix/push/`: the phones' push gateway.
+- Everything else is the web client. A path that doesn't exist answers 404 and never the client's page, as the client keeps its own address after the `#`.
+
+`config.json` and the files of the other paths are in a directory of their own, so that a new version of the client, unpacked over the old one, doesn't replace them. The old version's bundles stay, as an open tab loads them until it is reloaded. Bundles have a hash in their path and are cached for a year; everything else has `Cache-Control: no-cache`. The server also sends `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff` and `frame-ancestors 'self'`, as Element advises. Every release is hosted when it is published, since visitors get only what is hosted.
+
+A browser ties the session and its keys to the address, so moving the client to another one signs everyone out.
 
 ### Media helper
 

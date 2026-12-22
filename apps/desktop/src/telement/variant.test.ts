@@ -260,6 +260,11 @@ describe("Telement desktop variant", () => {
         expect(config.map_style_url).toBe("https://tiles.openfreemap.org/styles/liberty");
     });
 
+    // The right-click menu puts a page's path straight after it
+    it("opens the app's own links in Telement's web client, whose address ends with a slash", () => {
+        expect(config.web_base_url).toBe("https://telement.hloth.dev/");
+    });
+
     it("takes updates from Telement's releases, not Element's", () => {
         expect(config.update_base_url).toBe(
             "https://git.hloth.dev/api/v1/repos/telement/telement-desktop/releases/latest",
