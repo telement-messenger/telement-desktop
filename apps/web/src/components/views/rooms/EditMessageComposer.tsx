@@ -42,6 +42,7 @@ import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
 import { editorRoomKey, editorStateKey } from "../../../Editing";
 import type DocumentOffset from "../../../editor/offset";
 import { attachMentions, attachRelation } from "../../../utils/messages";
+import { shouldDisplayReply } from "../../../utils/Reply";
 import { filterBoolean } from "../../../utils/arrays";
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
 
@@ -119,7 +120,8 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
         const isRestored = this.createEditorModel();
         const ev = this.props.editState.getEvent();
 
-        this.replyToEvent = ev.replyEventId ? this.context.room?.findEventById(ev.replyEventId) : undefined;
+        // Telement: a thread message's fallback relation isn't a reply, whose sender would be mentioned
+        this.replyToEvent = shouldDisplayReply(ev) ? this.context.room?.findEventById(ev.replyEventId!) : undefined;
 
         const editContent = createEditContent(this.model, ev, this.replyToEvent);
         this.state = {

@@ -567,6 +567,36 @@ describe("<EditMessageComposer/>", () => {
             });
         });
 
+        it("should not mention the sender of the message before a plain one in a thread (Telement)", async () => {
+            const threadEvent = mkEvent({
+                type: "m.room.message",
+                user: "@bert:test",
+                room: roomId,
+                content: {
+                    "body": "plain message in a thread",
+                    "msgtype": "m.text",
+                    "m.relates_to": {
+                        "rel_type": "m.thread",
+                        "event_id": originalEvent.getId(),
+                        "is_falling_back": true,
+                        "m.in_reply_to": { event_id: originalEvent.getId() },
+                    },
+                    "m.mentions": {},
+                },
+                event: true,
+            });
+            getComponent(new EditorStateTransfer(threadEvent));
+            await editText(" + edit");
+
+            fireEvent.click(screen.getByText("Save"));
+
+            await waitFor(() => expect(mockClient.sendMessage).toHaveBeenCalled());
+            const messageContent = mockClient.sendMessage.mock.calls[0][2] as RoomMessageEventContent &
+                ReplacementEvent<RoomMessageEventContent>;
+            expect(messageContent["m.mentions"]).toEqual({});
+            expect(messageContent["m.new_content"]!["m.mentions"]).toEqual({});
+        });
+
         it("should retain parent event sender in mentions when adding a mention", async () => {
             const editState = new EditorStateTransfer(replyEvent);
             getComponent(editState);
