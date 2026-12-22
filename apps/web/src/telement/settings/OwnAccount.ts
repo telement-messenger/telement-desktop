@@ -74,8 +74,7 @@ export class OwnAccount extends TypedEventEmitter<OwnAccountEvent, OwnAccountEve
         try {
             this.accountManagementUrl = (await this.client.getAuthMetadata()).account_management_uri;
         } catch {
-            // The homeserver has none
-            this.accountManagementUrl = undefined;
+            // The homeserver has none or didn't answer, so a page known before stays
         }
         this.emit(OwnAccountEvent.Update);
     };

@@ -227,7 +227,7 @@ This area covers the user, room and space settings dialogs and every tab Telemen
 **Behavior:**
 
 - The Account tab opens with the cached profile (display name and avatar) and the cached server capabilities (`m.change_password`, `m.3pid_changes`, `m.set_displayname`, `m.set_avatar_url`), then refetches them; a missing capability means allowed, as the spec says.
-- Email addresses, phone numbers and the account management page URL load once as the client starts, not each time the tab opens. Guests and low-bandwidth mode skip it; email and phone only load where `UIFeature.ThirdPartyID` is on. A reload keeps the previous list while loading and when it fails; the error state shows only when there is nothing to show.
+- Email addresses, phone numbers and the account management page URL load as the client starts, and the URL again each time the tab opens. Guests and low-bandwidth mode skip the load at start; email and phone only load where `UIFeature.ThirdPartyID` is on. A reload keeps the previous list and URL while loading and when it fails; the error state shows only when there is nothing to show.
 - Preferences shows the current language before the list of languages loads, and the desktop app's spell check state as it last was (on by default) until the desktop app answers; a change made meanwhile wins over the late answer.
 - The message layout and font size previews show the user's own name and avatar from the start.
 - Voice & video opens with the media devices the app already listed (TL-SET-020).

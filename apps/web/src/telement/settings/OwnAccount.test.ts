@@ -70,6 +70,15 @@ describe("OwnAccount", () => {
         expect(OwnAccount.of(client).accountManagementUrl).toBeUndefined();
     });
 
+    it("keeps the page while the homeserver can't be reached", async () => {
+        const account = OwnAccount.of(client);
+        await account.load();
+        vi.mocked(client.getAuthMetadata).mockRejectedValue(new Error("offline"));
+        await account.refreshAccountManagementUrl();
+
+        expect(account.accountManagementUrl).toBe("https://id.example.org/");
+    });
+
     describe("useOwnThreepids", () => {
         it("has them from the first render once they were loaded", async () => {
             await OwnAccount.of(client).load();
