@@ -362,6 +362,18 @@ describe("SpotlightDialog styles", () => {
         expect(getComputedStyle(content).overflowY).toBe("auto");
     });
 
+    it("darkens the icon of the selected result's options button while pointed at", async () => {
+        document.body.innerHTML = spotlightDialog(["↓", "↑"]);
+        const dialog = element(".mx_Dialog");
+        const button = element(".mx_SpotlightDialog_option--menu");
+        const color = (): string => getComputedStyle(button.querySelector("svg")!).color;
+
+        expect(color()).toBe(tokenColor("--cpd-color-text-secondary", dialog));
+        await userEvent.hover(button);
+        expect(color()).toBe(tokenColor("--cpd-color-text-primary", dialog));
+        await userEvent.unhover(button);
+    });
+
     it("rounds the keys of the scroll hint and the enter prompt by 4px, in a pill-shaped hint box", () => {
         document.body.innerHTML = spotlightDialog(["↓", "↑"]);
 

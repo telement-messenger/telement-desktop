@@ -54,7 +54,7 @@ Please see LICENSE files in the repository root for full details.
                 margin-block: calc(-1 * var(--cpd-space-0-5x));
                 border-radius: var(--tl-radius-inline);
                 background-color: $quinary-content;
-                color: $tertiary-content;
+                color: $primary-content;
                 /* To avoid any styling inherent with <kbd> elements */
                 font-family: inherit;
                 font-weight: inherit;
@@ -377,9 +377,7 @@ Please see LICENSE files in the repository root for full details.
                             text-overflow: ellipsis;
                         }
                         .mx_SpotlightDialog_result_publicRoomAlias {
-                            /* $secondary-content, not $tertiary-content: at 13px this has to meet WCAG AA
-                               (4.5:1) against the dialog background, and tertiary is 3.5:1 in the light
-                               and dark themes. */
+                            /* At 13px this has to meet WCAG AA (4.5:1) against the dialog background. */
                             color: $secondary-content;
                             /* Telement: Compound's small body size, as 12px isn't one of its sizes */
                             font-size: var(--cpd-font-size-body-sm);
@@ -424,7 +422,7 @@ Please see LICENSE files in the repository root for full details.
 
                     &:hover svg,
                     &:focus-visible svg {
-                        color: $secondary-content;
+                        color: $primary-content;
                     }
 
                     /* The open menu stays with its button when the pointer leaves the result */
@@ -531,7 +529,7 @@ Please see LICENSE files in the repository root for full details.
             font-weight: inherit;
             font-size: $font-12px;
             line-height: $font-15px;
-            color: $tertiary-content;
+            color: $primary-content;
             border-radius: var(--tl-radius-inline);
             background-color: $quinary-content;
             margin-right: var(--cpd-space-1x);
