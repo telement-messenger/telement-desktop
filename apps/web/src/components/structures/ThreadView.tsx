@@ -82,6 +82,9 @@ export default class ThreadView extends React.Component<IProps, IState> {
     // Set by setEventId in ctor.
     private eventId!: string;
 
+    // Telement: a view that opens again, as when going back from a profile, jumps to its message again
+    private hasJumped = false;
+
     public constructor(props: IProps) {
         super(props);
 
@@ -282,6 +285,7 @@ export default class ThreadView extends React.Component<IProps, IState> {
     }
 
     private resetJumpToEvent = (event?: string): void => {
+        this.hasJumped = true;
         if (
             this.props.initialEvent &&
             this.props.initialEventScrollIntoView &&
@@ -293,7 +297,8 @@ export default class ThreadView extends React.Component<IProps, IState> {
                 event_id: this.props.initialEvent?.getId(),
                 highlighted: this.props.isInitialEventHighlighted,
                 scroll_into_view: false,
-                replyingToEvent: this.state.replyToEvent,
+                // Telement: the room keeps its own reply, and the thread the focus
+                focusNext: "none",
             });
         }
     };
@@ -404,7 +409,7 @@ export default class ThreadView extends React.Component<IProps, IState> {
                             editState={this.state.editState}
                             eventId={this.props.initialEvent?.getId()}
                             highlightedEventId={highlightedEventId}
-                            eventScrollIntoView={this.props.initialEventScrollIntoView}
+                            eventScrollIntoView={!this.hasJumped || this.props.initialEventScrollIntoView}
                             onEventScrolledIntoView={this.resetJumpToEvent}
                         />
                     </EventPresentationContextProvider>

@@ -47,6 +47,7 @@ import {
     unmockPlatformPeg,
     untilDispatch,
 } from "test-utils";
+import { mkThread } from "test-utils/threads";
 
 import { MatrixClientPeg } from "../../MatrixClientPeg";
 import { Action } from "../../dispatcher/actions";
@@ -615,6 +616,39 @@ describe("RoomView", () => {
             expect(ref.current!.state.isInitialEventHighlighted).toBe(false);
             // The timeline must not put the old event back into the store once it has loaded
             expect(stores.roomViewStore.getInitialEventId()).toBeNull();
+        });
+
+        it("asks a message's thread to scroll to it, each time it is viewed", async () => {
+            vi.spyOn(cli, "supportsThreads").mockReturnValue(true);
+            const { rootEvent, events } = mkThread({
+                room,
+                client: cli,
+                authorId: "@bob:example.org",
+                participantUserIds: ["@bob:example.org"],
+            });
+            const reply = events[1];
+            await mountRoomView();
+            const dispatch = vi.spyOn(defaultDispatcher, "dispatch");
+            onTestFinished(() => dispatch.mockRestore());
+
+            for (const scroll of [true, false]) {
+                await act(() =>
+                    stores.roomViewStore.viewRoom({
+                        action: Action.ViewRoom,
+                        room_id: room.roomId,
+                        event_id: reply.getId(),
+                        highlighted: true,
+                        scroll_into_view: scroll,
+                    }),
+                );
+                expect(dispatch).toHaveBeenCalledWith({
+                    action: Action.ShowThread,
+                    rootEvent,
+                    initialEvent: reply,
+                    highlighted: true,
+                    scrollIntoView: scroll,
+                });
+            }
         });
 
         it("keeps a restored scroll position when the store updates without an event", async () => {

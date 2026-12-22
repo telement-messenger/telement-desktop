@@ -25,6 +25,7 @@ import React, { useState } from "react";
 import { mockPlatformPeg, getRoomContext, mkMessage, stubClient, untilDispatch } from "test-utils";
 import { mkThread } from "test-utils/threads";
 
+import MessagePanel from "./MessagePanel";
 import ThreadView from "./ThreadView";
 import MatrixClientContext from "../../contexts/MatrixClientContext";
 import { SDKContextClass } from "../../contexts/SDKContextClass";
@@ -54,7 +55,13 @@ describe("ThreadView", () => {
 
     let changeEvent: (event: MatrixEvent) => void;
 
-    function TestThreadView({ initialEvent }: { initialEvent?: MatrixEvent }) {
+    function TestThreadView({
+        initialEvent,
+        scrollIntoView,
+    }: {
+        initialEvent?: MatrixEvent;
+        scrollIntoView?: boolean;
+    }) {
         const [event, setEvent] = useState(rootEvent);
         changeEvent = setEvent;
 
@@ -69,6 +76,7 @@ describe("ThreadView", () => {
                         room={room}
                         mxEvent={event}
                         initialEvent={initialEvent}
+                        initialEventScrollIntoView={scrollIntoView}
                         resizeNotifier={new ResizeNotifier()}
                     />
                 </ScopedRoomContextProvider>
@@ -77,8 +85,8 @@ describe("ThreadView", () => {
         );
     }
 
-    async function getComponent(initialEvent?: MatrixEvent): Promise<RenderResult> {
-        const renderResult = render(<TestThreadView initialEvent={initialEvent} />, {
+    async function getComponent(initialEvent?: MatrixEvent, scrollIntoView?: boolean): Promise<RenderResult> {
+        const renderResult = render(<TestThreadView initialEvent={initialEvent} scrollIntoView={scrollIntoView} />, {
             wrapper: ({ children }) => (
                 <SDKContext.Provider value={SDKContextClass.instance}>{children}</SDKContext.Provider>
             ),
@@ -283,6 +291,27 @@ describe("ThreadView", () => {
             action: Action.ViewRoom,
             room_id: room.roomId,
         });
+    });
+
+    it("lets the message it jumped to be jumped to again, and leaves the room its own reply and the thread the focus", async () => {
+        const dispatch = vi.spyOn(dispatcher, "dispatch");
+        await getComponent(rootEvent, true);
+
+        expect(dispatch).toHaveBeenCalledWith({
+            action: Action.ViewRoom,
+            room_id: room.roomId,
+            event_id: rootEvent.getId(),
+            highlighted: undefined,
+            scroll_into_view: false,
+            focusNext: "none",
+        });
+    });
+
+    it("jumps to its message again when it opens again, as when going back from a profile", async () => {
+        const scrollToEvent = vi.spyOn(MessagePanel.prototype, "scrollToEvent");
+        await getComponent(rootEvent, false);
+
+        expect(scrollToEvent).toHaveBeenCalledWith(rootEvent.getId(), undefined, 0.5);
     });
 
     it("switches its composer's record button between voice and video on Ctrl+Alt+V (Telement)", async () => {
