@@ -58,10 +58,10 @@ function Row({ isSelected = false, avatar, ...overrides }: RowProps): JSX.Elemen
     );
 }
 
-/** A row in a 370px room list panel, the default width. */
-function renderRow(props: RowProps = {}, dir: "ltr" | "rtl" = "ltr"): HTMLElement {
+/** A row in a room list panel, 370px wide by default as in the app. */
+function renderRow(props: RowProps = {}, dir: "ltr" | "rtl" = "ltr", width = "370px"): HTMLElement {
     render(
-        <div role="listbox" aria-label="Rooms" dir={dir} style={{ width: "370px" }}>
+        <div role="listbox" aria-label="Rooms" dir={dir} style={{ width }}>
             <Row {...props} />
         </div>,
     );
@@ -359,6 +359,34 @@ describe("Room list item layout", () => {
         expect(getComputedStyle(part(row, styles.container)).backgroundColor).toBe(
             tokenColor("--cpd-color-bg-action-tertiary-hovered"),
         );
+    });
+
+    it.each([16, 24, 36])(
+        "hides the time in the narrowest list, where it leaves the name no room, at a %ipx base font size",
+        async (size) => {
+            document.documentElement.style.fontSize = `${size}px`;
+            const props = {
+                name: "Loooooooooooooooooooooooooooooooooooooong name",
+                timestamp: "12/12/26",
+                lastMessageState: "sent",
+            } as const;
+            const row = renderRow(props, "ltr", "200px");
+            const name = screen.getByTestId("room-name");
+            const nameWidth = rect(name).width;
+
+            expect(screen.getByText("12/12/26")).not.toBeVisible();
+            // The text's 116px without the button's place, which the name keeps clear of
+            expect(nameWidth).toBeGreaterThan(70);
+            await userEvent.hover(row);
+            expect(screen.getByRole("button", { name: "More Options" })).toBeVisible();
+            expect(rect(name).width).toBe(nameWidth);
+        },
+    );
+
+    it("keeps the time in a list of the default width at the largest font size", () => {
+        document.documentElement.style.fontSize = "36px";
+        renderRow({ timestamp: "12/12/26", lastMessageState: "sent" });
+        expect(screen.getByText("12/12/26")).toBeVisible();
     });
 
     it("draws the more options button's dots in the gray of the header's icons, darker when it is hovered", async () => {

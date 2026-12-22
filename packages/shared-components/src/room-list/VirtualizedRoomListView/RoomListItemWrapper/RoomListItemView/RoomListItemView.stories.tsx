@@ -350,6 +350,17 @@ export const WithLargeFont: Story = {
     ],
 };
 
+/** Too narrow for the time beside the name */
+export const Narrow: Story = {
+    decorators: [
+        (Story) => (
+            <div style={{ width: "184px" }}>
+                <Story />
+            </div>
+        ),
+    ],
+};
+
 export const WithZoom: Story = {
     args: {
         isSelected: true,

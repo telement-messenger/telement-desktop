@@ -309,6 +309,8 @@
         },
         "room_list": {
             "a11y": {
+                "draft": "Draft",
+                "muted": "Muted",
                 "pinned": "Pinned"
             },
             "clear_filters": "Clear filters",

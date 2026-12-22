@@ -112,13 +112,13 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 - The name line (15px) and two preview lines (13px), all at line height 1.25, are always reserved, so names line up with or without a preview. Avatar and text are centered in the plate. With a larger font the plate grows rather than clipping.
 - Name: 15px medium (500), primary text color, one line with an ellipsis and the full name as tooltip. It never turns bold or gray; only the badges show what is unread.
 - After the name: a DM partner's status emoji (TL-ROM-019), then for a muted chat a 16px bell-off icon in the tertiary icon color, which stays visible when the name truncates.
-- At the end of the name line, at least 8px from the name: the time (13px, secondary), with the check of the user's own last message before it (TL-LST-009, TL-LST-010).
+- At the end of the name line, at least 8px from the name: the time (13px, secondary), with the check of the user's own last message before it (TL-LST-009, TL-LST-010). A panel narrower than 110px plus 6.5 times the base font size, such as 214px at the default size, leaves both out so that the name keeps its room.
 - Preview: 13px secondary text, at most two lines with an ellipsis, breaking long links and IDs anywhere; full text as tooltip. The sender is in the primary text color (TL-LST-006). Typing (TL-LST-007) or the draft (TL-LST-008) takes its place.
 - Badges (TL-LST-013) sit at the end of the preview, centered on its second line, 6px after the text; both preview lines end before them. Without badges both lines run to the plate's padding, and a pinned chat shows its pin there (TL-LST-011).
 - Hover, keyboard focus and an open menu fill the plate in the gray hover fill (`--cpd-color-bg-action-tertiary-hovered`); pressed is a step deeper (`--cpd-color-bg-action-secondary-pressed`). Pressing the "…" button presses only that button. "typing…" then takes the accent's step for gray (TL-FND-023). The selected row: TL-LST-005.
-- On hover, keyboard focus or an open menu, the 24px "…" button takes the time's place (TL-LST-014) without moving the name; the badges stay.
+- On hover, keyboard focus or an open menu, the 24px "…" button takes the time's place (TL-LST-014) without moving the name, which keeps clear of it where the time is left out too; the badges stay.
 - Keyboard focus draws a 2px ring 2px inside the plate, not while one of the row's menus is open.
-- Accessible name (upstream), the first that applies: "Open room `name` with an unsent message.", "… invitation.", "… with 3 unread mentions." (a mention with a count; the number is the room's whole count), "… with 3 unread messages.", "…, voice call in progress.", "…, video call in progress.", else "Open room `name`". A muted chat's gray count and @ are announced the same way. A pinned row also has the description "Pinned". Badges and the pin are hidden from assistive technologies.
+- Accessible name (upstream), the first that applies: "Open room `name` with an unsent message.", "… invitation.", "… with 3 unread mentions." (a mention with a count; the number is the room's whole count), "… with 3 unread messages.", "…, voice call in progress.", "…, video call in progress.", else "Open room `name`". A muted chat's gray count and @ are announced the same way. The row's description names what applies of "Pinned", "Muted" and "Draft", such as "Pinned, Muted"; the draft only while another room is open (TL-LST-008), and never its text. Badges, the pin and the bell are hidden from assistive technologies; the preview and the time aren't announced.
 - While the list loads, a skeleton repeats 72px items (avatar, name, two preview lines). Rows and skeleton are mirrored right to left.
 
 **Data and interop:** None (local presentation only).
@@ -268,7 +268,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 **Data and interop:**
 
 - Desktop's local storage, written by the upstream composers: `mx_cider_state_<roomId>` holds `{"parts": [{"type": "plain", "text": "See you"}], "replyEventId": "$event"}`; `mx_wysiwyg_state_<roomId>` holds `{"content": "<p>See you</p>", "isRichText": true}` (Markdown when `isRichText` is false). Thread drafts append `_<threadRootId>` to the key. The first key is read first.
-- String: `telement|room_list|draft_preview` (`<label>Draft:</label> %(draft)s`).
+- Strings: `telement|room_list|draft_preview` (`<label>Draft:</label> %(draft)s`), `telement|room_list|a11y|draft`.
 
 **Settings:** None.
 
@@ -396,6 +396,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 - Reads `m.push_rules`. A room's mute rule, as Element writes it: an override rule with `rule_id` equal to the room ID, `"conditions": [{"kind": "event_match", "key": "room_id", "pattern": "!room:example.org"}]` and `"actions": ["dont_notify"]`; an empty `actions` array means the same.
 - Reads `m.receipt` and the timeline. No writes.
+- String: `telement|room_list|a11y|muted`.
 
 **Settings:** None of its own. The room's level comes from the Notifications submenu (TL-LST-014) or Settings › Notifications (TL-SET-011, TL-SET-012).
 

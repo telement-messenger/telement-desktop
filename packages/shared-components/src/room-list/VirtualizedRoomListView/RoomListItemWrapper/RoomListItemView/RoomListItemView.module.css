@@ -20,6 +20,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: var(--cpd-space-1x);
+    container-type: inline-size;
 
     font: var(--cpd-font-body-md-regular);
     letter-spacing: var(--cpd-font-letter-spacing-body-md);
@@ -97,6 +98,21 @@
  * the name doesn't move when the button takes the time's place.
  */
 .timeSlot {
+    /* The "…" button is as far from the plate's end as from its top: the text is centered in the plate's minimum
+       height, or 6px from its top once it is taller (.container, .text) */
+    --text-top: max(
+        var(--cpd-space-1-5x),
+        (
+                var(--cpd-space-16x) - (var(--cpd-font-size-body-md) + 2 * var(--cpd-font-size-body-sm)) *
+                    var(--cpd-font-line-height-tight)
+            ) /
+            2
+    );
+    --menu-margin: calc(
+        var(--text-top) + var(--cpd-font-size-body-md) * var(--cpd-font-line-height-tight) / 2 - var(--cpd-space-3x) -
+            var(--cpd-space-2x)
+    );
+
     flex-shrink: 0;
     margin-inline-start: auto;
     /* With the line's gap, at least 8px from the name or its bell */
@@ -137,26 +153,26 @@
 }
 
 /*
- * The 24px button is centered on the name line and sits as far from the plate's end as from its top. The text is
- * centered in the plate's minimum height, or 6px from its top once it is taller (.container, .text). Its dots keep
- * Compound's icon button colors, the gray of the header's icons, darker on hover.
+ * Too narrow for a time and a short name beside it: the row's other parts, the check included, take 102px. The slot
+ * keeps the width of the "…" button, so that the name doesn't move on hover here either.
+ */
+@container (width < calc(102px + 6.5rem)) {
+    .timeSlot {
+        min-inline-size: calc(var(--cpd-space-6x) + var(--menu-margin));
+    }
+
+    .timestamp {
+        display: none;
+    }
+}
+
+/*
+ * The 24px button is centered on the name line. Its dots keep Compound's icon button colors, the gray of the header's
+ * icons, darker on hover.
  */
 .hoverMenu {
     visibility: hidden;
-
-    --text-top: max(
-        var(--cpd-space-1-5x),
-        (
-                var(--cpd-space-16x) - (var(--cpd-font-size-body-md) + 2 * var(--cpd-font-size-body-sm)) *
-                    var(--cpd-font-line-height-tight)
-            ) /
-            2
-    );
-
-    margin-inline-end: calc(
-        var(--text-top) + var(--cpd-font-size-body-md) * var(--cpd-font-line-height-tight) / 2 - var(--cpd-space-3x) -
-            var(--cpd-space-2x)
-    );
+    margin-inline-end: var(--menu-margin);
 }
 
 /*

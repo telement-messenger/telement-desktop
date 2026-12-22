@@ -232,8 +232,15 @@ export const RoomListItemView = memo(function RoomListItemView({
 
     // Generate a11y label from notification state and room name
     const a11yLabel = getA11yLabel(item.name, item.notification);
-    // The pin is hidden from assistive technologies, so a pinned room says it is pinned in its description
-    const pinnedDescriptionId = useId();
+    // The pin, the bell and the draft are hidden from assistive technologies, so the room's description names them
+    const description = [
+        item.isFavourite && _t("telement|room_list|a11y|pinned"),
+        item.notification.muted && _t("telement|room_list|a11y|muted"),
+        !isSelected && item.draft && _t("telement|room_list|a11y|draft"),
+    ]
+        .filter(Boolean)
+        .join(", ");
+    const descriptionId = useId();
 
     return (
         <RoomListItemContextMenu vm={vm}>
@@ -249,7 +256,7 @@ export const RoomListItemView = memo(function RoomListItemView({
                 align="stretch"
                 type="button"
                 aria-label={a11yLabel}
-                aria-describedby={item.isFavourite ? pinnedDescriptionId : undefined}
+                aria-describedby={description ? descriptionId : undefined}
                 onPointerDown={openOnPress.onPointerDown}
                 onClick={openOnPress.onClick}
                 onFocus={onItemFocus}
@@ -269,9 +276,9 @@ export const RoomListItemView = memo(function RoomListItemView({
                     showHoverMenu={pointerOver || keyboardActive || openMenus > 0}
                     onMenuOpenChange={onMenuOpenChange}
                 />
-                {item.isFavourite && (
-                    <span id={pinnedDescriptionId} hidden>
-                        {_t("telement|room_list|a11y|pinned")}
+                {description && (
+                    <span id={descriptionId} hidden>
+                        {description}
                     </span>
                 )}
             </Flex>

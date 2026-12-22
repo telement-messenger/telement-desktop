@@ -388,10 +388,16 @@ describe("<RoomListItemView />", () => {
         expect(item).toHaveAccessibleDescription("Pinned");
     });
 
-    it("should not describe a room that isn't pinned as pinned", () => {
-        render(<Default />);
-        expect(screen.getByRole("option")).not.toHaveAttribute("aria-describedby");
-        expect(screen.queryByText("Pinned")).toBeNull();
+    it.each([
+        ["a draft", Draft, {}, "Draft"],
+        ["all of them", PinnedAndMuted, { draft: "See you there" }, "Pinned, Muted, Draft"],
+        // The open room's draft is in its composer
+        ["all of them, open", PinnedAndMuted, { draft: "See you there", isSelected: true }, "Pinned, Muted"],
+        ["none of them", Default, {}, ""],
+    ])("should describe a room as pinned, muted or with a draft, not its text: %s", (_, Story, props, description) => {
+        render(<Story {...props} />);
+        expect(screen.getByRole("option")).toHaveAccessibleDescription(description);
+        expect(screen.getByRole("option").hasAttribute("aria-describedby")).toBe(description !== "");
     });
 
     it("should not show a pin for a pinned room with a call", () => {

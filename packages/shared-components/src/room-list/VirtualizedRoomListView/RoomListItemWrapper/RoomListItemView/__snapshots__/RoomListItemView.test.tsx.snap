@@ -267,6 +267,7 @@ exports[`<RoomListItemView /> > renders Muted story 1`] = `
     style="width: 320px; padding: 8px;"
   >
     <button
+      aria-describedby="react-use-id-1"
       aria-haspopup="menu"
       aria-label="Open room General"
       aria-selected="false"
@@ -356,6 +357,12 @@ exports[`<RoomListItemView /> > renders Muted story 1`] = `
           </div>
         </div>
       </div>
+      <span
+        hidden=""
+        id="react-use-id-1"
+      >
+        Muted
+      </span>
     </button>
   </div>
 </div>
@@ -369,6 +376,7 @@ exports[`<RoomListItemView /> > renders MutedWithNotification story 1`] = `
     style="width: 320px; padding: 8px;"
   >
     <button
+      aria-describedby="react-use-id-1"
       aria-haspopup="menu"
       aria-label="Open room General with 3 unread messages."
       aria-selected="false"
@@ -472,6 +480,12 @@ exports[`<RoomListItemView /> > renders MutedWithNotification story 1`] = `
           </div>
         </div>
       </div>
+      <span
+        hidden=""
+        id="react-use-id-1"
+      >
+        Muted
+      </span>
     </button>
   </div>
 </div>
