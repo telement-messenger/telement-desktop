@@ -16,7 +16,7 @@ import englishOverrides from "./overrides.en.json";
 export interface EnglishOverride {
     /** Upstream's English the override was written against; englishOverrides.test.ts fails when upstream changes it. */
     upstream: Translation;
-    /** The English Telement shows instead: sentence case, wording or punctuation. */
+    /** The English Telement shows instead: sentence case, wording, punctuation or spelling. */
     telement: Translation;
 }
 

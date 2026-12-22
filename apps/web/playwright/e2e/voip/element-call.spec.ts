@@ -686,18 +686,18 @@ test.describe("Element Call", () => {
                     await expect(header.getByRole("button", { name: "Video call" })).toHaveCount(0);
                     await expect(header.getByRole("button", { name: "Voice call" })).toHaveCount(0);
                     await expect(header.getByTestId("document-pip-button")).toHaveCount(embedding === "react" ? 1 : 0);
-                    await expect(header.getByRole("button", { name: "Minimise call" })).toHaveCount(
+                    await expect(header.getByRole("button", { name: "Minimize call" })).toHaveCount(
                         embedding === "widget" ? 1 : 0,
                     );
                     await expect(header).toMatchScreenshot(`room-header-in-call-${embedding}.png`);
                     if (embedding === "react") return;
 
                     // Minimised into Element Web's own PiP, the same button offers the way back
-                    await header.getByRole("button", { name: "Minimise call" }).click();
+                    await header.getByRole("button", { name: "Minimize call" }).click();
                     await expect(page.getByTestId("widget-pip-container")).toBeVisible();
                     // Leave the button so neither its hover state nor its tooltip ends up in the screenshot
                     await page.mouse.move(0, 0);
-                    await expect(header.getByRole("button", { name: "Maximise call" })).toBeVisible();
+                    await expect(header.getByRole("button", { name: "Maximize call" })).toBeVisible();
                     await expect(header).toMatchScreenshot(`room-header-call-minimised-${embedding}.png`);
                 },
             );

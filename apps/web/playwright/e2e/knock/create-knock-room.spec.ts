@@ -118,7 +118,7 @@ test.describe("Create Knock Room", () => {
                 name: "Everyone in Team can join but everyone else must request access.",
             }),
         ).toBeChecked();
-        await expect(settingsGroup.getByRole("heading", { name: "Authorised spaces" })).toBeVisible();
+        await expect(settingsGroup.getByRole("heading", { name: "Authorized spaces" })).toBeVisible();
         await expect(settingsGroup.getByText("Team", { exact: true })).toBeVisible();
     });
 
@@ -152,7 +152,7 @@ test.describe("Create Knock Room", () => {
 
         // The room is now knock_restricted, allowing the members of the space
         await expect(checkbox).toBeChecked();
-        await expect(settingsGroup.getByRole("heading", { name: "Authorised spaces" })).toBeVisible();
+        await expect(settingsGroup.getByRole("heading", { name: "Authorized spaces" })).toBeVisible();
         await expect(settingsGroup.getByText("Team", { exact: true })).toBeVisible();
         await expect(settingsGroup.getByRole("radio", { name: "Ask to join" })).toBeChecked();
         await expect(checkbox).toBeChecked();

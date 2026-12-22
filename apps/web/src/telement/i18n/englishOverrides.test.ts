@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 
 import { afterEach, describe, expect, it } from "vitest";
 import fetchMock from "@fetch-mock/vitest";
-import { get, isEqual, merge } from "lodash";
+import { get, isEqual, merge, set } from "lodash";
 import { KEY_SEPARATOR, setMissingEntryGenerator } from "@element-hq/web-shared-components";
 import { type Translation } from "matrix-web-i18n";
 
@@ -80,6 +80,20 @@ describe("ENGLISH_OVERRIDES", () => {
     it("keeps every override valid against upstream's English", () => {
         const problems = Object.entries(ENGLISH_OVERRIDES).flatMap(([key, override]) => findProblems(key, override));
         expect(problems).toEqual([]);
+    });
+
+    it("spells Settings and the room, message and call menus in American English, in later upstream strings too", () => {
+        const british =
+            /\w*(?:behaviour|cancelled|colour|favourite|whilst|(?:author|final|initial|maxim|minim|organ|recogn)is(?:e|ing|ation))\w*/gi;
+        const english = merge({}, upstreamEnglish) as Record<string, unknown>;
+        for (const [key, { telement }] of Object.entries(ENGLISH_OVERRIDES))
+            set(english, key.split(KEY_SEPARATOR), telement);
+
+        const found = ["action", "labs", "room_settings", "settings", "voip", "widget"].flatMap((block) => {
+            const texts = JSON.stringify(english[block]).replace(/"[^"]*":/g, "");
+            return texts.match(british) ?? [];
+        });
+        expect(found).toEqual([]);
     });
 
     it("explains what is wrong with an override", () => {

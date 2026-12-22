@@ -340,7 +340,7 @@ This area covers getting into Telement and keeping the account safe: the welcome
 
 **Behavior:**
 
-- The toggle reads "Record the client name, version, and url to recognise devices more easily in devices manager" (upstream text) and always shows, as the last group of Settings › Devices. Upstream showed it under Security & privacy, only in builds with analytics.
+- The toggle reads "Record the client name, version, and url to recognize devices more easily in devices manager" (upstream text in American spelling) and always shows, as the last group of Settings › Devices. Upstream showed it under Security & privacy, only in builds with analytics.
 - While on, each session writes its own record when it starts and when the toggle turns on. While off, it deletes its own record (if one has content) at start and when the toggle turns off. Opening the Devices tab deletes the records of devices that no longer exist, whatever the setting.
 - The name written is "Telement" (the brand). Only a browser build writes a URL: its host and path, without query or fragment.
 - A session's details show its recorded name and version (upstream).

@@ -74,7 +74,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 - macOS: the Dock badge, hidden at 0. Linux: the launcher's badge, where supported. Windows: a taskbar overlay, a 16×16 red (`#d00`) circle with the count in white bold sans-serif, "99+" above 99, described as "You have N unread notification(s)."; none at 0.
 - Sync failing: the Windows overlay shows the count, or "×" without one, on `#f00`, described as "Error". macOS, Linux, the favicon and the tray icon never show the error (for the last two, an upstream bug).
 - Window title: `<brand> <status> | <room name>` with a chat open, else `<brand> <status>`. The status is `[Offline] ` while sync fails, then `[N]` for N unread chats, or `*` when there is only activity, as in `Telement [3] | Design`.
-- Tray (Windows and Linux), shown while "Show tray icon and minimise window to it on close" is on:
+- Tray (Windows and Linux), shown while "Show tray icon and minimize window to it on close" is on:
     - Tooltip: the brand at first, then the window title.
     - Icon: the app icon, with the unread badge once there is one; on Linux also the window icon.
     - Click: hides the window when it is visible and focused, else brings it forward. Menu: "Show/Hide", a separator, "Quit".
@@ -85,7 +85,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 **Data and interop:** Derived from the server's unread counts (`unread_notifications` and `unread_thread_notifications` in sync), `m.push_rules`, invites, local unsent messages and the room type in `m.room.create`. Nothing is written.
 
-**Settings:** `Electron.showTrayIcon` (platform level, default true, Windows and Linux only; stored as `minimizeToTray`) in Settings › Preferences › Start-up and window behaviour (TL-SET-019). There is no setting for the badge.
+**Settings:** `Electron.showTrayIcon` (platform level, default true, Windows and Linux only; stored as `minimizeToTray`) in Settings › Preferences › Start-up and window behavior (TL-SET-019). There is no setting for the badge.
 
 **Desktop reference:**
 

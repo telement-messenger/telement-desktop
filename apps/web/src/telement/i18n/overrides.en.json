@@ -1,4 +1,12 @@
 {
+    "action|maximise": {
+        "upstream": "Maximise",
+        "telement": "Maximize"
+    },
+    "action|minimise": {
+        "upstream": "Minimise",
+        "telement": "Minimize"
+    },
     "action|remove_this_device": {
         "upstream": "Remove this device",
         "telement": "Sign out"
@@ -42,6 +50,18 @@
     "auth|logout_dialog|skip_key_backup": {
         "upstream": "Remove this device anyway",
         "telement": "Sign out anyway"
+    },
+    "auth|qr_code_login|error_unexpected": {
+        "upstream": "An unexpected error occurred. The request to connect your other device has been cancelled.",
+        "telement": "An unexpected error occurred. The request to connect your other device has been canceled."
+    },
+    "auth|qr_code_login|error_user_cancelled": {
+        "upstream": "The sign in was cancelled on the other device.",
+        "telement": "The sign in was canceled on the other device."
+    },
+    "auth|qr_code_login|error_user_cancelled_title": {
+        "upstream": "Sign in request cancelled",
+        "telement": "Sign in request canceled"
     },
     "auth|register_action": {
         "upstream": "Create Account",
@@ -383,6 +403,10 @@
         "upstream": "Toggle webcam on/off",
         "telement": "Toggle camera on/off"
     },
+    "labs|experimental_description": {
+        "upstream": "Feeling experimental? Try out our latest ideas in development. These features are not finalised; they may be unstable, may change, or may be dropped altogether. <a>Learn more</a>.",
+        "telement": "Feeling experimental? Try out our latest ideas in development. These features are not finalized; they may be unstable, may change, or may be dropped altogether. <a>Learn more</a>."
+    },
     "labs|group_voip": {
         "upstream": "Voice & Video",
         "telement": "Voice & video"
@@ -567,6 +591,36 @@
         "upstream": "Roles & Permissions",
         "telement": "Roles & permissions"
     },
+    "room_settings|security|join_rule_knock_restricted_authorised_spaces": {
+        "upstream": "Everyone in authorised spaces can join but everyone else must request access.",
+        "telement": "Everyone in authorized spaces can join but everyone else must request access."
+    },
+    "room_settings|security|join_rule_public_description": {
+        "upstream": "Anyone can join, including people outside your organisation.",
+        "telement": "Anyone can join, including people outside your organization."
+    },
+    "room_settings|security|join_rule_restricted_description": {
+        "upstream": "Anyone in authorised spaces can join without an invitation. <a>Manage spaces</a>",
+        "telement": "Anyone in authorized spaces can join without an invitation. <a>Manage spaces</a>"
+    },
+    "room_settings|security|join_rule_restricted_description_spaces": {
+        "upstream": "Authorised spaces",
+        "telement": "Authorized spaces"
+    },
+    "room_settings|security|join_rule_restricted_dialog_empty_warning": {
+        "upstream": "You're removing all authorised spaces. Access will default to invite only",
+        "telement": "You're removing all authorized spaces. Access will default to invite only"
+    },
+    "room_settings|security|join_rule_restricted_summary": {
+        "upstream": {
+            "one": "Currently, one space has been authorised",
+            "other": "Currently, %(count)s spaces have been authorised"
+        },
+        "telement": {
+            "one": "Currently, one space has been authorized",
+            "other": "Currently, %(count)s spaces have been authorized"
+        }
+    },
     "room_settings|security|title": {
         "upstream": "Security & Privacy",
         "telement": "Security & privacy"
@@ -582,6 +636,10 @@
     "room|status_bar|monthly_user_limit_reached_title": {
         "upstream": "Your message wasn't sent because this service has hit its Monthly Active User Limit.",
         "telement": "Your message wasn't sent because this service has hit its monthly active user limit."
+    },
+    "seshat|reset_explainer": {
+        "upstream": "If you do, please note that none of your messages will be deleted, but the search experience might be degraded for a few moments whilst the index is recreated",
+        "telement": "If you do, please note that none of your messages will be deleted, but the search experience might be degraded for a few moments while the index is recreated"
     },
     "settings|autoplay_videos": {
         "upstream": "Autoplay videos",
@@ -699,6 +757,10 @@
         "upstream": "I want to be notified for (Default Setting)",
         "telement": "I want to be notified for (default setting)"
     },
+    "settings|notifications|error_saving_detail": {
+        "upstream": "An error occurred whilst saving your notification preferences.",
+        "telement": "An error occurred while saving your notification preferences."
+    },
     "settings|notifications|error_title": {
         "upstream": "Unable to enable Notifications",
         "telement": "Unable to enable notifications"
@@ -727,6 +789,10 @@
         "upstream": "Audio and Video calls",
         "telement": "Audio and video calls"
     },
+    "settings|preferences|enable_tray_icon": {
+        "upstream": "Show tray icon and minimise window to it on close",
+        "telement": "Show tray icon and minimize window to it on close"
+    },
     "settings|preferences|publish_timezone": {
         "upstream": "Publish timezone on public profile",
         "telement": "Publish time zone on public profile"
@@ -738,6 +804,10 @@
     "settings|preferences|rm_lifetime_offscreen": {
         "upstream": "Read Marker off-screen lifetime (ms)",
         "telement": "Read marker off-screen lifetime (ms)"
+    },
+    "settings|preferences|startup_window_behaviour_label": {
+        "upstream": "Start-up and window behaviour",
+        "telement": "Start-up and window behavior"
     },
     "settings|preferences|user_timezone": {
         "upstream": "Set timezone",
@@ -755,6 +825,18 @@
         "upstream": "Your account provider has disabled end-to-end encryption by default in private rooms & Direct Messages.",
         "telement": "Your account provider has disabled end-to-end encryption by default in private rooms & direct messages."
     },
+    "settings|security|message_search_failed": {
+        "upstream": "Message search initialisation failed",
+        "telement": "Message search initialization failed"
+    },
+    "settings|security|record_session_details": {
+        "upstream": "Record the client name, version, and url to recognise devices more easily in devices manager",
+        "telement": "Record the client name, version, and url to recognize devices more easily in devices manager"
+    },
+    "settings|sessions|best_security_note": {
+        "upstream": "Verify your devices and remove any you don't recognise or no longer use.",
+        "telement": "Verify your devices and remove any you don't recognize or no longer use."
+    },
     "settings|sessions|confirm_sign_out_sso": {
         "upstream": {
             "one": "Confirm removing this device by using Single Sign On to prove your identity.",
@@ -764,6 +846,26 @@
             "one": "Confirm removing this device by using single sign-on to prove your identity.",
             "other": "Confirm removing these devices by using single sign-on to prove your identity."
         }
+    },
+    "settings|sessions|device_unverified_description": {
+        "upstream": "Verify this device, or remove it if you don't recognise it.",
+        "telement": "Verify this device, or remove it if you don't recognize it."
+    },
+    "settings|sessions|unverified_sessions_explainer_2": {
+        "upstream": "You should make especially certain that you recognise these devices as they could represent an unauthorised use of your account.",
+        "telement": "You should make especially certain that you recognize these devices as they could represent an unauthorized use of your account."
+    },
+    "settings|sessions|unverified_sessions_list_description": {
+        "upstream": "Verify your devices for enhanced secure messaging, or remove those you don't recognise or no longer use.",
+        "telement": "Verify your devices for enhanced secure messaging, or remove those you don't recognize or no longer use."
+    },
+    "settings|sessions|verified_sessions_list_description": {
+        "upstream": "Remove any device you don't recognise or no longer use.",
+        "telement": "Remove any device you don't recognize or no longer use."
+    },
+    "settings|start_automatically|minimised": {
+        "upstream": "Minimised",
+        "telement": "Minimized"
     },
     "settings|voip|allow_p2p": {
         "upstream": "Allow Peer-to-Peer for 1:1 calls",
@@ -977,6 +1079,14 @@
         "upstream": "Legacy Call",
         "telement": "Legacy call"
     },
+    "voip|maximise_call": {
+        "upstream": "Maximise call",
+        "telement": "Maximize call"
+    },
+    "voip|minimise_call": {
+        "upstream": "Minimise call",
+        "telement": "Minimize call"
+    },
     "voip|no_media_perms_description": {
         "upstream": "You may need to manually permit %(brand)s to access your microphone/webcam",
         "telement": "You may need to manually permit %(brand)s to access your microphone/camera"
@@ -1024,6 +1134,10 @@
     "widget|no_name": {
         "upstream": "Unknown App",
         "telement": "Unknown app"
+    },
+    "widget|unmaximise": {
+        "upstream": "Un-maximise",
+        "telement": "Un-maximize"
     },
     "zxcvbn|warnings|pwned": {
         "upstream": "Your password was exposed by a data breach on the Internet.",
