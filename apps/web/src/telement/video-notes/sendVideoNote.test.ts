@@ -24,7 +24,7 @@ import { doMaybeLocalRoomAction } from "../../utils/local-room";
 import { LOCAL_ROOM_ID_PREFIX, LocalRoom } from "../../models/LocalRoom";
 import Resend from "../../Resend";
 import { sendVideoNote } from "./sendVideoNote";
-import { getVideoNoteUpload, resendVideoNote, VideoNoteUploadEvent } from "./VideoNoteUpload";
+import { getVideoNoteUpload, resendVideoNote, type VideoNoteUpload, VideoNoteUploadEvent } from "./VideoNoteUpload";
 import { type VideoNoteRecording } from "./VideoNoteRecorder";
 
 vi.mock("../../ContentMessages", async (importOriginal) => ({
@@ -176,10 +176,13 @@ describe("sendVideoNote", () => {
         expect(upload.event.getContent()["m.relates_to"]).toMatchObject(relation);
     });
 
-    it("cancels the upload and removes the echo", async () => {
+    it.each([
+        ["from its circle", (upload: VideoNoteUpload): void => upload.cancel()],
+        ["from the message menu", ({ event }: VideoNoteUpload): void => Resend.removeFromQueue(client, event)],
+    ])("cancels the upload and removes the echo %s", async (_where, cancel) => {
         const upload = sendVideoNote({ client, room, recording })!;
 
-        upload.cancel();
+        cancel(upload);
         await flushPromises();
 
         expect(pending.every((upload) => upload.signal.aborted)).toBe(true);

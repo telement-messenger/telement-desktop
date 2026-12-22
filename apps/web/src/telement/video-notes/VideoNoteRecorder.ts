@@ -77,8 +77,8 @@ export interface VideoNoteRecording {
 
 /** What a {@link VideoNoteRecorder} reports. */
 export enum VideoNoteRecorderEvent {
-    /** Fired once the camera has warmed up and recording has started: the timer starts here. */
-    Started = "started",
+    /** Fired once {@link VideoNoteRecorder.previewStream} is there, while the camera still warms up. */
+    Preview = "preview",
     /** Fired once when the recording reaches {@link VIDEO_NOTE_MAX_SECONDS} and stops by itself. */
     LimitReached = "limit_reached",
     /** Fired when the recording stops because a device went away or the recorder failed. */
@@ -86,7 +86,7 @@ export enum VideoNoteRecorderEvent {
 }
 
 type VideoNoteRecorderEventHandlerMap = {
-    [VideoNoteRecorderEvent.Started]: () => void;
+    [VideoNoteRecorderEvent.Preview]: () => void;
     [VideoNoteRecorderEvent.LimitReached]: () => void;
     [VideoNoteRecorderEvent.Failed]: () => void;
 };
@@ -109,8 +109,9 @@ export function chooseVideoNoteMimeType(): string | undefined {
     return MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
 }
 
-/** Why the browser didn't open the camera or microphone. */
+/** Why the camera or microphone can't be used. */
 export function errorReason(error: unknown): VideoNoteRecorderErrorReason {
+    if (error instanceof VideoNoteRecorderError) return error.reason;
     if (error instanceof DOMException) {
         if (error.name === "NotAllowedError" || error.name === "SecurityError") return "permission-denied";
         if (error.name === "NotFoundError" || error.name === "OverconstrainedError") return "no-device";
@@ -389,6 +390,7 @@ export class VideoNoteRecorder extends TypedEventEmitter<VideoNoteRecorderEvent,
 
             this.squareCamera = new SquareCamera(videoTrack);
             this.squareStream = new MediaStream([this.squareCamera.track]);
+            this.emit(VideoNoteRecorderEvent.Preview);
             this.listenToLevel(audioTrack);
             await timeout(this.squareCamera.waitForFrames(WARM_UP_FRAMES), undefined, WARM_UP_TIMEOUT_MS);
             if (this.released) return;
@@ -526,7 +528,6 @@ export class VideoNoteRecorder extends TypedEventEmitter<VideoNoteRecorderEvent,
             void this.stop();
             this.emit(VideoNoteRecorderEvent.LimitReached);
         }, VIDEO_NOTE_MAX_SECONDS * 1000);
-        this.emit(VideoNoteRecorderEvent.Started);
     }
 
     private fail = (): void => {

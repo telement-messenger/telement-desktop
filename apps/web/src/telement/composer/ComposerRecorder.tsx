@@ -65,25 +65,32 @@ export function RecordButton({ vm }: Readonly<ComposerRecorderProps>): JSX.Eleme
 
     useEffect(() => {
         if (!recording) return;
+        // Dialogs opened from here, such as the one asking to discard the recording, take their own clicks
+        const isElsewhere = ({ target }: Event): boolean =>
+            !(target instanceof Element && (root.current?.contains(target) || target.closest(".mx_Dialog_wrapper")));
         const onKeyDown = (event: KeyboardEvent): void => {
-            if (vm.onKeyDown(event.key)) {
+            // The Enter that started the recording repeats while it is held
+            if (!event.repeat && vm.onKeyDown(event.key)) {
                 event.preventDefault();
                 event.stopPropagation();
             }
         };
+        // Chats and spaces open when pressed (useOpenOnPress), which would leave the recording before the click asks
+        const onPointerDown = (event: PointerEvent): void => {
+            if (vm.isLocked && isElsewhere(event)) event.stopPropagation();
+        };
         const onClick = (event: MouseEvent): void => {
-            if (event.target instanceof Node && root.current?.contains(event.target)) return;
-            // Dialogs opened from here, such as the one asking to discard the recording, take their own clicks
-            if (event.target instanceof Element && event.target.closest(".mx_Dialog_wrapper")) return;
-            if (vm.onClickOutside()) {
+            if (isElsewhere(event) && vm.onClickOutside()) {
                 event.preventDefault();
                 event.stopPropagation();
             }
         };
         window.addEventListener("keydown", onKeyDown, true);
+        window.addEventListener("pointerdown", onPointerDown, true);
         window.addEventListener("click", onClick, true);
         return () => {
             window.removeEventListener("keydown", onKeyDown, true);
+            window.removeEventListener("pointerdown", onPointerDown, true);
             window.removeEventListener("click", onClick, true);
         };
     }, [recording, vm]);

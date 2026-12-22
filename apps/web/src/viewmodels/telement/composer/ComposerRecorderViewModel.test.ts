@@ -14,7 +14,6 @@ import { stubClient, mkStubRoom } from "test-utils";
 
 import SettingsStore from "../../../settings/SettingsStore";
 import { SettingLevel } from "../../../settings/SettingLevel";
-import MediaDeviceHandler, { MediaDeviceKindEnum } from "../../../MediaDeviceHandler";
 import { PlaybackManager } from "../../../audio/PlaybackManager";
 import { VoiceRecordingStore } from "../../../stores/VoiceRecordingStore";
 import Modal from "../../../Modal";
@@ -23,7 +22,7 @@ import { TimelineRenderingType } from "../../../contexts/RoomContext";
 import { RecordingState } from "../../../audio/VoiceRecording";
 import { sendVideoNote } from "../../../telement/video-notes/sendVideoNote";
 import { showRecorderError } from "../../../telement/video-notes/showRecorderError";
-import { showHoldLongerToast } from "../../../telement/video-notes/holdLongerToast";
+import { showShortToast } from "../../../telement/toast/showShortToast";
 import { askForRecordingAccess, getRecordingAccess } from "../../../telement/video-notes/recordingAccess";
 import {
     VideoNoteRecorderError,
@@ -39,14 +38,15 @@ import {
 } from "./ComposerRecorderViewModel";
 
 const recorders: FakeVideoRecorder[] = [];
-let nextStartError: Error | null = null;
+/** How the next video recorder starts, at once by default. */
+let nextStart: (() => Promise<void>) | null = null;
 
 class FakeVideoRecorder {
     public listeners = new Map<string, () => void>();
     public previewStream = { id: "preview" } as unknown as MediaStream;
     public elapsedSeconds = 0;
     public level = 0.5;
-    public start = vi.fn(async (): Promise<void> => {});
+    public start = vi.fn(async (): Promise<void> => this.listeners.get(VideoNoteRecorderEvent.Preview)?.());
     public cancel = vi.fn();
     public recording: VideoNoteRecording = {
         video: new Blob(["video"], { type: "video/mp4" }),
@@ -56,8 +56,8 @@ class FakeVideoRecorder {
     public stop = vi.fn(async (): Promise<VideoNoteRecording | null> => this.recording);
     public constructor() {
         recorders.push(this);
-        if (nextStartError) this.start.mockRejectedValue(nextStartError);
-        nextStartError = null;
+        if (nextStart) this.start.mockImplementation(nextStart);
+        nextStart = null;
     }
     public on(event: string, listener: () => void): void {
         this.listeners.set(event, listener);
@@ -75,7 +75,7 @@ vi.mock("../../../telement/video-notes/VideoNoteRecorder", async (importOriginal
 }));
 vi.mock("../../../telement/video-notes/sendVideoNote", () => ({ sendVideoNote: vi.fn() }));
 vi.mock("../../../telement/video-notes/showRecorderError", () => ({ showRecorderError: vi.fn() }));
-vi.mock("../../../telement/video-notes/holdLongerToast", () => ({ showHoldLongerToast: vi.fn() }));
+vi.mock("../../../telement/toast/showShortToast", () => ({ showShortToast: vi.fn() }));
 vi.mock("../../../telement/video-notes/recordingAccess", () => ({
     getRecordingAccess: vi.fn(),
     askForRecordingAccess: vi.fn(),
@@ -126,11 +126,6 @@ describe("ComposerRecorderViewModel", () => {
         vi.spyOn(SettingsStore, "setValue").mockImplementation(async (_name, _room, _level, value) => {
             recordVideo = value as boolean;
         });
-        vi.spyOn(MediaDeviceHandler, "getDevices").mockResolvedValue({
-            [MediaDeviceKindEnum.AudioInput]: [{ deviceId: "mic" } as MediaDeviceInfo],
-            [MediaDeviceKindEnum.VideoInput]: [{ deviceId: "camera" } as MediaDeviceInfo],
-            [MediaDeviceKindEnum.AudioOutput]: [],
-        });
         vi.spyOn(PlaybackManager.instance, "pauseAllExcept").mockImplementation(() => {});
         vi.spyOn(defaultDispatcher, "dispatch").mockImplementation(() => {});
         sendVoiceRecording = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
@@ -143,7 +138,7 @@ describe("ComposerRecorderViewModel", () => {
         vi.restoreAllMocks();
         vi.mocked(sendVideoNote).mockClear();
         vi.mocked(showRecorderError).mockClear();
-        vi.mocked(showHoldLongerToast).mockClear();
+        vi.mocked(showShortToast).mockClear();
     });
 
     it("formats the length as Telegram does", () => {
@@ -330,7 +325,7 @@ describe("ComposerRecorderViewModel", () => {
         lookup.resolve("granted");
         await settle();
 
-        expect(showHoldLongerToast).toHaveBeenCalledOnce();
+        expect(showShortToast).toHaveBeenCalledExactlyOnceWith("Hold longer to record", { key: "hold-longer" });
         expect(recorders).toHaveLength(0);
     });
 
@@ -493,20 +488,49 @@ describe("ComposerRecorderViewModel", () => {
             await vi.advanceTimersByTimeAsync(0);
 
             expect(sendVideoNote).not.toHaveBeenCalled();
-            expect(showHoldLongerToast).toHaveBeenCalledTimes(1);
+            expect(showShortToast).toHaveBeenCalledTimes(1);
         });
 
         it("says to hold longer when let go before the camera started", async () => {
-            vi.mocked(MediaDeviceHandler.getDevices).mockReturnValue(new Promise(() => {}));
+            const start = Promise.withResolvers<void>();
+            nextStart = () => start.promise;
             await hold();
             expect(vm.getSnapshot().phase).toBe(RecordPhase.HOLDING);
+            recorders[0].stop.mockResolvedValue(null);
 
             vm.onPressEnd();
-            await vi.advanceTimersByTimeAsync(0);
-
-            expect(recorders).toHaveLength(0);
+            await settle();
             expect(vm.getSnapshot().phase).toBe(RecordPhase.IDLE);
-            expect(showHoldLongerToast).toHaveBeenCalledTimes(1);
+            expect(showShortToast).toHaveBeenCalledTimes(1);
+
+            // The camera opening at last leaves the recording started since alone
+            await hold();
+            start.resolve();
+            await settle();
+            expect(vm.getSnapshot()).toMatchObject({ phase: RecordPhase.HOLDING, recording: true });
+            expect(recorders[1].cancel).not.toHaveBeenCalled();
+        });
+
+        it("says so when the message can't be finished", async () => {
+            await hold();
+            recorders[0].stop.mockRejectedValue(new VideoNoteRecorderError("failed"));
+
+            vm.onPressEnd();
+            await settle();
+
+            expect(showRecorderError).toHaveBeenCalledExactlyOnceWith("failed");
+            expect(sendVideoNote).not.toHaveBeenCalled();
+        });
+
+        it("says so at the limit when the message can't be finished, rather than waiting to send it", async () => {
+            await hold();
+            recorders[0].stop.mockRejectedValue(new VideoNoteRecorderError("failed"));
+
+            recorders[0].listeners.get(VideoNoteRecorderEvent.LimitReached)!();
+            await settle();
+
+            expect(showRecorderError).toHaveBeenCalledExactlyOnceWith("failed");
+            expect(vm.getSnapshot()).toMatchObject({ phase: RecordPhase.IDLE, recording: false });
         });
 
         it("follows the pointer left and cancels once dragged far enough", async () => {
@@ -580,24 +604,11 @@ describe("ComposerRecorderViewModel", () => {
         });
 
         it("explains why it can't record", async () => {
-            nextStartError = new VideoNoteRecorderError("permission-denied");
+            nextStart = () => Promise.reject(new VideoNoteRecorderError("permission-denied"));
             await hold();
 
             expect(showRecorderError).toHaveBeenCalledWith("permission-denied");
             expect(vm.getSnapshot()).toMatchObject({ phase: RecordPhase.IDLE, recording: false });
-        });
-
-        it("asks for a camera when there is none", async () => {
-            vi.mocked(MediaDeviceHandler.getDevices).mockResolvedValue({
-                [MediaDeviceKindEnum.AudioInput]: [{ deviceId: "mic" } as MediaDeviceInfo],
-                [MediaDeviceKindEnum.VideoInput]: [],
-                [MediaDeviceKindEnum.AudioOutput]: [],
-            });
-            await hold();
-
-            expect(showRecorderError).toHaveBeenCalledWith("no-device");
-            expect(recorders).toHaveLength(0);
-            expect(vm.getSnapshot().phase).toBe(RecordPhase.IDLE);
         });
 
         it("stops when the camera fails", async () => {
@@ -646,7 +657,7 @@ describe("ComposerRecorderViewModel", () => {
             await vi.advanceTimersByTimeAsync(0);
 
             expect(sendVideoNote).not.toHaveBeenCalled();
-            expect(showHoldLongerToast).not.toHaveBeenCalled();
+            expect(showShortToast).not.toHaveBeenCalled();
         });
     });
 
@@ -694,6 +705,8 @@ describe("ComposerRecorderViewModel", () => {
         let voice: {
             start: ReturnType<typeof vi.fn>;
             stop: ReturnType<typeof vi.fn>;
+            destroy: ReturnType<typeof vi.fn>;
+            isRecording: boolean;
             on: ReturnType<typeof vi.fn>;
             off: ReturnType<typeof vi.fn>;
             durationSeconds: number;
@@ -704,19 +717,23 @@ describe("ComposerRecorderViewModel", () => {
             recordVideo = false;
             vm.dispose();
             createVm();
-            let started = false;
             const liveData = { onUpdate: vi.fn() };
             voice = {
                 start: vi.fn(async () => {
-                    started = true;
+                    voice.isRecording = true;
                 }),
-                stop: vi.fn().mockResolvedValue(new Uint8Array()),
+                // Element's recorder can't be stopped before it records
+                stop: vi.fn(async () => {
+                    if (!voice.isRecording) throw new Error("No recording to stop");
+                }),
+                destroy: vi.fn(),
+                isRecording: false,
                 on: vi.fn(),
                 off: vi.fn(),
                 durationSeconds: 4,
                 // Element's recorder throws for its live data before it records
                 get liveData() {
-                    if (!started) throw new Error("No observable when not recording");
+                    if (!voice.isRecording) throw new Error("No observable when not recording");
                     return liveData;
                 },
             };
@@ -759,49 +776,63 @@ describe("ComposerRecorderViewModel", () => {
 
             expect(sendVoiceRecording).not.toHaveBeenCalled();
             expect(VoiceRecordingStore.instance.disposeRecording).toHaveBeenCalledWith("!room:example.org");
-            expect(showHoldLongerToast).toHaveBeenCalledTimes(1);
+            expect(showShortToast).toHaveBeenCalledTimes(1);
         });
 
         it("says so when there is no microphone", async () => {
             vi.spyOn(Modal, "createDialog").mockReturnValue({ finished: Promise.resolve([]), close: vi.fn() });
-            vi.mocked(MediaDeviceHandler.getDevices).mockResolvedValue({
-                [MediaDeviceKindEnum.AudioInput]: [],
-                [MediaDeviceKindEnum.VideoInput]: [],
-                [MediaDeviceKindEnum.AudioOutput]: [],
-            });
+            voice.start.mockRejectedValue(new DOMException("Requested device not found", "NotFoundError"));
             await hold();
 
             expect(Modal.createDialog).toHaveBeenCalledExactlyOnceWith(
                 expect.anything(),
                 expect.objectContaining({ title: "No microphone found" }),
             );
-            expect(VoiceRecordingStore.instance.startRecording).not.toHaveBeenCalled();
+            expect(VoiceRecordingStore.instance.disposeRecording).toHaveBeenCalledWith("!room:example.org");
             expect(vm.getSnapshot().phase).toBe(RecordPhase.IDLE);
         });
 
-        it("says so when the microphones can't be listed", async () => {
-            vi.spyOn(Modal, "createDialog").mockReturnValue({ finished: Promise.resolve([]), close: vi.fn() });
-            vi.mocked(MediaDeviceHandler.getDevices).mockRejectedValue(new Error("No devices"));
-            await hold();
+        describe("while the microphone is still opening", () => {
+            let opened: () => void;
 
-            expect(Modal.createDialog).toHaveBeenCalledExactlyOnceWith(
-                expect.anything(),
-                expect.objectContaining({ title: "Unable to access your microphone" }),
-            );
-            expect(VoiceRecordingStore.instance.startRecording).not.toHaveBeenCalled();
-            expect(vm.getSnapshot().phase).toBe(RecordPhase.IDLE);
-        });
+            beforeEach(() => {
+                voice.start.mockImplementation(
+                    () =>
+                        new Promise<void>((resolve) => {
+                            opened = () => {
+                                voice.isRecording = true;
+                                resolve();
+                            };
+                        }),
+                );
+            });
 
-        it("says to hold longer when let go before the microphone started", async () => {
-            vi.mocked(MediaDeviceHandler.getDevices).mockReturnValue(new Promise(() => {}));
-            await hold();
+            it("throws the recording away when let go, and says to hold longer", async () => {
+                await hold();
+                vm.onPressEnd();
+                await settle();
 
-            vm.onPressEnd();
-            await vi.advanceTimersByTimeAsync(0);
+                expect(VoiceRecordingStore.instance.disposeRecording).toHaveBeenCalledWith("!room:example.org");
+                expect(sendVoiceRecording).not.toHaveBeenCalled();
+                expect(showShortToast).toHaveBeenCalledTimes(1);
 
-            expect(VoiceRecordingStore.instance.startRecording).not.toHaveBeenCalled();
-            expect(sendVoiceRecording).not.toHaveBeenCalled();
-            expect(showHoldLongerToast).toHaveBeenCalledTimes(1);
+                // Element's recorder can go on to record though it was disposed of
+                opened();
+                await settle();
+                expect(voice.destroy).toHaveBeenCalledOnce();
+            });
+
+            it.each([
+                ["stopped", (): void => vm.onStop()],
+                ["left with its composer", (): void => vm.dispose()],
+            ])("throws a locked recording away when %s", async (_how, leave) => {
+                vm.onKeyboardStart();
+                await settle();
+                leave();
+
+                expect(voice.stop).not.toHaveBeenCalled();
+                expect(VoiceRecordingStore.instance.disposeRecording).toHaveBeenCalledWith("!room:example.org");
+            });
         });
 
         it("stops a locked recording for review in Element's tile", async () => {

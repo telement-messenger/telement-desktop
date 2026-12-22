@@ -14,7 +14,8 @@ import { uploadFile } from "../ContentMessages";
 import { concat } from "../utils/arrays";
 import { type IDestroyable } from "../utils/IDestroyable";
 import { Singleflight } from "../utils/Singleflight";
-import { Playback } from "./Playback";
+import { type Playback } from "./Playback";
+import { PlaybackManager } from "./PlaybackManager";
 import { type IRecordingUpdate, RecordingState, VoiceRecording } from "./VoiceRecording";
 
 export interface IUpload {
@@ -82,7 +83,11 @@ export class VoiceMessageRecording implements IDestroyable {
      */
     public getPlayback(): Playback {
         this.playback = Singleflight.for(this, "playback").do(() => {
-            return new Playback(this.audioBuffer.buffer, this.voiceRecording.amplitudes); // cast to ArrayBuffer proper;
+            // Telement: a managed playback, so that it and other audio pause each other
+            return PlaybackManager.instance.createPlaybackInstance(
+                this.audioBuffer.buffer,
+                this.voiceRecording.amplitudes,
+            );
         });
         return this.playback;
     }

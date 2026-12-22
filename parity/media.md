@@ -524,7 +524,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 **Behavior:**
 
 - Echo: the note shows as a pending message in the room or thread, its circle playing the recording from memory, even when the user hides media.
-- Upload: the video and the thumbnail upload together, encrypted in encrypted rooms. Progress is the bytes sent of both over both sizes, shown as a 48px `rgb(0 0 0 / 50%)` disc with a 2.5px white ring filling clockwise from the top and a 20px ×, named `Cancel sending`, which stops both uploads and removes the message.
+- Upload: the video and the thumbnail upload together, encrypted in encrypted rooms. Progress is the bytes sent of both over both sizes, shown as a 48px `rgb(0 0 0 / 50%)` disc with a 2.5px white ring filling clockwise from the top and a 20px ×, named `Cancel sending`, which stops both uploads and removes the message, as Cancel in the message menu does.
 - Failure: if one upload fails, the other stops and the message is marked unsent (Element's failed mark, with Resend and Delete). Resend uploads both files again, then sends; if only sending failed, it reuses the uploaded files.
 - After a restart, an unsent note has lost its recording: its circle shows `Error decrypting video` and Resend removes it.
 - Replies and threads: the content carries the reply relation and `m.mentions` for the replied-to author, or the thread relation, as any message.

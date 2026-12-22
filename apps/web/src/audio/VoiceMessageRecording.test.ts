@@ -16,14 +16,11 @@ import { stubClient } from "test-utils";
 import { createVoiceMessageRecording, VoiceMessageRecording } from "./VoiceMessageRecording";
 import { RecordingState, type VoiceRecording } from "./VoiceRecording";
 import { uploadFile } from "../ContentMessages";
-import { Playback } from "./Playback";
+import { type Playback } from "./Playback";
+import { PlaybackManager } from "./PlaybackManager";
 
 vi.mock("../ContentMessages", () => ({
     uploadFile: vi.fn(),
-}));
-
-vi.mock("./Playback", () => ({
-    Playback: vi.fn(),
 }));
 
 describe("VoiceMessageRecording", () => {
@@ -191,16 +188,17 @@ describe("VoiceMessageRecording", () => {
 
         describe("getPlayback", () => {
             beforeEach(() => {
-                vi.mocked(Playback).mockImplementation(function (buf: ArrayBuffer, seedWaveform): any {
+                // Telement: a managed playback
+                vi.spyOn(PlaybackManager.instance, "createPlaybackInstance").mockImplementation((buf, waveform) => {
                     expect(new Uint8Array(buf)).toEqual(testBuf);
-                    expect(seedWaveform).toEqual(testAmplitudes);
+                    expect(waveform).toEqual(testAmplitudes);
                     return {} as Playback;
                 });
             });
 
             it("should return a Playback with the data", () => {
                 voiceMessageRecording.getPlayback();
-                expect(vi.mocked(Playback)).toHaveBeenCalled();
+                expect(PlaybackManager.instance.createPlaybackInstance).toHaveBeenCalled();
             });
 
             it("should reuse the result", () => {

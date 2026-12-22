@@ -9,6 +9,7 @@ import {
     EventStatus,
     EventType,
     MatrixEvent,
+    MatrixEventEvent,
     type MatrixClient,
     type Room,
     TypedEventEmitter,
@@ -16,6 +17,7 @@ import {
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { uploadFile, UploadCanceledError } from "../../ContentMessages";
+import { canCancel } from "../../utils/EventUtils";
 import { isVideoNote } from "./isVideoNote";
 import { type UploadedFile, type VideoNoteContent, withUploadedFiles } from "./createVideoNoteContent";
 import { type VideoNoteRecording } from "./VideoNoteRecorder";
@@ -100,6 +102,7 @@ export class VideoNoteUpload extends TypedEventEmitter<VideoNoteUploadEvent, Vid
         this.videoUrl = URL.createObjectURL(recording.video);
         this.thumbnailUrl = URL.createObjectURL(recording.thumbnail);
         uploads.set(event, this);
+        event.on(MatrixEventEvent.Status, this.onEventStatus);
     }
 
     /** Where the upload is. */
@@ -171,17 +174,19 @@ export class VideoNoteUpload extends TypedEventEmitter<VideoNoteUploadEvent, Vid
     }
 
     /**
-     * Stops the upload and removes the echo.
+     * Removes the echo, which stops the upload.
      */
     public cancel(): void {
-        if (this.currentState === "sent" || this.currentState === "cancelled") return;
+        if (canCancel(this.event.status)) this.client.cancelPendingEvent(this.event);
+    }
+
+    /** However the echo was cancelled: with {@link cancel}, or from the message menu as any unsent message. */
+    private onEventStatus = (_event: MatrixEvent, status: EventStatus | null): void => {
+        if (status !== EventStatus.CANCELLED) return;
         this.abortController?.abort();
-        if ([EventStatus.QUEUED, EventStatus.NOT_SENT, EventStatus.ENCRYPTING].includes(this.event.status!)) {
-            this.client.cancelPendingEvent(this.event);
-        }
         this.setState("cancelled");
         this.revokeUrlsIfUnused();
-    }
+    };
 
     /**
      * Keeps the recording's URLs alive while the returned function hasn't been called, as the echo plays from them.

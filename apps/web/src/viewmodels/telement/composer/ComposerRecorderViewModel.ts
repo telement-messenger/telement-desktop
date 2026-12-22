@@ -20,7 +20,6 @@ import {
 import { _t } from "../../../languageHandler";
 import SettingsStore from "../../../settings/SettingsStore";
 import { SettingLevel } from "../../../settings/SettingLevel";
-import MediaDeviceHandler, { MediaDeviceKindEnum } from "../../../MediaDeviceHandler";
 import { PlaybackManager } from "../../../audio/PlaybackManager";
 import { RecordingState } from "../../../audio/VoiceRecording";
 import { type VoiceMessageRecording } from "../../../audio/VoiceMessageRecording";
@@ -29,6 +28,7 @@ import Modal from "../../../Modal";
 import ErrorDialog from "../../../components/views/dialogs/ErrorDialog";
 import { type TimelineRenderingType } from "../../../contexts/RoomContext";
 import {
+    errorReason,
     MIN_RECORDING_SECONDS,
     VIDEO_NOTE_MAX_SECONDS,
     VideoNoteRecorder,
@@ -40,10 +40,10 @@ import { sendVideoNote } from "../../../telement/video-notes/sendVideoNote";
 import { showRecorderError } from "../../../telement/video-notes/showRecorderError";
 import { askForRecordingAccess, getRecordingAccess } from "../../../telement/video-notes/recordingAccess";
 import { type MediaAccessKind } from "../../../BasePlatform";
-import { showHoldLongerToast } from "../../../telement/video-notes/holdLongerToast";
 import { askQuestion } from "../../../telement/dialogs/askQuestion";
 import { formatVideoTime } from "../../../telement/media/formatVideoTime";
 import { clearReplyAndScroll } from "../../../telement/composer/clearReplyAndScroll";
+import { showShortToast } from "../../../telement/toast/showShortToast";
 
 /** How long the button has to be held to record, as in Telegram; a shorter press is a click. */
 export const HOLD_MS = 350;
@@ -87,6 +87,11 @@ export function formatRecordingTime(seconds: number): string {
     return `${minutes}:${String(wholeSeconds).padStart(2, "0")},${String(hundredths % 100).padStart(2, "0")}`;
 }
 
+/** Says that the record button was let go before anything was recorded. */
+function showHoldLongerToast(): void {
+    showShortToast(_t("telement|composer|hold_longer"), { key: "hold-longer" });
+}
+
 /** What each mode records with. */
 const DEVICES: Record<RecordMode, MediaAccessKind[]> = {
     [RecordMode.VOICE]: ["microphone"],
@@ -121,6 +126,8 @@ export class ComposerRecorderViewModel
     implements RecordButtonViewActions
 {
     private press: Press | null = null;
+    /** Tells a recording from the one before it, whose camera or microphone may still be opening. */
+    private attempt = 0;
     private videoRecorder: VideoNoteRecorder | null = null;
     private stoppedVideo: Promise<VideoNoteRecording | null> | null = null;
     private posterUrl: string | null = null;
@@ -220,7 +227,8 @@ export class ComposerRecorderViewModel
         return this.snapshot.current.phase;
     }
 
-    private get isLocked(): boolean {
+    /** Whether a recording goes on without holding the button, or waits to be sent. */
+    public get isLocked(): boolean {
         return this.phase === RecordPhase.LOCKED || this.phase === RecordPhase.STOPPED;
     }
 
@@ -302,9 +310,8 @@ export class ComposerRecorderViewModel
     public onStop = (): void => {
         if (this.phase !== RecordPhase.LOCKED || !this.voiceRecording) return;
         // Element's voice message tile shows the stopped recording with its waveform, Delete and Send
-        this.voiceRecording.off(RecordingState.Ended, this.onVoiceEnded);
-        void this.voiceRecording.stop();
-        this.reset({ keepVoice: true });
+        void this.takeVoiceRecording()?.stop();
+        this.reset();
     };
 
     /**
@@ -383,29 +390,30 @@ export class ComposerRecorderViewModel
             await askForRecordingAccess(kinds);
             return "asked";
         } catch (error) {
-            logger.warn("Unable to use the camera or microphone", error);
-            const reason = error instanceof VideoNoteRecorderError ? error.reason : "failed";
-            if (mode === RecordMode.VIDEO) void showRecorderError(reason);
-            else if (reason === "no-device") ComposerRecorderViewModel.showNoMicrophone();
-            else ComposerRecorderViewModel.showMicrophoneError();
+            ComposerRecorderViewModel.showError(mode, error);
             return "denied";
         } finally {
             this.checkingAccess = false;
         }
     }
 
-    private static showMicrophoneError(): void {
-        Modal.createDialog(ErrorDialog, {
-            title: _t("voip|unable_to_access_audio_input_title"),
-            description: _t("voip|unable_to_access_audio_input_description"),
-        });
-    }
-
-    private static showNoMicrophone(): void {
-        Modal.createDialog(ErrorDialog, {
-            title: _t("voip|no_audio_input_title"),
-            description: _t("voip|no_audio_input_description"),
-        });
+    /** Says why the mode's devices can't be used, for voice messages in Element's dialogs. */
+    private static showError(mode: RecordMode, error: unknown): void {
+        logger.warn("Unable to use the camera or microphone", error);
+        const reason = errorReason(error);
+        if (mode === RecordMode.VIDEO) {
+            void showRecorderError(reason);
+        } else if (reason === "no-device") {
+            Modal.createDialog(ErrorDialog, {
+                title: _t("voip|no_audio_input_title"),
+                description: _t("voip|no_audio_input_description"),
+            });
+        } else {
+            Modal.createDialog(ErrorDialog, {
+                title: _t("voip|unable_to_access_audio_input_title"),
+                description: _t("voip|unable_to_access_audio_input_description"),
+            });
+        }
     }
 
     private showModeHint(by: SwitchedBy): void {
@@ -445,88 +453,51 @@ export class ComposerRecorderViewModel
 
         PlaybackManager.instance.pauseAllExcept();
 
-        const started = mode === RecordMode.VIDEO ? await this.startVideo() : await this.startVoice();
-        if (!started) {
+        const attempt = this.attempt;
+        try {
+            await (mode === RecordMode.VIDEO ? this.startVideo() : this.startVoice());
+            if (this.attempt === attempt) this.ticker = setInterval(this.tick, TICK_MS);
+        } catch (error) {
+            if (this.attempt !== attempt) return;
             this.reset();
-            return;
+            ComposerRecorderViewModel.showError(mode, error);
         }
-        if (this.phase === RecordPhase.IDLE) return;
-        this.ticker = setInterval(this.tick, TICK_MS);
     }
 
-    private async startVideo(): Promise<boolean> {
-        const devices = await MediaDeviceHandler.getDevices().catch((error) => {
-            logger.warn("Unable to list the media devices", error);
-            return undefined;
-        });
-        if (this.isDisposed || this.phase === RecordPhase.IDLE) return false;
-        if (
-            devices &&
-            (!devices[MediaDeviceKindEnum.VideoInput]?.length || !devices[MediaDeviceKindEnum.AudioInput]?.length)
-        ) {
-            void showRecorderError("no-device");
-            return false;
-        }
-
-        const recorder = new VideoNoteRecorder();
-        this.videoRecorder = recorder;
+    private startVideo(): Promise<void> {
+        this.videoRecorder = new VideoNoteRecorder();
+        this.videoRecorder.on(VideoNoteRecorderEvent.Preview, this.onVideoPreview);
         this.videoRecorder.on(VideoNoteRecorderEvent.LimitReached, this.onVideoLimit);
         this.videoRecorder.on(VideoNoteRecorderEvent.Failed, this.onVideoFailed);
-        const startingPreview = setInterval(() => {
-            if (recorder.previewStream) {
-                clearInterval(startingPreview);
-                if (this.videoRecorder === recorder) this.snapshot.merge({ cameraStream: recorder.previewStream });
-            }
-        }, TICK_MS);
-        let started = true;
-        try {
-            await recorder.start();
-        } catch (error) {
-            started = false;
-            if (this.videoRecorder === recorder) {
-                logger.warn("Unable to record a video message", error);
-                void showRecorderError(error instanceof VideoNoteRecorderError ? error.reason : "failed");
-            }
-        }
-        clearInterval(startingPreview);
-        if (!started || this.videoRecorder !== recorder) return false;
-        this.snapshot.merge({ cameraStream: recorder.previewStream ?? undefined });
-        return true;
+        return this.videoRecorder.start();
     }
 
-    private async startVoice(): Promise<boolean> {
-        try {
-            const devices = await MediaDeviceHandler.getDevices();
-            if (!devices?.[MediaDeviceKindEnum.AudioInput]?.length) {
-                ComposerRecorderViewModel.showNoMicrophone();
-                return false;
-            }
-        } catch (error) {
-            logger.error("Error getting devices: ", error);
-            ComposerRecorderViewModel.showMicrophoneError();
-            return false;
+    private async startVoice(): Promise<void> {
+        const recording = VoiceRecordingStore.instance.startRecording(this.voiceRecordingId);
+        this.voiceRecording = recording;
+        recording.on(RecordingState.Ended, this.onVoiceEnded);
+        await recording.start();
+        if (this.voiceRecording !== recording) {
+            // Disposed as it started, which can be too late to keep it from recording
+            if (recording.isRecording) recording.destroy();
+            return;
         }
-        if (this.isDisposed || this.phase === RecordPhase.IDLE) return false;
+        // Element's recorder only has its live data once it records
+        recording.liveData.onUpdate(({ waveform }) => {
+            this.voiceLevel = waveform[waveform.length - 1] ?? 0;
+        });
+    }
 
-        const id = this.voiceRecordingId;
-        try {
-            const recording = VoiceRecordingStore.instance.startRecording(id);
-            this.voiceRecording = recording;
-            this.voiceRecording.on(RecordingState.Ended, this.onVoiceEnded);
-            await recording.start();
-            if (this.voiceRecording !== recording) return false;
-            // Element's recorder only has its live data once it records
-            recording.liveData.onUpdate(({ waveform }) => {
-                this.voiceLevel = waveform[waveform.length - 1] ?? 0;
-            });
-            return true;
-        } catch (error) {
-            logger.error("Error starting recording: ", error);
-            ComposerRecorderViewModel.showMicrophoneError();
-            this.voiceRecording = null;
-            void VoiceRecordingStore.instance.disposeRecording(id);
-            return false;
-        }
+    /**
+     * Takes the voice recording out of what {@link reset} throws away, to send it or leave it to Element's voice
+     * message tile. One whose microphone is still opening has nothing to keep.
+     */
+    private takeVoiceRecording(): VoiceMessageRecording | null {
+        const recording = this.voiceRecording;
+        if (!recording?.isRecording) return null;
+        recording.off(RecordingState.Ended, this.onVoiceEnded);
+        this.voiceRecording = null;
+        return recording;
     }
 
     private get voiceRecordingId(): string {
@@ -579,6 +550,10 @@ export class ComposerRecorderViewModel
         });
     }
 
+    private onVideoPreview = (): void => {
+        this.snapshot.merge({ cameraStream: this.videoRecorder?.previewStream ?? undefined });
+    };
+
     private onVideoLimit = (): void => {
         const recorder = this.videoRecorder;
         if (!recorder) return;
@@ -601,11 +576,18 @@ export class ComposerRecorderViewModel
                 time: formatVideoTime(VIDEO_NOTE_MAX_SECONDS),
             }),
         });
-        void this.stoppedVideo.then((recording) => {
-            if (!recording || this.videoRecorder !== recorder || this.isDisposed) return;
-            this.posterUrl = URL.createObjectURL(recording.thumbnail);
-            this.snapshot.merge({ cameraPoster: this.posterUrl });
-        });
+        this.stoppedVideo.then(
+            (recording) => {
+                if (!recording || this.videoRecorder !== recorder || this.isDisposed) return;
+                this.posterUrl = URL.createObjectURL(recording.thumbnail);
+                this.snapshot.merge({ cameraPoster: this.posterUrl });
+            },
+            (error) => {
+                if (this.videoRecorder !== recorder) return;
+                logger.error("Unable to finish a video message", error);
+                this.onVideoFailed();
+            },
+        );
     };
 
     private onVideoFailed = (): void => {
@@ -616,20 +598,21 @@ export class ComposerRecorderViewModel
     // Element's recorder stops by itself at its limit; its tile then shows the recording for review
     private onVoiceEnded = (): void => {
         this.voiceRecording?.off(RecordingState.Ended, this.onVoiceEnded);
-        if (this.phase !== RecordPhase.IDLE) this.reset({ keepVoice: true });
+        this.voiceRecording = null;
+        this.reset();
     };
 
     private async send(): Promise<void> {
         const { client, room, relation, replyToEvent, timelineRenderingType } = this.props;
         const videoRecorder = this.videoRecorder;
         const stoppedVideo = this.stoppedVideo;
-        const voiceRecording = this.voiceRecording;
+        const voiceRecording = this.takeVoiceRecording();
         const held = this.phase === RecordPhase.HOLDING;
         // The button was let go before the camera or microphone started, or under the shortest length kept
         const tooShort = (): void => {
             if (held) showHoldLongerToast();
         };
-        this.reset({ keepVoice: true, keepVideo: true });
+        this.reset({ keepVideo: true });
 
         if (videoRecorder) {
             let recording: VideoNoteRecording | null;
@@ -637,13 +620,13 @@ export class ComposerRecorderViewModel
                 recording = await (stoppedVideo ?? videoRecorder.stop());
             } catch (error) {
                 logger.error("Unable to finish a video message", error);
+                void showRecorderError("failed");
                 return;
             }
             if (!recording) return tooShort();
             sendVideoNote({ client, room, recording, relation, replyToEvent });
             clearReplyAndScroll({ replyTo: replyToEvent, context: timelineRenderingType });
         } else if (voiceRecording) {
-            voiceRecording.off(RecordingState.Ended, this.onVoiceEnded);
             await voiceRecording.stop();
             if (voiceRecording.durationSeconds < MIN_RECORDING_SECONDS) {
                 await VoiceRecordingStore.instance.disposeRecording(this.voiceRecordingId);
@@ -667,13 +650,15 @@ export class ComposerRecorderViewModel
     }
 
     /**
-     * Ends the recording's interface. Unless kept for sending, a video recording is thrown away and a voice
-     * recording disposed.
+     * Ends the recording's interface and throws the recording away, except a video kept for sending and a voice
+     * recording taken with {@link takeVoiceRecording}.
      */
-    private reset({ keepVoice = false, keepVideo = false } = {}): void {
+    private reset({ keepVideo = false } = {}): void {
+        this.attempt++;
         this.stopTicking();
         this.forgetPress();
         if (this.videoRecorder) {
+            this.videoRecorder.off(VideoNoteRecorderEvent.Preview, this.onVideoPreview);
             this.videoRecorder.off(VideoNoteRecorderEvent.LimitReached, this.onVideoLimit);
             this.videoRecorder.off(VideoNoteRecorderEvent.Failed, this.onVideoFailed);
             if (!keepVideo) this.videoRecorder.cancel();
@@ -682,7 +667,7 @@ export class ComposerRecorderViewModel
         this.stoppedVideo = null;
         if (this.posterUrl) URL.revokeObjectURL(this.posterUrl);
         this.posterUrl = null;
-        if (this.voiceRecording && !keepVoice) {
+        if (this.voiceRecording) {
             this.voiceRecording.off(RecordingState.Ended, this.onVoiceEnded);
             void VoiceRecordingStore.instance.disposeRecording(this.voiceRecordingId);
         }
@@ -695,9 +680,7 @@ export class ComposerRecorderViewModel
     private tearDown(): void {
         if (this.modeHintTimer) clearTimeout(this.modeHintTimer);
         // A voice recording stays, as Element's tile keeps it for when the user comes back to the room
-        void this.voiceRecording?.stop();
-        this.voiceRecording?.off(RecordingState.Ended, this.onVoiceEnded);
-        this.voiceRecording = null;
+        void this.takeVoiceRecording()?.stop();
         this.reset();
     }
 }

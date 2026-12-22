@@ -378,7 +378,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
     - a lock capsule stands above the disc, its bottom 135px above the disc's center: 32px wide, 56px tall, canvas color, 1px gray border, light shadow (0 1px 4px, black at 12%). It holds a 20px accent lock 6px from its top and a 16px gray up chevron. Dragging up raises the lock with the pointer while the capsule closes from below to 32px and the chevron fades out by halfway.
 - Releasing sends. Dragging 120px left cancels (Telegram for macOS cancels by releasing outside the button). Dragging 100px up locks. Escape cancels at any point, and so does losing the pointer.
 - Locked: the round button becomes Send ("Send voice message" or "Send video message", 32px glyph). A click anywhere else asks "Discard this voice message?" or "Discard this video message?" with a red "Discard". Escape cancels and Enter sends, wherever the focus is, except while that question is open. A locked voice recording also has Stop (TL-CMP-013).
-- Enter or Space on the focused button starts a locked recording at once.
+- Enter or Space on the focused button starts a locked recording at once; Enter sends it only when pressed again, not while it is still held.
 - A held recording let go before anything was recorded, or under 0.5s, sends nothing and shows one toast, "Hold longer to record", for 3s; pressing again extends it. A locked recording under 0.5s sends nothing, silently.
 - Video messages stop at 60 seconds and wait, as if locked, for Send or a discard (TL-MED-013). A locked video has no preview.
 - If the camera fails, the recording ends with an explanation. A video recording is thrown away when its composer goes away; a voice recording is kept for review when the user returns.
@@ -389,7 +389,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 
 **Desktop reference:**
 
-- Code: [ComposerRecorderViewModel.ts](../apps/web/src/viewmodels/telement/composer/ComposerRecorderViewModel.ts) (`HOLD_MS`, `HOLD_SLOP_PX`, `CANCEL_DRAG_PX`, `LOCK_DRAG_PX`), [ComposerRecorder.tsx](../apps/web/src/telement/composer/ComposerRecorder.tsx), [RecordButtonView.tsx](../packages/shared-components/src/telement/room/composer/RecordButtonView/RecordButtonView.tsx), [RecordButtonView.module.css](../packages/shared-components/src/telement/room/composer/RecordButtonView/RecordButtonView.module.css), [holdLongerToast.ts](../apps/web/src/telement/video-notes/holdLongerToast.ts), [VideoNoteRecorder.ts](../apps/web/src/telement/video-notes/VideoNoteRecorder.ts) (`MIN_RECORDING_SECONDS`)
+- Code: [ComposerRecorderViewModel.ts](../apps/web/src/viewmodels/telement/composer/ComposerRecorderViewModel.ts) (`HOLD_MS`, `HOLD_SLOP_PX`, `CANCEL_DRAG_PX`, `LOCK_DRAG_PX`), [ComposerRecorder.tsx](../apps/web/src/telement/composer/ComposerRecorder.tsx), [RecordButtonView.tsx](../packages/shared-components/src/telement/room/composer/RecordButtonView/RecordButtonView.tsx), [RecordButtonView.module.css](../packages/shared-components/src/telement/room/composer/RecordButtonView/RecordButtonView.module.css), [VideoNoteRecorder.ts](../apps/web/src/telement/video-notes/VideoNoteRecorder.ts) (`MIN_RECORDING_SECONDS`)
 - TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes) ("The record button")
 - Tests: [ComposerRecorderViewModel.test.ts](../apps/web/src/viewmodels/telement/composer/ComposerRecorderViewModel.test.ts), [ComposerRecorder.test.tsx](../apps/web/src/telement/composer/ComposerRecorder.test.tsx), [RecordButtonView.test.tsx](../packages/shared-components/src/telement/room/composer/RecordButtonView/RecordButtonView.test.tsx), [video-notes.spec.ts](../apps/web/playwright/e2e/video-notes/video-notes.spec.ts)
 
@@ -446,7 +446,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 - While a recording waits for review, the text field is disabled. One left in a room is still there when the user comes back.
 - The composer keeps its height while a voice message records, plays back and sends: the review player is 46px tall (a 32px play button 6px inside a 1px border), with no margin above or below.
 - Errors keep Element's dialogs ("No microphone found", "Unable to access your microphone").
-- The review plays at the recording's own speed, not the shared voice speed (TL-MED-022).
+- The review plays at the recording's own speed, not the shared voice speed (TL-MED-022). It and other audio pause each other, and it pauses when its composer goes away.
 
 **Data and interop:** Element's voice message, unchanged (TL-DAT-010): `m.room.message` with `msgtype` `m.audio`, `org.matrix.msc3245.voice: {}` and `org.matrix.msc1767.audio: {duration, waveform}`. The file is Ogg Opus (`audio/ogg`) at 48 kHz. Strings Element's `composer|stop_voice_message`, `composer|send_voice_message`.
 

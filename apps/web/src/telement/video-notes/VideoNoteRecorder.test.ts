@@ -291,18 +291,19 @@ describe("VideoNoteRecorder", () => {
         });
     });
 
-    it("starts the clock once the camera has warmed up", async () => {
+    it("shows the camera while it warms up, and starts the clock once it has", async () => {
         const recorder = new VideoNoteRecorder();
-        const onStarted = vi.fn();
-        recorder.on(VideoNoteRecorderEvent.Started, onStarted);
+        const onPreview = vi.fn(() => expect(recorder.previewStream).not.toBeNull());
+        recorder.on(VideoNoteRecorderEvent.Preview, onPreview);
         const started = recorder.start();
         await vi.advanceTimersByTimeAsync(100);
-        expect(onStarted).not.toHaveBeenCalled();
+        expect(onPreview).toHaveBeenCalledTimes(1);
+        expect(recorder.isRecording).toBe(false);
         expect(recorder.elapsedSeconds).toBe(0);
 
         await vi.advanceTimersByTimeAsync(900);
         await started;
-        expect(onStarted).toHaveBeenCalledTimes(1);
+        expect(recorder.isRecording).toBe(true);
         const atStart = recorder.elapsedSeconds;
         await vi.advanceTimersByTimeAsync(2500);
         expect(recorder.elapsedSeconds - atStart).toBeCloseTo(2.5, 5);

@@ -41,6 +41,7 @@ const snapshot: ComposerRecorderViewSnapshot = {
 function mockVm(changes: Partial<ComposerRecorderViewSnapshot> = {}): ComposerRecorderViewModel {
     const vm = new MockViewModel<ComposerRecorderViewSnapshot>({ ...snapshot, ...changes });
     return Object.assign(vm, {
+        isLocked: changes.phase === RecordPhase.LOCKED,
         onPressStart: vi.fn(),
         onPressMove: vi.fn(),
         onPressEnd: vi.fn(),
@@ -119,17 +120,29 @@ describe("ComposerRecorder", () => {
         expect(vm.onKeyDown).toHaveBeenCalledWith("Enter");
     });
 
-    it("asks before a click elsewhere throws a locked recording away, and keeps the click from the page", () => {
+    it("doesn't take the Enter held down to start a recording for the one that sends it", () => {
+        const vm = mockVm({ phase: RecordPhase.LOCKED, recording: true });
+        renderInRoom(vm);
+
+        fireEvent.keyDown(screen.getByRole("button", { name: "Video message" }), { key: "Enter", repeat: true });
+
+        expect(vm.onKeyDown).not.toHaveBeenCalled();
+    });
+
+    it("asks before a click elsewhere throws a locked recording away, and keeps the press and click from the page", () => {
         const vm = mockVm({ phase: RecordPhase.LOCKED, recording: true });
         renderInRoom(vm);
         const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
-        const onClick = vi.fn();
-        elsewhere.addEventListener("click", onClick);
+        const onEvent = vi.fn();
+        // Chats and spaces open when pressed, before the click
+        elsewhere.addEventListener("pointerdown", onEvent);
+        elsewhere.addEventListener("click", onEvent);
 
+        fireEvent.pointerDown(elsewhere);
         fireEvent.click(elsewhere);
 
         expect(vm.onClickOutside).toHaveBeenCalledTimes(1);
-        expect(onClick).not.toHaveBeenCalled();
+        expect(onEvent).not.toHaveBeenCalled();
     });
 
     it("lets the round button take its own click", () => {

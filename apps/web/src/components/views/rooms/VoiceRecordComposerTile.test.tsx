@@ -144,6 +144,31 @@ describe("<VoiceRecordComposerTile/>", () => {
             unmount();
             expect(VoiceRecordingStore.instance.off).toHaveBeenCalledWith("update", listener);
         });
+
+        it.each([
+            ["stops a running recording", true, 1],
+            ["leaves a recording whose microphone still opens to the record button", false, 0],
+        ])("%s when it goes", (_does, isRecording, stops) => {
+            const recording = { ...mockRecorder, isRecording } as VoiceMessageRecording;
+            const { unmount } = render(<VoiceRecordComposerTile room={{ roomId } as Room} />);
+            vi.mocked(VoiceRecordingStore.instance.getActiveRecording).mockReturnValue(recording);
+
+            unmount();
+
+            expect(recording.stop).toHaveBeenCalledTimes(stops);
+        });
+
+        it("pauses the review of the recording when it goes", () => {
+            const playback = Object.assign(mockRecorder.getPlayback(), { isPlaying: true, pause: vi.fn() });
+            const recording = { ...mockRecorder, getPlayback: () => playback } as unknown as VoiceMessageRecording;
+            vi.mocked(VoiceRecordingStore.instance.getActiveRecording).mockReturnValue(recording);
+            const { unmount } = render(<VoiceRecordComposerTile room={{ roomId } as Room} />);
+            expect(playback.pause).not.toHaveBeenCalled();
+
+            unmount();
+
+            expect(playback.pause).toHaveBeenCalledOnce();
+        });
     });
 
     describe("send", () => {

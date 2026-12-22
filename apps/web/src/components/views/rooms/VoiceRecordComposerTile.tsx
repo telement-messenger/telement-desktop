@@ -93,10 +93,16 @@ export default class VoiceRecordComposerTile extends React.PureComponent<IProps,
 
     public async componentWillUnmount(): Promise<void> {
         VoiceRecordingStore.instance.off(UPDATE_EVENT, this.onStoreUpdate);
+        // Telement: nothing on screen could pause the recording's review once this is gone
+        if (this.state.recordingPhase === RecordingState.Ended) {
+            const playback = this.state.recorder?.getPlayback();
+            if (playback?.isPlaying) void playback.pause();
+        }
         // Stop recording, but keep the recording memory (don't dispose it). This is to let the user
         // come back and finish working with it.
         const recording = VoiceRecordingStore.instance.getActiveRecording(this.voiceRecordingId);
-        await recording?.stop();
+        // Telement: a recording whose microphone is still opening can't be stopped: the record button disposes of it
+        if (recording?.isRecording) await recording.stop();
 
         // Clean up our listeners by binding a falsy recorder
         this.bindNewRecorder(null);
