@@ -64,6 +64,7 @@ const SpaceSettingsGeneralTab: React.FC<IProps> = ({ matrixClient: cli, space })
 
     const onSave = async (): Promise<void> => {
         setBusy(true);
+        setError("");
         const promises: Promise<unknown>[] = [];
 
         if (avatarChanged) {

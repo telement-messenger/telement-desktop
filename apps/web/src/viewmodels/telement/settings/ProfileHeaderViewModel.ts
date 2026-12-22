@@ -66,7 +66,7 @@ export class ProfileHeaderViewModel
     };
 
     public setDraftName = (draftName: string): void => {
-        this.snapshot.merge({ draftName });
+        this.snapshot.merge({ draftName, nameError: undefined });
     };
 
     public cancelNameEdit = (): void => {

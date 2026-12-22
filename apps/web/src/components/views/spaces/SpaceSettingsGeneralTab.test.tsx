@@ -92,6 +92,20 @@ describe("<SpaceSettingsGeneralTab />", () => {
         );
     });
 
+    it("takes the error of a failed save away once the next one succeeds", async () => {
+        const user = userEvent.setup();
+        vi.mocked(client.setRoomName).mockRejectedValueOnce(new Error("offline"));
+        renderTab();
+
+        await user.type(screen.getByRole("textbox", { name: "Name" }), " 2");
+        await user.click(getSave());
+        expect(await screen.findByText("Failed to save space settings.")).toBeInTheDocument();
+
+        await user.click(getSave());
+        await waitFor(() => expect(client.setRoomName).toHaveBeenCalledTimes(2));
+        expect(screen.queryByText("Failed to save space settings.")).toBeNull();
+    });
+
     it.each([
         { field: "Name", typed: " 2", type: EventType.RoomName, content: { name: "Studio 2" } },
         { field: "Description", typed: "Our studio", type: EventType.RoomTopic, content: { topic: "Our studio" } },

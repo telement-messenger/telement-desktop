@@ -717,7 +717,7 @@ The pattern is Telegram Web A's `pattern.svg` under GPL-3.0-or-later with a noti
 **Behavior:**
 
 - Versions: "Telement version: <version>" in Telement's numbering, such as 1.12.37-1 (TL-FND-012), then the crypto version.
-- "Check for update" (desktop app only) is an accent row 16px under the versions, its status at the row's end; a ready update's status, which holds a link to install it, goes under the row instead (TL-NTF-004).
+- "Check for update" (desktop app only) is an accent row 16px under the versions, its status at the row's end; a ready update's status, which holds a link to install it, and an error, which may be long, go under the row instead (TL-NTF-004).
 - Credits add: "The diff-dom library is © Johannes Wilm and other contributors used under the terms of LGPL 3.0. Its license texts are in THIRD-PARTY-LICENSES, and those of other libraries, fonts and data in THIRD-PARTY-NOTICES.txt, in the app's resources folder.", each name a link (TL-FND-013).
 - Advanced ends with two rows: "Access token", a disclosure that shows the warning "Your access token gives full access to your account. Do not share it with anyone." and the token in a copyable field (wrapping within the card, selectable), and "Clear cache and reload" as a red row.
 

@@ -131,7 +131,7 @@ describe("ProfileHeaderViewModel", () => {
         expect(vm.getSnapshot().displayName).toBe(client.getSafeUserId());
     });
 
-    it("keeps the field with an error when the name can't be saved, and rejects", async () => {
+    it("keeps the field with an error until it is edited when the name can't be saved, and rejects", async () => {
         vi.mocked(client.setDisplayName).mockRejectedValue(new Error("refused"));
         createViewModel();
         vm.editName();
@@ -146,7 +146,7 @@ describe("ProfileHeaderViewModel", () => {
             nameError: "Unable to set display name",
         });
 
-        vm.editName();
+        vm.setDraftName("Nora");
         expect(vm.getSnapshot().nameError).toBeUndefined();
     });
 

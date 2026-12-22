@@ -66,11 +66,11 @@ const UpdateCheckButton: React.FC = () => {
 
     const busy = !!state && !doneStatuses.includes(state.status);
 
-    // Telement: an accent text row, as Telegram's one-off actions, its status at its end. A ready update's status holds
-    // a link to install it, which can't sit inside the row's button, so it goes under the row
-    const ready = state?.status === UpdateCheckStatus.Ready;
+    // Telement: an accent text row, as Telegram's one-off actions, its status at its end. Under the row go a ready
+    // update's status, whose link to install it can't sit inside the row's button, and an error, too long for the row
+    const below = state?.status === UpdateCheckStatus.Ready || state?.status === UpdateCheckStatus.Error;
     let status: JSX.Element | undefined;
-    if (state && !ready) {
+    if (state && !below) {
         status = (
             <>
                 {getStatusText(state.status, state.detail)}
@@ -84,7 +84,7 @@ const UpdateCheckButton: React.FC = () => {
             <ActionRowView kind="accent" onClick={onCheckForUpdateClick} disabled={busy} value={status}>
                 {_t("update|check_action")}
             </ActionRowView>
-            {ready && <span className="mx_UpdateCheckButton_summary">{getStatusText(state.status, state.detail)}</span>}
+            {below && <span className="mx_UpdateCheckButton_summary">{getStatusText(state.status, state.detail)}</span>}
         </React.Fragment>
     );
 };
