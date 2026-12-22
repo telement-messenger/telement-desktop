@@ -457,6 +457,7 @@ test.describe("Spaces", () => {
             ],
         });
         await app.viewSpaceByName("Root Space");
+        await expect(page.locator(".mx_SpaceHierarchy_list .mx_SpaceHierarchy_roomTile")).toHaveCount(3);
         await expect(page.locator(".mx_SpaceRoomView")).toMatchScreenshot("space-room-view.png");
     });
 
