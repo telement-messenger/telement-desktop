@@ -257,6 +257,7 @@
             "global": "Global search",
             "hint": "Search your chats, people and messages.",
             "messages": "Messages",
+            "messages_failed": "Couldn't search messages",
             "no_results": "No results",
             "recent": "Recent",
             "recent_chats": "Recent chats",

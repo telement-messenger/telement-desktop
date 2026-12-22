@@ -45,19 +45,25 @@ export interface ChatListSearchViewSnapshot {
     messagesLoading: boolean;
     /** Whether older messages match too, which load as the list scrolls to its end. */
     messagesMore: boolean;
+    /** Whether the search for messages failed, or that for older ones, which {@link messages} then lacks. */
+    messagesFailed: boolean;
     /** Why some messages can't be found, such as encrypted ones in a browser. */
     messagesNotice?: string;
-    /** The result the arrow keys reached, which Enter selects. */
+    /** The result the arrow keys or the pointer reached, which Enter selects. */
     activeId?: string;
 }
 
 export interface ChatListSearchViewActions {
     /** Opens what a result stands for. */
     select: (id: string) => void;
+    /** The pointer reached a result. */
+    setActive: (id: string) => void;
     /** Shows every result of {@link ChatListSearchViewSnapshot.global}. */
     showMoreGlobal: () => void;
     /** Loads older matching messages. */
     loadMoreMessages: () => void;
+    /** Searches again for the messages that failed to load. */
+    retryMessages: () => void;
     /** Forgets the recent searches. */
     clearRecentSearches: () => void;
 }
@@ -104,7 +110,16 @@ export interface ChatListSearchViewProps {
 /** Keeps the focus in the search field, so that typing goes on. */
 const keepFieldFocus = (event: React.MouseEvent): void => event.preventDefault();
 
-/** A result the arrow keys can reach, which scrolls into view once they do. */
+/** An accent text button, such as the one at the end of a heading. */
+function TextButton({ onClick, children }: Readonly<{ onClick: () => void; children: ReactNode }>): JSX.Element {
+    return (
+        <button type="button" className={styles.textButton} onClick={onClick} onMouseDown={keepFieldFocus}>
+            {children}
+        </button>
+    );
+}
+
+/** A result the arrow keys can reach, which scrolls into view once they do. The pointer moves the same highlight. */
 function Option({
     item,
     active,
@@ -119,9 +134,18 @@ function Option({
     children: ReactNode;
 }>): JSX.Element {
     const ref = useRef<HTMLDivElement>(null);
+    const pointed = useRef(false);
     useEffect(() => {
-        if (active) ref.current?.scrollIntoView({ block: "nearest" });
+        // A result cut off at the list's edge stays under the pointer, which is about to click it
+        if (active && !pointed.current) ref.current?.scrollIntoView({ block: "nearest" });
+        pointed.current = false;
     }, [active]);
+
+    const onPointerMove = (): void => {
+        pointed.current = true;
+        vm.setActive(item.id);
+    };
+
     return (
         // Keys reach the options through the field (aria-activedescendant), as in a combobox
         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
@@ -134,6 +158,7 @@ function Option({
             className={classNames(className, { [styles.active]: active })}
             onClick={() => vm.select(item.id)}
             onMouseDown={keepFieldFocus}
+            onPointerMove={active ? undefined : onPointerMove}
         >
             {children}
         </div>
@@ -154,7 +179,7 @@ const Row = memo(function Row({
 }>): JSX.Element {
     return (
         <Option className={styles.row} item={item} active={active} vm={vm}>
-            <span className={styles.avatar}>{renderAvatar(item, "42px")}</span>
+            <span className={styles.avatar}>{renderAvatar(item, "40px")}</span>
             <span className={styles.text}>
                 <span className={styles.titleLine}>
                     <span className={styles.title}>{item.title}</span>
@@ -242,7 +267,7 @@ export function ChatListSearchView({ vm, renderAvatar, id }: Readonly<ChatListSe
                                 active={item.id === activeId}
                                 vm={vm}
                             >
-                                {renderAvatar(item, "52px")}
+                                {renderAvatar(item, "48px")}
                                 <span className={styles.peerName}>{item.title}</span>
                             </Option>
                         ))}
@@ -252,16 +277,7 @@ export function ChatListSearchView({ vm, renderAvatar, id }: Readonly<ChatListSe
                     <Section
                         id={`${id}-recent`}
                         title={_t("telement|chat_search|recent")}
-                        action={
-                            <button
-                                type="button"
-                                className={styles.headingButton}
-                                onClick={vm.clearRecentSearches}
-                                onMouseDown={keepFieldFocus}
-                            >
-                                {_t("action|clear")}
-                            </button>
-                        }
+                        action={<TextButton onClick={vm.clearRecentSearches}>{_t("action|clear")}</TextButton>}
                         options={rows(recentSearches)}
                     />
                 )}
@@ -271,10 +287,11 @@ export function ChatListSearchView({ vm, renderAvatar, id }: Readonly<ChatListSe
             </>
         );
     } else {
-        const { chats, global, globalMore, globalLoading, messages, messagesNotice } = snapshot;
+        const { chats, global, globalMore, globalLoading, messages, messagesFailed, messagesNotice } = snapshot;
         // A page of the server's may hold only what the search leaves out, so the next one can still have messages
         const messagesPending = snapshot.messagesLoading || snapshot.messagesMore;
-        const nothing = !chats.length && !global.length && !messages.length && !globalLoading && !messagesPending;
+        const messagesUnknown = messagesPending || messagesFailed;
+        const nothing = !chats.length && !global.length && !messages.length && !globalLoading && !messagesUnknown;
         body = (
             <>
                 {nothing && (
@@ -291,14 +308,9 @@ export function ChatListSearchView({ vm, renderAvatar, id }: Readonly<ChatListSe
                         title={_t("telement|chat_search|global")}
                         action={
                             globalMore && (
-                                <button
-                                    type="button"
-                                    className={styles.headingButton}
-                                    onClick={vm.showMoreGlobal}
-                                    onMouseDown={keepFieldFocus}
-                                >
+                                <TextButton onClick={vm.showMoreGlobal}>
                                     {_t("telement|chat_search|show_more")}
-                                </button>
+                                </TextButton>
                             )
                         }
                         options={rows(global)}
@@ -306,10 +318,17 @@ export function ChatListSearchView({ vm, renderAvatar, id }: Readonly<ChatListSe
                         {globalLoading && global.length === 0 && <Loading />}
                     </Section>
                 )}
-                {(messages.length > 0 || messagesPending || messagesNotice) && (
+                {(messages.length > 0 || messagesUnknown || messagesNotice) && (
                     <Section id={`${id}-messages`} title={_t("telement|chat_search|messages")} options={rows(messages)}>
                         {snapshot.messagesLoading && <Loading />}
-                        {messagesNotice && <p className={styles.notice}>{messagesNotice}</p>}
+                        {messagesFailed ? (
+                            <div className={styles.failed}>
+                                <span role="status">{_t("telement|chat_search|messages_failed")}</span>
+                                <TextButton onClick={vm.retryMessages}>{_t("action|retry")}</TextButton>
+                            </div>
+                        ) : (
+                            messagesNotice && <p className={styles.notice}>{messagesNotice}</p>
+                        )}
                         <div ref={sentinel} aria-hidden="true" />
                     </Section>
                 )}

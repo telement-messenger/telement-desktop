@@ -19,7 +19,7 @@ import {
 import { normalize } from "matrix-js-sdk/src/utils";
 import { stubClient, tearDownAfterTest } from "test-utils";
 
-import { ChatListSearchViewModel, GLOBAL_SHOWN, SERVER_SEARCH_DELAY_MS } from "./ChatListSearchViewModel";
+import { CHATS_SHOWN, ChatListSearchViewModel, GLOBAL_SHOWN, SERVER_SEARCH_DELAY_MS } from "./ChatListSearchViewModel";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
 import { Action } from "../../../dispatcher/actions";
 import DMRoomMap from "../../../utils/DMRoomMap";
@@ -141,6 +141,15 @@ describe("ChatListSearchViewModel", () => {
         expect(client.searchUserDirectory).not.toHaveBeenCalled();
     });
 
+    it("shows the latest 50 of the matching chats", () => {
+        rooms.push(...Array.from({ length: CHATS_SHOWN }, (_, n) => room(`!many${n}:example.org`, `Trip ${n}`)));
+        const latest = rooms.at(-1)!;
+        vi.spyOn(latest, "getBumpStamp").mockReturnValue(5000);
+        vm.setQuery("trip");
+        expect(ids("chats")).toHaveLength(50);
+        expect(ids("chats")[0]).toBe(`chat-${latest.roomId}`);
+    });
+
     it("shows the server's results loading from the first key, asks once typing stops, and leaves out the people and rooms the user already has", async () => {
         vi.mocked(client.searchUserDirectory).mockResolvedValue({
             limited: false,
@@ -226,6 +235,67 @@ describe("ChatListSearchViewModel", () => {
         expect(vm.getSnapshot()).toMatchObject({ open: true, query: "holiday" });
     });
 
+    it("says that the messages couldn't be searched, and searches again on Retry", async () => {
+        vi.mocked(eventSearch).mockRejectedValueOnce(new Error("offline"));
+        vm.setQuery("holiday");
+        await vi.advanceTimersByTimeAsync(SERVER_SEARCH_DELAY_MS);
+        expect(vm.getSnapshot()).toMatchObject({ messagesFailed: true, messagesLoading: false, messagesMore: false });
+
+        vi.mocked(eventSearch).mockResolvedValue({
+            results: [message(rooms[1], "$found", "holiday", 1000)],
+            highlights: [],
+            count: 1,
+        } as unknown as ISearchResults);
+        vm.retryMessages();
+        // The button that was pressed goes away, so the field takes the focus
+        expect(vm.getSnapshot()).toMatchObject({ messagesFailed: false, messagesLoading: true, focusRequest: 1 });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(eventSearch).toHaveBeenLastCalledWith(client, "holiday", undefined, expect.any(AbortSignal));
+        expect(vm.getSnapshot()).toMatchObject({ messagesFailed: false, messagesLoading: false });
+        expect(ids("messages")).toEqual(["message-$found"]);
+    });
+
+    it("keeps the messages found when older ones can't be loaded, and loads them on Retry", async () => {
+        const first = {
+            results: [message(rooms[0], "$new", "holiday", 2000)],
+            highlights: [],
+            count: 2,
+            next_batch: "more",
+        } as unknown as ISearchResults;
+        vi.mocked(eventSearch).mockResolvedValue(first);
+        vi.mocked(searchPagination).mockRejectedValueOnce(new Error("offline"));
+        vm.setQuery("holiday");
+        await vi.advanceTimersByTimeAsync(SERVER_SEARCH_DELAY_MS);
+        vm.loadMoreMessages();
+        await vi.advanceTimersByTimeAsync(0);
+        // Not asked for again as the end of the list stays in view
+        expect(vm.getSnapshot()).toMatchObject({ messagesFailed: true, messagesLoading: false, messagesMore: false });
+        expect(ids("messages")).toEqual(["message-$new"]);
+
+        vi.mocked(searchPagination).mockResolvedValue({
+            ...first,
+            results: [...first.results, message(rooms[1], "$old", "holiday", 1000)],
+            next_batch: undefined,
+        } as ISearchResults);
+        vm.retryMessages();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(ids("messages")).toEqual(["message-$new", "message-$old"]);
+        expect(vm.getSnapshot()).toMatchObject({ messagesFailed: false, messagesLoading: false });
+        expect(eventSearch).toHaveBeenCalledTimes(1);
+    });
+
+    it("forgets that the messages couldn't be searched with a new query, and when it closes", async () => {
+        vi.mocked(eventSearch).mockRejectedValue(new Error("offline"));
+        vm.setQuery("holiday");
+        await vi.advanceTimersByTimeAsync(SERVER_SEARCH_DELAY_MS);
+        vm.setQuery("design");
+        expect(vm.getSnapshot()).toMatchObject({ messagesFailed: false, messagesLoading: true });
+        await vi.advanceTimersByTimeAsync(SERVER_SEARCH_DELAY_MS);
+        expect(vm.getSnapshot().messagesFailed).toBe(true);
+        vm.close();
+        expect(vm.getSnapshot().messagesFailed).toBe(false);
+    });
+
     it("leaves out messages in sticker pack rooms", async () => {
         vi.spyOn(rooms[0], "getType").mockReturnValue("com.beeper.image_pack");
         vi.mocked(eventSearch).mockResolvedValue({
@@ -250,7 +320,7 @@ describe("ChatListSearchViewModel", () => {
         expect(ids("messages")).toEqual([]);
     });
 
-    it("says in a browser that encrypted chats' messages are searched only in the desktop app", () => {
+    it("says where encrypted chats' messages can be searched when there is no index of them", () => {
         rooms.push(room("!secret:example.org", "Secrets", { encrypted: true }));
         vm.setQuery("x");
         expect(vm.getSnapshot().messagesNotice).toBe(
@@ -258,6 +328,13 @@ describe("ChatListSearchViewModel", () => {
         );
         vm.close();
         expect(vm.getSnapshot().messagesNotice).toBeUndefined();
+
+        // In the desktop app, whose index is off or failed to open
+        vi.spyOn(EventIndexPeg, "platformHasSupport").mockReturnValue(true);
+        vm.setQuery("x");
+        expect(vm.getSnapshot().messagesNotice).toBe(
+            "Messages in encrypted chats can't be searched. Check Message search in Settings › Security & privacy.",
+        );
 
         vi.mocked(EventIndexPeg.get).mockReturnValue({} as never);
         vm.setQuery("y");
@@ -331,6 +408,46 @@ describe("ChatListSearchViewModel", () => {
         expect(defaultDispatcher.dispatch).toHaveBeenCalledWith({
             action: Action.ViewRoom,
             room_id: "!design:example.org",
+            show_room_tile: true,
+        });
+    });
+
+    it("goes along the recent chats with Left and Right, and past them with Up and Down", () => {
+        const active = (key: string): string | undefined => {
+            expect(vm.onKey(key)).toBe(true);
+            return vm.getSnapshot().activeId;
+        };
+        vm.openResults();
+        expect(active("ArrowRight")).toBe("recent-!dm:example.org");
+        expect(active("ArrowRight")).toBe("recent-!trip:example.org");
+        expect(active("ArrowRight")).toBe("recent-!trip:example.org");
+        expect(active("ArrowLeft")).toBe("recent-!dm:example.org");
+        expect(active("ArrowRight")).toBe("recent-!trip:example.org");
+        expect(active("ArrowDown")).toBe("searched-!design:example.org");
+        expect(vm.onKey("ArrowLeft")).toBe(false);
+        expect(active("ArrowUp")).toBe("recent-!dm:example.org");
+
+        vm.setQuery("a");
+        expect(vm.onKey("ArrowRight")).toBe(false);
+        expect(vm.getSnapshot().activeId).toBe("chat-!trip:example.org");
+        // Spaces search for nothing, but the caret moves through them
+        vm.setQuery("  ");
+        expect(vm.onKey("ArrowRight")).toBe(false);
+    });
+
+    it("opens with Enter the result the pointer is on, until more is typed", () => {
+        vm.setQuery("a");
+        vm.setActive("chat-!dm:example.org");
+        expect(vm.getSnapshot().activeId).toBe("chat-!dm:example.org");
+        vm.setQuery("la");
+        vm.setQuery("a");
+        expect(vm.getSnapshot().activeId).toBe("chat-!trip:example.org");
+
+        vm.setActive("chat-!dm:example.org");
+        vm.onKey("Enter");
+        expect(defaultDispatcher.dispatch).toHaveBeenCalledWith({
+            action: Action.ViewRoom,
+            room_id: "!dm:example.org",
             show_room_tile: true,
         });
     });

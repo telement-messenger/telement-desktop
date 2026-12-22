@@ -10,7 +10,7 @@ import "@vector-im/compound-web/dist/style.css";
 import "../../tokens.css";
 import { fireEvent, render, screen } from "@test-utils";
 import { composeStories } from "@storybook/react-vite";
-import React from "react";
+import React, { type JSX } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { userEvent as browserUserEvent } from "vitest/browser";
@@ -24,12 +24,14 @@ import {
 import { MockViewModel } from "../../../core/viewmodel";
 import { tokenColor } from "../../../test/utils/styles";
 
-const { Recent, Results, Loading, NoResults } = composeStories(stories);
+const { Recent, Results, Loading, NoResults, MessagesFailed } = composeStories(stories);
 
 class TestViewModel extends MockViewModel<ChatListSearchViewSnapshot> implements ChatListSearchViewActions {
     public select = vi.fn();
+    public setActive = vi.fn();
     public showMoreGlobal = vi.fn();
     public loadMoreMessages = vi.fn();
+    public retryMessages = vi.fn();
     public clearRecentSearches = vi.fn();
 }
 
@@ -44,6 +46,7 @@ const empty: ChatListSearchViewSnapshot = {
     messages: [],
     messagesLoading: false,
     messagesMore: false,
+    messagesFailed: false,
 };
 
 describe("ChatListSearchView", () => {
@@ -76,15 +79,77 @@ describe("ChatListSearchView", () => {
         );
     });
 
-    it("fills the result Enter opens as a pressed row, so that a hovered one looks different", async () => {
-        render(<Results />);
-        const active = screen.getByRole("option", { selected: true });
-        const other = screen.getAllByRole("option").find((option) => option !== active)!;
+    it("fills only the result Enter opens, which the pointer moves, without scrolling away from under it", async () => {
+        const chats = Array.from({ length: 12 }, (_, index) => ({ id: `c${index}`, title: `Chat ${index}` }));
+        const vm = new TestViewModel({ ...empty, query: "chat", chats, activeId: "c0" });
+        const list = (vm: TestViewModel): JSX.Element => (
+            <div style={{ display: "flex", blockSize: 200, inlineSize: 340 }}>
+                <ChatListSearchView vm={vm} renderAvatar={() => null} id="results" />
+            </div>
+        );
+        const { rerender } = render(list(vm));
+        const results = screen.getByRole("region");
+        const filled = (): string[] =>
+            screen
+                .getAllByRole("option")
+                .filter((option) => getComputedStyle(option).backgroundColor !== "rgba(0, 0, 0, 0)")
+                .map((option) => option.id);
+        const edge = results.getBoundingClientRect().bottom;
+        const cut = screen.getAllByRole("option").find((option) => option.getBoundingClientRect().bottom > edge)!;
 
-        await browserUserEvent.hover(other);
-        expect(getComputedStyle(other).backgroundColor).toBe(tokenColor("--cpd-color-bg-action-tertiary-hovered"));
-        await browserUserEvent.hover(active);
-        expect(getComputedStyle(active).backgroundColor).toBe(tokenColor("--cpd-color-bg-action-secondary-pressed"));
+        await browserUserEvent.hover(cut, { position: { x: 20, y: 2 } });
+        expect(vm.setActive).toHaveBeenCalledWith(cut.id);
+        expect(filled()).toEqual(["c0"]);
+        rerender(list(new TestViewModel({ ...vm.getSnapshot(), activeId: cut.id })));
+        expect(filled()).toEqual([cut.id]);
+        expect(getComputedStyle(cut).backgroundColor).toBe(tokenColor("--cpd-color-bg-action-secondary-pressed"));
+        expect(results.scrollTop).toBe(0);
+    });
+
+    it("lines its avatars and headings up with the chat list's, 12px from the edge, its highlights 4px", () => {
+        const { unmount } = render(<Recent />);
+        const left = screen.getByRole("region").getBoundingClientRect().left;
+        const edges = (id: string): number[] => {
+            const option = document.getElementById(id)!;
+            const avatar = option.querySelector("[aria-hidden]")!.getBoundingClientRect();
+            return [option.getBoundingClientRect().left - left, avatar.left - left, avatar.width];
+        };
+        expect(edges("r1")).toEqual([4, 12, 48]);
+        expect(edges("s1")).toEqual([4, 12, 40]);
+        expect(screen.getByText("Recent").getBoundingClientRect().left - left).toBe(12);
+        unmount();
+        render(<NoResults />);
+        expect(getComputedStyle(screen.getByText("No results")).paddingInline).toBe("12px");
+    });
+
+    it("hides the dates where large text and a narrow list leave the names no room", () => {
+        const renderAt = (inlineSize: number): (() => void) =>
+            render(
+                <div style={{ inlineSize }}>
+                    <ChatListSearchView
+                        vm={
+                            new TestViewModel({
+                                ...empty,
+                                query: "ho",
+                                messages: [{ id: "m1", title: "Holiday trip", date: "12/12/26" }],
+                            })
+                        }
+                        renderAvatar={() => <span style={{ inlineSize: 40 }} />}
+                        id="results"
+                    />
+                </div>,
+            ).unmount;
+        document.documentElement.style.fontSize = "36px";
+        try {
+            const unmount = renderAt(200);
+            expect(screen.getByText("12/12/26")).not.toBeVisible();
+            expect(screen.getByText("Holiday trip").getBoundingClientRect().width).toBeGreaterThan(100);
+            unmount();
+            renderAt(370);
+            expect(screen.getByText("12/12/26")).toBeVisible();
+        } finally {
+            document.documentElement.style.fontSize = "";
+        }
     });
 
     it("opens a result and shows more of the server's, keeping the field's focus", async () => {
@@ -172,6 +237,26 @@ describe("ChatListSearchView", () => {
         render(<ChatListSearchView vm={vm} renderAvatar={() => null} id="results" />);
         await vi.waitFor(() => expect(vm.loadMoreMessages).toHaveBeenCalled());
         expect(screen.queryByText("No results")).toBeNull();
+    });
+
+    it("says that the messages couldn't be searched, never that nothing matches, and tries again", async () => {
+        const user = userEvent.setup();
+        const vm = new TestViewModel({ ...empty, query: "ho", messagesFailed: true, messagesNotice: "Not all" });
+        render(<ChatListSearchView vm={vm} renderAvatar={() => null} id="results" />);
+        expect(screen.getByRole("status")).toHaveTextContent("Couldn't search messages");
+        expect(screen.queryByText("No results")).toBeNull();
+        expect(screen.queryByText("Not all")).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Retry" }));
+        expect(vm.retryMessages).toHaveBeenCalled();
+    });
+
+    it("says after the messages it found that the older ones couldn't be loaded", () => {
+        render(<MessagesFailed messages={[{ id: "m1", title: "Anna", subtitle: "Anna: hello" }]} />);
+        const failed = screen.getByRole("status");
+        expect(failed).toHaveTextContent("Couldn't search messages");
+        expect(screen.getByRole("listbox", { name: "Messages" }).compareDocumentPosition(failed)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
     });
 
     it("shows spinners while the server answers, and says when nothing matches and why messages may be missing", () => {

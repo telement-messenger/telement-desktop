@@ -86,6 +86,7 @@ describe("RoomListSearchView", () => {
         function renderSearch(
             snapshot: Partial<ChatListSearchFieldSnapshot> = {},
             buttons: Partial<RoomListSearchViewSnapshot> = {},
+            dir: "ltr" | "rtl" = "ltr",
         ): TestSearch {
             const vm = new TestViewModel({
                 displayExploreButton: false,
@@ -94,7 +95,11 @@ describe("RoomListSearchView", () => {
                 ...buttons,
             });
             const search = new TestSearch(snapshot);
-            render(<RoomListSearchView vm={vm} search={search} resultsId="results" />);
+            render(
+                <div dir={dir}>
+                    <RoomListSearchView vm={vm} search={search} resultsId="results" />
+                </div>,
+            );
             return search;
         }
 
@@ -137,6 +142,16 @@ describe("RoomListSearchView", () => {
             expect(search.onKey).not.toHaveBeenCalledWith("ArrowDown");
             await user.keyboard("{ArrowDown}");
             expect(search.onKey).toHaveBeenCalledWith("ArrowDown");
+        });
+
+        it.each([
+            ["ltr", "ArrowLeft"],
+            ["rtl", "ArrowRight"],
+        ] as const)("goes along the recent chats the way they run (%s)", async (dir, key) => {
+            const search = renderSearch({ open: true }, {}, dir);
+            screen.getByRole("combobox").focus();
+            await userEvent.keyboard("{ArrowLeft}");
+            expect(search.onKey).toHaveBeenLastCalledWith(key);
         });
 
         it("ends the search when its text is cleared with the pointer, also without the focus in the field", async () => {

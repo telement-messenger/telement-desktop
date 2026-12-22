@@ -11,6 +11,7 @@ Please see LICENSE files in the repository root for full details.
     min-height: 0;
     overflow-y: auto;
     padding-block: var(--cpd-space-2x);
+    container-type: inline-size;
 }
 
 .section + .section {
@@ -22,12 +23,12 @@ Please see LICENSE files in the repository root for full details.
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--cpd-space-2x) var(--cpd-space-4x) var(--cpd-space-1x);
+    padding: var(--cpd-space-2x) var(--cpd-space-3x) var(--cpd-space-1x);
     color: var(--cpd-color-text-secondary);
     font: var(--cpd-font-body-sm-semibold);
 }
 
-.headingButton {
+.textButton {
     padding: 0;
     border: none;
     background: none;
@@ -35,24 +36,18 @@ Please see LICENSE files in the repository root for full details.
     font: var(--cpd-font-body-sm-regular);
 }
 
-/* A result as a chat list row: the avatar, then the name with its date, and the line under it */
+/* A result as a chat list row, on the same edges: the avatar, then the name with its date, and the line under it */
 .row {
     display: flex;
     align-items: center;
     gap: var(--cpd-space-3x);
-    margin-inline: var(--cpd-space-2x);
+    margin-inline: var(--tl-inset-menu);
     padding: var(--cpd-space-1-5x) var(--cpd-space-2x);
     border-radius: var(--tl-radius-row);
 }
 
-.row:hover,
-.peer:hover {
-    background-color: var(--cpd-color-bg-action-tertiary-hovered);
-}
-
-/* The result Enter opens, hovered or not */
-.active,
-.active:hover {
+/* The result Enter opens, which the arrow keys and the pointer move */
+.active {
     background-color: var(--cpd-color-bg-action-secondary-pressed);
     --cpd-color-text-secondary: var(--tl-color-text-secondary-on-pressed);
 }
@@ -98,6 +93,13 @@ Please see LICENSE files in the repository root for full details.
     font: var(--cpd-font-body-sm-regular);
 }
 
+/* Too narrow for a time and a short name beside it: the row's other parts take 84px */
+@container (width < calc(84px + 6.5rem)) {
+    .date {
+        display: none;
+    }
+}
+
 .subtitle {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -111,7 +113,7 @@ Please see LICENSE files in the repository root for full details.
     display: flex;
     gap: var(--cpd-space-1x);
     overflow-x: auto;
-    padding: var(--cpd-space-1x) var(--cpd-space-2x) var(--cpd-space-2x);
+    padding: var(--cpd-space-1x) var(--tl-inset-menu) var(--cpd-space-2x);
     scrollbar-width: none;
 }
 
@@ -121,8 +123,9 @@ Please see LICENSE files in the repository root for full details.
     flex-direction: column;
     align-items: center;
     gap: var(--cpd-space-1x);
-    inline-size: 68px;
-    padding: var(--cpd-space-1x);
+    /* The 48px avatar is 8px from the highlight's sides, as in the rows */
+    inline-size: 60px;
+    padding: var(--cpd-space-1x) var(--cpd-space-0-5x);
     border-radius: var(--tl-radius-row);
 }
 
@@ -142,13 +145,21 @@ Please see LICENSE files in the repository root for full details.
 }
 
 .empty,
-.notice {
+.notice,
+.failed {
     margin: 0;
-    padding: var(--cpd-space-3x) var(--cpd-space-4x);
+    padding: var(--cpd-space-3x);
     color: var(--cpd-color-text-secondary);
     font: var(--cpd-font-body-sm-regular);
 }
 
 .empty {
     text-align: center;
+}
+
+.failed {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--cpd-space-3x);
 }

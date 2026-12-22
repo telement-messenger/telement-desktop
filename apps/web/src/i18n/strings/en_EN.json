@@ -3114,7 +3114,8 @@
             "source_code": "Source code"
         },
         "chat_search": {
-            "encrypted_notice": "Messages of encrypted chats can be searched only in Telement Desktop."
+            "encrypted_notice": "Messages of encrypted chats can be searched only in Telement Desktop.",
+            "encrypted_notice_desktop": "Messages in encrypted chats can't be searched. Check Message search in Settings › Security & privacy."
         },
         "composer": {
             "camera_preview": "Camera preview",

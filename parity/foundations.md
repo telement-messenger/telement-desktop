@@ -1370,7 +1370,7 @@ searchWords = (text) =>
 - A name is a button only where clicking it does something: a reply quote is one Tab stop (the link that jumps to its message), and member list names are not Tab stops.
 - A dialog ignores a key that something inside it already handled, so Escape in a menu closes only the menu.
 - Dialogs with tabs focus the selected tab when they open, so Escape works at once.
-- In the search dialog, the Forward dialog and value row menus the pointer and the arrow keys move one shared selection, so only one row is highlighted. The Forward dialog's preview can't be interacted with.
+- In the search dialog, the Forward dialog, the chat list's search and value row menus the pointer and the arrow keys move one shared selection, so only one row is highlighted. The Forward dialog's preview can't be interacted with.
 - A message's time comes after its links and reactions in Tab order. The arrow key that edits the last message skips polls. A thread's message takes focus on right-click as the room's do.
 
 **Settings:** None.

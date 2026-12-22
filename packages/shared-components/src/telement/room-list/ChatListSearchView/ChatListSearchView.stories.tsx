@@ -46,8 +46,23 @@ function renderAvatar(item: ChatListSearchItem, size: string): JSX.Element {
 }
 
 const Wrapper = withViewDocs(
-    ({ select, showMoreGlobal, loadMoreMessages, clearRecentSearches, ...snapshot }: Props): JSX.Element => {
-        const vm = useMockedViewModel(snapshot, { select, showMoreGlobal, loadMoreMessages, clearRecentSearches });
+    ({
+        select,
+        setActive,
+        showMoreGlobal,
+        loadMoreMessages,
+        retryMessages,
+        clearRecentSearches,
+        ...snapshot
+    }: Props): JSX.Element => {
+        const vm = useMockedViewModel(snapshot, {
+            select,
+            setActive,
+            showMoreGlobal,
+            loadMoreMessages,
+            retryMessages,
+            clearRecentSearches,
+        });
         return (
             <div style={{ display: "flex", flexDirection: "column", inlineSize: 340, blockSize: 560 }}>
                 <ChatListSearchView vm={vm} renderAvatar={renderAvatar} id="results" />
@@ -78,9 +93,12 @@ const meta = {
         messages: [],
         messagesLoading: false,
         messagesMore: false,
+        messagesFailed: false,
         select: fn(),
+        setActive: fn(),
         showMoreGlobal: fn(),
         loadMoreMessages: fn(),
+        retryMessages: fn(),
         clearRecentSearches: fn(),
     },
 } satisfies Meta<typeof Wrapper>;
@@ -126,5 +144,13 @@ export const NoResults: Story = {
     args: {
         query: "zzz",
         messagesNotice: "Messages of encrypted chats can be searched only in Telement Desktop.",
+    },
+};
+
+/** Offline, or when the server fails: the messages can be searched for again, also after some of them loaded. */
+export const MessagesFailed: Story = {
+    args: {
+        query: "zzz",
+        messagesFailed: true,
     },
 };

@@ -51,6 +51,9 @@ export interface RoomListSearchViewActions {
  */
 export type RoomListSearchViewModel = ViewModel<RoomListSearchViewSnapshot, RoomListSearchViewActions>;
 
+/** The strip of recent chats runs the other way in right-to-left text, and with it the arrow keys that go along it. */
+const RTL_KEYS: Partial<Record<string, string>> = { ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" };
+
 interface RoomListSearchViewProps {
     /**
      * The view model for the room list search component.
@@ -90,7 +93,8 @@ export function RoomListSearchView({ vm, search, resultsId }: Readonly<RoomListS
         // With a modifier they are the app's shortcuts, such as Alt+Down for the next chat, or move the caret
         if (isModifiedKeyEvent(event)) return;
         const closing = event.key === "Escape" && text === "";
-        if (search.onKey(event.key)) {
+        const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+        if (search.onKey((rtl && RTL_KEYS[event.key]) || event.key)) {
             event.preventDefault();
             event.stopPropagation();
             // Escape in an empty field closes the search, which leaves the field too
