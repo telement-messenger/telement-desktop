@@ -10,15 +10,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { electronAutoUpdater } = vi.hoisted(() => ({ electronAutoUpdater: {} }));
+const { electronAutoUpdater, netFetch } = vi.hoisted(() => ({ electronAutoUpdater: {}, netFetch: vi.fn() }));
 vi.mock("electron", () => ({
-    app: { getVersion: () => "1.12.37-1", getPath: () => "/tmp", isPackaged: false, quit: vi.fn() },
+    app: {
+        getVersion: () => "1.12.37-1",
+        getPath: () => "/tmp/telement-updater-test",
+        isPackaged: false,
+        quit: vi.fn(),
+    },
     autoUpdater: electronAutoUpdater,
+    net: { fetch: netFetch },
 }));
 
 const platform = process.platform;
 
-async function updaterOn(name: NodeJS.Platform): Promise<object> {
+async function updaterOn(name: NodeJS.Platform): Promise<Electron.AutoUpdater> {
     Object.defineProperty(process, "platform", { value: name });
     vi.resetModules();
     return (await import("./autoUpdater.js")).autoUpdater;
@@ -36,6 +42,19 @@ describe("autoUpdater", () => {
             expect((await updaterOn(name)).constructor.name).toBe(ForgejoUpdater.name);
         },
     );
+
+    it("fetches through Chromium's network stack, which follows the system's proxy settings, uncached", async () => {
+        netFetch.mockResolvedValue(new Response("", { status: 404 }));
+        const updater = await updaterOn("darwin");
+        updater.setFeedURL({ url: "https://git.example.org/latest" });
+        const checked = new Promise<void>((resolve) => updater.once("update-not-available", resolve));
+        updater.checkForUpdates();
+        await checked;
+        expect(netFetch).toHaveBeenCalledExactlyOnceWith("https://git.example.org/latest", {
+            headers: { accept: "application/json" },
+            cache: "no-store",
+        });
+    });
 
     it("is Electron's on Linux, where apt updates the app", async () => {
         expect(await updaterOn("linux")).toBe(electronAutoUpdater);

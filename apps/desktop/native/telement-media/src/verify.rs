@@ -13,8 +13,8 @@ use crate::MediaError;
 
 /// Checks that `file` is what `signature` signed with `public_key` (minisign's base64 line), and that the signature's
 /// trusted comment names the file as `name`, so that a file signed under another name, such as an older release's,
-/// doesn't pass for this one. Returns the trusted comment.
-pub fn verify_file(file: &Path, signature: &Path, public_key: &str, name: &str) -> Result<String, MediaError> {
+/// doesn't pass for this one.
+pub fn verify_file(file: &Path, signature: &Path, public_key: &str, name: &str) -> Result<(), MediaError> {
     let refused = |reason: String| MediaError::Failed(format!("the update's signature is refused: {reason}"));
     let public_key = PublicKey::from_base64(public_key.trim()).map_err(|e| refused(format!("public key: {e}")))?;
     let signature = Signature::from_file(signature).map_err(|e| refused(format!("signature: {e}")))?;
@@ -30,11 +30,11 @@ pub fn verify_file(file: &Path, signature: &Path, public_key: &str, name: &str) 
     }
     verifier.finalize().map_err(|e| refused(e.to_string()))?;
 
-    let comment = signature.trusted_comment().to_owned();
+    let comment = signature.trusted_comment();
     if !comment.split('\t').any(|field| field.strip_prefix("file:") == Some(name)) {
         return Err(refused(format!("it was made for another file: {comment}")));
     }
-    Ok(comment)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -59,8 +59,7 @@ mod tests {
 
     #[test]
     fn accepts_the_signed_file_under_its_name() {
-        let comment = verify_file(&fixture(NAME), &signature(), &key(), NAME).unwrap();
-        assert!(comment.contains(&format!("file:{NAME}")), "{comment}");
+        verify_file(&fixture(NAME), &signature(), &key(), NAME).unwrap();
     }
 
     #[test]

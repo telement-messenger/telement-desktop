@@ -14,7 +14,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-import { updateFileName } from "./updateFeed.js";
+import { macFeed, updateFileName } from "./updateFeed.js";
 
 /**
  * Whether the app runs from where its installer put it, next to the uninstaller, rather than from the portable zip,
@@ -82,8 +82,8 @@ export function parseRelease(value: unknown): LatestRelease | null {
     };
 }
 
-/** Checks a downloaded file against its signature, resolving with the signature's trusted comment or rejecting. */
-export type VerifyFile = (file: string, signature: string, name: string) => Promise<string>;
+/** Checks a downloaded file against its signature, rejecting when it doesn't match. */
+export type VerifyFile = (file: string, signature: string, name: string) => Promise<void>;
 
 /** Checks signatures with the media helper's `verify` command, against the key built into the app. */
 export function helperVerifier(helper: string, publicKey: string): VerifyFile {
@@ -93,27 +93,18 @@ export function helperVerifier(helper: string, publicKey: string): VerifyFile {
                 helper,
                 ["verify", file, signature, publicKey, name],
                 { timeout: VERIFY_TIMEOUT_MS, windowsHide: true },
-                (error, stdout, stderr) => {
-                    if (error) return reject(new Error(stderr.trim() || error.message));
-                    let output: { trustedComment?: unknown } | null;
-                    try {
-                        output = JSON.parse(stdout);
-                    } catch (e) {
-                        return reject(e);
-                    }
-                    resolve(typeof output?.trustedComment === "string" ? output.trustedComment : "");
-                },
+                (error, _stdout, stderr) => (error ? reject(new Error(stderr.trim() || error.message)) : resolve()),
             );
         });
 }
 
-/** What ForgejoUpdater needs from the app; `fetch` and `spawnInstaller` are for tests. */
+/** What ForgejoUpdater needs from the app; `spawnInstaller` is for tests. */
 export interface ForgejoUpdaterOptions {
     /** The running app's version. */
     currentVersion: string;
     platform: NodeJS.Platform;
     arch: string;
-    /** Where updates are downloaded to; emptied before each download. Asked for then, as the profile can move it. */
+    /** Where updates are downloaded to; deleted by each check. Asked for then, as the profile can move it. */
     downloadDir: () => string;
     /** Checks a download's signature; null when the helper is missing, which turns updates off. */
     verify: () => VerifyFile | null;
@@ -121,7 +112,7 @@ export interface ForgejoUpdaterOptions {
     squirrel?: Electron.AutoUpdater;
     /** Quits the app, for the Windows installer to replace it. */
     quit: () => void;
-    fetch?: typeof fetch;
+    fetch: (url: string, init?: RequestInit) => Promise<Response>;
     spawnInstaller?: (file: string, args: string[]) => ChildProcess;
 }
 
@@ -136,14 +127,12 @@ export interface ForgejoUpdaterOptions {
  */
 export class ForgejoUpdater extends EventEmitter implements Electron.AutoUpdater {
     private feedUrl = "";
-    private checking = false;
-    /** The version downloaded and verified, ready to install. */
-    private ready?: { version: string; file: string };
-    private readonly fetch: typeof fetch;
+    private phase?: "checking" | "downloading";
+    /** The file downloaded and verified, ready to install. */
+    private ready?: string;
 
     public constructor(private readonly options: ForgejoUpdaterOptions) {
         super();
-        this.fetch = options.fetch ?? fetch;
     }
 
     public setFeedURL({ url }: Electron.FeedURLOptions): void {
@@ -155,11 +144,15 @@ export class ForgejoUpdater extends EventEmitter implements Electron.AutoUpdater
     }
 
     public checkForUpdates(): void {
-        if (this.checking) return;
-        this.checking = true;
+        if (this.phase) {
+            // "Check for update", pressed during a download, shows the download
+            if (this.phase === "downloading") this.emit("update-available");
+            return;
+        }
+        this.phase = "checking";
         this.check()
             .catch((error: Error) => this.emit("error", error))
-            .finally(() => (this.checking = false));
+            .finally(() => (this.phase = undefined));
     }
 
     public quitAndInstall(): void {
@@ -169,7 +162,7 @@ export class ForgejoUpdater extends EventEmitter implements Electron.AutoUpdater
             return;
         }
         // As electron-updater did for the NSIS installer: silently, starting the app again once installed
-        const installer = (this.options.spawnInstaller ?? spawnDetached)(this.ready.file, [
+        const installer = (this.options.spawnInstaller ?? spawnDetached)(this.ready, [
             "--updated",
             "/S",
             "--force-run",
@@ -180,13 +173,15 @@ export class ForgejoUpdater extends EventEmitter implements Electron.AutoUpdater
 
     private async check(): Promise<void> {
         const { currentVersion, platform, arch } = this.options;
-        const response = await this.fetch(this.feedUrl, { headers: { accept: "application/json" } });
+        // What the last update left; updater.ts doesn't check again once one is ready
+        const dir = this.options.downloadDir();
+        await fs.promises.rm(dir, { recursive: true, force: true });
+        const response = await this.options.fetch(this.feedUrl, { headers: { accept: "application/json" } });
         if (response.status === 404) return void this.emit("update-not-available");
         if (!response.ok) throw new Error(`Forgejo answered ${response.status} for the latest release`);
         const release = parseRelease(await response.json());
         const name = release && updateFileName(release.version, platform, arch);
-        const known = this.ready?.version ?? currentVersion;
-        if (!release || !name || compareVersions(release.version, known) <= 0) {
+        if (!release || !name || compareVersions(release.version, currentVersion) <= 0) {
             return void this.emit("update-not-available");
         }
         const file = release.assets.get(name);
@@ -194,10 +189,9 @@ export class ForgejoUpdater extends EventEmitter implements Electron.AutoUpdater
         if (!file || !signature) throw new Error(`The release ${release.version} has no signed ${name}`);
         const verify = this.options.verify();
         if (!verify) throw new Error("Updates can't be checked without the media helper");
+        this.phase = "downloading";
         this.emit("update-available");
 
-        const dir = this.options.downloadDir();
-        await fs.promises.rm(dir, { recursive: true, force: true });
         await fs.promises.mkdir(dir, { recursive: true });
         const filePath = path.join(dir, name);
         const signaturePath = `${filePath}.minisig`;
@@ -210,12 +204,12 @@ export class ForgejoUpdater extends EventEmitter implements Electron.AutoUpdater
             await fs.promises.rm(dir, { recursive: true, force: true });
             throw error;
         }
-        this.ready = { version: release.version, file: filePath };
+        this.ready = filePath;
         this.emit("update-downloaded", {}, release.notes, release.version, release.date, file.url);
     }
 
     private async download(url: string, to: string, size: number): Promise<void> {
-        const response = await this.fetch(url);
+        const response = await this.options.fetch(url);
         if (!response.ok || !response.body) throw new Error(`Downloading ${url} failed with ${response.status}`);
         await pipeline(Readable.fromWeb(response.body as never), fs.createWriteStream(to));
         const written = (await fs.promises.stat(to)).size;
@@ -232,19 +226,9 @@ export class ForgejoUpdater extends EventEmitter implements Electron.AutoUpdater
         const server = http.createServer((request, response) => {
             const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
             if (request.url === "/feed.json") {
-                // Squirrel's release list, as the feeds of releases up to 1.12.37 were
-                const updateTo = {
-                    version: release.version,
-                    name: release.version,
-                    url: `${base}/update.zip`,
-                    pub_date: release.date.toISOString(),
-                };
                 response.writeHead(200, { "content-type": "application/json" });
                 response.end(
-                    JSON.stringify({
-                        currentRelease: release.version,
-                        releases: [{ version: release.version, updateTo }],
-                    }),
+                    macFeed({ version: release.version, date: release.date.toISOString() }, `${base}/update.zip`),
                 );
             } else if (request.url === "/update.zip") {
                 response.writeHead(200, { "content-type": "application/zip" });

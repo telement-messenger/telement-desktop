@@ -72,16 +72,13 @@ fn run(
     Ok(written)
 }
 
-/// Checks an update's signature: prints its trusted comment as JSON, or exits with 1 and why it was refused.
+/// Checks an update's signature: exits with 0, or with 1 and why it was refused.
 fn verify(args: &[String]) -> ExitCode {
     let [file, signature, public_key, name] = args else {
         return usage_error("verify takes a file, its signature, the public key and the file's name");
     };
     match verify_file(Path::new(file), Path::new(signature), public_key, name) {
-        Ok(comment) => {
-            println!("{}", serde_json::json!({ "trustedComment": comment }));
-            ExitCode::SUCCESS
-        }
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
             ExitCode::from(error.exit_code() as u8)

@@ -133,8 +133,8 @@ How Telement tells the user about new messages outside the open chat (notificati
 **Behavior:**
 
 - Versions before 1.12.37-1 are updated by hand once; 1.12.37-1 reads the legacy feeds (TL-NTF-005); later versions use this updater. Element's update feed (packages.element.io) is gone.
-- Finding a release: a GET of `update_base_url`, Forgejo's latest release that is neither a draft nor a prerelease, with `accept: application/json`. 404 means no update; any other failure is an error ("Forgejo answered `<status>` for the latest release").
-- A release counts when its tag is `telement-v<version>`, the version matches `^(\d+)\.(\d+)\.(\d+)-([1-9]\d*)$`, and it is newer than the running version, or than the update already downloaded, comparing the four numbers in order. 1.12.37-10 is newer than 1.12.37-9; a bare 1.12.37 never counts.
+- Finding a release: a GET of `update_base_url`, Forgejo's latest release that is neither a draft nor a prerelease, with `accept: application/json`. It and the downloads follow the system's proxy settings and trusted certificates, as the rest of the app does. 404 means no update; any other failure is an error ("Forgejo answered `<status>` for the latest release").
+- A release counts when its tag is `telement-v<version>`, the version matches `^(\d+)\.(\d+)\.(\d+)-([1-9]\d*)$`, and it is newer than the running version, comparing the four numbers in order. 1.12.37-10 is newer than 1.12.37-9; a bare 1.12.37 never counts.
 - The file for this platform: `telement-v<version>-macos-arm64.zip`, `-macos-x86_64.zip` or `-windows-x86_64-setup.exe`; other platforms and architectures have none.
 - Refusals, each an error shown in Help & about:
     - the file, or the `<file>.minisig` beside it, not listed: "The release `<version>` has no signed `<file>`";
@@ -142,12 +142,12 @@ How Telement tells the user about new messages outside the open chat (notificati
     - no media helper to check signatures: "Updates can't be checked without the media helper" (only once a newer release is found);
     - a size other than Forgejo lists: "Downloaded X bytes of `<url>`, not Y";
     - a signature that fails (the helper's message, such as "failed: the update's signature is refused: …").
-- Downloading: `<userData>/Updates` is emptied, then takes the signature and the file.
+- Downloading: `<userData>/Updates` takes the signature and the file. Each check first deletes it, with what the last update left there.
 - Checking: the media helper's `verify` (TL-NTF-009, 120 s timeout) checks the minisign signature against the key built into the app (key ID 3CA35A5A2B6C2ACC) and that its trusted comment has a tab-separated field `file:<name>`, so a file signed under another name, such as an older release's, fails. A failing file and its signature are deleted.
 - macOS: Squirrel.Mac takes the verified zip from a server on 127.0.0.1 (random port) that serves only `/feed.json` (`{"currentRelease": v, "releases": [{"version": v, "updateTo": {"version", "name", "url", "pub_date"}}]}`) and `/update.zip`, and checks that the new app is signed with the same Developer ID.
 - Windows: only an installed copy updates (`Uninstall Telement.exe` beside the executable), not the portable zip. Installing runs the NSIS installer with `--updated /S --force-run` and quits the app; the installer is per user, asks for no admin rights and starts the new version.
 - Linux: no updater. The deb updates through Forgejo's apt repository (TL-NTF-007); the tar.gz doesn't update.
-- Schedule: 30 s after start, then hourly, and on "Check for update" in Help & about; never two checks at once. Once an update has downloaded, later polls only show it again.
+- Schedule: 30 s after start, then hourly, and on "Check for update" in Help & about; never two checks at once: "Check for update" during a download shows "Downloading update…". Once an update has downloaded, later polls only show it again.
 - "Check for update" shows only where the updater runs: macOS 12 and later, and an installed Windows copy, with `update_base_url` set and without `--no-update`.
 - Old macOS (upstream rule): macOS 11 or older gets no updates and the toast "System unsupported" / "You are running an unsupported version of macOS. Please upgrade to receive Telement updates."; macOS 12 keeps updating and gets "System unsupported" / "You are running an unsupported version of macOS. Please upgrade to ensure Telement keeps working." at each start.
 - A stolen Forgejo account or token can't push an update, as it has no signing key.

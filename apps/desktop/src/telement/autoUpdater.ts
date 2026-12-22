@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { app, autoUpdater as electronAutoUpdater } from "electron";
+import { app, autoUpdater as electronAutoUpdater, net } from "electron";
 import path from "node:path";
 
 import { ForgejoUpdater, helperVerifier } from "./forgejoUpdater.js";
@@ -23,6 +23,9 @@ function forgejoUpdater(): ForgejoUpdater {
             return helper ? helperVerifier(helper, UPDATE_PUBLIC_KEY) : null;
         },
         squirrel: process.platform === "darwin" ? electronAutoUpdater : undefined,
+        // Chromium's, which follows the system's proxy settings and trusted certificates, as Node's doesn't. Not cached,
+        // as the cache would keep the whole download in the profile.
+        fetch: (url, init) => net.fetch(url, { ...init, cache: "no-store" }),
         quit: () => app.quit(),
     });
 }

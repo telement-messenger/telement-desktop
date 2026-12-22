@@ -84,7 +84,7 @@ describe("ForgejoUpdater", () => {
             verify: () => verify,
             squirrel: squirrel as unknown as Electron.AutoUpdater,
             quit,
-            fetch: fetchImpl as unknown as typeof fetch,
+            fetch: fetchImpl as unknown as ForgejoUpdaterOptions["fetch"],
             spawnInstaller,
             ...options,
         });
@@ -104,7 +104,7 @@ describe("ForgejoUpdater", () => {
 
     beforeEach(() => {
         dir = fs.mkdtempSync(path.join(os.tmpdir(), "telement-updates-"));
-        verify = vi.fn<VerifyFile>(async () => "timestamp:1\tfile:x\thashed");
+        verify = vi.fn<VerifyFile>(async () => {});
         squirrel = new FakeSquirrel();
         quit = vi.fn<() => void>();
         spawnInstaller = vi.fn((_file: string, _args: string[]) => ({ unref: vi.fn() }) as unknown as ChildProcess);
@@ -183,16 +183,32 @@ describe("ForgejoUpdater", () => {
         expect(fetchImpl).toHaveBeenCalledOnce();
     });
 
-    it("doesn't download a release it already has ready", async () => {
+    it("deletes the file of the update that was installed", async () => {
+        fs.writeFileSync(path.join(dir, ZIP), "");
+        expect(
+            (await check(updater(fetchServing(release("1.12.38-1", [ZIP])), { currentVersion: "1.12.38-1" }))).event,
+        ).toBe("update-not-available");
+        expect(fs.existsSync(dir)).toBe(false);
+    });
+
+    it("says again that it is downloading when asked to check meanwhile, without a second download", async () => {
+        const verified = Promise.withResolvers<void>();
+        verify.mockReturnValue(verified.promise);
         const fetchImpl = fetchServing(release("1.12.38-1", [ZIP, `${ZIP}.minisig`]));
         const forgejo = updater(fetchImpl);
-        await check(forgejo);
-        // The check ends right after its last event
-        await new Promise(setImmediate);
-        fetchImpl.mockClear();
+        const available = vi.fn();
+        forgejo.on("update-available", available);
 
-        expect((await check(forgejo)).event).toBe("update-not-available");
-        expect(fetchImpl).toHaveBeenCalledOnce();
+        const checked = check(forgejo);
+        forgejo.checkForUpdates();
+        expect(available).not.toHaveBeenCalled();
+        await vi.waitFor(() => expect(verify).toHaveBeenCalled());
+        forgejo.checkForUpdates();
+        expect(available).toHaveBeenCalledTimes(2);
+
+        verified.resolve();
+        expect((await checked).event).toBe("update-downloaded");
+        expect(fetchImpl).toHaveBeenCalledTimes(3);
     });
 
     it("reports an error when the helper that checks signatures is missing", async () => {
@@ -253,30 +269,10 @@ describe("helperVerifier", () => {
         "accepts the signed file with the helper, and refuses it under another release's name",
         async () => {
             const verify = helperVerifier(helper!, key);
-            await expect(verify(file, `${file}.minisig`, ZIP)).resolves.toContain(`file:${ZIP}`);
+            await expect(verify(file, `${file}.minisig`, ZIP)).resolves.toBeUndefined();
             await expect(verify(file, `${file}.minisig`, "telement-v1.12.39-1-macos-arm64.zip")).rejects.toThrow(
                 "another file",
             );
-        },
-    );
-
-    it.skipIf(process.platform === "win32")(
-        "reads the trusted comment the helper prints, and refuses output it can't read",
-        async () => {
-            const dir = fs.mkdtempSync(path.join(os.tmpdir(), "telement-verify-test-"));
-            const fakeHelper = (name: string, output: string): string => {
-                const helperFile = path.join(dir, name);
-                fs.writeFileSync(helperFile, `#!/bin/sh\necho '${output}'\n`, { mode: 0o755 });
-                return helperFile;
-            };
-            try {
-                const verified = helperVerifier(fakeHelper("json", '{"trustedComment":"file:x"}'), key);
-                await expect(verified(file, `${file}.minisig`, ZIP)).resolves.toBe("file:x");
-                const unreadable = helperVerifier(fakeHelper("text", "Signature verified"), key);
-                await expect(unreadable(file, `${file}.minisig`, ZIP)).rejects.toThrow(SyntaxError);
-            } finally {
-                fs.rmSync(dir, { recursive: true, force: true });
-            }
         },
     );
 });
