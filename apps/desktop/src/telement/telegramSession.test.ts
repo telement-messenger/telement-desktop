@@ -6,11 +6,17 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 import { TelegramBridge, TelegramSession, toCommand, type TelegramEvent } from "./telegramSession.js";
+
+vi.mock("node:child_process", async (importOriginal) => {
+    const original = await importOriginal<typeof import("node:child_process")>();
+    return { ...original, spawn: vi.fn(original.spawn) };
+});
 
 const describeOnPosix = process.platform === "win32" ? describe.skip : describe;
 const HASH = "0123456789abcdef0123456789abcdef";
@@ -23,6 +29,9 @@ describe("toCommand", () => {
         expect(toCommand({ cmd: "code", code: "12345" })).toEqual({ cmd: "code", code: "12345" });
         expect(toCommand({ cmd: "password", password: "secret" })).toEqual({ cmd: "password", password: "secret" });
         expect(toCommand({ cmd: "download", ids: ["1", "-2"] })).toEqual({ cmd: "download", ids: ["1", "-2"] });
+        // Every sticker of many sets
+        const ids = Array.from({ length: 20_000 }, (_, i) => String(i));
+        expect(toCommand({ cmd: "download", ids })).toEqual({ cmd: "download", ids });
         expect(toCommand({ cmd: "qr" })).toEqual({ cmd: "qr" });
         expect(toCommand({ cmd: "cancel" })).toEqual({ cmd: "cancel" });
     });
@@ -121,6 +130,12 @@ describeOnPosix("TelegramSession", () => {
         await session.end();
     });
 
+    it("lets the helper outlive the app on Windows, to log out", async () => {
+        const { session } = await started();
+        expect(spawn).toHaveBeenLastCalledWith(helper, ["telegram"], expect.objectContaining({ detached: true }));
+        await session.end();
+    });
+
     it("hands downloaded files over once, without their paths, and drops files outside its folder", async () => {
         const { session, events } = await started();
         session.send({ cmd: "download", ids: ["1", "2"] });
@@ -145,14 +160,6 @@ describeOnPosix("TelegramSession", () => {
         expect(existsSync(dir)).toBe(false);
         expect(events.some((event) => event.event === "exited")).toBe(false);
         expect(session.send({ cmd: "qr" })).toBe(false);
-    });
-
-    it("deletes its folder at once when the app quits, and the helper still logs out", async () => {
-        const { session } = await started();
-        const dir = commands()[0].dir as string;
-        await session.end({ quitting: true });
-        expect(existsSync(dir)).toBe(false);
-        await vi.waitFor(() => expect(commands().at(-1)).toEqual({ cmd: "logout" }), WAIT);
     });
 
     it("tells the web app when the helper stops by itself", async () => {

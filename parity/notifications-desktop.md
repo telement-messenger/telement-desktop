@@ -321,7 +321,7 @@ How Telement tells the user about new messages outside the open chat (notificati
     - `verify <file> <sig> <public key> <name>` (TL-NTF-004);
     - `--version`.
 - Output: JSON `{"width", "height", "size", "mimetype"}` on stdout. Exit 1 on failure, 2 on wrong arguments, 3 for an input it leaves as it is (animated PNG or WebP, unknown formats). The output file is deleted on failure.
-- Desktop's side: files over 200 MB and empty files skip compression; timeouts are 120 s for a GIF, 60 s for a picture and 180 s for frames; the result is sent only when it is smaller (TL-MED-011, TL-MED-012, TL-CMP-015).
+- Desktop's side: files over 200 MB and empty files skip compression; timeouts are 120 s for a GIF, 60 s for a picture and 180 s for frames; the result is sent only when it is smaller (TL-MED-011, TL-MED-012, TL-CMP-015). The temporary files are deleted once the helper is done, or as the app quits, in any way.
 - Without the helper: no compression (files go as they are), no Telegram import ("noHelper"), no updates.
 - Finding it: `telement-media` (`.exe` on Windows) in the packaged app's resources; unpackaged, in `native/bin/<os>-<arch>` or the crate's `target/release`.
 - Building, all from the Mac: `mac-arm64` and `mac-x64` with cargo (`MACOSX_DEPLOYMENT_TARGET=12.0`), `win-x64` (`x86_64-pc-windows-gnu`) and `linux-x64` (`x86_64-unknown-linux-musl`, static) with cargo-zigbuild. `TELEMENT_NATIVE_BIN_DIR` points packing at other builds.

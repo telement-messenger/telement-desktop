@@ -6,6 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -179,6 +180,29 @@ echo '{"width":1,"height":2,"size":6,"mimetype":"image/gif"}'`,
         expect(await new FrameSessions(() => null).begin(1, 1)).toBeNull();
         await expect(new FrameSessions(() => "/helper").begin(0, 1)).rejects.toThrow();
         await expect(new FrameSessions(() => "/helper").begin(1, 5000)).rejects.toThrow();
+    });
+
+    it("deletes the temporary folders in use as the app quits, also one that the helper still writes to", () => {
+        // Ends with an error once the folder is gone
+        const helper = `
+            let files = 0;
+            setInterval(() => fs.writeFileSync(process.argv[1] + "/new" + files++, ""), 10);
+            setTimeout(process.exit, 2000);
+        `;
+        const app = `
+            import { spawn } from "node:child_process";
+            import fs from "node:fs";
+            const { makeTempDir } = await import(${JSON.stringify(new URL("./mediaHelper.ts", import.meta.url).href)});
+            const dir = await makeTempDir("telement-quit-test-");
+            for (let i = 0; i < 1000; i++) fs.writeFileSync(dir + "/" + i, "");
+            spawn(process.execPath, ["-e", ${JSON.stringify(helper)}, dir], { stdio: "ignore" });
+            while (!fs.existsSync(dir + "/new0")) await new Promise((resolve) => setTimeout(resolve, 5));
+            fs.writeSync(1, dir);
+            process.exit();
+        `;
+        const { stdout } = spawnSync(process.execPath, ["--input-type=module", "-e", app], { encoding: "utf8" });
+        expect(stdout).toContain("telement-quit-test-");
+        expect(existsSync(stdout)).toBe(false);
     });
 
     it("leaves no folder or open file behind when it can't start the frames file", async () => {

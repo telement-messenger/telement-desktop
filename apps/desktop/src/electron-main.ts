@@ -10,8 +10,6 @@ Please see LICENSE files in the repository root for full details.
 
 // Must come first so that console output from the other imports is captured in the log file.
 import "./capture-main-process-log.js";
-// Squirrel on windows starts the app with various flags as hooks to tell us when we've been installed/uninstalled etc.
-import "./squirrelhooks.js";
 import {
     app,
     BrowserWindow,
@@ -28,7 +26,7 @@ import path from "node:path";
 import windowStateKeeper from "electron-window-state";
 import { URL, fileURLToPath } from "node:url";
 
-import { telegramBridge } from "./ipc.js";
+import "./ipc.js";
 import "./seshat.js";
 import "./settings.js";
 import "./badge.js";
@@ -57,7 +55,7 @@ import { getStartupMessage, mainProcessLog } from "./main-process-log.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const buildConfig = getBuildConfig();
-const protocolHandler = new ProtocolHandler(buildConfig.protocol, buildConfig.legacyProtocol);
+const protocolHandler = new ProtocolHandler(buildConfig.protocol);
 const args = getArgs(protocolHandler);
 
 app.setPath("userData", args.userDataPath);
@@ -421,8 +419,6 @@ app.on("activate", () => {
 function beforeQuit(): void {
     global.appQuitting = true;
     global.mainWindow?.webContents.send("before-quit");
-    // Telement: the Telegram helper logs out on its own once its input closes, even after the app is gone
-    void telegramBridge.end({ quitting: true });
 }
 
 app.on("before-quit", beforeQuit);

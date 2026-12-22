@@ -6,13 +6,39 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const tempDirs = new Set<string>();
+
+// Node's `exit`, as Electron's `before-quit` doesn't come with `app.exit()`, which Cmd+Q, Ctrl+Q and Alt+F4 call
+process.once("exit", () => {
+    for (const dir of tempDirs) {
+        try {
+            // Retried, as the helper may still be writing to it
+            rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+        } catch (e) {
+            console.warn("Couldn't delete a temporary folder", e);
+        }
+    }
+});
+
+/** Makes a temporary folder, which is deleted by {@link removeTempDir} or else as the app quits. */
+export async function makeTempDir(prefix: string): Promise<string> {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+    tempDirs.add(dir);
+    return dir;
+}
+
+export async function removeTempDir(dir: string): Promise<void> {
+    await fs.rm(dir, { recursive: true, force: true });
+    tempDirs.delete(dir);
+}
 
 /** What the web app asks the media helper to compress: a GIF to re-encode, or a still image to scale and re-encode. */
 export type MediaKind = "gif" | "image";
@@ -111,13 +137,13 @@ export async function compressMedia(
 ): Promise<CompressedMedia | null> {
     if (!helper || input.byteLength === 0 || input.byteLength > MAX_INPUT_BYTES) return null;
 
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "telement-media-"));
+    const directory = await makeTempDir("telement-media-");
     try {
         const inputPath = path.join(directory, "input");
         await fs.writeFile(inputPath, input);
         return await runToFile(helper, kind, inputPath, directory, TIMEOUTS_MS[kind]);
     } finally {
-        await fs.rm(directory, { recursive: true, force: true });
+        await removeTempDir(directory);
     }
 }
 
@@ -189,7 +215,7 @@ export class FrameSessions {
     public async begin(width: unknown, height: unknown): Promise<string | null> {
         if (!this.getHelper()) return null;
         if (!isFrameSide(width) || !isFrameSide(height)) throw new Error("Expected the frames' width and height");
-        const directory = await fs.mkdtemp(path.join(os.tmpdir(), "telement-frames-"));
+        const directory = await makeTempDir("telement-frames-");
         let handle: fs.FileHandle | undefined;
         try {
             handle = await fs.open(path.join(directory, "input"), "w");
@@ -201,7 +227,7 @@ export class FrameSessions {
             await handle.write(header);
         } catch (e) {
             await handle?.close().catch(() => {});
-            await fs.rm(directory, { recursive: true, force: true });
+            await removeTempDir(directory);
             throw e;
         }
         const id = `frames-${++this.nextId}`;
@@ -268,7 +294,7 @@ export class FrameSessions {
                 FRAMES_TIMEOUT_MS,
             );
         } finally {
-            await fs.rm(session.directory, { recursive: true, force: true });
+            await removeTempDir(session.directory);
         }
     }
 
@@ -280,7 +306,7 @@ export class FrameSessions {
         this.remove(id, session);
         await session.queue;
         await session.handle.close().catch(() => {});
-        await fs.rm(session.directory, { recursive: true, force: true });
+        await removeTempDir(session.directory);
     }
 
     /** How many sessions are open, for tests. */

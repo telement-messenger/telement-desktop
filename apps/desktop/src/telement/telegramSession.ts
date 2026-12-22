@@ -6,12 +6,11 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { rmSync } from "node:fs";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 
+import { makeTempDir, removeTempDir } from "./mediaHelper.js";
 import { type TelegramCredentials } from "./telegramCredentials.js";
 
 /** What the web app gets from the helper: the helper's events, without the paths of the files it downloaded. */
@@ -24,12 +23,9 @@ export type TelegramAvailability = "available" | "noHelper" | "notConfigured";
 const END_TIMEOUT_MS = 12_000;
 
 const ID = /^-?\d{1,20}$/;
-const MAX_IDS = 5000;
 
 function isIds(value: unknown): value is string[] {
-    return (
-        Array.isArray(value) && value.length <= MAX_IDS && value.every((id) => typeof id === "string" && ID.test(id))
-    );
+    return Array.isArray(value) && value.every((id) => typeof id === "string" && ID.test(id));
 }
 
 function isText(value: unknown, max: number): value is string {
@@ -94,8 +90,9 @@ export class TelegramSession {
         langCode: string,
         emit: (event: TelegramEvent) => void,
     ): Promise<TelegramSession> {
-        const dir = await fs.mkdtemp(path.join(os.tmpdir(), "telement-telegram-"));
-        const child = spawn(helper, ["telegram"], { stdio: "pipe", windowsHide: true });
+        const dir = await makeTempDir("telement-telegram-");
+        // Detached, as Windows otherwise kills the helper with the app, before it logs out on its input closing
+        const child = spawn(helper, ["telegram"], { stdio: "pipe", detached: true, windowsHide: true });
         // A helper that fails to start emits "close" too, which ends the session
         child.once("error", () => {});
         const session = new TelegramSession(child, dir, emit);
@@ -131,23 +128,16 @@ export class TelegramSession {
         }
     }
 
-    /**
-     * Logs out and deletes the downloads. When the app quits there is no waiting: the helper logs out on its own once
-     * its input closes, and the folder goes at once.
-     */
-    public async end({ quitting = false } = {}): Promise<void> {
+    /** Logs out and deletes the downloads. */
+    public async end(): Promise<void> {
         if (this.ended) return;
         this.ended = true;
         this.write({ cmd: "logout" });
         this.child.stdin.end();
-        if (quitting) {
-            rmSync(this.dir, { recursive: true, force: true });
-            return;
-        }
         const timer = setTimeout(() => this.child.kill(), END_TIMEOUT_MS);
         await this.exited;
         clearTimeout(timer);
-        await fs.rm(this.dir, { recursive: true, force: true });
+        await removeTempDir(this.dir);
     }
 
     private write(command: Record<string, unknown>): boolean {
@@ -217,9 +207,9 @@ export class TelegramBridge {
         return this.session?.take(kind, id) ?? Promise.resolve(null);
     }
 
-    public async end(options?: { quitting?: boolean }): Promise<void> {
+    public async end(): Promise<void> {
         const session = this.session;
         this.session = null;
-        await session?.end(options);
+        await session?.end();
     }
 }
