@@ -154,6 +154,10 @@ export interface VideoNoteBodyViewActions {
      */
     onEnded: () => void;
     /**
+     * Invoked when the video can't be loaded or played.
+     */
+    onMediaError: () => void;
+    /**
      * Invoked when the user cancels the upload of a note this device sends.
      */
     onCancelUpload: () => void;
@@ -190,6 +194,8 @@ export interface VideoNoteHost {
      * the chat open now.
      */
     floatingBounds: () => DOMRect | null;
+    /** The element the circle floats in, which menus and dialogs cover, in place of the page's body. */
+    floatingParent?: () => HTMLElement;
 }
 
 interface VideoNoteBodyViewProps {
@@ -213,6 +219,12 @@ const FLOATING_SIZE = 200;
 const FLOATING_MARGIN = 16;
 /** How far the pointer moves on the floating note before it drags it rather than clicks it. */
 const DRAG_SLOP_PX = 4;
+
+/**
+ * The notes whose play button had keyboard focus as it went away, until the button that takes its place gets it: one
+ * in another view, as the player takes the note or gives it back, or the same one once its circle has moved.
+ */
+const unfocusedNotes = new WeakSet<VideoNoteBodyViewModel>();
 
 /**
  * Plays the media element according to the playback state, which the `<video>` attributes alone can't express:
@@ -279,8 +291,8 @@ function scrollingAncestor(element: HTMLElement): HTMLElement | null {
 }
 
 /**
- * Where the floating note goes on the page: a corner of the timeline it floats in. It follows that timeline every frame
- * while it floats, as the chat it floats in can change under it, as when another chat opens and lays out after it.
+ * Where the floating note goes on the page: a corner of the timeline it floats in. It follows that timeline while it
+ * floats, as the chat it floats in can change under it, as when another chat opens and lays out after it.
  */
 function useFloatingPlacement(
     area: () => DOMRect | null,
@@ -293,7 +305,7 @@ function useFloatingPlacement(
             setPlacement(undefined);
             return;
         }
-        let frame = 0;
+        let timer = 0;
         const place = (): void => {
             const bounds = area();
             if (bounds) {
@@ -305,10 +317,11 @@ function useFloatingPlacement(
                     : bounds.bottom - FLOATING_MARGIN - FLOATING_SIZE;
                 setPlacement((current) => (current?.left === left && current.top === top ? current : { left, top }));
             }
-            frame = requestAnimationFrame(place);
+            // Not every frame, as a paused note can float for hours; its move eases over the wait
+            timer = window.setTimeout(place, 100);
         };
         place();
-        return () => cancelAnimationFrame(frame);
+        return () => window.clearTimeout(timer);
     }, [area, corner]);
 
     return placement;
@@ -366,6 +379,18 @@ export function VideoNoteBodyView({ vm, className, host }: Readonly<VideoNoteBod
     // its video playing, where rendering it elsewhere would start a new one.
     const circleRef = useRef<HTMLDivElement>(null);
     circleRef.current ??= document.createElement("div");
+    const toggleRef = useRef<HTMLButtonElement | null>(null);
+    // React calls the cleanup before it removes the button, which has its focus until then
+    const attachToggle = useCallback(
+        (toggle: HTMLButtonElement) => {
+            toggleRef.current = toggle;
+            return () => {
+                toggleRef.current = null;
+                if (toggle.matches(":focus-visible")) unfocusedNotes.add(vm);
+            };
+        },
+        [vm],
+    );
     const drag = useRef<Drag | null>(null);
     const justDragged = useRef(false);
     const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
@@ -390,9 +415,17 @@ export function VideoNoteBodyView({ vm, className, host }: Readonly<VideoNoteBod
         circle.style.top = floatingStyle ? `${floatingStyle.top}px` : "";
         circle.style.transform = floatingStyle && dragOffset ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : "";
         const inPlace = host ? host.anchor : rootRef.current;
-        const parent = !ready ? null : floatingStyle ? document.body : inPlace;
-        if (!parent) circle.remove();
-        else if (circle.parentElement !== parent) parent.prepend(circle);
+        const parent = !ready ? null : floatingStyle ? (host?.floatingParent?.() ?? document.body) : inPlace;
+        const toggle = toggleRef.current;
+        if (circle.parentElement !== parent) {
+            if (toggle?.matches(":focus-visible")) unfocusedNotes.add(vm);
+            if (parent) parent.prepend(circle);
+            else circle.remove();
+        }
+        // Not when the user has moved the focus elsewhere meanwhile
+        if (toggle?.isConnected && unfocusedNotes.delete(vm) && document.activeElement === document.body) {
+            toggle.focus({ preventScroll: true });
+        }
     });
     useEffect(() => {
         const circle = circleRef.current!;
@@ -514,6 +547,7 @@ export function VideoNoteBodyView({ vm, className, host }: Readonly<VideoNoteBod
                         onTimeUpdate={onTimeUpdate}
                         onLoadedMetadata={onTimeUpdate}
                         onEnded={vm.onEnded}
+                        onError={vm.onMediaError}
                     />
                     {!inPreview && (
                         // In the note's own pixels, with no viewBox: the 3px line keeps its width at every size, and
@@ -535,10 +569,10 @@ export function VideoNoteBodyView({ vm, className, host }: Readonly<VideoNoteBod
                         <PlaySolidIcon className={styles.pausedIcon} width="48" height="48" aria-hidden="true" />
                     )}
                     <button
+                        ref={attachToggle}
                         type="button"
                         className={styles.toggle}
                         aria-label={toggleLabel}
-                        aria-pressed={playbackState === VideoNotePlaybackState.PLAYING}
                         onClick={onToggleClick}
                         onPointerDown={onPointerDown}
                         onPointerMove={onPointerMove}

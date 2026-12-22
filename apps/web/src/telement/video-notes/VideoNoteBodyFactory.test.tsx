@@ -9,14 +9,16 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render } from "test-utils-rtl";
+import { act, fireEvent, render, screen } from "test-utils-rtl";
 import { EventType, MatrixEvent } from "matrix-js-sdk/src/matrix";
+import { stubClient } from "test-utils";
 
 import { type Media, mediaFromContent } from "../../customisations/Media";
 import SettingsStore from "../../settings/SettingsStore";
 import { useMediaVisible } from "../../hooks/useMediaVisible";
 import { VideoNoteBodyViewModel } from "../../viewmodels/telement/message-body/VideoNoteBodyViewModel";
 import { MessagePlayer } from "../player/MessagePlayer";
+import { PlayingVideoNote } from "../player/PlayingVideoNote";
 import { getVideoNoteAnchor } from "../player/videoNoteAnchor";
 import { VideoNoteTrack } from "../player/VideoNoteTrack";
 import { VideoNoteBodyFactory } from "./VideoNoteBodyFactory";
@@ -111,5 +113,43 @@ describe("VideoNoteBodyFactory", () => {
             // Releasing the track disposes it; this covers a failure before that
             playing.dispose();
         }
+    });
+
+    describe("while the player plays it", () => {
+        beforeEach(() => {
+            stubClient();
+            vi.mocked(useMediaVisible).mockReturnValue([true, vi.fn()]);
+        });
+
+        afterEach(() => {
+            act(() => MessagePlayer.instance.close());
+        });
+
+        function renderWithPlayer(): void {
+            render(
+                <div className="mx_RoomView_messagePanel">
+                    <VideoNoteBodyFactory mxEvent={event} />
+                    <PlayingVideoNote />
+                </div>,
+            );
+        }
+
+        it("floats among the elements that menus and dialogs cover", () => {
+            renderWithPlayer();
+            fireEvent.click(screen.getByRole("button", { name: "Play video message" }));
+
+            const pause = screen.getByRole("button", { name: "Pause video message" });
+            expect(document.getElementById("mx_PersistedElement_container")).toContainElement(pause);
+        });
+
+        it("closes the player and says so when its video can't be loaded", () => {
+            renderWithPlayer();
+            fireEvent.click(screen.getByRole("button", { name: "Play video message" }));
+
+            fireEvent.error(document.querySelector("video")!);
+
+            expect(MessagePlayer.instance.track).toBeNull();
+            expect(screen.getByText(/^This video can't be played here/)).toBeInTheDocument();
+        });
     });
 });

@@ -577,13 +577,13 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 - Size: 280px in every layout and whatever the image size setting; narrower timelines shrink it. Where pictures are capped, as in the pinned messages card (150px), the circle is too; under 200px the muted mark is 24px, 6px from the top, with a 14px glyph, and the length sits 4px from the corner.
 - No bubble in any layout. The time and checks sit beside it, as frosted pills on a colored wallpaper (TL-TML-032).
 - The video fills the circle, scaled 1.02 so the dark edge that compression leaves at the rim doesn't show, on a gray fill (`bg-subtle-secondary`).
-- States: loading (only while an encrypted note decrypts to play), a spinner in the gray circle; hidden, a 24px eye over `Show video` (13px medium), the whole circle being the button, its focus ring inside; error, a file error icon and `Error decrypting video`.
+- States: loading (only while an encrypted note decrypts to play), a spinner in the gray circle; hidden, a 24px eye over `Show video` (13px medium), the whole circle being the button, its focus ring inside; error, a file error icon and `Error decrypting video`, or, once the user plays a note whose video can't be loaded or played, `This video can't be played here. Save it to watch it in another app.`
 - Silent loop: with `Autoplay video messages` on (the default), the note loops muted at 1× while any part of it is in view and the window isn't hidden. With the setting off, or under reduced motion, it shows its thumbnail and loops only while hovered or focused. An encrypted note decrypts its thumbnail at once and its video only once it has to loop or play.
 - Marks while looping silently: a 30px `rgb(0 0 0 / 45%)` disc with a 16px white muted glyph, centered 10px from the top; the note's length (`info.duration`, else the file's) in a media badge 8px from the bottom start corner.
 - Playing with sound: a click (button `Play video message`) plays it from the start, with sound, at the shared speed (TL-MED-022). The circle grows to 360px (0.2s ease, none with reduced motion), capped where pictures are. A 3px `rgb(255 255 255 / 80%)` round-capped ring fills clockwise from the top with the time played, and the badge shows the time played in whole seconds. A click pauses it (`Pause video message`), showing a 48px white play glyph with a soft shadow in the middle; another click plays on.
 - At its end it returns to the 280px silent loop, and the player plays the next message (TL-MED-023).
 - It pauses voice messages, audio files and another note as it starts, and any of them, or a video in the viewer, pauses it.
-- Scrolled away or left for another chat while it plays with sound, it floats (TL-MED-025) and goes back to its place, without restarting, when the message shows again.
+- Scrolled away or left for another chat while it plays with sound, it floats (TL-MED-025) and goes back to its place, without restarting, when the message shows again. Its button keeps the keyboard's focus as the note starts, moves and ends.
 - Where interaction is off (reply previews, the Forward dialog) and in exports it never plays; an export links the file.
 - Hidden media: TL-MED-009. Element shows every `m.video` as an inline video player, flag or not.
 
@@ -595,7 +595,7 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 
 - Code: [VideoNoteBodyView.tsx](../packages/shared-components/src/telement/room/timeline/VideoNoteBodyView/VideoNoteBodyView.tsx), [VideoNoteBodyViewModel.ts](../apps/web/src/viewmodels/telement/message-body/VideoNoteBodyViewModel.ts), [videoNotePlayback.ts](../apps/web/src/telement/video-notes/videoNotePlayback.ts), [validateMediaMimetype.ts](../apps/web/src/telement/media/validateMediaMimetype.ts).
 - TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes) › In the chat.
-- Tests: `VideoNoteBodyView.test.tsx`, `VideoNoteBodyViewModel.test.ts`, `isVideoNote.test.ts`; Playwright `video-notes/video-notes.spec.ts`.
+- Tests: `VideoNoteBodyView.test.tsx`, `VideoNoteBodyViewFocus.test.tsx`, `VideoNoteBodyViewModel.test.ts`, `isVideoNote.test.ts`; Playwright `video-notes/video-notes.spec.ts`.
 
 **On phones:** With autoplay off a note shows its thumbnail, and a tap plays it with sound.
 
@@ -774,7 +774,7 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 **Behavior:**
 
 - When: the note plays with sound or is paused, and its place isn't in view. When the message shows again, the circle goes back to its place without restarting.
-- Where: a corner of the message's timeline; when that isn't shown, of the open chat's timeline, else of the main area under the player pane. 16px from the edges, top right by default, following the area as the layout changes.
+- Where: a corner of the message's timeline; when that isn't shown, of the open chat's timeline, else of the main area under the player pane. 16px from the edges, top right by default, following the area as the layout changes. Menus, dialogs and viewers cover it.
 - Look: a 200px circle with the shadow `0 4px 24px rgb(0 0 0 / 24%)`, with the progress ring and the pause glyph as in the timeline and no length badge.
 - Dragging: a press that moves more than 4px drags the circle; on release it slides to the nearest corner over 0.2s (no slide with reduced motion). The corner is kept until the app reloads. A press that doesn't move plays or pauses it.
 - Stop: a 28px `rgb(0 0 0 / 50%)` disc with a 16px white ×, named `Stop video message`, 28px in from the circle's top and right, shown while the circle is hovered or the × has keyboard focus. It stops the note (back to its silent loop) and closes the player.
@@ -788,7 +788,7 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 
 - Code: [VideoNoteBodyView.tsx](../packages/shared-components/src/telement/room/timeline/VideoNoteBodyView/VideoNoteBodyView.tsx), [PlayingVideoNote.tsx](../apps/web/src/telement/player/PlayingVideoNote.tsx), [playDetachedVideoNote.ts](../apps/web/src/telement/player/playDetachedVideoNote.ts).
 - TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes) › In the chat, [Behavior changes](../TELEMENT.md#behavior-changes) › Player.
-- Tests: `VideoNoteBodyViewModel.test.ts`, `VideoNoteBodyView.test.tsx`, `playDetachedVideoNote.test.ts`; Playwright `player/player.spec.ts`.
+- Tests: `VideoNoteBodyViewModel.test.ts`, `VideoNoteBodyView.test.tsx`, `VideoNoteBodyFactory.test.tsx`, `playDetachedVideoNote.test.ts`; Playwright `player/player.spec.ts`.
 
 **On phones:**
 

@@ -479,6 +479,22 @@ describe("VideoNoteBodyViewModel", () => {
             });
         });
 
+        it("stops with an error when its video can't be loaded or played, which its silent loop ignores", async () => {
+            const vm = createVm();
+            vm.onMediaError();
+            expect(vm.getSnapshot().state).toBe(VideoNoteBodyViewState.READY);
+
+            await vm.onToggle();
+            vm.onMediaError();
+
+            expect(MessagePlayer.instance.forgetVideoNote).toHaveBeenCalledWith(vm);
+            expect(vm.getSnapshot()).toMatchObject({
+                state: VideoNoteBodyViewState.ERROR,
+                diameter: 280,
+                errorLabel: "This video can't be played here. Save it to watch it in another app.",
+            });
+        });
+
         it("doesn't float when it isn't playing", () => {
             const vm = createVm();
             vm.onVisibilityChange(false, true);

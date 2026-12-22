@@ -8,6 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import React, { type JSX, useMemo, useSyncExternalStore } from "react";
 import { VideoNoteBodyView } from "@element-hq/web-shared-components";
 
+import { getOrCreateMasterContainer } from "../../components/views/elements/PersistedElement";
 import { useTypedEventEmitterState } from "../../hooks/useEventEmitter";
 import { VideoNoteBodyViewModel } from "../../viewmodels/telement/message-body/VideoNoteBodyViewModel";
 import { MessagePlayer, MessagePlayerEvent } from "./MessagePlayer";
@@ -38,7 +39,10 @@ export function PlayingVideoNote(): JSX.Element | null {
         player.track instanceof VideoNoteTrack ? player.track.note : null,
     );
     const anchor = useSyncExternalStore(watchVideoNoteAnchor, getVideoNoteAnchor);
-    const host = useMemo(() => ({ anchor, floatingBounds }), [anchor]);
+    const host = useMemo(() => ({ anchor, floatingBounds, floatingParent: getOrCreateMasterContainer }), [anchor]);
     if (!(note instanceof VideoNoteBodyViewModel)) return null;
-    return <VideoNoteBodyView vm={note} host={host} className="mx_VideoNoteBody" />;
+    // A circle for each message, so that the focus on its button goes back to its place and not on to the next message.
+    // The transaction ID stays the same as a message is sent, unlike the event's ID.
+    const key = note.event.getTxnId() ?? note.event.getId();
+    return <VideoNoteBodyView key={key} vm={note} host={host} className="mx_VideoNoteBody" />;
 }

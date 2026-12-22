@@ -93,9 +93,9 @@ interface InternalState {
      */
     decryptedThumbnailUrl: string | null;
     /**
-     * Last media-processing error, if any.
+     * Why the note can't be shown, if its media couldn't be decrypted or played.
      */
-    error: unknown | null;
+    errorLabel: string | null;
     /**
      * Whether the source is being decrypted because the user asked to play it.
      */
@@ -142,7 +142,7 @@ export class VideoNoteBodyViewModel
         const initialState: InternalState = {
             decryptedUrl: null,
             decryptedThumbnailUrl: null,
-            error: null,
+            errorLabel: null,
             fetchingSource: false,
             playbackState: VideoNotePlaybackState.PREVIEW,
             currentTimeSeconds: 0,
@@ -229,11 +229,11 @@ export class VideoNoteBodyViewModel
         // A note left unsent from an earlier session, whose upload never finished, has no file
         const hasMedia = !!upload || !!content.url || !!content.file;
 
-        if (state.error !== null || !hasMedia) {
+        if (state.errorLabel !== null || !hasMedia) {
             return {
                 state: VideoNoteBodyViewState.ERROR,
                 diameter,
-                errorLabel: _t("timeline|m.video|error_decrypting"),
+                errorLabel: state.errorLabel ?? _t("timeline|m.video|error_decrypting"),
             };
         }
 
@@ -357,7 +357,7 @@ export class VideoNoteBodyViewModel
         } catch (error) {
             if (!this.isCurrent(event, helper)) return;
             logger.warn("Unable to decrypt video note: ", error);
-            this.updateState({ error });
+            this.updateState({ errorLabel: _t("timeline|m.video|error_decrypting") });
         }
     }
 
@@ -375,7 +375,7 @@ export class VideoNoteBodyViewModel
         } catch (error) {
             if (!this.isCurrent(event, helper)) return false;
             logger.warn("Unable to decrypt video note: ", error);
-            this.updateState({ error, fetchingSource: false });
+            this.updateState({ errorLabel: _t("timeline|m.video|error_decrypting"), fetchingSource: false });
             return false;
         }
     }
@@ -451,7 +451,7 @@ export class VideoNoteBodyViewModel
         this.updateState({
             decryptedUrl: null,
             decryptedThumbnailUrl: null,
-            error: null,
+            errorLabel: null,
             fetchingSource: false,
             loadedDurationSeconds: null,
         });
@@ -521,6 +521,13 @@ export class VideoNoteBodyViewModel
         this.backToLoop();
         this.takePendingHelper();
         for (const listener of this.endListeners) listener();
+    };
+
+    /** Stops a note whose video can't be loaded or played, and says so. Its silent loop keeps the thumbnail. */
+    public onMediaError = (): void => {
+        if (this.state.playbackState === VideoNotePlaybackState.PREVIEW) return;
+        this.stop();
+        this.updateState({ errorLabel: _t("telement|media|video_unplayable") });
     };
 
     public onCancelUpload = (): void => {
