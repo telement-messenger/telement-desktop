@@ -1151,6 +1151,7 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 - On focus or with text they slide to the start edge, 12px in (200ms ease-out), and a round clear button fades in at the end: a 28px target 4px from the end with a 16px filled circle (`icon-tertiary`, `icon-secondary` when hovered) under a 16px cross in `icon-on-solid-primary` (the page's color: white in light themes, near-black in dark ones). The placeholder is secondary text; typed text is primary.
 - The placeholder defaults to "Search" and is also the field's accessible name; the clear button's is "Clear search". Autocomplete and spellcheck are off. The focus ring is drawn inside the pill (2px, focus color), so a container can't clip it.
 - Clearing with the pointer also releases the focus, to what holds the field (such as the dialog, which still closes on Escape), so the field rests again; clearing from the keyboard keeps the focus in the field.
+- Keys pressed while an input method composes text, such as Enter to accept it or Escape to cancel it, go to neither the results nor the dialog around the field.
 - A button variant draws the resting pill as a 36px circle around the magnifier (settings search in windows up to 1024px wide), hovering in `bg-subtle-primary`.
 
 **Data and interop:** strings `action|search` ("Search"), `telement|search_field|clear` ("Clear search").

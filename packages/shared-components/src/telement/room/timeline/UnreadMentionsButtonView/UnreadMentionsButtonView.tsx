@@ -13,6 +13,7 @@ import { MentionIcon } from "@vector-im/compound-design-tokens/assets/web/icons"
 import { _t } from "../../../../core/i18n/i18n";
 import { type ViewModel } from "../../../../core/viewmodel/ViewModel";
 import { useViewModel } from "../../../../core/viewmodel/useViewModel";
+import { leaveFocusOnRemoval } from "../../../core/leaveFocus";
 import styles from "./UnreadMentionsButtonView.module.css";
 
 /** What {@link UnreadMentionsButtonView} shows. */
@@ -54,7 +55,7 @@ export function UnreadMentionsButtonView({
 
     const label = _t("telement|timeline|next_unread_mention");
     return (
-        <div className={classNames(styles.unreadMentions, className)}>
+        <div ref={leaveFocusOnRemoval} className={classNames(styles.unreadMentions, className)}>
             <Tooltip description={label} placement="left">
                 <button
                     type="button"

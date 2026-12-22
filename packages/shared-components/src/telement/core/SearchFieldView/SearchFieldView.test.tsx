@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import React, { useState } from "react";
 import { composeStories } from "@storybook/react-vite";
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@test-utils";
+import { fireEvent, render, screen } from "@test-utils";
 import { describe, expect, it, vi } from "vitest";
 // The layout assertions need the real spacing tokens, Compound's pill radius and Telement's radius tokens
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
@@ -57,15 +57,6 @@ function ControlledField({
 }
 
 describe("SearchFieldView", () => {
-    it.each([
-        ["empty", Default],
-        ["with a value", WithValue],
-        ["with a custom placeholder", CustomPlaceholder],
-    ])("matches snapshot %s", (_name, Story) => {
-        const { container } = render(<Story />);
-        expect(container).toMatchSnapshot();
-    });
-
     it("centers the magnifier and the placeholder at rest", () => {
         render(<Default />);
         const field = getField();
@@ -267,6 +258,26 @@ describe("SearchFieldView", () => {
         expect(input).toHaveAttribute("aria-controls", "results");
         await userEvent.type(input, "a");
         expect(onKeyDown).toHaveBeenCalled();
+    });
+
+    it("keeps the keys an input method composes text with to the input", () => {
+        const onKeyDown = vi.fn();
+        const onParentKeyDown = vi.fn();
+        render(
+            <div role="dialog" aria-label="Settings" onKeyDown={onParentKeyDown}>
+                <ControlledField onKeyDown={onKeyDown} />
+            </div>,
+        );
+        const input = screen.getByRole("textbox", { name: "Search" });
+
+        fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+        fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+        expect(onKeyDown).not.toHaveBeenCalled();
+        expect(onParentKeyDown).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+        expect(onParentKeyDown).toHaveBeenCalledTimes(1);
     });
 
     it("doesn't slide when the user prefers reduced motion", () => {

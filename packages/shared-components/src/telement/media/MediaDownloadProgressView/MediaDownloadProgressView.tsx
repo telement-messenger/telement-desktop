@@ -13,6 +13,7 @@ import { _t } from "../../../core/i18n/i18n";
 import { clamp } from "../../../core/utils/numbers";
 import { type ViewModel } from "../../../core/viewmodel/ViewModel";
 import { useViewModel } from "../../../core/viewmodel/useViewModel";
+import { leaveFocusOnRemoval } from "../../core/leaveFocus";
 import styles from "./MediaDownloadProgressView.module.css";
 
 /** What {@link MediaDownloadProgressView} shows. */
@@ -46,8 +47,6 @@ export interface MediaDownloadProgressViewProps {
      * its colors.
      */
     size?: "large" | "small";
-    /** Extra class name for the root. */
-    className?: string;
 }
 
 /** The ring's radius in each size: 4px inside a large disc's edge and 3px inside a small one's, on a 2px line. */
@@ -61,7 +60,6 @@ const BOX = { large: 48, small: 32 };
 export function MediaDownloadProgressView({
     vm,
     size = "large",
-    className,
 }: Readonly<MediaDownloadProgressViewProps>): JSX.Element {
     const { state, progress } = useViewModel(vm);
     const downloading = state === "downloading";
@@ -80,7 +78,7 @@ export function MediaDownloadProgressView({
     };
 
     return (
-        <span className={classNames(styles.root, styles[size], className)}>
+        <span ref={leaveFocusOnRemoval} className={classNames(styles.root, styles[size])}>
             <button
                 type="button"
                 className={styles.button}

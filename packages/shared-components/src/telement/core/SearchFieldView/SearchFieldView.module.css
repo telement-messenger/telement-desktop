@@ -32,6 +32,14 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
+/* Forced colors drop the fill, so the field and Settings' round button are outlined until their focus ring shows */
+@media (forced-colors: active) {
+    .field:not(:focus-within) {
+        outline: var(--cpd-border-width-1) solid transparent;
+        outline-offset: calc(-1 * var(--cpd-border-width-1));
+    }
+}
+
 /* The magnifier and the placeholder, drawn above the input so they can be centered and moved */
 .decoration {
     position: absolute;

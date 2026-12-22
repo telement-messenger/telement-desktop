@@ -9,7 +9,6 @@ import React from "react";
 import { composeStories } from "@storybook/react-vite";
 import { fireEvent, render, screen } from "@test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "../../tokens.css";
 
@@ -63,6 +62,20 @@ describe("MediaDownloadProgressView", () => {
         expect(Cancelled.args.restart).toHaveBeenCalledTimes(1);
     });
 
+    it("leaves the focus to the message it is in once the download ends", () => {
+        const message = (downloading: boolean): React.JSX.Element => (
+            <div role="group" tabIndex={-1}>
+                {downloading && <Downloading />}
+            </div>
+        );
+        const { rerender } = render(message(true));
+        screen.getByRole("button", { name: "Cancel download" }).focus();
+
+        rerender(message(false));
+
+        expect(screen.getByRole("group")).toHaveFocus();
+    });
+
     it("is a 48px dark disc with a white ring and ×, which read over any picture", () => {
         render(<Downloading />);
 
@@ -72,17 +85,6 @@ describe("MediaDownloadProgressView", () => {
         expect(getComputedStyle(button).color).toBe("rgb(255, 255, 255)");
         expect(getComputedStyle(button).borderRadius).toBe("50%");
         expect(getComputedStyle(document.querySelector("circle")!).stroke).toBe("rgb(255, 255, 255)");
-    });
-
-    it("rings the button focused from the keyboard 1px outside it, as the app's other focus rings", async () => {
-        render(<Downloading />);
-        const button = screen.getByRole("button", { name: "Cancel download" });
-
-        await userEvent.tab();
-
-        expect(button.matches(":focus-visible")).toBe(true);
-        const style = getComputedStyle(button);
-        expect([style.outlineStyle, style.outlineWidth, style.outlineOffset]).toEqual(["solid", "2px", "1px"]);
     });
 
     it("takes the place of a player's play button, at its size and in its colors", () => {

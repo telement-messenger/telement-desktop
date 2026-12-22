@@ -95,7 +95,7 @@ export const MemberListHeaderView: React.FC<Props> = ({ vm }: Props) => {
 
     // Escape empties the field first, and then closes the panel
     const onKeyDown = (event: KeyboardEvent): void => {
-        if (event.key !== Key.ESCAPE || !query || event.nativeEvent.isComposing) return;
+        if (event.key !== Key.ESCAPE || !query) return;
         event.preventDefault();
         event.stopPropagation();
         search("");

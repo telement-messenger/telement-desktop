@@ -9,6 +9,7 @@ import React, {
     type FocusEvent,
     type InputHTMLAttributes,
     type JSX,
+    type KeyboardEvent,
     type MouseEvent,
     type Ref,
     useImperativeHandle,
@@ -19,6 +20,7 @@ import classNames from "classnames";
 import { CloseIcon, SearchIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { _t } from "../../../core/i18n/i18n";
+import { leaveFocus } from "../leaveFocus";
 import styles from "./SearchFieldView.module.css";
 
 export interface SearchFieldViewProps extends Omit<
@@ -53,18 +55,6 @@ export interface SearchFieldViewProps extends Omit<
 }
 
 /**
- * Takes the focus out of `field` as a click beside it would: to what can take it around the field, such as the dialog
- * it is in, which then still closes on Escape, or to nothing. No focus ring, as the pointer asked for it.
- */
-function leaveField(field: HTMLElement): void {
-    const focused = document.activeElement;
-    if (!(focused instanceof HTMLElement) || !field.contains(focused)) return;
-    const holder = field.closest<HTMLElement>("[tabindex]");
-    if (holder) holder.focus({ preventScroll: true, focusVisible: false });
-    else focused.blur();
-}
-
-/**
  * Telegram's search field: a filled pill with the magnifier and placeholder in the middle. When the user focuses the
  * field or it holds text, they slide to the left edge and a round button to clear the text appears on the right. Clearing
  * with the pointer also lets go of the focus, so that the field rests again; from the keyboard the focus returns to the
@@ -82,6 +72,7 @@ export function SearchFieldView({
     placeholder,
     ref,
     className,
+    onKeyDown,
     ...inputProps
 }: Readonly<SearchFieldViewProps>): JSX.Element {
     const inputRef = useRef<HTMLInputElement>(null);
@@ -103,7 +94,13 @@ export function SearchFieldView({
         // A click without a pointer comes from the keyboard
         if (event.detail === 0) inputRef.current?.focus();
         else if (releaseFocus) releaseFocus();
-        else leaveField(event.currentTarget.parentElement!);
+        else leaveFocus(event.currentTarget.parentElement!);
+    };
+
+    // Keys that an input method uses to compose text, such as Enter to accept it, are for nothing around the input
+    const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+        if (event.nativeEvent.isComposing) event.stopPropagation();
+        else onKeyDown?.(event);
     };
 
     const label = placeholder ?? _t("action|search");
@@ -132,6 +129,7 @@ export function SearchFieldView({
                 placeholder={label}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onKeyDown={onInputKeyDown}
             />
             <button
                 type="button"
