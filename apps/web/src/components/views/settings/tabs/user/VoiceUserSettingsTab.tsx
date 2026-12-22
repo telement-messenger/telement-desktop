@@ -182,40 +182,38 @@ export default class VoiceUserSettingsTab extends React.Component<EmptyObject, I
 
     /** The calls' own settings: whether Element's legacy calls are used, and what they need to connect. */
     private renderCalls(elementCallEnabled: boolean, legacyCallsUsed: boolean): JSX.Element {
-        // They only apply while the legacy calls' toggle above them is on, so they sit in under it. Without Element Call
-        // there is no such toggle, as legacy calls are always used
-        const underLegacyCalls = (toggle: JSX.Element): JSX.Element =>
-            elementCallEnabled ? <div className="mx_VoiceUserSettingsTab_dependentToggle">{toggle}</div> : toggle;
+        // Without Element Call there is no toggle for legacy calls, as they are always used
+        const requires: ["enableLegacyCallsVoip"] | undefined = elementCallEnabled
+            ? ["enableLegacyCallsVoip"]
+            : undefined;
 
         return (
             <SettingsSection heading={_t("keyboard|category_calls")}>
                 {elementCallEnabled && <SettingsFlag name="enableLegacyCallsVoip" level={SettingLevel.DEVICE} />}
-                {underLegacyCalls(
-                    <SettingsFlag
-                        name="webRtcAllowPeerToPeer"
-                        level={SettingLevel.DEVICE}
-                        onChange={this.changeWebRtcMethod}
-                        disabled={!legacyCallsUsed}
-                    />,
-                )}
-                {underLegacyCalls(
-                    <SettingsFlag
-                        name="fallbackICEServerAllowed"
-                        label={_t("settings|voip|enable_fallback_ice_server", {
-                            server: new URL(FALLBACK_ICE_SERVER).pathname,
-                        })}
-                        level={SettingLevel.DEVICE}
-                        hideIfCannotSet
-                        disabled={!legacyCallsUsed}
-                    />,
-                )}
+                <SettingsFlag
+                    name="webRtcAllowPeerToPeer"
+                    level={SettingLevel.DEVICE}
+                    onChange={this.changeWebRtcMethod}
+                    requires={requires}
+                    disabled={!legacyCallsUsed}
+                />
+                <SettingsFlag
+                    name="fallbackICEServerAllowed"
+                    label={_t("settings|voip|enable_fallback_ice_server", {
+                        server: new URL(FALLBACK_ICE_SERVER).pathname,
+                    })}
+                    level={SettingLevel.DEVICE}
+                    hideIfCannotSet
+                    requires={requires}
+                    disabled={!legacyCallsUsed}
+                />
             </SettingsSection>
         );
     }
 
     /*
-     * Telement: one group for each device, with what belongs to it, then the calls. The microphone serves voice messages
-     * too; the speaker and the camera serve legacy calls alone, and stay in place, disabled, while those are off.
+     * Telement: one group for each device, with what belongs to it, then the calls. The microphone serves voice and video
+     * messages too, and the camera video messages; what only legacy calls use stays in place, disabled, while they are off.
      */
     public render(): JSX.Element {
         const elementCallEnabled = !SdkConfig.get("element_call").disable;
@@ -273,35 +271,31 @@ export default class VoiceUserSettingsTab extends React.Component<EmptyObject, I
                         />
                     </SettingsSection>
                     {allowLegacyCalls && (
-                        <>
-                            <SettingsSection
-                                heading={_t("settings|voip|audio_output")}
-                                subHeading={_t("telement|settings|speaker_description")}
-                            >
-                                {this.renderDeviceRow(
-                                    MediaDeviceKindEnum.AudioOutput,
-                                    _t("settings|voip|audio_output_empty"),
-                                    !legacyCallsUsed,
-                                )}
-                            </SettingsSection>
-                            <SettingsSection
-                                heading={_t("common|camera")}
-                                subHeading={_t("telement|settings|camera_description")}
-                            >
-                                {this.renderDeviceRow(
-                                    MediaDeviceKindEnum.VideoInput,
-                                    _t("settings|voip|video_input_empty"),
-                                    !legacyCallsUsed,
-                                )}
-                                <SettingsFlag
-                                    name="VideoView.flipVideoHorizontally"
-                                    level={SettingLevel.ACCOUNT}
-                                    disabled={!legacyCallsUsed}
-                                />
-                            </SettingsSection>
-                            {this.renderCalls(elementCallEnabled, legacyCallsUsed)}
-                        </>
+                        <SettingsSection
+                            heading={_t("settings|voip|audio_output")}
+                            subHeading={_t("telement|settings|speaker_description")}
+                        >
+                            {this.renderDeviceRow(
+                                MediaDeviceKindEnum.AudioOutput,
+                                _t("settings|voip|audio_output_empty"),
+                                !legacyCallsUsed,
+                            )}
+                        </SettingsSection>
                     )}
+                    <SettingsSection
+                        heading={_t("common|camera")}
+                        subHeading={_t("telement|settings|camera_description")}
+                    >
+                        {this.renderDeviceRow(MediaDeviceKindEnum.VideoInput, _t("settings|voip|video_input_empty"))}
+                        {allowLegacyCalls && (
+                            <SettingsFlag
+                                name="VideoView.flipVideoHorizontally"
+                                level={SettingLevel.ACCOUNT}
+                                disabled={!legacyCallsUsed}
+                            />
+                        )}
+                    </SettingsSection>
+                    {allowLegacyCalls && this.renderCalls(elementCallEnabled, legacyCallsUsed)}
                 </Form.Root>
             </SettingsTab>
         );

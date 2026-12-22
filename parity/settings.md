@@ -651,9 +651,9 @@ The pattern is Telegram Web A's `pattern.svg` under GPL-3.0-or-later with a noti
 - Groups in order:
     - Microphone: the "Device" value row, "Automatically adjust the microphone volume", "Noise suppression", "Echo cancellation"; help "The microphone chosen here is used for voice messages and legacy calls."
     - Speaker: the "Device" value row; help "The speaker chosen here is used for legacy calls."
-    - Camera: the "Device" value row and "Mirror local video feed"; help "The camera chosen here is used for legacy calls."
+    - Camera: the "Device" value row and "Mirror local video feed"; help "The camera chosen here is used for video messages and legacy calls."
     - Calls: "Enable legacy voice/video calls" (only when Element Call is on), then "Allow peer-to-peer for 1:1 calls" and, when it is there, the fallback call assist server option, both indented.
-- Without legacy calls the speaker and camera rows and the calls' options stay in place but disabled. Where config allows only Element Call (`element_call.use_exclusively`), only Microphone shows.
+- While legacy calls are off, the speaker row, "Mirror local video feed" and the calls' options stay in place but disabled. Where config allows only Element Call (`element_call.use_exclusively`), only Microphone and the camera's row show.
 - Device rows are always there and as tall, showing at once the devices the app already listed (it lists them as Settings opens). An empty kind says "No microphones detected", "No speakers detected" or "No cameras detected". While the browser hides device names the row says "Default device" and an info alert "Allow microphone and camera access" offers Request; a browser that hides the names again keeps the last names.
 
 **Data and interop:** None beyond Element's device settings (chosen device ids and the audio processing switches in local storage), unchanged.

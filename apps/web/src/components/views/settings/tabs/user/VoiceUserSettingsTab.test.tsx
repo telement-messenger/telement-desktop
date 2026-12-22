@@ -142,7 +142,7 @@ describe("<VoiceUserSettingsTab />", () => {
             for (const [name, help] of [
                 ["Microphone", /used for voice messages and legacy calls/],
                 ["Audio Output", "The speaker chosen here is used for legacy calls."],
-                ["Camera", "The camera chosen here is used for legacy calls."],
+                ["Camera", "The camera chosen here is used for video messages and legacy calls."],
             ] as const) {
                 expect(within(group(name)).getByText(help)).toHaveClass("mx_SettingsSection_help");
             }
@@ -159,15 +159,9 @@ describe("<VoiceUserSettingsTab />", () => {
             await flushPromises();
 
             expect(screen.getAllByRole("group")).toHaveLength(4);
-            expect(deviceRow("Microphone")).toHaveRole("button");
-            for (const [name, device] of [
-                ["Audio Output", audioOut1],
-                ["Camera", videoIn1],
-            ] as const) {
-                expect(deviceRow(name)).toHaveAttribute("aria-disabled", "true");
-                expect(deviceRow(name)).not.toHaveRole("button");
-                expect(deviceRow(name)).toHaveTextContent(`Device${device.label}`);
-            }
+            expect(deviceRow("Audio Output")).toHaveAttribute("aria-disabled", "true");
+            expect(deviceRow("Audio Output")).not.toHaveRole("button");
+            expect(deviceRow("Audio Output")).toHaveTextContent(`Device${audioOut1.label}`);
             for (const name of [
                 "Mirror local video feed",
                 "Allow Peer-to-Peer for 1:1 calls",
@@ -175,11 +169,12 @@ describe("<VoiceUserSettingsTab />", () => {
             ]) {
                 expect(screen.getByRole("switch", { name })).toBeDisabled();
             }
-            // The microphone serves voice messages too
+            // The microphone serves voice messages too, and both serve video messages
+            for (const name of ["Microphone", "Camera"]) expect(deviceRow(name)).toHaveRole("button");
             for (const control of within(group("Microphone")).getAllByRole("switch")) expect(control).toBeEnabled();
 
             await userEvent.click(screen.getByRole("switch", { name: "Enable legacy voice/video calls" }));
-            await waitFor(() => expect(deviceRow("Camera")).toHaveRole("button"));
+            await waitFor(() => expect(deviceRow("Audio Output")).toHaveRole("button"));
             expect(screen.getByRole("switch", { name: "Mirror local video feed" })).toBeEnabled();
             expect(screen.getByRole("switch", { name: "Allow Peer-to-Peer for 1:1 calls" })).toBeEnabled();
         });
@@ -189,16 +184,19 @@ describe("<VoiceUserSettingsTab />", () => {
 
             const legacy = screen.getByRole("switch", { name: "Enable legacy voice/video calls" });
             const peerToPeer = screen.getByRole("switch", { name: "Allow Peer-to-Peer for 1:1 calls" });
-            expect(peerToPeer.closest(".mx_VoiceUserSettingsTab_dependentToggle")).not.toBeNull();
-            expect(legacy.closest(".mx_VoiceUserSettingsTab_dependentToggle")).toBeNull();
+            expect(peerToPeer.closest(".mx_SettingsFlag_requires1")).not.toBeNull();
+            expect(legacy.closest(".mx_SettingsFlag_requires1")).toBeNull();
             expect(legacy.compareDocumentPosition(peerToPeer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         });
 
-        it("are the microphone's alone where legacy calls aren't allowed", () => {
+        it("are the microphone and the camera of voice and video messages where legacy calls aren't allowed", async () => {
             SdkConfig.add({ element_call: { use_exclusively: true } });
             render(getComponent());
+            await flushPromises();
 
-            expect(screen.getAllByRole("group")).toEqual([group("Microphone")]);
+            expect(screen.getAllByRole("group")).toEqual([group("Microphone"), group("Camera")]);
+            expect(deviceRow("Camera")).toHaveRole("button");
+            expect(within(group("Camera")).queryByRole("switch")).toBeNull();
         });
 
         it("have no toggle for legacy calls without Element Call, as they are always used", async () => {
@@ -210,7 +208,7 @@ describe("<VoiceUserSettingsTab />", () => {
             expect(screen.queryByRole("switch", { name: "Enable legacy voice/video calls" })).toBeNull();
             const peerToPeer = screen.getByRole("switch", { name: "Allow Peer-to-Peer for 1:1 calls" });
             expect(peerToPeer).toBeEnabled();
-            expect(peerToPeer.closest(".mx_VoiceUserSettingsTab_dependentToggle")).toBeNull();
+            expect(peerToPeer.closest(".mx_SettingsFlag_requires1")).toBeNull();
             expect(deviceRow("Camera")).toHaveRole("button");
         });
     });

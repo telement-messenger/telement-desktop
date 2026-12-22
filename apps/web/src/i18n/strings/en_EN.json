@@ -3236,7 +3236,7 @@
             "show_results": "Show results"
         },
         "settings": {
-            "camera_description": "The camera chosen here is used for legacy calls.",
+            "camera_description": "The camera chosen here is used for video messages and legacy calls.",
             "chat_wallpaper": "Chat wallpaper",
             "chat_wallpaper_description": "Behind the messages in every chat, in the message bubbles layout. Each one has a light and a dark version.",
             "notification_exceptions": "Rooms with their own setting",
