@@ -34,7 +34,6 @@ const thumbnailSrc = imageSrc;
 type ImageBodyViewProps = ImageBodyViewSnapshot &
     ImageBodyViewActions & {
         className?: string;
-        children?: ReactNode;
         progress?: ReactNode;
     };
 
@@ -44,7 +43,6 @@ const ImageBodyViewWrapperImpl = ({
     onImageLoad,
     onImageError,
     className,
-    children,
     progress,
     ...snapshotProps
 }: ImageBodyViewProps): ReactNode => {
@@ -55,11 +53,7 @@ const ImageBodyViewWrapperImpl = ({
         onImageError: onImageError ?? fn(),
     });
 
-    return (
-        <ImageBodyView vm={vm} className={className} progress={progress}>
-            {children}
-        </ImageBodyView>
-    );
+    return <ImageBodyView vm={vm} className={className} progress={progress} />;
 };
 
 const ImageBodyViewWrapper = withViewDocs(ImageBodyViewWrapperImpl, ImageBodyView);
@@ -98,7 +92,6 @@ const meta = {
         linkUrl: imageSrc,
         linkTarget: undefined,
         className: undefined,
-        children: <div>File body slot</div>,
     },
 } satisfies Meta<typeof ImageBodyViewWrapper>;
 
@@ -161,7 +154,6 @@ export const ErrorState: Story = {
     args: {
         state: ImageBodyViewState.ERROR,
         linkUrl: undefined,
-        children: undefined,
     },
 };
 

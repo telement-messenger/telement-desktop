@@ -14,7 +14,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - Size: `info.w` × `info.h`, scaled by Element's image size setting; without a size, 1920px wide and shaped like the thumbnail (`thumbnail_info.w` / `h`), or 16:9. The box is reserved before anything loads. Corners are 12px in bubbles, 8px in the modern and IRC layouts.
 - Play button: a 48px disc in the media overlay color (TL-MED-008) with a 28px white solid play glyph, 3px right of center. The whole poster is one button.
 - Length: `info.duration` as `0:05`, `12:34` or `1:02:03`, whole seconds rounded down, tabular digits, in the media badge at the top start corner. No badge when the duration is missing, 0 or not a number.
-- The poster is named `Play video: %(name)s` with the message's `body`. Focus returns to it when the viewer closes; its focus ring is drawn inside it, over the picture (TL-FND-047).
+- The poster is named `Play video: %(name)s` with the message's `body`, and its length is its description for screen readers. Focus returns to it when the viewer closes; its focus ring is drawn inside it, over the picture (TL-FND-047).
 - Hidden media shows the placeholder `Show video` with an eye (TL-MED-009); a thumbnail that can't be decrypted shows a file error icon and `Error decrypting video`.
 - A video quoted in a reply shows the same poster, but a click jumps to the quoted message. Round video messages have their own quote (TL-MED-019).
 - In a chat exported to HTML the poster links to the saved file.

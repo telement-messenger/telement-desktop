@@ -10,7 +10,6 @@ import React, {
     type HTMLAttributeAnchorTarget,
     type JSX,
     type MouseEventHandler,
-    type PropsWithChildren,
     type ReactEventHandler,
     type ReactNode,
     type Ref,
@@ -159,10 +158,6 @@ interface ImageBodyViewProps {
      */
     imageRef?: Ref<HTMLImageElement>;
     /**
-     * Optional supplemental content rendered after the media frame.
-     */
-    children?: PropsWithChildren["children"];
-    /**
      * Telement: the download's progress, drawn in the middle of the loading placeholder in place of its spinner, and
      * over the blurred preview. While it shows, the picture doesn't open, so that it can be clicked.
      */
@@ -207,14 +202,10 @@ function renderPlaceholder({
  *
  * The media frame supports thumbnail fallbacks, optional loading placeholders,
  * animated-content preview on hover/focus, and an optional tooltip label.
- * Supplemental content such as a file body row can be rendered after the image
- * through `children`.
  *
  * @example
  * ```tsx
- * <ImageBodyView vm={imageBodyViewModel}>
- *     <div>File body slot</div>
- * </ImageBodyView>
+ * <ImageBodyView vm={imageBodyViewModel} />
  * ```
  */
 export function ImageBodyView({
@@ -223,7 +214,6 @@ export function ImageBodyView({
     containerClassName,
     imageClassName,
     imageRef,
-    children,
     progress,
 }: Readonly<ImageBodyViewProps>): JSX.Element {
     const { translate: _t } = useI18n();
@@ -383,10 +373,5 @@ export function ImageBodyView({
         );
     }
 
-    return (
-        <div className={rootClassName}>
-            {frame}
-            {children}
-        </div>
-    );
+    return <div className={rootClassName}>{frame}</div>;
 }

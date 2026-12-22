@@ -29,9 +29,6 @@ exports[`ImageBodyView > matches snapshot for animated-preview story 1`] = `
         </div>
       </div>
     </a>
-    <div>
-      File body slot
-    </div>
   </div>
 </div>
 `;
@@ -60,9 +57,6 @@ exports[`ImageBodyView > matches snapshot for default story 1`] = `
         </div>
       </div>
     </a>
-    <div>
-      File body slot
-    </div>
   </div>
 </div>
 `;
@@ -134,9 +128,6 @@ exports[`ImageBodyView > matches snapshot for hidden story 1`] = `
         </div>
       </div>
     </div>
-    <div>
-      File body slot
-    </div>
   </div>
 </div>
 `;
@@ -179,9 +170,6 @@ exports[`ImageBodyView > matches snapshot for loading-with-blurhash story 1`] = 
         </div>
       </div>
     </a>
-    <div>
-      File body slot
-    </div>
   </div>
 </div>
 `;
@@ -231,9 +219,6 @@ exports[`ImageBodyView > matches snapshot for loading-with-spinner story 1`] = `
         </div>
       </div>
     </a>
-    <div>
-      File body slot
-    </div>
   </div>
 </div>
 `;

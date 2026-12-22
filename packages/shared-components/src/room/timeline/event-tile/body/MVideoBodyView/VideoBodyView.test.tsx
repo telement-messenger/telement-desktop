@@ -84,20 +84,16 @@ describe("VideoBodyView", () => {
         expect(screen.getByText("Error decrypting video")).toBeInTheDocument();
     });
 
-    it("renders the poster with its duration and file body content, and never a video", () => {
+    it("renders the poster with its duration, and never a video", () => {
         const vm = new TestVideoBodyViewModel(readySnapshot);
 
-        const { container } = render(
-            <VideoBodyView vm={vm}>
-                <div>File body slot</div>
-            </VideoBodyView>,
-        );
+        const { container } = render(<VideoBodyView vm={vm} />);
 
         const poster = screen.getByRole("button", { name: "Play video: Product demo video" });
         expect(poster.querySelector("img")).toHaveAttribute("src", "https://example.org/demo-poster.jpg");
         expect(poster).toHaveTextContent("1:05");
+        expect(poster).toHaveAccessibleDescription("1:05");
         expect(container.querySelector("video")).toBeNull();
-        expect(screen.getByText("File body slot")).toBeInTheDocument();
     });
 
     it("draws a placeholder without a poster or duration", () => {

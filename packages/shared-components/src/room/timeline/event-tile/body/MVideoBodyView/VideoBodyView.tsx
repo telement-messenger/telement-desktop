@@ -5,7 +5,7 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-import React, { type CSSProperties, type JSX, type MouseEventHandler, type PropsWithChildren } from "react";
+import React, { type CSSProperties, type JSX, type MouseEventHandler, useId } from "react";
 import classNames from "classnames";
 import { FileErrorIcon, PlaySolidIcon, VisibilityOnIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
@@ -96,25 +96,15 @@ interface VideoBodyViewProps {
      * Optional CSS class applied to the media frame container.
      */
     containerClassName?: string;
-    /**
-     * Optional supplemental content rendered after the video frame.
-     */
-    children?: PropsWithChildren["children"];
 }
 
 /**
  * Renders the body of a video message: the video's poster with a play button and its length, or the hidden and
  * error states. The video never plays in the timeline: clicking the poster asks to open it in a viewer.
  *
- * The media frame preserves layout while loading and can render
- * supplemental content such as a file body row after the video.
+ * The media frame preserves layout while loading.
  */
-export function VideoBodyView({
-    vm,
-    className,
-    containerClassName,
-    children,
-}: Readonly<VideoBodyViewProps>): JSX.Element {
+export function VideoBodyView({ vm, className, containerClassName }: Readonly<VideoBodyViewProps>): JSX.Element {
     const {
         state,
         playLabel,
@@ -128,6 +118,7 @@ export function VideoBodyView({
         playable,
         href,
     } = useViewModel(vm);
+    const durationId = useId();
 
     const rootClassName = classNames(className, styles.root);
     const resolvedContainerClassName = classNames(containerClassName, styles.container);
@@ -173,7 +164,7 @@ export function VideoBodyView({
                 <PlaySolidIcon width="28" height="28" aria-hidden="true" />
             </span>
             {durationLabel && (
-                <span className={styles.duration} data-part="duration">
+                <span id={durationId} className={styles.duration} data-part="duration">
                     {durationLabel}
                 </span>
             )}
@@ -184,7 +175,13 @@ export function VideoBodyView({
     let frame: JSX.Element;
     if (href) {
         frame = (
-            <a className={frameClassName} style={containerStyle} href={href} aria-label={playLabel}>
+            <a
+                className={frameClassName}
+                style={containerStyle}
+                href={href}
+                aria-label={playLabel}
+                aria-describedby={durationLabel && durationId}
+            >
                 {frameContent}
             </a>
         );
@@ -195,6 +192,7 @@ export function VideoBodyView({
                 className={frameClassName}
                 style={containerStyle}
                 aria-label={playLabel}
+                aria-describedby={durationLabel && durationId}
                 onClick={(event): void => {
                     // Browsers differ on whether a click focuses a button. Focus it, so that focus returns here
                     // when the viewer closes.
@@ -213,10 +211,5 @@ export function VideoBodyView({
         );
     }
 
-    return (
-        <span className={rootClassName}>
-            {frame}
-            {children}
-        </span>
-    );
+    return <span className={rootClassName}>{frame}</span>;
 }

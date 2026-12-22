@@ -24,6 +24,7 @@ import { type ImageSize, suggestedSize as suggestedVideoSize } from "../../setti
 import { type MediaEventHelper } from "../../utils/MediaEventHelper";
 import { type RoomPermalinkCreator } from "../../utils/permalinks/Permalinks";
 import { formatVideoTime } from "../../telement/media/formatVideoTime";
+import { getInfoDurationSeconds } from "../../telement/media/getInfoDurationSeconds";
 import { openVideoLightbox } from "../../telement/media/VideoLightboxDialog";
 
 export interface VideoBodyViewModelProps {
@@ -159,15 +160,11 @@ export class VideoBodyViewModel
     }
 
     /**
-     * Format the video's length from the event metadata, which gives it in milliseconds.
+     * Format the video's length from the event metadata.
      */
     private static getDurationLabel(mxEvent: MatrixEvent): string | undefined {
-        const duration = VideoBodyViewModel.getInfo(mxEvent)?.duration;
-        if (typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0) {
-            return undefined;
-        }
-
-        return formatVideoTime(duration / 1000);
+        const seconds = getInfoDurationSeconds(mxEvent);
+        return seconds ? formatVideoTime(seconds) : undefined;
     }
 
     /**

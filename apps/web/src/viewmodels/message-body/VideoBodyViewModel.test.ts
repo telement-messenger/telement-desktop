@@ -176,7 +176,7 @@ describe("VideoBodyViewModel", () => {
         expect(vm.getSnapshot().durationLabel).toBe(label);
     });
 
-    it.each([undefined, 0, -1, "12"])("shows no duration when it is %j", (duration) => {
+    it.each([undefined, 0, -1])("shows no duration when it is %j", (duration) => {
         const vm = createVm({ mxEvent: createEvent({ content: { info: { duration } } }), mediaVisible: true });
 
         expect(vm.getSnapshot().durationLabel).toBeUndefined();

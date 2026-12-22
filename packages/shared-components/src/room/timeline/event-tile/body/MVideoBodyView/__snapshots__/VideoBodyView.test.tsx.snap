@@ -67,6 +67,7 @@ exports[`VideoBodyView > matches snapshot for ready story 1`] = `
     class="VideoBodyView-module_root"
   >
     <button
+      aria-describedby="react-use-id-1"
       aria-label="Play video: Product demo video"
       class="VideoBodyView-module_container VideoBodyView-module_frame"
       style="width: 320px; max-width: 100%; max-height: 180px; aspect-ratio: 16 / 9;"
@@ -97,13 +98,11 @@ exports[`VideoBodyView > matches snapshot for ready story 1`] = `
       <span
         class="VideoBodyView-module_duration MediaBadge-module_mediaBadge"
         data-part="duration"
+        id="react-use-id-1"
       >
         1:05
       </span>
     </button>
-    <div>
-      File body slot
-    </div>
   </span>
 </div>
 `;
@@ -114,6 +113,7 @@ exports[`VideoBodyView > matches snapshot for without poster story 1`] = `
     class="VideoBodyView-module_root"
   >
     <button
+      aria-describedby="react-use-id-1"
       aria-label="Play video: Product demo video"
       class="VideoBodyView-module_container VideoBodyView-module_frame"
       style="width: 320px; max-width: 100%; max-height: 180px; aspect-ratio: 16 / 9;"
@@ -139,13 +139,11 @@ exports[`VideoBodyView > matches snapshot for without poster story 1`] = `
       <span
         class="VideoBodyView-module_duration MediaBadge-module_mediaBadge"
         data-part="duration"
+        id="react-use-id-1"
       >
         1:05
       </span>
     </button>
-    <div>
-      File body slot
-    </div>
   </span>
 </div>
 `;

@@ -21,23 +21,17 @@ import { withViewDocs } from "../../../../../../.storybook/withViewDocs";
 type VideoBodyViewProps = VideoBodyViewSnapshot &
     VideoBodyViewActions & {
         className?: string;
-        children?: ReactNode;
     };
 
 const VideoBodyViewWrapperImpl = ({
     onPreviewClick,
     onPlayClick,
     className,
-    children,
     ...snapshotProps
 }: VideoBodyViewProps): ReactNode => {
     const vm = useMockedViewModel(snapshotProps, { onPreviewClick, onPlayClick });
 
-    return (
-        <VideoBodyView vm={vm} className={className}>
-            {children}
-        </VideoBodyView>
-    );
+    return <VideoBodyView vm={vm} className={className} />;
 };
 
 const VideoBodyViewWrapper = withViewDocs(VideoBodyViewWrapperImpl, VideoBodyView);
@@ -67,7 +61,6 @@ const meta = {
         durationLabel: "1:05",
         playable: true,
         className: undefined,
-        children: <div>File body slot</div>,
     },
 } satisfies Meta<typeof VideoBodyViewWrapper>;
 
