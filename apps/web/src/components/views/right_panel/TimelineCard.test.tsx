@@ -9,10 +9,10 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { useImperativeHandle } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "test-utils-rtl";
-import { PendingEventOrdering, Room } from "matrix-js-sdk/src/matrix";
+import { render, screen } from "test-utils-rtl";
+import { type MatrixEvent, PendingEventOrdering, Room } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
-import { clientAndSDKContextRenderOptions, getRoomContext, stubClient, TestSDKContext } from "test-utils";
+import { clientAndSDKContextRenderOptions, getRoomContext, mkMessage, stubClient, TestSDKContext } from "test-utils";
 
 import TimelineCard from "./TimelineCard";
 import type TimelinePanel from "../../structures/TimelinePanel";
@@ -40,6 +40,7 @@ vi.mock("../../structures/TimelinePanel", () => ({
 
 describe("TimelineCard", () => {
     let room: Room;
+    let event: MatrixEvent;
 
     const renderCard = (context: Partial<RoomContextType> = {}): void => {
         const client = stubClient();
@@ -63,6 +64,25 @@ describe("TimelineCard", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        event = mkMessage({ room: "!room:example.org", user: "@alice:example.org", msg: "Hello", event: true });
+    });
+
+    it("opens at the message the room shows", () => {
+        renderCard({
+            initialEventId: event.getId(),
+            isInitialEventHighlighted: true,
+        });
+
+        expect(timelineProps.current).toMatchObject({
+            eventId: event.getId(),
+            highlightedEventId: event.getId(),
+        });
+    });
+
+    it("shows the reply the room already has", () => {
+        renderCard({ replyToEvent: event });
+
+        expect(screen.getByRole("button", { name: "Cancel reply" })).toBeVisible();
     });
 
     it("jumps to a message sent from it, but not to one sent in a thread", () => {

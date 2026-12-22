@@ -9,7 +9,6 @@ Please see LICENSE files in the repository root for full details.
 import React from "react";
 import {
     type IEventRelation,
-    type MatrixEvent,
     NotificationCountType,
     type Room,
     type EventTimelineSet,
@@ -36,7 +35,6 @@ import SettingsStore from "../../../settings/SettingsStore";
 import JumpToBottomButton from "../rooms/JumpToBottomButton";
 import { type ViewRoomPayload } from "../../../dispatcher/payloads/ViewRoomPayload";
 import Measured from "../elements/Measured";
-import { UPDATE_EVENT } from "../../../stores/AsyncStore";
 import { ScopedRoomContextProvider } from "../../../contexts/ScopedRoomContext.tsx";
 import { RoomUploadContextProvider } from "../../../viewmodels/room/RoomUploadViewModel.tsx";
 import { EventPresentationContextProvider } from "../../../utils/EventPresentationContextProvider";
@@ -55,9 +53,6 @@ interface IProps {
 interface IState {
     thread?: Thread;
     editState?: EditorStateTransfer;
-    replyToEvent?: MatrixEvent;
-    initialEventId?: string;
-    isInitialEventHighlighted?: boolean;
     layout: Layout;
     atEndOfLiveTimeline: boolean;
     narrow: boolean;
@@ -87,7 +82,6 @@ export default class TimelineCard extends React.Component<IProps, IState> {
     }
 
     public componentDidMount(): void {
-        this.context.roomViewStore.addListener(UPDATE_EVENT, this.onRoomViewStoreUpdate);
         this.dispatcherRef = dis.register(this.onAction);
         this.readReceiptsSettingWatcher = SettingsStore.watchSetting("showReadReceipts", null, (...[, , , value]) =>
             this.setState({ showReadReceipts: value! }),
@@ -98,23 +92,11 @@ export default class TimelineCard extends React.Component<IProps, IState> {
     }
 
     public componentWillUnmount(): void {
-        this.context.roomViewStore.removeListener(UPDATE_EVENT, this.onRoomViewStoreUpdate);
-
         SettingsStore.unwatchSetting(this.readReceiptsSettingWatcher);
         SettingsStore.unwatchSetting(this.layoutWatcherRef);
 
         dis.unregister(this.dispatcherRef);
     }
-
-    private onRoomViewStoreUpdate = async (_initial?: boolean): Promise<void> => {
-        const newState: Pick<IState, any> = {
-            initialEventId: this.context.roomViewStore.getInitialEventId(),
-            isInitialEventHighlighted: this.context.roomViewStore.isInitialEventHighlighted(),
-            replyToEvent: this.context.roomViewStore.getQuotingEvent(),
-        };
-
-        this.setState(newState);
-    };
 
     private onAction = (payload: ActionPayload): void => {
         switch (payload.action) {
@@ -154,13 +136,13 @@ export default class TimelineCard extends React.Component<IProps, IState> {
             });
         }
 
-        if (this.state.initialEventId && this.state.isInitialEventHighlighted) {
+        if (this.context.initialEventId && this.context.isInitialEventHighlighted) {
             dis.dispatch<ViewRoomPayload>({
                 action: Action.ViewRoom,
                 room_id: this.props.room.roomId,
-                event_id: this.state.initialEventId,
+                event_id: this.context.initialEventId,
                 highlighted: false,
-                replyingToEvent: this.state.replyToEvent,
+                replyingToEvent: this.context.replyToEvent,
             });
         }
     };
@@ -170,7 +152,7 @@ export default class TimelineCard extends React.Component<IProps, IState> {
     };
 
     private jumpToLiveTimeline = (): void => {
-        if (this.state.initialEventId && this.state.isInitialEventHighlighted) {
+        if (this.context.initialEventId && this.context.isInitialEventHighlighted) {
             // If we were viewing a highlighted event, firing view_room without
             // an event will take care of both clearing the URL fragment and
             // jumping to the bottom
@@ -186,7 +168,9 @@ export default class TimelineCard extends React.Component<IProps, IState> {
     };
 
     public render(): React.ReactNode {
-        const highlightedEventId = this.state.isInitialEventHighlighted ? this.state.initialEventId : undefined;
+        // Telement: the message to show and the reply come from RoomView, as this card opens after the store's update
+        const { initialEventId, isInitialEventHighlighted, replyToEvent } = this.context;
+        const highlightedEventId = isInitialEventHighlighted ? initialEventId : undefined;
 
         let jumpToBottom;
         if (!this.state.atEndOfLiveTimeline) {
@@ -242,7 +226,7 @@ export default class TimelineCard extends React.Component<IProps, IState> {
                                     permalinkCreator={this.props.permalinkCreator}
                                     membersLoaded={true}
                                     editState={this.state.editState}
-                                    eventId={this.state.initialEventId}
+                                    eventId={initialEventId}
                                     highlightedEventId={highlightedEventId}
                                     onScroll={this.onScroll}
                                 />
@@ -256,7 +240,7 @@ export default class TimelineCard extends React.Component<IProps, IState> {
                                 room={this.props.room}
                                 relation={this.props.composerRelation}
                                 resizeNotifier={this.props.resizeNotifier}
-                                replyToEvent={this.state.replyToEvent}
+                                replyToEvent={replyToEvent}
                                 permalinkCreator={this.props.permalinkCreator}
                                 compact={true}
                             />
