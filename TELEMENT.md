@@ -460,6 +460,8 @@ The release after 1.12.37-1 adds:
 - **Search field:** a real field over the chat list replaces the "Search all rooms / Search this room" toggle (see [behavior changes](#behavior-changes), Chat list search). It has no media tabs, as Matrix search can't filter by type.
 - **Sharing sticker packs:** see [stickers pane](#stickers-pane) (Sharing packs).
 
+Later: Desktop shows galleries (MSC4274) that other apps send. Telement itself sends several picked files as one message each.
+
 ### Chat wallpapers
 
 Settings › Appearance has a "Chat wallpaper" group: Blue, Meadow, Lavender, Peach, Pattern only and None. The device setting `ChatWallpaper.preset` defaults to `none`. Code: `packages/shared-components/src/telement/wallpaper/` and `apps/web/src/telement/wallpaper/`.

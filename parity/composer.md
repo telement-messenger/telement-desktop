@@ -56,6 +56,7 @@ Everything below a chat's timeline: the composer's layout and text field, the re
     - Upload options that modules add.
     - "Poll" (polls icon): not in threads, and only while `MessageComposerInput.showPollsButton` is on. It opens Element's poll dialog, or the error "Permission required" / "You do not have permission to start polls in this room."
     - "Location" (location pin icon): only in a browser, as Element hides it in its desktop app, with `UIFeature.LocationSharing` on and for members of the room. It opens Element's location menu. The location replies to the message the composer replies to and goes to the composer's thread.
+- Several picked files are sent as one message each. An app that can show a received gallery (MSC4274) does, with one placeholder (TL-MED-009) and one Hide for the whole gallery.
 - Picked files take the same path as pasted and dropped ones: Element's upload confirmation dialog (with TL-CMP-015's compression choice), the upload bar, encryption in encrypted rooms.
 - The paperclip isn't shown when the user can't send messages.
 - Ctrl+click on the paperclip skips the menu and runs "Photo or video".
