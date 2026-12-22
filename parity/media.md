@@ -479,7 +479,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 
 **Desktop reference:**
 
-- Code: [recordingAccess.ts](../apps/web/src/telement/video-notes/recordingAccess.ts), [showRecorderError.tsx](../apps/web/src/telement/video-notes/showRecorderError.tsx), [ipc.ts](../apps/desktop/src/ipc.ts).
+- Code: [recordingAccess.ts](../apps/web/src/telement/video-notes/recordingAccess.ts), [showRecorderError.tsx](../apps/web/src/telement/video-notes/showRecorderError.tsx), [ipcCalls.ts](../apps/desktop/src/telement/ipcCalls.ts).
 - TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes) › Permission first.
 - Tests: `recordingAccess.test.ts`, `showRecorderError.test.ts`.
 

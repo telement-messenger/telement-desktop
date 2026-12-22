@@ -352,7 +352,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 - Camera and microphone (TL-MED-015):
     - `getMediaAccessStatus(kind)`, kind `camera` or `microphone`: the system's answer on macOS and Windows (`not-determined`, `granted`, `denied`, `restricted`), `unknown` elsewhere or when the call fails;
-    - `openMediaPrivacySettings(kind)`: on macOS opens `x-apple.systempreferences:com.apple.preference.security?Privacy_Camera` (or `?Privacy_Microphone`) and returns whether it could; `false` elsewhere. Offered only on macOS.
+    - `openMediaPrivacySettings(kind)`: on macOS opens `x-apple.systempreferences:com.apple.preference.security?Privacy_Camera` (or `?Privacy_Microphone`). Offered only on macOS.
 - Compression: `compressMedia(kind, bytes)`, kind `gif` or `image`, returns `{data, mimetype, width, height}` or `null` (TL-NTF-009).
 - GIFs from frames (limits in TL-TGM-004): `beginGifFrames(width, height)` returns a session ID such as `frames-1`, or `null` without a helper; `appendGifFrames(id, records)` returns `false` and drops the session when the records are refused; `finishGifFrames(id)` returns `{data, mimetype, width, height}` or `null`; `cancelGifFrames(id)`.
 - Telegram import (TL-TGM-001, TL-TGM-002): `telegramAvailability` (`available`, `noHelper` or `notConfigured`), `telegramStart`, `telegramCommand` (what it accepts is in TL-TGM-010), `telegramTakeFile(kind, id)` (each downloaded file or preview handed over once, then deleted), `telegramEnd`, and the event channel `telegramEvent`.
@@ -366,8 +366,8 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 **Desktop reference:**
 
-- Code: [ipc.ts](../apps/desktop/src/ipc.ts), [preload.cts](../apps/desktop/src/preload.cts), [mediaHelper.ts](../apps/desktop/src/telement/mediaHelper.ts), [telegramSession.ts](../apps/desktop/src/telement/telegramSession.ts), [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx), [BasePlatform.ts](../apps/web/src/BasePlatform.ts), [global.d.ts](../apps/web/src/@types/global.d.ts).
-- Tests: [ElectronPlatform.test.ts](../apps/web/src/vector/platform/ElectronPlatform.test.ts), [mediaHelper.test.ts](../apps/desktop/src/telement/mediaHelper.test.ts), [telegramSession.test.ts](../apps/desktop/src/telement/telegramSession.test.ts), [ipc.test.ts](../apps/desktop/src/ipc.test.ts).
+- Code: [ipcCalls.ts](../apps/desktop/src/telement/ipcCalls.ts), [ipc.ts](../apps/desktop/src/ipc.ts), [preload.cts](../apps/desktop/src/preload.cts), [mediaHelper.ts](../apps/desktop/src/telement/mediaHelper.ts), [telegramSession.ts](../apps/desktop/src/telement/telegramSession.ts), [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx), [BasePlatform.ts](../apps/web/src/BasePlatform.ts), [global.d.ts](../apps/web/src/@types/global.d.ts).
+- Tests: [ElectronPlatform.test.ts](../apps/web/src/vector/platform/ElectronPlatform.test.ts), [mediaHelper.test.ts](../apps/desktop/src/telement/mediaHelper.test.ts), [telegramSession.test.ts](../apps/desktop/src/telement/telegramSession.test.ts), [ipcCalls.test.ts](../apps/desktop/src/telement/ipcCalls.test.ts), [ipc.test.ts](../apps/desktop/src/ipc.test.ts).
 
 **Priority:** Desktop-only
 

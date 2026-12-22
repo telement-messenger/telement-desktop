@@ -5,62 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import {
-    app,
-    desktopCapturer,
-    ipcMain,
-    powerSaveBlocker,
-    TouchBar,
-    nativeImage,
-    session,
-    shell,
-    systemPreferences,
-} from "electron";
+import { app, desktopCapturer, ipcMain, powerSaveBlocker, TouchBar, nativeImage, session } from "electron";
 
 import IpcMainEvent = Electron.IpcMainEvent;
+// Telement: the updater that installs only signed releases on macOS and Windows, and Telement's own calls
+import { autoUpdater } from "./telement/autoUpdater.js";
+import { telementCalls } from "./telement/ipcCalls.js";
 import { randomArray } from "./utils.js";
 import { consumeDisplayMediaCallback } from "./displayMediaCallback.js";
 import Store, { clearData } from "./store.js";
 import { getConfig } from "./config.js";
 import { getWidgetMediaPermissions, setWidgetMediaPermission } from "./media-permissions.js";
-// Telement: the updater that installs only signed releases on macOS and Windows
-import { autoUpdater } from "./telement/autoUpdater.js";
-// Telement: the media helper
-import { compressMedia, findMediaHelper, FrameSessions, isMediaKind } from "./telement/mediaHelper.js";
-// Telement: Telegram account import
-import { telegramCredentials } from "./telement/telegramCredentials.js";
-import { TelegramBridge } from "./telement/telegramSession.js";
-
-// Telement: the panes of System Settings that allow the app to use the camera or the microphone
-const MAC_MEDIA_PRIVACY_SETTINGS = {
-    camera: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera",
-    microphone: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
-} as const;
-
-type MediaAccessKind = keyof typeof MAC_MEDIA_PRIVACY_SETTINGS;
-
-function isMediaAccessKind(kind: unknown): kind is MediaAccessKind {
-    return kind === "camera" || kind === "microphone";
-}
 
 let focusHandlerAttached = false;
-function getMediaHelper(): string | null {
-    return findMediaHelper(process.resourcesPath, app.isPackaged);
-}
-const frameSessions = new FrameSessions(getMediaHelper);
-/** The app's one Telegram session, which electron-main ends as the app quits. */
-export const telegramBridge = new TelegramBridge(getMediaHelper, () => telegramCredentials(getConfig()));
-
-/** Telement: runs a call that may fail, for the web app to get the failure as an error rather than no reply. */
-async function settle(call: () => Promise<unknown>): Promise<{ ret?: unknown; error?: string }> {
-    try {
-        return { ret: await call() };
-    } catch (e) {
-        console.error("An IPC call failed", e);
-        return { error: e instanceof Error ? e.message : String(e) };
-    }
-}
-
 ipcMain.on("loudNotification", function (): void {
     if (process.platform === "win32" || process.platform === "linux") {
         if (global.mainWindow && !global.mainWindow.isFocused() && !focusHandlerAttached) {
@@ -237,81 +194,6 @@ ipcMain.on("ipcCall", async function (_ev: IpcMainEvent, payload) {
             ret = null;
             break;
 
-        // Telement: once the user denies the camera or microphone, macOS doesn't ask again and only System Settings can
-        // allow them. Windows has a switch for all desktop apps.
-        case "getMediaAccessStatus":
-            if (!isMediaAccessKind(args[0])) {
-                error = "Unknown media kind";
-            } else if (process.platform === "darwin" || process.platform === "win32") {
-                ret = systemPreferences.getMediaAccessStatus(args[0]);
-            } else {
-                ret = "unknown";
-            }
-            break;
-        case "openMediaPrivacySettings":
-            if (!isMediaAccessKind(args[0])) {
-                error = "Unknown media kind";
-            } else if (process.platform === "darwin") {
-                try {
-                    await shell.openExternal(MAC_MEDIA_PRIVACY_SETTINGS[args[0]]);
-                    ret = true;
-                } catch (e) {
-                    console.error("Failed to open the privacy settings", e);
-                    ret = false;
-                }
-            } else {
-                ret = false;
-            }
-            break;
-
-        case "compressMedia":
-            if (!isMediaKind(args[0]) || !(args[1] instanceof Uint8Array)) {
-                error = "Expected a media kind and the file's bytes";
-            } else {
-                ({ ret, error } = await settle(() => compressMedia(getMediaHelper(), args[0], args[1])));
-            }
-            break;
-
-        case "beginGifFrames":
-            ({ ret, error } = await settle(() => frameSessions.begin(args[0], args[1])));
-            break;
-
-        case "appendGifFrames":
-            ({ ret, error } = await settle(() => frameSessions.append(args[0], args[1])));
-            break;
-
-        case "finishGifFrames":
-            ({ ret, error } = await settle(() => frameSessions.finish(args[0])));
-            break;
-
-        case "cancelGifFrames":
-            ({ ret, error } = await settle(() => frameSessions.cancel(args[0]).then(() => true)));
-            break;
-
-        case "telegramAvailability":
-            ret = telegramBridge.availability();
-            break;
-
-        case "telegramStart":
-            ({ ret, error } = await settle(() =>
-                telegramBridge.start(app.getVersion(), app.getLocale().split("-")[0] || "en", (event) =>
-                    global.mainWindow?.webContents.send("telegramEvent", event),
-                ),
-            ));
-            break;
-
-        case "telegramCommand":
-            ret = telegramBridge.send(args[0]);
-            break;
-
-        case "telegramTakeFile":
-            ({ ret, error } = await settle(() => telegramBridge.take(args[0], args[1])));
-            break;
-
-        case "telegramEnd":
-            ({ ret, error } = await settle(() => telegramBridge.end().then(() => true)));
-            break;
-
         case "breadcrumbs": {
             if (process.platform === "darwin") {
                 const { TouchBarPopover, TouchBarButton } = TouchBar;
@@ -365,6 +247,15 @@ ipcMain.on("ipcCall", async function (_ev: IpcMainEvent, payload) {
         }
 
         default:
+            if (Object.hasOwn(telementCalls, payload.name)) {
+                try {
+                    ret = await telementCalls[payload.name](...args);
+                } catch (e) {
+                    console.error("An IPC call failed", e);
+                    error = e instanceof Error ? e.message : String(e);
+                }
+                break;
+            }
             global.mainWindow.webContents.send("ipcReply", {
                 id: payload.id,
                 error: "Unknown IPC Call: " + payload.name,

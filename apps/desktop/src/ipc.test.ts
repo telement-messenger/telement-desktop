@@ -6,7 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { expect, describe, it, beforeEach, afterEach, vi } from "vitest";
-import { desktopCapturer, nativeImage, shell, systemPreferences, TouchBar } from "electron";
+import { desktopCapturer, nativeImage, TouchBar } from "electron";
 
 import { getConfig } from "./config.js";
 import { consumeDisplayMediaCallback } from "./displayMediaCallback.js";
@@ -57,8 +57,6 @@ vi.mock("electron", () => ({
     },
     nativeImage: { createFromBuffer: vi.fn() },
     session: { defaultSession },
-    shell: { openExternal: vi.fn() },
-    systemPreferences: { getMediaAccessStatus: vi.fn() },
 }));
 
 vi.mock("./store.js", () => ({
@@ -73,10 +71,8 @@ vi.mock("./displayMediaCallback.js", () => ({
     consumeDisplayMediaCallback: vi.fn(),
 }));
 vi.mock("./config.js");
-vi.mock("./telement/mediaHelper.js", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("./telement/mediaHelper.js")>()),
-    findMediaHelper: vi.fn(() => "/resources/telement-media"),
-    compressMedia: vi.fn(),
+vi.mock("./telement/ipcCalls.js", () => ({
+    telementCalls: { add: (a: number, b: number) => a + b, fail: () => Promise.reject(new Error("No space left")) },
 }));
 vi.mock("./media-permissions.js", () => ({
     getWidgetMediaPermissions: vi.fn(() => ({ "https://widget.example.org": { camera: true } })),
@@ -84,7 +80,6 @@ vi.mock("./media-permissions.js", () => ({
 }));
 
 await import("./ipc.js");
-const { compressMedia } = await import("./telement/mediaHelper.js");
 
 const ARGS = ["@alice:example.org", "DEVICEID"];
 
@@ -366,134 +361,25 @@ describe("ipcCall: spellchecker", () => {
     });
 });
 
-describe("ipcCall: camera and microphone access", () => {
-    const cameraSettings = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera";
-    const microphoneSettings = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone";
-
-    function mockPlatform(platform: NodeJS.Platform): void {
-        vi.spyOn(process, "platform", "get").mockReturnValue(platform);
-    }
-
+describe("ipcCall: Telement's calls", () => {
     beforeEach(() => {
-        vi.clearAllMocks();
         (global as unknown as { mainWindow: unknown }).mainWindow = { webContents: { send } };
+        send.mockClear();
     });
 
-    afterEach(() => {
-        vi.restoreAllMocks();
+    it("replies with what a call returns", async () => {
+        await callIpc("add", 23, [1, 2]);
+
+        expect(send).toHaveBeenCalledExactlyOnceWith("ipcReply", { id: 23, reply: 3, error: undefined });
     });
 
-    describe("getMediaAccessStatus", () => {
-        it.each(["darwin", "win32"] as const)("replies with what the system allows on %s", async (platform) => {
-            mockPlatform(platform);
-            vi.mocked(systemPreferences.getMediaAccessStatus).mockReturnValue("denied");
+    it("replies with an error, rather than not at all, when a call fails", async () => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 
-            await callIpc("getMediaAccessStatus", 23, ["microphone"]);
+        await callIpc("fail", 24, []);
 
-            expect(systemPreferences.getMediaAccessStatus).toHaveBeenCalledExactlyOnceWith("microphone");
-            expect(send).toHaveBeenCalledWith("ipcReply", { id: 23, reply: "denied", error: undefined });
-        });
-
-        it("replies unknown on Linux, which has no such setting", async () => {
-            mockPlatform("linux");
-
-            await callIpc("getMediaAccessStatus", 24, ["camera"]);
-
-            expect(systemPreferences.getMediaAccessStatus).not.toHaveBeenCalled();
-            expect(send).toHaveBeenCalledWith("ipcReply", { id: 24, reply: "unknown", error: undefined });
-        });
-
-        it("replies with an error for anything but the camera or the microphone", async () => {
-            mockPlatform("darwin");
-
-            await callIpc("getMediaAccessStatus", 25, ["screen"]);
-
-            expect(systemPreferences.getMediaAccessStatus).not.toHaveBeenCalled();
-            expect(send).toHaveBeenCalledWith("ipcReply", { id: 25, reply: undefined, error: "Unknown media kind" });
-        });
-    });
-
-    describe("openMediaPrivacySettings", () => {
-        it.each([
-            ["camera", cameraSettings],
-            ["microphone", microphoneSettings],
-        ])("opens the pane of System Settings that allows the %s on macOS", async (kind, url) => {
-            mockPlatform("darwin");
-            vi.mocked(shell.openExternal).mockResolvedValue();
-
-            await callIpc("openMediaPrivacySettings", 26, [kind]);
-
-            expect(shell.openExternal).toHaveBeenCalledExactlyOnceWith(url);
-            expect(send).toHaveBeenCalledWith("ipcReply", { id: 26, reply: true, error: undefined });
-        });
-
-        it.each(["win32", "linux"] as const)("opens nothing on %s", async (platform) => {
-            mockPlatform(platform);
-
-            await callIpc("openMediaPrivacySettings", 27, ["camera"]);
-
-            expect(shell.openExternal).not.toHaveBeenCalled();
-            expect(send).toHaveBeenCalledWith("ipcReply", { id: 27, reply: false, error: undefined });
-        });
-
-        it("opens nothing for anything but the camera or the microphone, such as a URL", async () => {
-            mockPlatform("darwin");
-
-            await callIpc("openMediaPrivacySettings", 28, ["https://example.org"]);
-
-            expect(shell.openExternal).not.toHaveBeenCalled();
-            expect(send).toHaveBeenCalledWith("ipcReply", { id: 28, reply: undefined, error: "Unknown media kind" });
-        });
-
-        it("still replies when System Settings can't be opened", async () => {
-            mockPlatform("darwin");
-            vi.spyOn(console, "error").mockImplementation(() => {});
-            vi.mocked(shell.openExternal).mockRejectedValue(new Error("No application"));
-
-            await callIpc("openMediaPrivacySettings", 29, ["microphone"]);
-
-            expect(send).toHaveBeenCalledWith("ipcReply", { id: 29, reply: false, error: undefined });
-        });
-    });
-});
-
-describe("ipcCall: compressMedia", () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        (global as unknown as { mainWindow: unknown }).mainWindow = { webContents: { send } };
-    });
-
-    it("replies with what the media helper made of the file", async () => {
-        const compressed = { data: new Uint8Array([1]), mimetype: "image/jpeg", width: 2, height: 1 };
-        vi.mocked(compressMedia).mockResolvedValue(compressed);
-        const input = new Uint8Array([1, 2, 3]);
-
-        await callIpc("compressMedia", 30, ["image", input]);
-
-        expect(compressMedia).toHaveBeenCalledExactlyOnceWith("/resources/telement-media", "image", input);
-        expect(send).toHaveBeenCalledWith("ipcReply", { id: 30, reply: compressed, error: undefined });
-    });
-
-    it("replies with an error for anything but a media kind and the file's bytes", async () => {
-        await callIpc("compressMedia", 31, ["video", new Uint8Array([1])]);
-        await callIpc("compressMedia", 32, ["gif", "/etc/passwd"]);
-
-        expect(compressMedia).not.toHaveBeenCalled();
-        const error = "Expected a media kind and the file's bytes";
-        expect(send).toHaveBeenCalledWith("ipcReply", { id: 31, reply: undefined, error });
-        expect(send).toHaveBeenCalledWith("ipcReply", { id: 32, reply: undefined, error });
-    });
-
-    it("replies with an error, rather than not at all, when the media helper's calls fail", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.mocked(compressMedia).mockRejectedValue(new Error("No space left on device"));
-
-        await callIpc("compressMedia", 33, ["gif", new Uint8Array([1])]);
-        await callIpc("beginGifFrames", 34, [0, 1]);
-
-        expect(send).toHaveBeenCalledWith("ipcReply", { id: 33, error: "No space left on device" });
-        expect(send).toHaveBeenCalledWith("ipcReply", { id: 34, error: "Expected the frames' width and height" });
-        vi.mocked(console.error).mockRestore();
+        expect(send).toHaveBeenCalledExactlyOnceWith("ipcReply", { id: 24, reply: undefined, error: "No space left" });
+        consoleError.mockRestore();
     });
 });
 
