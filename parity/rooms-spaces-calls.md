@@ -89,7 +89,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 **Behavior:**
 
 - Title: "People (%(total)s)", with N in full in the locale's grouping ("People (1,204)"). N counts joined and invited members plus pending email invites (`m.room.third_party_invite` without a member yet). It is known before the list loads and doesn't change while searching.
-- Search field (TL-FND-040): placeholder "Search room members", shown when N is 20 or more. Escape empties it and keeps the panel open; Escape in the empty field closes the panel.
+- Search field (TL-FND-040): placeholder "Search room members", shown when N is 20 or more, and for as long as it filters. The list stays filtered as people join, leave or change. Escape empties it and keeps the panel open; Escape in the empty field closes the panel.
 - Invite button: beside the search field, or spanning the second header without one; disabled, with a tooltip saying why, when the user can't invite.
 - List: joined members, then a 2px line (`bg-subtle-primary`) drawn over the top of the first invitee's row, then invited people and email invites.
 - Rows: 56px, inset 4px from the panel's edges, 8px radius, content 8px inside, the avatar 12px from the top and bottom; fills and focus as room info's rows (TL-ROM-002).

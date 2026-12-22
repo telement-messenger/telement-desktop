@@ -19,7 +19,7 @@ import {
     UserEvent,
 } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { throttle } from "lodash";
 
 import { type RoomMember } from "../../../models/rooms/RoomMember";
@@ -129,10 +129,13 @@ export function useMemberListViewModel(roomId: string): MemberListViewState {
     const [threePidInviteCount, setThreePidInviteCount] = useState(() => getPending3PidInvites(room).length);
     const peopleCount = memberCountWithout3Pid + threePidInviteCount;
 
+    // Telement: kept here, so that a live update reloads the list still filtered
+    const searchQueryRef = useRef("");
     const loadMembers = useMemo(
         () =>
             throttle(
-                async (searchQuery?: string): Promise<void> => {
+                async (): Promise<void> => {
+                    const searchQuery = searchQueryRef.current;
                     const { joined: joinedSdk, invited: invitedSdk } = await sdkContext.memberListStore.loadMemberList(
                         roomId,
                         searchQuery,
@@ -257,13 +260,17 @@ export function useMemberListViewModel(roomId: string): MemberListViewState {
     return {
         members: Array.from(memberMap.values()),
         peopleCount,
-        search: loadMembers,
+        search: (searchQuery) => {
+            searchQueryRef.current = searchQuery;
+            void loadMembers();
+        },
         shouldShowInvite,
         isPresenceEnabled,
         isLoading,
         onInviteButtonClick,
-        // Telement: the title's count, known before the members load, so that the header doesn't change once they do
-        shouldShowSearch: peopleCount >= 20,
+        // Telement: the title's count, known before the members load, so that the header doesn't change once they do.
+        // The field stays for as long as it filters the list.
+        shouldShowSearch: peopleCount >= 20 || !!searchQueryRef.current,
         canInvite,
     };
 }

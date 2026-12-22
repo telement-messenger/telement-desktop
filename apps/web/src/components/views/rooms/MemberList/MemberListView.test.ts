@@ -11,9 +11,18 @@ Please see LICENSE files in the repository root for full details.
 
 import { act } from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { waitFor } from "test-utils-rtl";
+import { fireEvent, waitFor } from "test-utils-rtl";
 import { filterConsole, mkThirdPartyInviteEvent } from "test-utils";
-import { type Room, type RoomMember, type RoomState, MatrixEvent, RoomStateEvent } from "matrix-js-sdk/src/matrix";
+import {
+    type Room,
+    type RoomMember,
+    type RoomState,
+    MatrixEvent,
+    RoomEvent,
+    RoomStateEvent,
+    UserEvent,
+} from "matrix-js-sdk/src/matrix";
+import { sleep } from "matrix-js-sdk/src/utils";
 
 import { MemberListStore } from "../../../../stores/MemberListStore";
 import { type Rendered, renderMemberList } from "./__mocks__";
@@ -162,6 +171,35 @@ describe("MemberListView and MemberlistHeaderView", () => {
             expect(loadMemberListSpy).not.toHaveBeenCalled();
             loadMemberListSpy.mockRestore();
         });
+    });
+
+    it("stays filtered when someone's presence changes", async () => {
+        const { root, client, defaultUsers } = await renderMemberList(true, undefined, 7);
+        const tiles = () => root.container.querySelectorAll(".mx_MemberTileView");
+        fireEvent.change(root.getByRole("searchbox"), { target: { value: "default3" } });
+        await waitFor(() => expect(tiles()).toHaveLength(1));
+
+        act(() => void client.emit(UserEvent.Presence, undefined, defaultUsers[3].user!));
+        await act(() => sleep(600));
+
+        expect(tiles()).toHaveLength(1);
+    });
+
+    it("keeps the field while it filters, even once the room has fewer than 20 people", async () => {
+        const { root, memberListRoom } = await renderMemberList(true, undefined, 7);
+        fireEvent.change(root.getByRole("searchbox"), { target: { value: "default3" } });
+
+        memberListRoom.currentState.getJoinedMemberCount = vi.fn().mockReturnValue(19);
+        act(() => {
+            memberListRoom.emit(RoomEvent.Summary, {
+                "m.heroes": [],
+                "m.joined_member_count": 19,
+                "m.invited_member_count": 0,
+            });
+        });
+
+        expect(await root.findByRole("heading", { name: "People (19)" })).toBeInTheDocument();
+        expect(root.getByRole("searchbox")).toHaveValue("default3");
     });
 
     describe.each([true, false])("does order members correctly (presence %s)", (enablePresence) => {
