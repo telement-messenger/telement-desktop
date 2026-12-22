@@ -76,6 +76,7 @@ Please see LICENSE files in the repository root for full details.
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     font: var(--cpd-font-body-sm-regular);
+    line-height: 1.25rem;
     text-align: center;
     overflow-wrap: anywhere;
 }
