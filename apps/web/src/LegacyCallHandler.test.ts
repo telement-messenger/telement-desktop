@@ -41,6 +41,7 @@ import { getFunctionalMembers } from "./utils/room/getFunctionalMembers";
 import SettingsStore from "./settings/SettingsStore";
 import { UIFeature } from "./settings/UIFeature";
 import { createAudioContext } from "./audio/compat";
+import { MessagePlayer } from "./telement/player/MessagePlayer";
 import * as ManagedHybrid from "./widgets/ManagedHybrid";
 import type * as audioCompat from "./audio/compat";
 
@@ -442,6 +443,15 @@ describe("LegacyCallHandler without third party protocols", () => {
         expect(fetchMock).toHaveFetchedTimes(1, "end:/media/ring.mp3");
         await callHandler.play(AudioID.Ring);
         expect(fetchMock).toHaveFetchedTimes(1, "end:/media/ring.mp3");
+    });
+
+    it("should pause what plays as a call rings, but not for its other sounds", async () => {
+        const pauseForCall = vi.spyOn(MessagePlayer.instance, "pauseForCall").mockImplementation(() => {});
+        await callHandler.play(AudioID.CallEnd);
+        expect(pauseForCall).not.toHaveBeenCalled();
+        await callHandler.play(AudioID.Ring);
+        await callHandler.play(AudioID.Ringback);
+        expect(pauseForCall).toHaveBeenCalledTimes(2);
     });
 
     it("should allow silencing an incoming call ring", async () => {

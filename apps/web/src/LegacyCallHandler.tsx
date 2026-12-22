@@ -53,6 +53,7 @@ import { isNotNull } from "./Typeguards";
 import { BackgroundAudio } from "./audio/BackgroundAudio";
 import { Jitsi } from "./widgets/Jitsi.ts";
 import { type SDKContextClass } from "./contexts/SDKContextClass.ts";
+import { MessagePlayer } from "./telement/player/MessagePlayer";
 import { isImagePackRoom } from "./telement/stickers/imagePackRoom";
 
 export const PROTOCOL_PSTN = "m.protocol.pstn";
@@ -330,6 +331,9 @@ export default class LegacyCallHandler extends TypedEventEmitter<LegacyCallHandl
     public async play(audioId: AudioID): Promise<void> {
         const logPrefix = `LegacyCallHandler.play(${audioId}):`;
         logger.debug(`${logPrefix} beginning of function`);
+
+        // Telement: a voice, audio or video message would play over the call. Element Call's calls ring here too
+        if (audioId === AudioID.Ring || audioId === AudioID.Ringback) MessagePlayer.instance.pauseForCall();
 
         const audioInfo: Record<AudioID, [prefix: string, loop: boolean]> = {
             [AudioID.Ring]: [`./media/ring`, true],

@@ -13,6 +13,7 @@ import { useTypedEventEmitterState } from "../../hooks/useEventEmitter";
 import { VideoNoteBodyViewModel } from "../../viewmodels/telement/message-body/VideoNoteBodyViewModel";
 import { MessagePlayer, MessagePlayerEvent } from "./MessagePlayer";
 import { VideoNoteTrack } from "./VideoNoteTrack";
+import { usePauseForCalls } from "./usePauseForCalls";
 import { getVideoNoteAnchor, watchVideoNoteAnchor } from "./videoNoteAnchor";
 
 /**
@@ -35,6 +36,8 @@ function floatingBounds(): DOMRect | null {
  */
 export function PlayingVideoNote(): JSX.Element | null {
     const player = MessagePlayer.instance;
+    // Here, as this is always there while the user is signed in
+    usePauseForCalls(player);
     const note = useTypedEventEmitterState(player, MessagePlayerEvent.Update, () =>
         player.track instanceof VideoNoteTrack ? player.track.note : null,
     );
