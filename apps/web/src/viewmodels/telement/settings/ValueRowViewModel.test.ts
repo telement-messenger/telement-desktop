@@ -91,6 +91,17 @@ describe("ValueRowViewModel", () => {
         expect(vm.getSnapshot()).toMatchObject({ customValue: undefined, value: "Default" });
     });
 
+    it("applies nothing when the field is left as it was", async () => {
+        const onCustom = vi.fn();
+        vm = new ValueRowViewModel(props({ customLabel: "Custom…", customValue: "0", onCustom }));
+
+        vm.startCustom();
+        await vm.commitCustom();
+
+        expect(onCustom).not.toHaveBeenCalled();
+        expect(vm.getSnapshot()).toMatchObject({ customValue: undefined, selectedKey: "0", value: "Default" });
+    });
+
     it("follows the component's props, keeping a choice it applied until the component's value changes", async () => {
         vm = new ValueRowViewModel(props());
         await vm.select("50");

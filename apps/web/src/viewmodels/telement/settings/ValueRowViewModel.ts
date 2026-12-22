@@ -119,6 +119,7 @@ export class ValueRowViewModel
     public commitCustom = async (): Promise<void> => {
         const value = this.getSnapshot().customValue;
         if (value === undefined) return;
+        if (value === (this.props.customValue ?? "")) return this.cancelCustom();
 
         this.snapshot.merge({ customValue: undefined, selectedKey: undefined, value });
         try {
