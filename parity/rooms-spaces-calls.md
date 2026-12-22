@@ -594,6 +594,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 - Element's integration-manager sticker picker widget (`m.stickerpicker`) is gone, with its automatic approvals and its "open the integration manager" action (TL-STK-001). Room widgets granted the capability to send `m.sticker` still can.
 - Jitsi: preferred domain `meet.element.io` (upstream's default, kept for now). It is told only "light" or "dark" as the theme, and its logs aren't collected.
 - Video rooms and Element Call video rooms are enabled in Desktop's config (`feature_video_rooms`, `feature_element_call_video_rooms`), as in Element's.
+- An incoming call shows its toast in the chat list (TL-LST-016) and rings, unless this device is silenced (TL-NTF-001): then it only shows the toast.
 - Being connected to an Element Call or Jitsi call sets the status "On a call" (TL-ROM-019).
 
 **Data and interop:** Refused capabilities: `org.matrix.msc2762.send.event:org.matrix.rageshake_request` and `org.matrix.msc2762.receive.event:org.matrix.rageshake_request`. Element Call is upstream MatrixRTC (call member state events) and interoperates with other Element Call clients, but not with Element Classic's Jitsi calls. Config: Desktop sets neither `jitsi` nor `element_call`, so upstream's defaults apply (`jitsi.preferred_domain` `meet.element.io`, `element_call.brand` "Element Call").
@@ -608,7 +609,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 **On phones:**
 
-- Recommended: ringing and calls in progress use the system's call screen.
+- Recommended: ringing and calls in progress use the system's call screen. A silenced device shows the call without ringing (TL-NTF-001).
 - Room widgets and their permission prompt are Desktop-only until a port adds them. Jitsi conferences stay Desktop-only.
 
 **Priority:** P1
@@ -793,7 +794,7 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 - Call cards in the timeline: the timeline's card radius (12px in bubbles, 8px in the modern and IRC layouts), 12px padding, a column kept free for the time in bubbles.
 - In bubbles a card is stacked: the call's state on one row (after a failure's warning), then the actions on the next (Call back, or Decline and Accept for a ringing call), the card only as wide as the wider of the two. The card shows the caller's avatar and name, as a call's row has none of its own; in the IRC layout, whose row shows them, the card hides them.
 - Call view: its header buttons are 36px circles around 20px icons ending on the header's edge; its call controls are 36px with 20px icons.
-- Incoming call toast (Element Call ringing), docked in the chat list: TL-LST-016.
+- Incoming call toast, docked in the chat list: TL-LST-016. It doesn't ring on a silenced device (TL-NTF-001).
 - English: devices are the microphone, the speaker and the camera ("Unable to access camera / microphone", never "webcam"); titles are in sentence case ("Call failed", "User busy", "Too many calls").
 
 **Data and interop:** Upstream legacy VoIP (`m.call.invite`, `m.call.answer`, `m.call.candidates`, `m.call.hangup`, `m.call.reject`, `m.call.select_answer`, `m.call.negotiate`).

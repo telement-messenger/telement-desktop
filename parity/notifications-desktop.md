@@ -29,7 +29,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 - Closing: when a read receipt leaves a room with no unread notifications, all of its notifications close; a notification closes when its event is redacted.
 - Permission (browser build): Element's toast "Notifications" with "Enable desktop notifications" shows after the first sync (not within 24 hours of registering), and as "Don't miss a reply" when the user sends a message in a chat with others. It shows only while desktop notifications are off, the master push rule allows notifications and the toast wasn't answered. Enable also writes `is_silenced: false` for this device. A browser that denies permission gets "Telement does not have permission to send you notifications - please check your browser settings". Desktop never shows the toast.
 - Windows attributes notifications to the App User Model ID `dev.hloth.telement`, which must match the installer's for the app's name and icon to show.
-- Incoming calls keep Element's ringing toast and sounds.
+- An incoming call shows Element's toast. It rings unless this device is silenced (`is_silenced`, which turning "Enable notifications for this device" off sets): a silenced device never rings, on every app.
 
 **Data and interop:**
 
@@ -42,7 +42,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 **Desktop reference:**
 
-- Code: [Notifier.ts](../apps/web/src/Notifier.ts), [BasePlatform.ts](../apps/web/src/BasePlatform.ts), [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx), [isVideoNote.ts](../apps/web/src/telement/video-notes/isVideoNote.ts), [NotificationControllers.ts](../apps/web/src/settings/controllers/NotificationControllers.ts), [notifications.ts](../apps/web/src/utils/notifications.ts), [DesktopNotificationsToast.ts](../apps/web/src/toasts/DesktopNotificationsToast.ts), [Notifications.tsx](../apps/web/src/components/views/settings/Notifications.tsx).
+- Code: [Notifier.ts](../apps/web/src/Notifier.ts), [BasePlatform.ts](../apps/web/src/BasePlatform.ts), [ElectronPlatform.tsx](../apps/web/src/vector/platform/ElectronPlatform.tsx), [isVideoNote.ts](../apps/web/src/telement/video-notes/isVideoNote.ts), [NotificationControllers.ts](../apps/web/src/settings/controllers/NotificationControllers.ts), [notifications.ts](../apps/web/src/utils/notifications.ts), [DesktopNotificationsToast.ts](../apps/web/src/toasts/DesktopNotificationsToast.ts), [IncomingCallToast.tsx](../apps/web/src/toasts/IncomingCallToast.tsx), [Notifications.tsx](../apps/web/src/components/views/settings/Notifications.tsx).
 - TELEMENT.md: [Video messages](../TELEMENT.md#video-messages-round-video-notes).
 - Tests: [Notifier.test.ts](../apps/web/src/Notifier.test.ts), [Notifications.test.tsx](../apps/web/src/components/views/settings/Notifications.test.tsx), [ElectronPlatform.test.ts](../apps/web/src/vector/platform/ElectronPlatform.test.ts).
 
@@ -466,7 +466,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 - Per-chat custom sound (upstream, kept): in the room's settings › Notifications › Sounds, "Browse…" picks an audio file (`audio/*`) and "Save" uploads it and stores it for that room; "Notification sound: `<name>`" names the current one, and "Reset" returns to the default. Only an `mxc://` URL plays. Telegram has a Notification Tone picker and per-chat Custom Sound exceptions instead.
 - Windows and Linux: an audible notification flashes the window frame while the window is unfocused, until it gets focus or the badge count reaches 0. macOS doesn't bounce the Dock icon.
 - Telement's change is in the controls: the Notifications tab's columns are Off, Silent and On, where On makes a sound (TL-SET-011; upstream's On made none and its Noisy did). In the chat menus' Notifications submenu (TL-LST-014), "All messages" is Element's loud level and "Match default settings" follows the account's rules.
-- Calls keep Element's ring, ringback, busy and call-end sounds.
+- Calls keep Element's ring, ringback, busy and call-end sounds. A silenced device doesn't ring (TL-NTF-001).
 
 **Data and interop:**
 

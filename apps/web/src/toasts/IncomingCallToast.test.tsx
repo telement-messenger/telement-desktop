@@ -14,7 +14,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "test-utils-rtl";
 import {
     Room,
     RoomStateEvent,
-    type MatrixEvent,
+    MatrixEvent,
     MatrixEventEvent,
     type MatrixClient,
     type RoomMember,
@@ -48,6 +48,7 @@ import DMRoomMap from "../utils/DMRoomMap";
 import ToastStore from "../stores/ToastStore";
 import { getIncomingCallToastKey, getNotificationEventSendTs, IncomingCallToast } from "./IncomingCallToast";
 import { AudioID } from "../LegacyCallHandler";
+import { getLocalNotificationAccountDataEventType } from "../utils/notifications";
 import { CallEvent } from "../models/Call";
 import { type WidgetMessaging } from "../stores/widgets/WidgetMessaging";
 
@@ -208,6 +209,19 @@ describe("IncomingCallToast", () => {
             clientAndSDKContextRenderOptions(client, sdkContext),
         );
         expect(playMock).toHaveBeenCalled();
+    });
+
+    it("shows without ringing on a silenced device (Telement)", () => {
+        client.getAccountData.mockImplementation((type) =>
+            type === getLocalNotificationAccountDataEventType(client.deviceId!)
+                ? new MatrixEvent({ type, content: { is_silenced: true } })
+                : undefined,
+        );
+        const playMock = vi.spyOn(sdkContext.legacyCallHandler, "play");
+        renderToast(makeNotificationEvent(room, { notification_type: "ring" }));
+
+        expect(screen.getByText("Group call started")).toBeVisible();
+        expect(playMock).not.toHaveBeenCalled();
     });
 
     it("correctly renders toast without a call", () => {
