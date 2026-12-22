@@ -388,7 +388,7 @@ Other clients ignore the source field (TL-DAT-003).
 - The sticker's message menu has "View pack" and "Add to favorites" or "Remove from favorites" after the reply items (TL-TML-019); Copy image skips a video sticker's still.
 - In a reply's quote a sticker, video or not, is 44px tall; how it moves there is in TL-STK-010. A sticker that replies keeps the quote above it.
 - On a chat wallpaper, the sticker's time sits on a frosted pill (TL-TML-032). Chat list and notifications: "<first emoji> Sticker" (TL-LST-006, TL-NTF-001).
-- Accessibility: the sticker is a button; its body is the image's alt text, or the button's name for a video sticker.
+- Accessibility: the sticker is a button named by its body, which names its image or video in a reply's quote too.
 
 **Data and interop:**
 

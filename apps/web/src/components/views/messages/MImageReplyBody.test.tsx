@@ -32,6 +32,7 @@ import { RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks";
 import RoomContext, { TimelineRenderingType } from "../../../contexts/RoomContext";
 import MImageReplyBody, { ImageBodyBaseInner } from "./MImageReplyBody";
 import { useMediaVisible } from "../../../hooks/useMediaVisible";
+import { cancelMediaDownload, fetchMedia } from "../../../telement/media/mediaDownloads";
 
 vi.mock("../../../customisations/Media", () => ({
     mediaFromContent: vi.fn(),
@@ -203,6 +204,33 @@ describe("<MImageReplyBody />", () => {
 
     afterAll(() => {
         vi.restoreAllMocks();
+    });
+
+    it("stays empty when its download is cancelled in another view, and loads once the file downloads again", async () => {
+        vi.stubGlobal("fetch", () => new Promise(() => {}));
+        const mxEvent = createEvent({ content: { url: undefined, file: { url: "mxc://server/encrypted" } } });
+        const first = Promise.withResolvers<string>();
+        const sources = [first.promise, Promise.resolve("blob:source")];
+        const mediaEventHelper = {
+            media: { isEncrypted: true },
+            sourceUrl: {
+                get value() {
+                    return sources.shift();
+                },
+            },
+            thumbnailUrl: { value: Promise.resolve("blob:thumbnail") },
+        } as unknown as MediaEventHelper;
+        render(<MImageReplyBody mxEvent={mxEvent} mediaEventHelper={mediaEventHelper} />);
+
+        await act(async () => {
+            cancelMediaDownload("mxc://server/encrypted");
+            first.reject(new DownloadError(new Error("The download was cancelled")));
+        });
+        expect(screen.queryByText("Error downloading image")).not.toBeInTheDocument();
+
+        void fetchMedia("mxc://server/encrypted", "https://server/encrypted");
+        expect(await screen.findByRole("img", { name: "demo image" })).toHaveAttribute("src", "blob:thumbnail");
+        vi.unstubAllGlobals();
     });
 
     it("renders a visible unencrypted image with no download button under it outside room timelines", async () => {
@@ -645,6 +673,7 @@ describe("<MImageReplyBody />", () => {
         const video = container.querySelector<HTMLVideoElement>("video.mx_MImageBody_thumbnail")!;
         expect(video.src).toBe("https://server/full.png");
         expect(video.getAttribute("poster")).toBe("https://server/dance-still.webp");
+        expect(screen.getByRole("img", { name: "💃" })).toContainElement(video);
     });
 
     // Telement: a quoted sticker moves as stickers do everywhere else, by "Loop animated stickers", not "Autoplay GIFs"

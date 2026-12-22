@@ -35,6 +35,8 @@ import { isMimeTypeAllowed } from "../../../utils/blobs.ts";
 import { FileBodyFactory, renderMBody } from "./MBodyFactory";
 import { isAnimatedSticker, isVideoStickerEvent, stickerStill } from "../../../telement/stickers/stickerAnimation";
 import { animationMode, watchAnimationMode } from "../../../telement/media/animationMode";
+import { getMediaDownloadParts } from "../../../telement/media/getMediaDownloadParts";
+import { watchMediaDownload } from "../../../telement/media/mediaDownloads";
 
 enum Placeholder {
     NoImage,
@@ -68,6 +70,10 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
     private placeholder = createRef<HTMLDivElement>();
     private timeout?: number;
     private sizeWatcher?: string;
+    private stopWatchingAnimation?: () => void;
+    private stopWatchingDownload?: () => void;
+    /** Telement: whether the user cancelled the picture's download in a view with its ring, which this one lacks. */
+    private downloadCancelled = false;
 
     public state: IState = {
         contentUrl: null,
@@ -128,19 +134,30 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
         );
     }
 
-    /** Telement: whether animated images move by themselves. Stickers follow their own setting. */
+    /** Telement: whether the event is a sticker, which moves by a setting of its own and gets no GIF label. */
+    protected get isSticker(): boolean {
+        return this.props.mxEvent.getType() === EventType.Sticker;
+    }
+
+    /** Telement: whether animated images move by themselves. */
     protected get autoplaysAnimation(): boolean {
-        return SettingsStore.getValue("autoplayGifs");
+        return this.isSticker
+            ? animationMode("Stickers.loopAnimated") === "loop"
+            : SettingsStore.getValue("autoplayGifs");
     }
 
     /** Telement: whether an animated image that doesn't move by itself plays while hovered or focused. */
-    protected get playsAnimationOnHover(): boolean {
-        return true;
+    private get playsAnimationOnHover(): boolean {
+        return !this.isSticker || animationMode("Stickers.loopAnimated") === "hover";
     }
 
-    /** Telement: whether the thumbnail is known to be a still of the animated image, so it needs no still made. */
-    protected get thumbnailIsStill(): boolean {
-        return false;
+    /**
+     * Telement: whether an animated sticker carries its first frame as its thumbnail, so that it needs no still made
+     * (the server's thumbnail of a small image is the animation itself).
+     */
+    private get thumbnailIsStill(): boolean {
+        const content = this.props.mxEvent.getContent<ImageContent>();
+        return this.isSticker && !!content.info && !!stickerStill(content) && isAnimatedSticker(content.info);
     }
 
     /**
@@ -149,11 +166,6 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
      */
     protected get isVideoSticker(): boolean {
         return isVideoStickerEvent(this.props.mxEvent);
-    }
-
-    /** Telement: whether an animated image that doesn't move by itself is labelled "GIF". */
-    protected get labelsAnimation(): boolean {
-        return true;
     }
 
     /**
@@ -228,7 +240,7 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
         return mediaFromContent(this.props.mxEvent.getContent());
     }
 
-    protected getThumbUrl(): string | null {
+    private getThumbUrl(): string | null {
         const thumbWidth = 800;
         const thumbHeight = 600;
 
@@ -261,6 +273,12 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
         return media.srcHttp;
     }
 
+    private onDownload = (cancelled: boolean): void => {
+        const downloadsAgain = this.downloadCancelled && !cancelled;
+        this.downloadCancelled = cancelled;
+        if (downloadsAgain && this.props.mediaVisible) void this.downloadImage();
+    };
+
     private async downloadImage(): Promise<void> {
         if (this.state.contentUrl) return;
 
@@ -273,7 +291,7 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
                     this.props.mediaEventHelper.thumbnailUrl.value,
                 ]);
             } catch (error) {
-                if (this.unmounted) return;
+                if (this.unmounted || this.downloadCancelled) return;
 
                 if (error instanceof DecryptError) {
                     logger.error("Unable to decrypt attachment: ", error);
@@ -360,6 +378,8 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
 
     public componentDidMount(): void {
         this.unmounted = false;
+        const [file] = getMediaDownloadParts(this.props.mxEvent);
+        if (file) this.stopWatchingDownload = watchMediaDownload(file.mxc, this.onDownload);
 
         if (this.props.mediaVisible) {
             void this.downloadImage();
@@ -379,6 +399,9 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
         this.sizeWatcher = SettingsStore.watchSetting("Images.size", null, () => {
             this.forceUpdate();
         });
+        if (this.isSticker) {
+            this.stopWatchingAnimation = watchAnimationMode("Stickers.loopAnimated", () => this.forceUpdate());
+        }
     }
 
     public componentDidUpdate(prevProps: Readonly<ImageBodyBaseProps>): void {
@@ -392,6 +415,8 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
         MatrixClientPeg.get()?.off(ClientEvent.Sync, this.reconnectedListener);
         this.clearBlurhashTimeout();
         SettingsStore.unwatchSetting(this.sizeWatcher);
+        this.stopWatchingAnimation?.();
+        this.stopWatchingDownload?.();
         if (this.state.isAnimated && this.state.thumbUrl) {
             URL.revokeObjectURL(this.state.thumbUrl);
         }
@@ -471,19 +496,22 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
                 url = this.state.contentUrl!;
             }
 
-            // Telement: a video sticker's file plays in a video element, or shows its first frame when it has no still
+            // Telement: a video sticker's file plays in a video element, or shows its first frame when it has no still.
+            // A video has no alt text, so what holds it takes the sticker's body as its name.
             img =
                 this.isVideoSticker && url === contentUrl ? (
-                    <StickerVideo
-                        className="mx_MImageBody_thumbnail"
-                        src={url}
-                        poster={this.state.thumbUrl !== contentUrl ? (this.state.thumbUrl ?? undefined) : undefined}
-                        playing={this.autoplaysAnimation || (hoverOrFocus && this.shouldAutoplay)}
-                        onLoadedData={this.onImageLoad}
-                        onError={this.onImageError}
-                        onMouseEnter={this.onImageEnter}
-                        onMouseLeave={this.onImageLeave}
-                    />
+                    <span role="img" aria-label={content.body} style={{ display: "contents" }}>
+                        <StickerVideo
+                            className="mx_MImageBody_thumbnail"
+                            src={url}
+                            poster={this.state.thumbUrl !== contentUrl ? (this.state.thumbUrl ?? undefined) : undefined}
+                            playing={this.autoplaysAnimation || (hoverOrFocus && this.shouldAutoplay)}
+                            onLoadedData={this.onImageLoad}
+                            onError={this.onImageError}
+                            onMouseEnter={this.onImageEnter}
+                            onMouseLeave={this.onImageLeave}
+                        />
+                    </span>
                 ) : (
                     <img
                         className="mx_MImageBody_thumbnail"
@@ -509,7 +537,7 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
             showPlaceholder = false;
         }
 
-        if (this.state.isAnimated && !this.autoplaysAnimation && this.labelsAnimation && !hoverOrFocus) {
+        if (this.state.isAnimated && !this.autoplaysAnimation && !this.isSticker && !hoverOrFocus) {
             gifLabel = <p className="mx_MImageBody_gifLabel">GIF</p>;
         }
 
@@ -624,44 +652,6 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
 const FORCED_IMAGE_HEIGHT = 44;
 
 class MImageReplyBodyInner extends ImageBodyBaseInner {
-    private stopWatchingAnimation?: () => void;
-
-    public componentDidMount(): void {
-        super.componentDidMount();
-        if (this.isSticker) {
-            this.stopWatchingAnimation = watchAnimationMode("Stickers.loopAnimated", () => this.forceUpdate());
-        }
-    }
-
-    public componentWillUnmount(): void {
-        super.componentWillUnmount();
-        this.stopWatchingAnimation?.();
-    }
-
-    /** Telement: a quoted sticker moves as stickers do everywhere else, by their own setting, without a GIF label. */
-    private get isSticker(): boolean {
-        return this.props.mxEvent.getType() === EventType.Sticker;
-    }
-
-    protected get autoplaysAnimation(): boolean {
-        return this.isSticker ? animationMode("Stickers.loopAnimated") === "loop" : super.autoplaysAnimation;
-    }
-
-    protected get playsAnimationOnHover(): boolean {
-        return this.isSticker ? animationMode("Stickers.loopAnimated") === "hover" : super.playsAnimationOnHover;
-    }
-
-    protected get labelsAnimation(): boolean {
-        return !this.isSticker && super.labelsAnimation;
-    }
-
-    // Telement: as in the timeline, an animated sticker's still is the first frame it carries as its thumbnail
-    protected get thumbnailIsStill(): boolean {
-        if (!this.isSticker) return super.thumbnailIsStill;
-        const content = this.props.mxEvent.getContent<ImageContent>();
-        return !!content.info && !!stickerStill(content) && isAnimatedSticker(content.info);
-    }
-
     public onClick = (ev: React.MouseEvent): void => {
         ev.preventDefault();
     };

@@ -17,6 +17,7 @@ import userEvent from "@testing-library/user-event";
 
 import {
     getMockClientWithEventEmitter,
+    getRoomContext,
     mockClientMethodsCrypto,
     mockClientMethodsDevice,
     mockClientMethodsServer,
@@ -26,6 +27,7 @@ import {
 import { RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks";
 import SettingsStore from "../../../settings/SettingsStore";
 import MStickerBody from "./MStickerBody";
+import RoomContext from "../../../contexts/RoomContext";
 import { openStickerSheetForEvent } from "../../../telement/stickers/StickerPackSheet";
 
 vi.mock("../../../telement/stickers/StickerPackSheet", () => ({ openStickerSheetForEvent: vi.fn() }));
@@ -85,13 +87,19 @@ describe("<MStickerBody/>", () => {
     // Telement: the pack preview on click says what the tooltip said, as in Telegram
     it("shows no tooltip, and opens the sticker's pack when clicked", async () => {
         fetchMock.getOnce(url, { status: 200 });
-        render(<MStickerBody {...props} mxEvent={mediaEvent} />, withClientContextRenderOptions(cli));
+        const context = getRoomContext(new Room("!room:server", cli, userId), { threadId: "$root" });
+        render(
+            <RoomContext.Provider value={context}>
+                <MStickerBody {...props} mxEvent={mediaEvent} />
+            </RoomContext.Provider>,
+            withClientContextRenderOptions(cli),
+        );
 
         await userEvent.hover(screen.getByRole("img"));
         expect(screen.queryByRole("tooltip")).toBeNull();
         await userEvent.click(screen.getByRole("button"));
 
-        expect(openStickerSheetForEvent).toHaveBeenCalledWith(cli, mediaEvent);
+        expect(openStickerSheetForEvent).toHaveBeenCalledWith(cli, mediaEvent, "$root");
     });
 
     // Telement
@@ -208,8 +216,9 @@ describe("<MStickerBody/>", () => {
                 });
                 // Its still is part of the video, which the message menu doesn't copy as a picture
                 expect(element.closest(".mx_MStickerBody_video")).not.toBeNull();
-                // Named by its text, as the video has none
+                // Named by its text, as the video has none, also in a reply quote, which has no button
                 expect(screen.getByRole("button", { name: "🥳" })).toContainElement(element);
+                expect(screen.getByRole("img", { name: "🥳" })).toContainElement(element);
                 expect(screen.queryByText("GIF")).toBeNull();
             });
 
@@ -243,7 +252,7 @@ describe("<MStickerBody/>", () => {
                 const element = await waitFor(() => video(container)!);
                 expect(element.src).toContain("/sticker");
                 expect(element.paused).toBe(true);
-                expect(screen.queryByRole("img", { name: "🥳" })).toBeNull();
+                expect(container.querySelector("img.mx_MImageBody_thumbnail")).toBeNull();
             });
         });
     });

@@ -7,22 +7,21 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, type ReactNode } from "react";
 import classNames from "classnames";
-import { type ImageContent } from "matrix-js-sdk/src/types";
 
 import { ImageBodyBaseInner } from "./MImageReplyBody";
 import { BLURHASH_FIELD } from "../../../utils/image-media";
 import IconsShowStickersSvg from "../../../../res/img/icons-show-stickers.svg";
 import { type IBodyProps } from "./IBodyProps";
 import { useMediaVisible } from "../../../hooks/useMediaVisible";
+import RoomContext from "../../../contexts/RoomContext";
 import AccessibleButton, { type ButtonEvent } from "../elements/AccessibleButton.tsx";
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
-import { isAnimatedSticker, stickerStill } from "../../../telement/stickers/stickerAnimation";
 import { stickerTimelineSize } from "../../../telement/stickers/stickerSize";
-import { animationMode, watchAnimationMode } from "../../../telement/media/animationMode";
 import { openStickerSheetForEvent } from "../../../telement/stickers/StickerPackSheet";
 
 class MStickerBodyInner extends ImageBodyBaseInner {
-    private stopWatchingAnimation?: () => void;
+    public static contextType = RoomContext;
+    declare public context: React.ContextType<typeof RoomContext>;
 
     // Telement: a sticker opens its pack's preview, as in Telegram, once the media preview setting lets it show
     protected onClick = (ev: ButtonEvent): void => {
@@ -32,31 +31,8 @@ class MStickerBodyInner extends ImageBodyBaseInner {
             return;
         }
         if (this.props.forExport) return;
-        openStickerSheetForEvent(MatrixClientPeg.safeGet(), this.props.mxEvent);
+        openStickerSheetForEvent(MatrixClientPeg.safeGet(), this.props.mxEvent, this.context.threadId);
     };
-
-    public componentDidMount(): void {
-        super.componentDidMount();
-        this.stopWatchingAnimation = watchAnimationMode("Stickers.loopAnimated", () => this.forceUpdate());
-    }
-
-    public componentWillUnmount(): void {
-        super.componentWillUnmount();
-        this.stopWatchingAnimation?.();
-    }
-
-    // Telement: animated stickers loop, play while hovered, or stay still, as the loop setting and reduced motion say
-    protected get autoplaysAnimation(): boolean {
-        return animationMode("Stickers.loopAnimated") === "loop";
-    }
-
-    protected get playsAnimationOnHover(): boolean {
-        return animationMode("Stickers.loopAnimated") === "hover";
-    }
-
-    protected get labelsAnimation(): boolean {
-        return false;
-    }
 
     // Telement: every sticker is scaled to fit Telegram's 208px box, even past the size its info gives
     protected thumbnailBox(width: number, height: number): { w: number; h: number; ratio: string } {
@@ -64,24 +40,15 @@ class MStickerBodyInner extends ImageBodyBaseInner {
         return { w, h, ratio: `${w}/${h}` };
     }
 
-    // Telement: an animated sticker's still is the first frame it carries as its thumbnail (the server's thumbnail of a
-    // small image is the animation itself)
-    protected get thumbnailIsStill(): boolean {
-        const content = this.props.mxEvent.getContent<ImageContent>();
-        return !!content.info && !!stickerStill(content) && isAnimatedSticker(content.info);
-    }
-
     // MStickerBody doesn't need a wrapping `<a href=...>`, but it does need extra padding
     // which is added by mx_MStickerBody_wrapper
     protected wrapImage(contentUrl: string, children: React.ReactNode): JSX.Element {
         const content = <> {children} </>;
-        // Telement: mx_MStickerBody_video keeps the message menu from copying a video sticker as a picture; a video has
-        // no alt text, so the button takes the sticker's body as its name
+        // Telement: mx_MStickerBody_video keeps the message menu from copying a video sticker as a picture
         const className = classNames("mx_MStickerBody_wrapper", { mx_MStickerBody_video: this.isVideoSticker });
-        const label = this.isVideoSticker ? this.props.mxEvent.getContent().body : undefined;
         if (this.props.mediaVisible) {
             return (
-                <AccessibleButton className={className} onClick={this.onClick} aria-label={label}>
+                <AccessibleButton className={className} onClick={this.onClick}>
                     {content}
                 </AccessibleButton>
             );
