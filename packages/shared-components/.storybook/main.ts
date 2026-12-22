@@ -42,7 +42,6 @@ function getAbsolutePath(value: string): any {
 function layerSharedComponentCssModules(): Plugin {
     return {
         name: "element-web-shared-components-storybook-css-layer",
-        enforce: "pre",
         transform(code, id) {
             const cssPath = normalizePath(id.split("?")[0]);
             if (!cssPath.startsWith(srcRoot) || !cssPath.endsWith(".module.css")) {
