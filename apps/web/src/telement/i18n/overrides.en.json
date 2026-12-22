@@ -491,6 +491,10 @@
         "upstream": "Rotate Right",
         "telement": "Rotate right"
     },
+    "location_sharing|error_sharing_live_location": {
+        "upstream": "An error occurred whilst sharing your live location",
+        "telement": "An error occurred while sharing your live location"
+    },
     "location_sharing|share_type_pin": {
         "upstream": "Drop a Pin",
         "telement": "Drop a pin"
@@ -684,6 +688,14 @@
     "room|status_bar|monthly_user_limit_reached_title": {
         "upstream": "Your message wasn't sent because this service has hit its Monthly Active User Limit.",
         "telement": "Your message wasn't sent because this service has hit its monthly active user limit."
+    },
+    "scalar|error_room_unknown": {
+        "upstream": "This room is not recognised.",
+        "telement": "This room is not recognized."
+    },
+    "seshat|error_initialising": {
+        "upstream": "Message search initialisation failed, check <a>your settings</a> for more information",
+        "telement": "Message search initialization failed, check <a>your settings</a> for more information"
     },
     "seshat|reset_explainer": {
         "upstream": "If you do, please note that none of your messages will be deleted, but the search experience might be degraded for a few moments whilst the index is recreated",
@@ -1052,6 +1064,30 @@
     "terms|tos": {
         "upstream": "Terms of Service",
         "telement": "Terms of service"
+    },
+    "timeline|m.room.join_rules|knock_restricted": {
+        "upstream": "%(senderDisplayName)s changed the join rule to ask to join, or join from authorised spaces.",
+        "telement": "%(senderDisplayName)s changed the join rule to ask to join, or join from authorized spaces."
+    },
+    "timeline|summary|knock_retracted": {
+        "upstream": {
+            "one": "%(oneUser)scancelled their request to join",
+            "other": "%(oneUser)scancelled their request to join %(count)s times"
+        },
+        "telement": {
+            "one": "%(oneUser)scanceled their request to join",
+            "other": "%(oneUser)scanceled their request to join %(count)s times"
+        }
+    },
+    "timeline|summary|knock_retracted_multiple": {
+        "upstream": {
+            "one": "%(severalUsers)scancelled their requests to join",
+            "other": "%(severalUsers)scancelled their requests to join %(count)s times"
+        },
+        "telement": {
+            "one": "%(severalUsers)scanceled their requests to join",
+            "other": "%(severalUsers)scanceled their requests to join %(count)s times"
+        }
     },
     "timeline|typing_indicator|more_users": {
         "upstream": {

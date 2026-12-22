@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 
 import { afterEach, describe, expect, it } from "vitest";
 import fetchMock from "@fetch-mock/vitest";
-import { get, isEqual, merge, omit, set } from "lodash";
+import { get, isEqual, merge, set } from "lodash";
 import { KEY_SEPARATOR, setMissingEntryGenerator } from "@element-hq/web-shared-components";
 import { type Translation } from "matrix-web-i18n";
 
@@ -82,17 +82,15 @@ describe("ENGLISH_OVERRIDES", () => {
         expect(problems).toEqual([]);
     });
 
-    it("spells Settings, dialogs and menus in American English, in later upstream strings too", () => {
+    it("spells every string in American English, later upstream ones too", () => {
         const british =
             /\w*(?:behaviour|cancell(?:ed|ing)|colour|favourite|whilst|(?:author|final|initial|maxim|minim|organ|recogn)is(?:e|ing|ation))\w*/gi;
         const english = merge({}, upstreamEnglish) as Record<string, unknown>;
         for (const [key, { telement }] of Object.entries(ENGLISH_OVERRIDES))
             set(english, key.split(KEY_SEPARATOR), telement);
 
-        // Notices in a chat, search and live location, and answers to the integration manager keep upstream's spelling
-        const checked = omit(english, ["location_sharing", "scalar", "seshat", "timeline"]);
         expect(
-            JSON.stringify(checked)
+            JSON.stringify(english)
                 .replace(/"[^"]*":/g, "")
                 .match(british),
         ).toBeNull();
