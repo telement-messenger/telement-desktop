@@ -125,6 +125,7 @@ describe("RoomListItemViewModel", () => {
 
     afterEach(() => {
         viewModel?.dispose();
+        vi.useRealTimers();
         vi.restoreAllMocks();
     });
 
@@ -384,6 +385,10 @@ describe("RoomListItemViewModel", () => {
                 ],
                 { addToState: false },
             );
+        const emitReceiptOf = (userId: string): void => {
+            const content = { $read: { "m.read": { [userId]: { ts: 1 } } } };
+            room.emit(RoomEvent.Receipt, new MatrixEvent({ type: "m.receipt", content }), room);
+        };
         const emitDecrypted = (roomId: string): void => {
             matrixClient.emit(MatrixEventEvent.Decrypted, new MatrixEvent({ room_id: roomId }));
         };
@@ -394,7 +399,7 @@ describe("RoomListItemViewModel", () => {
         it.each([
             ["a message arrives", addMessage],
             ["a message is redacted", (): void => emitOnRoom(RoomEvent.Redaction)],
-            ["a read receipt arrives", (): void => emitOnRoom(RoomEvent.Receipt)],
+            ["the user reads it elsewhere", (): void => emitReceiptOf(matrixClient.getSafeUserId())],
             ["the room is marked as unread", (): void => emitOnRoom(RoomEvent.AccountData)],
             ["a message is decrypted", (): void => emitDecrypted(room.roomId)],
             ["the user's push rules change", (): void => emitAccountData(EventType.PushRules)],
@@ -407,6 +412,33 @@ describe("RoomListItemViewModel", () => {
             await emit();
 
             expect(viewModel.getSnapshot().notification.count).toBe(2);
+        });
+
+        it("should recount once at first and once more after a burst of messages, which each come with a receipt", async () => {
+            mute();
+            viewModel = new RoomListItemViewModel({ room, client: matrixClient });
+            await flushPromises();
+            vi.useFakeTimers();
+            vi.mocked(countUnreadMessages).mockClear();
+
+            for (let i = 0; i < 20; i++) {
+                emitOnRoom(RoomEvent.Redaction);
+                emitReceiptOf("@alice:server");
+            }
+            expect(countUnreadMessages).toHaveBeenCalledTimes(1);
+            vi.runAllTimers();
+
+            expect(countUnreadMessages).toHaveBeenCalledTimes(2);
+        });
+
+        it("should not recount when someone else reads the room", () => {
+            mute();
+            viewModel = new RoomListItemViewModel({ room, client: matrixClient });
+            vi.mocked(countUnreadMessages).mockClear();
+
+            emitReceiptOf("@alice:server");
+
+            expect(countUnreadMessages).not.toHaveBeenCalled();
         });
 
         it("should not recount when a message of another room is decrypted", () => {
@@ -669,10 +701,6 @@ describe("RoomListItemViewModel", () => {
 
         beforeEach(() => {
             vi.useFakeTimers({ now: NOW });
-        });
-
-        afterEach(() => {
-            vi.useRealTimers();
         });
 
         it("should show when the room was last active, as the recency sort sees it", () => {

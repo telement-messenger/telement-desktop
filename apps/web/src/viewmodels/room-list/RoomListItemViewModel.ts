@@ -23,6 +23,7 @@ import {
 } from "matrix-js-sdk/src/matrix";
 import { CallType } from "matrix-js-sdk/src/webrtc/call";
 import { logger } from "matrix-js-sdk/src/logger";
+import { throttle } from "lodash";
 
 import type { Room, MatrixClient, MatrixEvent, RoomMember, ClientEventHandlerMap } from "matrix-js-sdk/src/matrix";
 import type { RoomNotificationState } from "../../stores/notifications/RoomNotificationState";
@@ -44,6 +45,7 @@ import { CallStore, CallStoreEvent } from "../../stores/CallStore";
 import { clearRoomNotification, getMarkedUnreadState, setMarkedUnreadState } from "../../utils/notifications";
 import { tagRoom } from "../../utils/room/tagRoom";
 import { keepIfSame } from "../../utils/keepIfSame";
+import { readReceiptChangeIsFor } from "../../utils/read-receipts";
 import dispatcher from "../../dispatcher/dispatcher";
 import { Action } from "../../dispatcher/actions";
 import type { ViewRoomPayload } from "../../dispatcher/payloads/ViewRoomPayload";
@@ -130,8 +132,9 @@ export class RoomListItemViewModel
         // rules, which both change without a notification state update
         this.disposables.trackListener(props.room, RoomEvent.Timeline, this.onMutedRoomChanged);
         this.disposables.trackListener(props.room, RoomEvent.Redaction, this.onMutedRoomChanged);
-        this.disposables.trackListener(props.room, RoomEvent.Receipt, this.onMutedRoomChanged);
+        this.disposables.trackListener(props.room, RoomEvent.Receipt, this.onReceipt as (...args: unknown[]) => void);
         this.disposables.trackListener(props.room, RoomEvent.AccountData, this.onMutedRoomChanged);
+        this.disposables.track(() => this.onMutedRoomChanged.cancel());
         // An event can move the room's last activity without changing its preview or notifications
         this.disposables.trackListener(props.room, RoomEvent.Timeline, this.onTimeline as (...args: unknown[]) => void);
         props.client.on(MatrixEventEvent.Decrypted, this.onEventDecrypted);
@@ -236,8 +239,14 @@ export class RoomListItemViewModel
         this.updateItem();
     };
 
-    private onMutedRoomChanged = (): void => {
+    /** Throttled, as it goes through every unread message, and a sync can bring many events at once. */
+    private onMutedRoomChanged = throttle((): void => {
         if (this.snapshot.current.notification.muted) this.updateItem();
+    }, 250);
+
+    /** Only the user's own receipt changes what is unread, and every message comes with one of its sender's. */
+    private onReceipt = (event: MatrixEvent): void => {
+        if (readReceiptChangeIsFor(event, this.props.client)) this.onMutedRoomChanged();
     };
 
     private onEventDecrypted = (event: MatrixEvent): void => {

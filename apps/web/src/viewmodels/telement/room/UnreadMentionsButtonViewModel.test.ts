@@ -8,12 +8,12 @@ Please see LICENSE files in the repository root for full details.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MatrixEvent, MatrixEventEvent, type Room, RoomEvent, TypedEventEmitter } from "matrix-js-sdk/src/matrix";
 
-import dispatcher from "../../../dispatcher/dispatcher";
-import { Action } from "../../../dispatcher/actions";
 import { findUnreadMentions } from "../../../telement/room/findUnreadMentions";
+import { highlightEvent } from "../../../utils/EventUtils";
 import { UnreadMentionsButtonViewModel } from "./UnreadMentionsButtonViewModel";
 
 vi.mock("../../../telement/room/findUnreadMentions", () => ({ findUnreadMentions: vi.fn() }));
+vi.mock("../../../utils/EventUtils", () => ({ highlightEvent: vi.fn() }));
 
 describe("UnreadMentionsButtonViewModel", () => {
     const roomId = "!room:server.org";
@@ -24,25 +24,29 @@ describe("UnreadMentionsButtonViewModel", () => {
     let vm: UnreadMentionsButtonViewModel;
 
     beforeEach(() => {
-        client = new TypedEventEmitter();
+        client = Object.assign(new TypedEventEmitter(), { getUserId: () => "@me:server.org" }) as typeof client;
         room = Object.assign(new TypedEventEmitter(), { roomId, client }) as unknown as typeof client & Room;
         vi.mocked(findUnreadMentions).mockReturnValue([event("$first"), event("$second"), event("$third")]);
-        vi.spyOn(dispatcher, "dispatch").mockImplementation(() => {});
+        vi.mocked(highlightEvent).mockClear();
         vm = new UnreadMentionsButtonViewModel({ room });
     });
 
     afterEach(() => {
         vm.dispose();
+        vi.useRealTimers();
         vi.restoreAllMocks();
     });
 
-    const jumpedTo = (): string[] => vi.mocked(dispatcher.dispatch).mock.calls.map(([payload]) => payload.event_id);
+    const emitReceiptOf = (userId: string): void => {
+        room.emit(RoomEvent.Receipt, { getContent: () => ({ $read: { "m.read": { [userId]: {} } } }) });
+    };
+    const jumpedTo = (): string[] => vi.mocked(highlightEvent).mock.calls.map(([, eventId]) => eventId);
 
     it("counts the room's unread mentions", () => {
         expect(vm.getSnapshot().count).toBe(3);
     });
 
-    it.each([RoomEvent.Timeline, RoomEvent.TimelineReset, RoomEvent.Receipt, RoomEvent.Redaction])(
+    it.each([RoomEvent.Timeline, RoomEvent.TimelineReset, RoomEvent.Redaction])(
         "counts them again on %s",
         (roomEvent) => {
             vi.mocked(findUnreadMentions).mockReturnValue([event("$third")]);
@@ -51,6 +55,28 @@ describe("UnreadMentionsButtonViewModel", () => {
             expect(vm.getSnapshot().count).toBe(1);
         },
     );
+
+    it("counts them again when the user reads some, not when someone else does", () => {
+        vi.mocked(findUnreadMentions).mockReturnValue([]);
+        emitReceiptOf("@bob:server.org");
+
+        expect(vm.getSnapshot().count).toBe(3);
+
+        emitReceiptOf("@me:server.org");
+
+        expect(vm.getSnapshot().count).toBe(0);
+    });
+
+    it("counts them once at first and once more after a burst of messages", () => {
+        vi.useFakeTimers();
+        vi.mocked(findUnreadMentions).mockClear();
+
+        for (let i = 0; i < 20; i++) room.emit(RoomEvent.Timeline);
+        expect(findUnreadMentions).toHaveBeenCalledTimes(1);
+        vi.runAllTimers();
+
+        expect(findUnreadMentions).toHaveBeenCalledTimes(2);
+    });
 
     it("counts them again when a message of the room is decrypted, and only then", () => {
         vi.mocked(findUnreadMentions).mockReturnValue([]);
@@ -70,20 +96,14 @@ describe("UnreadMentionsButtonViewModel", () => {
         vm.onClick();
 
         expect(jumpedTo()).toEqual(["$first", "$second", "$third", "$first"]);
-        expect(dispatcher.dispatch).toHaveBeenCalledWith({
-            action: Action.ViewRoom,
-            room_id: roomId,
-            event_id: "$first",
-            highlighted: true,
-            scroll_into_view: true,
-        });
+        expect(highlightEvent).toHaveBeenCalledWith(roomId, "$first");
     });
 
     it("goes on from the oldest still unread once the one it jumped to is read", () => {
         vm.onClick();
         vm.onClick();
         vi.mocked(findUnreadMentions).mockReturnValue([event("$third")]);
-        room.emit(RoomEvent.Receipt);
+        emitReceiptOf("@me:server.org");
         vm.onClick();
 
         expect(jumpedTo()).toEqual(["$first", "$second", "$third"]);
@@ -91,10 +111,10 @@ describe("UnreadMentionsButtonViewModel", () => {
 
     it("does nothing without unread mentions", () => {
         vi.mocked(findUnreadMentions).mockReturnValue([]);
-        room.emit(RoomEvent.Receipt);
+        emitReceiptOf("@me:server.org");
         vm.onClick();
 
-        expect(dispatcher.dispatch).not.toHaveBeenCalled();
+        expect(highlightEvent).not.toHaveBeenCalled();
     });
 
     it("stops listening when disposed", () => {

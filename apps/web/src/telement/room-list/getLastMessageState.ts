@@ -31,6 +31,11 @@ export function getLastMessageState(
             return "sending";
     }
 
-    const readByOthers = room.getUsersReadUpTo(event).some((reader) => reader !== userId);
+    // A receipt moves on as its reader reads, also to later events the chat list doesn't show, such as someone joining
+    const events = room.getLiveTimeline().getEvents();
+    const index = events.lastIndexOf(event);
+    const readByOthers = (index < 0 ? [event] : events.slice(index)).some((later) =>
+        room.getUsersReadUpTo(later).some((reader) => reader !== userId),
+    );
     return readByOthers ? "read" : "sent";
 }
