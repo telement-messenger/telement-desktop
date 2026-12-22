@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 // @vitest-environment happy-dom
 
 import React from "react";
-import { render, screen, waitFor, within } from "test-utils-rtl";
+import { act, render, screen, waitFor, within } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MatrixClient, type MatrixEvent, type Room, RoomMember } from "matrix-js-sdk/src/matrix";
@@ -96,6 +96,36 @@ describe("ReplyPreview", () => {
         rerender(inRoom(other));
 
         expect(within(status).getByText("Reply to Alice")).not.toBe(first);
+    });
+
+    it("tells screen readers that Ctrl/Cmd+Down ended the reply, in the room's composer only", () => {
+        const inRoom = (replyToEvent?: MatrixEvent): React.ReactElement => (
+            <MatrixClientContext.Provider value={cli}>
+                <ScopedRoomContextProvider {...getRoomContext(room, {})}>
+                    <ReplyPreview replyToEvent={replyToEvent} />
+                </ScopedRoomContextProvider>
+            </MatrixClientContext.Provider>
+        );
+        const { rerender } = render(inRoom(mkReplyTarget("Alice")));
+        const status = screen.getByRole("status");
+        const stopReplying = (payload: object): void => {
+            act(() => dis.dispatch({ action: "reply_to_event", event: null, ...payload }, true));
+            rerender(inRoom());
+        };
+
+        stopReplying({ context: TimelineRenderingType.Room });
+        expect(status).toBeEmptyDOMElement();
+
+        stopReplying({ context: TimelineRenderingType.Thread, fromWalk: true });
+        expect(status).toBeEmptyDOMElement();
+
+        stopReplying({ context: TimelineRenderingType.Room, fromWalk: true });
+        expect(status).toHaveTextContent("Reply canceled");
+
+        rerender(inRoom(mkReplyTarget("Alice")));
+        expect(status).toHaveTextContent("Reply to Alice");
+        stopReplying({ context: TimelineRenderingType.Room });
+        expect(status).toBeEmptyDOMElement();
     });
 
     it("keeps the title and the cancel button when the message can't be drawn", () => {

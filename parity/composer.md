@@ -96,9 +96,9 @@ Everything below a chat's timeline: the composer's layout and text field, the re
 - A 2px quote line in the sender's color runs along title and excerpt, 12px from the title and in line with the paperclip's glyph (13px from the bar's start). Forced colors keep it. In right-to-left text it is on the right and the cancel button on the left.
 - Cancel: a 20px × in a round 28px target at the title row's end, labeled "Cancel reply"; gray, primary with the gray fill on hover and focus. Escape in the composer cancels the reply too (TL-CMP-018).
 - The bar is at most half the window's height, then scrolls.
-- Screen readers hear `Reply to <name>` whenever another message is chosen, as TL-CMP-005 does with the focus in the composer.
+- Screen readers hear `Reply to <name>` whenever another message is chosen, and "Reply canceled" when the walk ends the reply (TL-CMP-005), which both happen with the focus in the composer. Sending the reply or canceling it another way says nothing.
 
-**Data and interop:** None. The reply itself is `m.relates_to.m.in_reply_to` on the message sent (TL-TML-034). Strings `telement|composer|reply_to` ("Reply to %(name)s"), `telement|composer|cancel_reply`.
+**Data and interop:** None. The reply itself is `m.relates_to.m.in_reply_to` on the message sent (TL-TML-034). Strings `telement|composer|reply_to` ("Reply to %(name)s"), `telement|composer|cancel_reply`, `telement|composer|reply_canceled`.
 
 **Settings:** None.
 
@@ -167,7 +167,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 
 - Only in the room's own plain composer (not a thread's or the rich text lab's), and only while it is empty or still has a target chosen with these keys. Otherwise the keys move the caret. The other platform's modifier is left alone.
 - Candidates are the loaded timeline's visible messages that can be acted on. Edits, poll ends and other hidden events, and removed messages, are skipped.
-- Up starts at the newest message when there is no reply, or when the replied message isn't loaded, then moves to older ones and stops at the oldest loaded. Down moves to newer ones; past the newest it stops replying. Down with no reply does nothing.
+- Up starts at the newest message when there is no reply, or when the replied message isn't loaded, then moves to older ones and stops at the oldest loaded. Down moves to newer ones; past the newest it stops replying, and screen readers hear "Reply canceled". Down with no reply does nothing.
 - The chosen message becomes the composer's reply (TL-CMP-003), scrolls into view if needed and shows the selection band (TL-TML-023). Focus stays in the composer.
 - The walk ends when the reply is sent, cancelled or replaced another way.
 - Settings > Keyboard lists them under Composer as "Reply to the previous message" (Ctrl+↑, ⌘↑ on macOS) and "Reply to the next message" (Ctrl+↓, ⌘↓).

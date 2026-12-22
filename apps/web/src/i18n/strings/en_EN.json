@@ -3138,6 +3138,7 @@
             "recording_stopped": "Recording stopped at %(time)s",
             "recording_video": "Recording a video message, %(time)s",
             "recording_voice": "Recording a voice message, %(time)s",
+            "reply_canceled": "Reply canceled",
             "reply_to": "Reply to %(name)s",
             "send_video_message": "Send video message",
             "slide_to_cancel": "Slide to cancel",

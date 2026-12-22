@@ -530,7 +530,10 @@ describe("RoomView", () => {
             };
             const replies: unknown[] = [];
             vi.spyOn(defaultDispatcher, "dispatch").mockImplementation((payload) => {
-                if (payload.action === "reply_to_event") replies.push(payload.event);
+                if (payload.action !== "reply_to_event") return;
+                // The reply preview tells screen readers of a reply that ended only when the keys ended it
+                expect(payload.fromWalk).toBe(true);
+                replies.push(payload.event);
             });
             const walk = async (direction: "previous" | "next"): Promise<void> => {
                 await act(() =>

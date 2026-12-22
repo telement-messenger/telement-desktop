@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { useEffect, type JSX } from "react";
+import React, { useEffect, useState, type JSX } from "react";
 import classNames from "classnames";
 import { type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
@@ -20,6 +20,7 @@ import AccessibleButton from "../elements/AccessibleButton";
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 import { ReplyTileViewModel } from "../../../viewmodels/room/timeline/event-tile/ReplyTileViewModel";
 import { useUserStatus } from "../../../hooks/useUserStatus";
+import { useDispatcher } from "../../../hooks/useDispatcher";
 import { getUserNameColorClass } from "../../../utils/FormattingUtils";
 import { getSenderName } from "../../../utils/event/getSenderName";
 import { EventTileErrorBoundary } from "./EventTile";
@@ -67,6 +68,36 @@ function ReplyTile({ mxEvent, permalinkCreator }: ReplyTileProps): JSX.Element {
     return <ReplyTileView vm={vm} excerpt />;
 }
 
+interface ReplyStatusProps {
+    replyToEvent?: MatrixEvent;
+    context: TimelineRenderingType;
+}
+
+/**
+ * Telement: tells screen readers which message Ctrl/Cmd+Up and Down chose, and that going past the newest one ended the
+ * reply. Always there, as they read only what changes in it, and keyed, as they'd skip a second message of the same
+ * sender.
+ */
+function ReplyStatus({ replyToEvent, context }: ReplyStatusProps): JSX.Element {
+    const [walkEnded, setWalkEnded] = useState(false);
+    useDispatcher(dis, (payload) => {
+        if (payload.action !== "reply_to_event" || payload.context !== context) return;
+        setWalkEnded(!!payload.fromWalk && !payload.event);
+    });
+
+    return (
+        <span className="mx_ReplyPreview_status" role="status">
+            {replyToEvent ? (
+                <span key={replyToEvent.getId()}>
+                    {_t("telement|composer|reply_to", { name: getSenderName(replyToEvent) })}
+                </span>
+            ) : (
+                walkEnded && <span>{_t("telement|composer|reply_canceled")}</span>
+            )}
+        </span>
+    );
+}
+
 export default class ReplyPreview extends React.Component<IProps> {
     public static contextType = RoomContext;
     declare public context: React.ContextType<typeof RoomContext>;
@@ -75,15 +106,7 @@ export default class ReplyPreview extends React.Component<IProps> {
         const { replyToEvent } = this.props;
         return (
             <>
-                {/* Telement: tells screen readers which message Ctrl/Cmd+Up and Down chose. Always here, as they read
-                    only what changes in it, and keyed, as they'd skip a second message of the same sender. */}
-                <span className="mx_ReplyPreview_status" role="status">
-                    {replyToEvent && (
-                        <span key={replyToEvent.getId()}>
-                            {_t("telement|composer|reply_to", { name: getSenderName(replyToEvent) })}
-                        </span>
-                    )}
-                </span>
+                <ReplyStatus replyToEvent={replyToEvent} context={this.context.timelineRenderingType} />
                 {replyToEvent && this.renderPreview(replyToEvent)}
             </>
         );

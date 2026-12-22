@@ -2182,7 +2182,12 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         const target = findReplyTarget(events, this.state.replyToEvent?.getId(), direction);
         if (target === undefined) return;
 
-        defaultDispatcher.dispatch({ action: "reply_to_event", event: target, context: TimelineRenderingType.Room });
+        defaultDispatcher.dispatch({
+            action: "reply_to_event",
+            event: target,
+            context: TimelineRenderingType.Room,
+            fromWalk: true,
+        });
         this.setState({ keyboardReplyEventId: target?.getId() });
         if (target) this.messagePanel?.scrollToEventIfNeeded(target.getId()!);
     }
