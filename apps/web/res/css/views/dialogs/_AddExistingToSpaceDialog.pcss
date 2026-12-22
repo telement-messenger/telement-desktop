@@ -196,11 +196,31 @@ Please see LICENSE files in the repository root for full details.
 /* Telement: the Forward dialog's 52px row: the 36px avatar 8px from its start, top and bottom, the checkbox as far from
    its end, and the one hover fill, which a row also gets while the keyboard has its focus */
 .mx_AddExistingToSpace_entry {
-    display: flex;
-    align-items: center;
-    gap: var(--cpd-space-3x);
+    position: relative;
+    isolation: isolate;
     padding: var(--cpd-space-2x);
     border-radius: var(--tl-radius-row);
+
+    &,
+    > label {
+        display: flex;
+        align-items: center;
+        gap: var(--cpd-space-3x);
+    }
+
+    > label {
+        flex: 1;
+        min-width: 0;
+
+        /* The label's click area, behind the row's content: the whole row, its padding and the gaps around the
+           checkbox included */
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+        }
+    }
 
     &:hover,
     &:has(:focus-visible) {
@@ -211,6 +231,11 @@ Please see LICENSE files in the repository root for full details.
        before that column doesn't push the checkbox off the row's end */
     form > div > div:last-child:empty {
         display: none;
+    }
+
+    /* And the checkbox's own box, as tall as a line of text, would take the clicks right above and below it */
+    form > div > div:first-child {
+        block-size: auto;
     }
 
     .mx_AddExistingToSpace_entry_name {

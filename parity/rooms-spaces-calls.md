@@ -478,7 +478,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
     - Titled "New message". 640px wide; as tall as its content up to 600px, fixed at 600px while it lists suggestions or shows the invites' progress.
     - Suggestions are the same rows, without dividers; section headers 13px semibold secondary; addresses drawn as typed. The Go button stays beside the editor's first row as the picked people wrap.
     - Inviting people to a room uses the same rows.
-- Add existing rooms (to a space): the same rows under a 19.5px heading line, ending in the shared footer (TL-FND-037) with its prompt at the start and "Add" as a text button, disabled until a room is chosen. Sticker pack rooms are left out.
+- Add existing rooms (to a space): the same rows under a 19.5px heading line, ending in the shared footer (TL-FND-037) with its prompt at the start and "Add" as a text button, disabled until a room is chosen. A click anywhere on a row, or on one of Leave space's (TL-ROM-017), ticks or unticks its checkbox. Sticker pack rooms are left out.
 
 **Data and interop:** Upstream: forwarding sends the message's content again as a new event in the chosen room, without `m.relates_to` and with `m.mentions` computed again from its text, so without the forwarding user or a quoted sender; the sharer's own location, static or a live one's position, becomes an `m.pin` without its description; New message creates a DM (`m.direct` account data) or reuses one; invites are `m.room.member` with `membership: "invite"`.
 

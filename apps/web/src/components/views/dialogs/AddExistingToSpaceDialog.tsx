@@ -55,15 +55,20 @@ export const Entry: React.FC<{
     onChange?(this: void, value: boolean): void;
 }> = ({ room, checked, onChange }) => {
     const id = useId();
+    const checkboxId = useId();
     return (
         <li id={id} className="mx_AddExistingToSpace_entry" aria-label={room.name}>
-            {room?.isSpaceRoom() ? (
-                <RoomAvatar room={room} size="36px" />
-            ) : (
-                <DecoratedRoomAvatar room={room} size="36px" />
-            )}
-            <span className="mx_AddExistingToSpace_entry_name">{room.name}</span>
+            {/* Telement: the checkbox's label, which takes a click anywhere on the row */}
+            <label htmlFor={checkboxId}>
+                {room?.isSpaceRoom() ? (
+                    <RoomAvatar room={room} size="36px" />
+                ) : (
+                    <DecoratedRoomAvatar room={room} size="36px" />
+                )}
+                <span className="mx_AddExistingToSpace_entry_name">{room.name}</span>
+            </label>
             <StyledCheckbox
+                id={checkboxId}
                 aria-labelledby={id}
                 onChange={onChange ? (e) => onChange(e.currentTarget.checked) : undefined}
                 checked={checked}

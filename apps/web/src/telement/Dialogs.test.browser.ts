@@ -177,6 +177,8 @@ function renderDialog(
 
 /** The class of Compound's form (Root), which the test's stylesheet lays out as Compound does. */
 const COMPOUND_FORM = "compoundFormRoot";
+/** The class of the box that Compound's inline field puts its control in, as tall as a line of text. */
+const COMPOUND_CONTROL = "compoundInlineFieldControl";
 
 interface FooterButton {
     label: string;
@@ -245,10 +247,11 @@ describe("Dialogs", () => {
             @layer compound-tokens {
                 ${compoundBase} ${compoundSemantic} ${compoundLightTheme} ${compoundLightSemantic} ${focusRing}
             }
-            /* Compound's pill radius and its form (Root), a column of its fields 20px apart */
+            /* Compound's pill radius, its form (Root), a column of its fields 20px apart, and an inline field's control */
             @layer compound-web {
                 :root { --cpd-radius-pill-effect: 9999px; }
                 .${COMPOUND_FORM} { display: flex; flex-direction: column; gap: var(--cpd-space-5x); }
+                .${COMPOUND_CONTROL} { display: flex; align-items: center; block-size: 24px; }
             }
             @layer shared-components { ${telementTokens} ${dialogFooterStyles} }
             @layer app-web {
@@ -1214,20 +1217,22 @@ describe("Dialogs", () => {
 
     describe("add existing rooms", () => {
         /**
-         * AddExistingToSpaceDialog's list of rooms, each row an Entry with its avatar, name and checkbox. StyledCheckbox
-         * puts the checkbox in Compound's inline field, a row with a 12px gap before its label's column, which a
-         * checkbox without a label leaves empty.
+         * AddExistingToSpaceDialog's list of rooms, each row an Entry with its avatar and name as the label of its
+         * checkbox. StyledCheckbox puts the checkbox in Compound's inline field, a row with a 12px gap before its label's
+         * column, which a checkbox without a label leaves empty.
          */
         function renderAddExisting(): void {
             const rows = ["Project 10", "Project 05"]
                 .map(
                     (name) => `
                         <li class="mx_AddExistingToSpace_entry" data-testid="row">
-                            <span class="mx_DecoratedRoomAvatar"><span class="mx_BaseAvatar" style="display: block; width: 36px; height: 36px" data-testid="avatar"></span></span>
-                            <span class="mx_AddExistingToSpace_entry_name">${name}</span>
+                            <label for="${name}">
+                                <span class="mx_DecoratedRoomAvatar"><span class="mx_BaseAvatar" style="display: block; width: 36px; height: 36px" data-testid="avatar" tabindex="0"></span></span>
+                                <span class="mx_AddExistingToSpace_entry_name">${name}</span>
+                            </label>
                             <form>
                                 <div style="display: flex; gap: 12px">
-                                    <div><span style="display: block; width: 20px; height: 20px" data-testid="checkbox"></span></div>
+                                    <div class="${COMPOUND_CONTROL}"><input type="checkbox" id="${name}" style="display: block; width: 20px; height: 20px; margin: 0" data-testid="checkbox"></div>
                                     <div style="flex: 1"></div>
                                 </div>
                             </form>
@@ -1262,6 +1267,27 @@ describe("Dialogs", () => {
             expect(box("[data-testid=avatar]").left - body.left).toBe(24);
             expect(body.right - box("[data-testid=checkbox]").right).toBe(24);
             expect(box("[data-testid=heading]").left - body.left).toBe(24);
+        });
+
+        it("toggles a room with a click anywhere on its row, its edges and the space around the checkbox too", async () => {
+            renderAddExisting();
+            const row = get("[data-testid=row]");
+            const checkbox = get<HTMLInputElement>("[data-testid=checkbox]");
+            const { width, height } = row.getBoundingClientRect();
+
+            for (const position of [
+                { x: 1, y: height / 2 },
+                { x: width / 2, y: 1 },
+                { x: width - 1, y: height / 2 },
+                { x: 26, y: height / 2 },
+                { x: width - 18, y: height - 2 },
+                { x: width - 18, y: height / 2 + 11 },
+                { x: width - 18, y: height / 2 },
+            ]) {
+                const checked = checkbox.checked;
+                await userEvent.click(row, { position });
+                expect(checkbox.checked).toBe(!checked);
+            }
         });
 
         it("highlights a hovered row on an 8px plate reaching 8px past the content edge", async () => {

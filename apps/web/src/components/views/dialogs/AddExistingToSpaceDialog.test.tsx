@@ -50,6 +50,19 @@ describe("<AddExistingToSpaceDialog />", () => {
         expect(add).toBeEnabled();
     });
 
+    it("toggles a room with a click on its name, whose checkbox keeps the name alone as its own", () => {
+        const client = stubClient();
+        vi.mocked(client.getVisibleRooms).mockReturnValue([mkRoom(client, "!room2:example.com")]);
+        renderAddExistingToSpaceDialog(client);
+        const checkbox = screen.getByRole("checkbox", { name: "!room2:example.com" });
+
+        fireEvent.click(screen.getByText("!room2:example.com"));
+        expect(checkbox).toBeChecked();
+
+        fireEvent.click(screen.getByText("!room2:example.com"));
+        expect(checkbox).not.toBeChecked();
+    });
+
     it("should show 'no results' if appropriate", () => {
         const client = stubClient();
         const { getByText } = renderAddExistingToSpaceDialog(client);
