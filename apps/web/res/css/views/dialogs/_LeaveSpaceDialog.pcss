@@ -25,6 +25,9 @@ Please see LICENSE files in the repository root for full details.
                 flex-grow: 1;
 
                 @mixin dialogScrollArea;
+                /* As far past the content's edges as the highlight of the rooms' rows */
+                margin-inline: calc(-1 * var(--cpd-space-2x));
+                padding-inline: var(--cpd-space-2x);
                 /* 16px under the title together with the header's 8px margin, which this column doesn't collapse
                    into its own */
                 margin-block: var(--cpd-space-2x) 0;

@@ -44,32 +44,6 @@ Please see LICENSE files in the repository root for full details.
             margin-inline: calc(-1 * var(--cpd-space-2x));
         }
 
-        /* Telement: the Forward dialog's 52px row: the 36px avatar 8px from its start, top and bottom, the checkbox
-           as far from its end, and the one hover fill, which a row also gets while the keyboard has its focus */
-        .mx_AddExistingToSpace_entry {
-            align-items: center;
-            gap: var(--cpd-space-3x);
-            margin-top: 0;
-            padding: var(--cpd-space-2x);
-            border-radius: var(--tl-radius-row);
-
-            &:hover,
-            &:has(:focus-visible) {
-                background-color: var(--cpd-color-bg-action-secondary-hovered);
-            }
-
-            .mx_DecoratedRoomAvatar,
-            .mx_AddExistingToSpace_entry_name {
-                margin-right: 0;
-            }
-
-            /* The checkbox has no label, so Compound's inline field leaves its label's column empty: without it, the
-               12px gap before that column doesn't push the checkbox off the row's end */
-            form > div > div:last-child:empty {
-                display: none;
-            }
-        }
-
         /* provides space for scrollbar so that checkbox and scrollbar do not collide */
         &:not(:first-child) {
             margin-top: 24px;
@@ -116,21 +90,17 @@ Please see LICENSE files in the repository root for full details.
             }
         }
 
-        .mx_AddExistingToSpace_error {
+        .mx_AddExistingToSpaceDialog_error {
             padding-left: 12px;
 
-            > img {
-                align-self: center;
-            }
-
-            .mx_AddExistingToSpace_errorHeading {
+            .mx_AddExistingToSpaceDialog_errorHeading {
                 font-weight: var(--cpd-font-weight-semibold);
                 font-size: $font-15px;
                 line-height: $font-18px;
                 color: $alert;
             }
 
-            .mx_AddExistingToSpace_errorCaption {
+            .mx_AddExistingToSpaceDialog_errorCaption {
                 margin-top: 4px;
                 font: var(--cpd-font-body-sm-regular);
                 color: $primary-content;
@@ -223,28 +193,31 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
+/* Telement: the Forward dialog's 52px row: the 36px avatar 8px from its start, top and bottom, the checkbox as far from
+   its end, and the one hover fill, which a row also gets while the keyboard has its focus */
 .mx_AddExistingToSpace_entry {
     display: flex;
-    margin-top: 12px;
+    align-items: center;
+    gap: var(--cpd-space-3x);
+    padding: var(--cpd-space-2x);
+    border-radius: var(--tl-radius-row);
 
-    form {
-        /* Align checkboxes. */
-        margin-top: auto;
-        margin-bottom: auto;
+    &:hover,
+    &:has(:focus-visible) {
+        background-color: var(--cpd-color-bg-action-secondary-hovered);
     }
 
-    /* we can't target .mx_BaseAvatar here as it'll break the decorated avatar styling */
-    .mx_DecoratedRoomAvatar {
-        margin-right: 12px;
+    /* The checkbox has no label, so Compound's inline field leaves its label's column empty: without it, the 12px gap
+       before that column doesn't push the checkbox off the row's end */
+    form > div > div:last-child:empty {
+        display: none;
     }
 
     .mx_AddExistingToSpace_entry_name {
         font-size: $font-15px;
-        line-height: 30px;
         flex-grow: 1;
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
-        margin-right: 12px;
     }
 }

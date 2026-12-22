@@ -20,8 +20,15 @@ Please see LICENSE files in the repository root for full details.
         flex-grow: 0;
     }
 
+    /* Telement: the rows' highlight 8px outside the dialog's content edge, their content on it, as in Add existing
+       rooms (_AddExistingToSpaceDialog.pcss) */
+    .mx_AutoHideScrollbar {
+        margin-inline: calc(-1 * var(--cpd-space-2x));
+    }
+
     .mx_SpaceChildrenPicker_noResults {
         display: block;
         margin-top: 24px;
+        margin-inline: var(--cpd-space-2x);
     }
 }

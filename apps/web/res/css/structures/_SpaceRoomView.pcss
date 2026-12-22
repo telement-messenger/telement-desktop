@@ -60,10 +60,6 @@ Please see LICENSE files in the repository root for full details.
 
         .mx_Field {
             max-width: var(--innerWidth);
-
-            & + .mx_Field {
-                margin-top: 28px;
-            }
         }
 
         .mx_SpaceRoomView_errorText {
@@ -141,37 +137,33 @@ Please see LICENSE files in the repository root for full details.
                     @mixin forcedColorsOutline;
                 }
 
-                .mx_SpaceRoomView_landing_inviteButton,
-                .mx_SpaceRoomView_landing_settingsButton {
-                    position: relative;
-
-                    svg {
-                        position: absolute;
-                    }
-                }
-
                 .mx_SpaceRoomView_landing_inviteButton {
-                    padding: 4px 18px 4px 40px;
-                    height: min-content;
+                    gap: var(--cpd-space-2x);
 
                     svg {
-                        left: 8px;
-                        height: 16px;
-                        width: 16px;
-                        color: var(--cpd-color-icon-on-solid-primary);
+                        height: 20px;
+                        width: 20px;
                     }
                 }
 
+                /* Telement: a 36px icon button, as in the headers */
                 .mx_SpaceRoomView_landing_settingsButton {
-                    width: 24px;
-                    height: 24px;
+                    padding: calc((var(--tl-control-size) - 24px) / 2);
+                    border-radius: var(--tl-radius-control);
+
+                    &:hover {
+                        background-color: var(--cpd-color-bg-subtle-primary);
+                    }
+
+                    &:active {
+                        background-color: var(--tl-color-bg-subtle-pressed);
+                    }
 
                     svg {
-                        left: 0;
-                        top: 0;
+                        display: block;
                         height: 24px;
                         width: 24px;
-                        color: $tertiary-content;
+                        color: var(--cpd-color-icon-secondary);
                     }
                 }
             }
@@ -193,29 +185,14 @@ Please see LICENSE files in the repository root for full details.
 
     .mx_SpaceRoomView_inviteTeammates {
         .mx_SpaceRoomView_inviteTeammates_buttons {
-            color: $secondary-content;
             margin-top: 28px;
 
             .mx_AccessibleButton {
-                position: relative;
-                display: inline-block;
-                padding-left: 32px;
-                line-height: 24px; /* to center icons */
-                color: var(--cpd-color-text-primary);
-                font-weight: var(--cpd-font-weight-semibold);
-                text-decoration: underline;
+                gap: var(--cpd-space-2x);
 
                 svg {
-                    position: absolute;
-                    height: 24px;
-                    width: 24px;
-                    top: 0;
-                    left: 0;
-                    color: var(--cpd-color-icon-primary);
-                }
-
-                & + .mx_AccessibleButton {
-                    margin-left: 32px;
+                    height: 20px;
+                    width: 20px;
                 }
             }
         }

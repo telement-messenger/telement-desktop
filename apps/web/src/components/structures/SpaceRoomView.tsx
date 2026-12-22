@@ -579,7 +579,7 @@ const SpaceSetupPrivateInvite: React.FC<{
             </form>
 
             <div className="mx_SpaceRoomView_inviteTeammates_buttons">
-                <AccessibleButton onClick={() => showRoomInviteDialog(space.roomId)}>
+                <AccessibleButton kind="link" onClick={() => showRoomInviteDialog(space.roomId)}>
                     <UserAddIcon />
                     {_t("create_space|invite_teammates_by_username")}
                 </AccessibleButton>
