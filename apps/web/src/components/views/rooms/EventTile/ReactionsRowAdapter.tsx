@@ -134,7 +134,9 @@ export function ReactionsRowAdapter({
 }: Readonly<ReactionsRowAdapterProps>): JSX.Element | null {
     const roomContext = useContext(RoomContext);
     const { layout } = useEventPresentation();
-    const hasAddReactionButton = layout !== "bubble";
+    // Telement: bubbles have no add-reaction button, as in Telegram: reactions come from the quick reactions in the
+    // message menu, and the keyboard toolbar keeps its React button
+    const canAddReaction = roomContext.canReact && layout !== "bubble";
     const userId = roomContext.room?.client.getUserId() ?? undefined;
     const [reactionGroups, setReactionGroups] = useState<ReactionGroup[]>(() => getReactionGroups(reactions));
     const [myReactions, setMyReactions] = useState<MatrixEvent[] | null>(() => getMyReactions(reactions, userId));
@@ -144,8 +146,7 @@ export function ReactionsRowAdapter({
     const vm = eventTileViewModel.getReactionsRowViewModel({
         isActionable: isContentActionable(mxEvent),
         reactionGroupCount: reactionGroups.length,
-        canReact: roomContext.canReact,
-        hasAddReactionButton,
+        canReact: canAddReaction,
         addReactionButtonActive: false,
     });
 
@@ -185,15 +186,11 @@ export function ReactionsRowAdapter({
     }, [mxEvent, vm]);
 
     useEffect(() => {
-        vm.setCanReact(roomContext.canReact);
-        if (!roomContext.canReact && menuDisplayed) {
+        vm.setCanReact(canAddReaction);
+        if (!canAddReaction && menuDisplayed) {
             setMenuDisplayed(false);
         }
-    }, [roomContext.canReact, menuDisplayed, vm]);
-
-    useEffect(() => {
-        vm.setHasAddReactionButton(hasAddReactionButton);
-    }, [hasAddReactionButton, vm]);
+    }, [canAddReaction, menuDisplayed, vm]);
 
     useEffect(() => {
         vm.setAddReactionHandlers({

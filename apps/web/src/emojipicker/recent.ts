@@ -57,21 +57,27 @@ export function translateLegacyEmojiData(legacyData: LegacyRecentEmojiData): Rec
 export function mergeEmojiData(data1: RecentEmojiData, data2?: RecentEmojiData): RecentEmojiData {
     if (!data2) return data1;
 
-    const merged = new Map(combineForms(data1).map((item) => [emojiKey(item.emoji), item]));
-    for (const item of combineForms(data2)) {
-        const existing = merged.get(emojiKey(item.emoji));
+    return Object.values(
+        [...combineForms(data1), ...combineForms(data2)].reduce(
+            (acc, item) => {
+                const existing = acc[item.emoji];
 
-        // If it doesn't exist or the current total is higher, update it
-        if (!existing || item.total > existing.total) {
-            merged.set(emojiKey(item.emoji), item);
-        }
-    }
-    return [...merged.values()];
+                // If it doesn't exist or the current total is higher, update it
+                if (!existing || item.total > existing.total) {
+                    acc[item.emoji] = item;
+                }
+
+                return acc;
+            },
+            {} as Record<string, RecentEmojiData[number]>,
+        ),
+    );
 }
 
 export function add(emoji: string): void {
+    emoji = toPickerEmoji(emoji);
     const recents = getRecentEmoji();
-    const i = recents.findIndex((entry) => emojiKey(entry.emoji) === emojiKey(emoji));
+    const i = recents.findIndex((entry) => entry.emoji === emoji);
 
     let newEntry: RecentEmojiData[number];
     if (i >= 0) {
@@ -79,7 +85,7 @@ export function add(emoji: string): void {
         [newEntry] = recents.splice(i, 1);
         newEntry.total++; // increment the usage count
     } else {
-        newEntry = { emoji: toPickerEmoji(emoji), total: 1 };
+        newEntry = { emoji, total: 1 };
     }
 
     void SettingsStore.setValue(

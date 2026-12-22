@@ -10,7 +10,6 @@ import { type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import SettingsStore from "../../settings/SettingsStore";
 import dis from "../../dispatcher/dispatcher";
 import { Action } from "../../dispatcher/actions";
-import { type ViewRoomPayload } from "../../dispatcher/payloads/ViewRoomPayload";
 import { type ViewUserPayload } from "../../dispatcher/payloads/ViewUserPayload";
 import { formatFullDate } from "../../DateUtils";
 import { mediaFromMxc } from "../../customisations/Media";
@@ -70,16 +69,6 @@ export function showSenderProfile(mxEvent: MatrixEvent): boolean {
     if (!member) return false;
     dis.dispatch<ViewUserPayload>({ action: Action.ViewUser, member });
     return true;
-}
-
-/** Shows a message in its room, highlighted. */
-export function showMessageInRoom(mxEvent: MatrixEvent): void {
-    dis.dispatch<ViewRoomPayload>({
-        action: Action.ViewRoom,
-        event_id: mxEvent.getId(),
-        highlighted: true,
-        room_id: mxEvent.getRoomId(),
-    });
 }
 
 /**

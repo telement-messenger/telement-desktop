@@ -81,23 +81,6 @@ export interface EventTileE2ePadlockStateInput {
     isLocalRoom: boolean;
 }
 
-/**
- * Whether our event hasn't reached the server yet. It is encrypted only when its turn to send comes, so until then it
- * would look unencrypted.
- */
-function isUnsent({ status }: MatrixEvent): boolean {
-    switch (status) {
-        case EventStatus.QUEUED:
-        case EventStatus.ENCRYPTING:
-        case EventStatus.SENDING:
-        case EventStatus.NOT_SENT:
-        case EventStatus.CANCELLED:
-            return true;
-        default:
-            return false;
-    }
-}
-
 /** Derives the E2E padlock display state for EventTile. */
 export function getEventTileE2ePadlockState({
     mxEvent,
@@ -141,7 +124,9 @@ export function getEventTileE2ePadlockState({
     }
 
     if (isRoomEncrypted) {
-        if (isUnsent(verificationEvent) || verificationEvent.isState() || verificationEvent.isRedacted()) {
+        // Telement: our event is encrypted only when its turn to send comes, so it would look unencrypted until then
+        const { status } = verificationEvent;
+        if ((status && status !== EventStatus.SENT) || verificationEvent.isState() || verificationEvent.isRedacted()) {
             return { kind: "none" };
         }
 

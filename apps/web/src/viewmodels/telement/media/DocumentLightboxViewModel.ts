@@ -17,17 +17,13 @@ import {
 import { _t } from "../../../languageHandler";
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
 import { MediaEventHelper } from "../../../utils/MediaEventHelper";
+import { highlightEvent } from "../../../utils/EventUtils";
 import { presentableTextForFile } from "../../../utils/FileUtils";
 import { RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks";
 import { documentMediaForEvent, documentMediaForFile } from "../../../utils/documentViewer";
 import { type DocumentFile, type DocumentMedia } from "../../../@types/document-viewer";
 import { type DocumentViewerControls } from "../../../telement/media/DocumentViewerControls";
-import {
-    checkCanSave,
-    getLightboxSender,
-    showMessageInRoom,
-    showSenderProfile,
-} from "../../../telement/media/lightboxMessage";
+import { checkCanSave, getLightboxSender, showSenderProfile } from "../../../telement/media/lightboxMessage";
 import { saveAs, saveMediaAs } from "../../../telement/media/saveMediaAs";
 import { isHighContrast } from "../../../telement/media/isHighContrast";
 
@@ -196,7 +192,8 @@ export class DocumentLightboxViewModel
         // The link can still be opened in a new tab or copied, but a plain click shows the message in Telement.
         event.preventDefault();
         // Only a message's viewer shows the date.
-        if (this.props.mxEvent) showMessageInRoom(this.props.mxEvent);
+        const { mxEvent } = this.props;
+        if (mxEvent) highlightEvent(mxEvent.getRoomId()!, mxEvent.getId()!);
         this.props.onFinished();
     };
 

@@ -22,18 +22,13 @@ import dis from "../../../dispatcher/dispatcher";
 import { Action } from "../../../dispatcher/actions";
 import { type OpenForwardDialogPayload } from "../../../dispatcher/payloads/OpenForwardDialogPayload";
 import { MediaEventHelper } from "../../../utils/MediaEventHelper";
-import { isContentActionable } from "../../../utils/EventUtils";
+import { highlightEvent, isContentActionable } from "../../../utils/EventUtils";
 import { type RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks";
 import { getForwardableEvent } from "../../../events/forward/getForwardableEvent";
 import { PlaybackManager } from "../../../audio/PlaybackManager";
 import { formatVideoTime } from "../../../telement/media/formatVideoTime";
 import { getInfoDurationSeconds } from "../../../telement/media/getInfoDurationSeconds";
-import {
-    checkCanSave,
-    getLightboxSender,
-    showMessageInRoom,
-    showSenderProfile,
-} from "../../../telement/media/lightboxMessage";
+import { checkCanSave, getLightboxSender, showSenderProfile } from "../../../telement/media/lightboxMessage";
 import { saveMediaAs } from "../../../telement/media/saveMediaAs";
 import { isHighContrast } from "../../../telement/media/isHighContrast";
 
@@ -265,7 +260,7 @@ export class VideoLightboxViewModel
     public onDateClick = (event: MouseEvent<HTMLAnchorElement>): void => {
         // The link can still be opened in a new tab or copied, but a plain click shows the message in Telement.
         event.preventDefault();
-        showMessageInRoom(this.props.mxEvent);
+        highlightEvent(this.props.mxEvent.getRoomId()!, this.props.mxEvent.getId()!);
         this.props.onFinished();
     };
 

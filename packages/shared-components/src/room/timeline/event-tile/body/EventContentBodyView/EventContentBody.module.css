@@ -75,15 +75,15 @@
     }
 }
 
-/* An accent fill with white text, as the other accent fills: the dark themes' deeper fill keeps it readable */
 .EventTile_searchHighlight {
-    background-color: var(--cpd-color-bg-accent-rest);
-    color: var(--tl-color-on-accent);
-    border-radius: var(--tl-radius-inline);
+    background-color: var(--cpd-color-text-action-accent);
+    color: var(--cpd-color-text-on-solid-primary);
+    border-radius: 5px; /* no compund for 5px */
     padding-inline: var(--cpd-space-0-5x);
+    cursor: pointer;
 
     a {
-        background-color: var(--cpd-color-bg-accent-rest);
-        color: var(--tl-color-on-accent);
+        background-color: var(--cpd-color-text-action-accent);
+        color: var(--cpd-color-text-on-solid-primary);
     }
 }
