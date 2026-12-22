@@ -108,6 +108,26 @@ describe("MessagePlayerViewModel", () => {
         expect(player.close).toHaveBeenCalled();
     });
 
+    it("gives the composer the focus that the close button had", () => {
+        vi.useFakeTimers();
+        const fire = vi.spyOn(defaultDispatcher, "fire");
+
+        vm.close();
+        vi.runAllTimers();
+        vi.useRealTimers();
+
+        expect(fire).toHaveBeenCalledWith(Action.FocusSendMessageComposer);
+    });
+
+    it("skips on and back from where the message is, no further than its ends", () => {
+        vm.skip(5);
+        expect(player.seek).toHaveBeenLastCalledWith(11);
+        vm.skip(-10);
+        expect(player.seek).toHaveBeenLastCalledWith(0);
+        vm.skip(20);
+        expect(player.seek).toHaveBeenLastCalledWith(15);
+    });
+
     it("shows the message in its chat", () => {
         const dispatch = vi.spyOn(defaultDispatcher, "dispatch");
 
@@ -118,7 +138,6 @@ describe("MessagePlayerViewModel", () => {
             room_id: "!room:example.org",
             event_id: "$voice",
             highlighted: true,
-            scroll_into_view: true,
         });
     });
 

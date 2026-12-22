@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type CSSProperties, type JSX, useCallback, useEffect, useRef, useState } from "react";
+import React, { type CSSProperties, type JSX, useRef, useState } from "react";
 import classNames from "classnames";
 import { IconButton } from "@vector-im/compound-web";
 import { CloseIcon, PauseSolidIcon, PlaySolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
@@ -14,9 +14,13 @@ import { _t } from "../../../core/i18n/i18n";
 import { type ViewModel, useViewModel } from "../../../core/viewmodel";
 import styles from "./MessagePlayerView.module.css";
 import { controlIconButtonProps } from "../../core/controlIconButtonProps";
+import { formatPlaybackSpeed } from "../../media/formatPlaybackSpeed";
 
 /** The slowest and fastest speeds of Telegram's speed menu, and its step. */
 export const PLAYER_SPEED_RANGE = { min: 0.2, max: 2.5, step: 0.1 } as const;
+
+/** How far the arrow keys move the message, in seconds, as in its bar in the timeline. */
+const SKIP_SECONDS: Partial<Record<string, number>> = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 };
 
 export interface MessagePlayerViewSnapshot {
     /** Who sent the message that plays. */
@@ -47,6 +51,8 @@ export interface MessagePlayerViewActions {
     openMessage: () => void;
     /** Moves the message to this point, from 0 to 1. */
     seek: (fraction: number) => void;
+    /** Moves the message this many seconds on, or back when negative. */
+    skip: (seconds: number) => void;
     /** Plays voice and video messages at this speed. */
     setSpeed: (speed: number) => void;
 }
@@ -59,11 +65,6 @@ export interface MessagePlayerViewProps {
     vm: MessagePlayerViewModel;
     /** Extra class name for the pane. */
     className?: string;
-}
-
-/** The speed as Telegram writes it: "1.5x", "1x". */
-export function formatPlayerSpeed(speed: number): string {
-    return `${Number(speed.toFixed(1))}x`;
 }
 
 function PreviousIcon(): JSX.Element {
@@ -87,38 +88,29 @@ function NextIcon(): JSX.Element {
 /** The speed button and its menu: Telegram's slider from 0.2x to 2.5x, and Set to default. */
 function SpeedMenu({ vm, speed }: Readonly<{ vm: MessagePlayerViewModel; speed: number }>): JSX.Element {
     const [open, setOpen] = useState(false);
-    const rootRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
 
     // Closing the menu takes its focused slider away, so the focus goes back to the button rather than to the page
-    const close = useCallback((): void => {
+    const close = (): void => {
         setOpen(false);
         buttonRef.current?.focus();
-    }, []);
+    };
 
-    // A press outside the menu or Escape closes it, as other menus close; a press outside takes the focus itself
-    useEffect(() => {
-        if (!open) return;
-        const onPointerDown = (event: PointerEvent): void => {
-            if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-        };
-        const onKeyDown = (event: KeyboardEvent): void => {
-            if (event.key !== "Escape") return;
-            event.stopPropagation();
-            close();
-        };
-        document.addEventListener("pointerdown", onPointerDown, true);
-        document.addEventListener("keydown", onKeyDown, true);
-        return () => {
-            document.removeEventListener("pointerdown", onPointerDown, true);
-            document.removeEventListener("keydown", onKeyDown, true);
-        };
-    }, [open, close]);
-
-    const label = _t("telement|player|speed", { speed: formatPlayerSpeed(speed) });
+    const label = _t("telement|player|speed", { speed: formatPlaybackSpeed(speed) });
     const fill = (speed - PLAYER_SPEED_RANGE.min) / (PLAYER_SPEED_RANGE.max - PLAYER_SPEED_RANGE.min);
     return (
-        <div ref={rootRef} className={styles.speed}>
+        <div
+            className={styles.speed}
+            onKeyDown={(event) => {
+                if (!open || event.key !== "Escape") return;
+                event.stopPropagation();
+                close();
+            }}
+            // A press outside the menu or Tab takes the focus out of it, which closes it
+            onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+            }}
+        >
             <button
                 ref={buttonRef}
                 type="button"
@@ -126,15 +118,22 @@ function SpeedMenu({ vm, speed }: Readonly<{ vm: MessagePlayerViewModel; speed: 
                 aria-label={label}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                onClick={() => setOpen(!open)}
+                // Safari would move the focus to the page, and that closes the open menu before the click toggles it
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => (open ? close() : setOpen(true))}
             >
-                {formatPlayerSpeed(speed)}
+                {formatPlaybackSpeed(speed)}
             </button>
             {open && (
-                <div className={styles.speedMenu} role="dialog" aria-label={_t("telement|player|speed_menu")}>
+                <div
+                    className={styles.speedMenu}
+                    role="dialog"
+                    tabIndex={-1}
+                    aria-label={_t("telement|player|speed_menu")}
+                >
                     <div className={styles.speedRow}>
                         <span className={styles.speedValue} aria-hidden>
-                            {formatPlayerSpeed(speed)}
+                            {formatPlaybackSpeed(speed)}
                         </span>
                         <input
                             className={styles.speedSlider}
@@ -144,7 +143,7 @@ function SpeedMenu({ vm, speed }: Readonly<{ vm: MessagePlayerViewModel; speed: 
                             step={PLAYER_SPEED_RANGE.step}
                             value={speed}
                             aria-label={_t("telement|player|speed_menu")}
-                            aria-valuetext={formatPlayerSpeed(speed)}
+                            aria-valuetext={formatPlaybackSpeed(speed)}
                             style={{ "--slider-fill": fill } as CSSProperties}
                             onChange={(event) => vm.setSpeed(Number(event.target.value))}
                             // The menu opens to change the speed, so its slider takes the focus for the arrow keys
@@ -238,6 +237,13 @@ export function MessagePlayerView({ vm, className }: Readonly<MessagePlayerViewP
                 aria-valuetext={time}
                 style={{ "--progress": progress } as CSSProperties}
                 onChange={(event) => vm.seek(Number(event.target.value) / 1000)}
+                onKeyDown={(event) => {
+                    const seconds = SKIP_SECONDS[event.key];
+                    // The app's own shortcuts, as Alt with an arrow opens another chat
+                    if (!seconds || event.altKey || event.ctrlKey || event.metaKey) return;
+                    event.preventDefault();
+                    vm.skip(seconds);
+                }}
             />
         </div>
     );

@@ -710,14 +710,14 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 **Behavior:**
 
 - Tracks: a voice message (content key `org.matrix.msc3245.voice`, or the legacy `org.matrix.msc2516.voice`) becomes the track as soon as it plays, from any view; a round video message only while it plays with sound. Audio files and silent loops never do.
-- Placement: in a room, under the room header and above the pinned message banner, the maximized widget or the call; on other screens, a space's home included, at the top of the main area. It closes when Close is pressed, when the last message ends with nothing after it, and on logout.
+- Placement: in a room, under the room header and above the pinned message banner, the maximized widget or the call; on other screens, a space's home included, at the top of the main area. It closes when Close is pressed, when the last message ends with nothing after it, when its message is deleted or its video can't be played, and on logout.
 - Look: 64px tall including a 1px gray (`gray-400`) bottom border, 12px side padding, 8px gaps, the canvas color and the pinned banner's shadow (`0 8px 24px -8px rgb(27 29 34 / 10%)`). A region named `Player`.
 - From start to end:
     - `Previous message`, Play or Pause, `Next message`: 36px buttons with 24px icons, Previous and Next disabled when there is no voice or video message that way.
     - The message: a button taking the middle, with the sender's display name (15px semibold, one line, ellipsis) over `Voice message` or `Video message` and, 8px later, the time played in whole seconds (`0:07`, `1:00`), 13px secondary text with tabular digits. Hovering it fills the whole pane with the hover fill, pressing it with the selected fill; clicking it shows the message in its chat, highlighted.
-    - Speed: a 36px pill showing at most one decimal and a lowercase `x` (`1x`, `1.5x`, `0.2x`), 13px semibold, gray at 1x and the accent otherwise; named `Playback speed: 1.5x`. It opens a 220px menu named `Playback speed` 4px under it, lined up with its end: the value (15px semibold, at least 3 characters wide), a focused slider from 0.2 to 2.5 in steps of 0.1 (its value reads `1.5x`), and `Set to default`, which sets 1x and closes (disabled at 1x). Escape or a press outside also closes it; after a press outside, the focus goes where the press went, else back to the button.
-    - `Close player`: stops the track and closes the pane.
-    - Progress: a 2px accent line along the bottom edge, over the border. It is a slider (`Position`, its value text the time played) that grows to 4px on hover, while dragged and with keyboard focus; dragging or the arrow keys seek. In forced colors the played part takes the highlight color.
+    - Speed: a 36px pill showing at most one decimal and a lowercase `x` (`1x`, `1.5x`, `0.2x`), 13px semibold, gray at 1x and the accent otherwise; named `Playback speed: 1.5x`. It opens a 220px menu named `Playback speed` 4px under it, lined up with its end: the value (15px semibold, at least 3 characters wide), a focused slider from 0.2 to 2.5 in steps of 0.1 (its value reads `1.5x`), and `Set to default`, which sets 1x and closes (disabled at 1x). Escape, a press outside or Tab leaving it also closes it; after a press outside or Tab, the focus goes where that takes it, else back to the button.
+    - `Close player`: stops the track and closes the pane. The focus then goes to the composer.
+    - Progress: a 2px accent line along the bottom edge, over the border. It is a slider (`Position`, its value text the time played) that grows to 4px on hover, while dragged and with keyboard focus; dragging seeks, and the arrow keys skip 5 seconds. In forced colors the played part takes the highlight color.
 - No volume control, and no unplayed or listened mark: nothing records that a message was heard.
 - Next: when a track ends, the next voice message or round video message (with media shown) after it in the same timeline plays at the same speed: the thread's when the message is in a thread, else the room's. Other events, redacted messages and messages that can't be decrypted are skipped. It goes up to the newest loaded message, then the player closes. Previous and Next use the same list, which new messages update.
 - A next voice message that no view has downloaded is downloaded by the player. If it can't be downloaded or decoded, the current track stays. A next round video message plays in its place when the timeline shows it, else floating (TL-MED-025).
@@ -730,7 +730,7 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 
 - Code: [MessagePlayer.ts](../apps/web/src/telement/player/MessagePlayer.ts), [MessagePlayerPane.tsx](../apps/web/src/telement/player/MessagePlayerPane.tsx), [MessagePlayerViewModel.ts](../apps/web/src/viewmodels/telement/player/MessagePlayerViewModel.ts), [MessagePlayerView.tsx](../packages/shared-components/src/telement/player/MessagePlayerView/MessagePlayerView.tsx).
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Player, [Next version](../TELEMENT.md#next-version).
-- Tests: `MessagePlayer.test.ts`, `MessagePlayerViewModel.test.ts`, `MessagePlayerView.test.tsx`; Playwright `player/player.spec.ts`.
+- Tests: `MessagePlayer.test.ts`, `MessagePlayerViewModel.test.ts`, `MessagePlayerView.test.tsx`, `MessagePlayerViewKeys.test.tsx`; Playwright `player/player.spec.ts`.
 
 **On phones:**
 

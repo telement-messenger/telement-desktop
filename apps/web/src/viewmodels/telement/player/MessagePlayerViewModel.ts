@@ -7,17 +7,18 @@ Please see LICENSE files in the repository root for full details.
 
 import {
     BaseViewModel,
+    clamp,
     type MessagePlayerViewModel as MessagePlayerViewModelInterface,
     type MessagePlayerViewSnapshot,
 } from "@element-hq/web-shared-components";
 
 import { Action } from "../../../dispatcher/actions";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
-import { type ViewRoomPayload } from "../../../dispatcher/payloads/ViewRoomPayload";
 import { formatVideoTime } from "../../../telement/media/formatVideoTime";
 import { setPlaybackSpeed } from "../../../telement/media/playbackSpeed";
 import { type MessagePlayer, MessagePlayerEvent } from "../../../telement/player/MessagePlayer";
 import { getSenderName } from "../../../utils/event/getSenderName";
+import { highlightEvent } from "../../../utils/EventUtils";
 
 export interface MessagePlayerViewModelProps {
     /** The player whose track the pane shows. */
@@ -67,24 +68,26 @@ export class MessagePlayerViewModel
 
     public close = (): void => {
         this.props.player.close();
+        // The close button goes with the pane, taking the focus along
+        setTimeout(() => {
+            if (document.activeElement === document.body) defaultDispatcher.fire(Action.FocusSendMessageComposer);
+        });
     };
 
     public openMessage = (): void => {
         const event = this.props.player.track?.event;
         const roomId = event?.getRoomId();
-        if (!event || !roomId) return;
-        defaultDispatcher.dispatch<ViewRoomPayload>({
-            action: Action.ViewRoom,
-            room_id: roomId,
-            event_id: event.getId(),
-            highlighted: true,
-            scroll_into_view: true,
-        });
+        if (event && roomId) highlightEvent(roomId, event.getId()!);
     };
 
     public seek = (fraction: number): void => {
         const duration = this.props.player.track?.durationSeconds ?? 0;
         void this.props.player.seek(fraction * duration);
+    };
+
+    public skip = (seconds: number): void => {
+        const track = this.props.player.track;
+        if (track) void this.props.player.seek(clamp(track.positionSeconds + seconds, 0, track.durationSeconds));
     };
 
     public setSpeed = (speed: number): void => {

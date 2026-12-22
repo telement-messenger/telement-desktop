@@ -22,6 +22,7 @@ const MessagePlayerViewWrapperImpl = ({
     togglePlay,
     setSpeed,
     seek,
+    skip,
     previous,
     next,
     close,
@@ -53,12 +54,13 @@ const MessagePlayerViewWrapperImpl = ({
                 setProgress(fraction);
                 seek(fraction);
             },
+            skip,
             previous,
             next,
             close,
             openMessage,
         }),
-        [togglePlay, setSpeed, seek, previous, next, close, openMessage],
+        [togglePlay, setSpeed, seek, skip, previous, next, close, openMessage],
     );
     const vm = useMockedViewModel(snapshot, actions);
 
@@ -91,6 +93,7 @@ const meta = {
         close: fn(),
         openMessage: fn(),
         seek: fn(),
+        skip: fn(),
         setSpeed: fn(),
     },
 } satisfies Meta<typeof MessagePlayerViewWrapper>;

@@ -54,7 +54,6 @@ Please see LICENSE files in the repository root for full details.
     background: transparent;
     color: inherit;
     text-align: start;
-    cursor: pointer;
 }
 
 .sender {
@@ -95,17 +94,11 @@ Please see LICENSE files in the repository root for full details.
     color: var(--cpd-color-icon-secondary);
     font: var(--cpd-font-body-sm-semibold);
     font-variant-numeric: tabular-nums;
-    cursor: pointer;
 
     &:hover {
         background-color: var(--cpd-color-bg-subtle-secondary);
 
         --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
-    }
-
-    &:focus-visible {
-        outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-        outline-offset: var(--cpd-border-width-1);
     }
 }
 
@@ -163,7 +156,6 @@ Please see LICENSE files in the repository root for full details.
     color: var(--cpd-color-text-primary);
     font: var(--cpd-font-body-md-regular);
     text-align: start;
-    cursor: pointer;
 
     &:hover:not(:disabled) {
         background-color: var(--cpd-color-bg-action-tertiary-hovered);
@@ -171,7 +163,6 @@ Please see LICENSE files in the repository root for full details.
 
     &:disabled {
         color: var(--cpd-color-text-disabled);
-        cursor: default;
     }
 }
 
@@ -187,12 +178,12 @@ Please see LICENSE files in the repository root for full details.
     margin: 0;
     appearance: none;
     background: transparent;
-    cursor: pointer;
 
     --progress-line: var(--cpd-border-width-2);
+    --progress-color: var(--cpd-color-icon-accent-primary);
     --progress-track: linear-gradient(
         to right,
-        var(--cpd-color-bg-accent-rest) calc(var(--progress) * 100%),
+        var(--progress-color) calc(var(--progress) * 100%),
         transparent calc(var(--progress) * 100%)
     );
 
@@ -230,11 +221,9 @@ Please see LICENSE files in the repository root for full details.
 }
 
 @media (forced-colors: active) {
-    .progress::-webkit-slider-runnable-track {
-        background: Highlight;
-    }
+    .progress {
+        --progress-color: Highlight;
 
-    .progress::-moz-range-track {
-        background: Highlight;
+        forced-color-adjust: none;
     }
 }

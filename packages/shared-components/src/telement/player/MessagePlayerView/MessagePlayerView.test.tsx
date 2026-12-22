@@ -14,7 +14,7 @@ import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.
 import "../../tokens.css";
 
 import * as stories from "./MessagePlayerView.stories";
-import { formatPlayerSpeed } from "./MessagePlayerView";
+import { formatPlaybackSpeed } from "../../media/formatPlaybackSpeed";
 import { tokenColor } from "../../../test/utils/styles";
 
 const { Playing, PausedFaster, LongName } = composeStories(stories);
@@ -105,9 +105,10 @@ describe("MessagePlayerView", () => {
     });
 
     it("writes speeds as Telegram does", () => {
-        expect([0.2, 1, 1.5, 2.5, 1.2000000000000002].map(formatPlayerSpeed)).toEqual([
+        expect([0.2, 1, 1.25, 1.5, 2.5, 1.2000000000000002].map(formatPlaybackSpeed)).toEqual([
             "0.2x",
             "1x",
+            "1.25x",
             "1.5x",
             "2.5x",
             "1.2x",
