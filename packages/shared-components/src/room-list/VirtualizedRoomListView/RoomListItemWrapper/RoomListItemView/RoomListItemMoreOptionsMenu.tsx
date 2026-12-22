@@ -84,7 +84,7 @@ interface MoreOptionContentProps {
 export function MoreOptionContent({ vm, inContextMenu }: MoreOptionContentProps): JSX.Element {
     const snapshot = useViewModel(vm);
     return (
-        <div className={styles.menuContent} onKeyDown={(e) => e.stopPropagation()}>
+        <div role="group" className={styles.menuContent} onKeyDown={(e) => e.stopPropagation()}>
             {snapshot.canMarkAsRead && (
                 <MenuItem
                     Icon={MarkAsReadIcon}

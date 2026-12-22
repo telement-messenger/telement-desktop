@@ -158,19 +158,19 @@ describe("<RoomListItemView />", () => {
     });
 
     it.each([
-        ["a clock while the user's last message is being sent", OwnMessageSending, "sending"],
-        ["one check once it is sent", OwnMessageSent, "sent"],
-        ["two checks once someone has read it", OwnMessageRead, "read"],
-    ])("should show %s, before the time", (_, Story, state) => {
+        ["a clock while the user's last message is being sent", OwnMessageSending, "Sending"],
+        ["one check once it is sent", OwnMessageSent, "Sent"],
+        ["two checks once someone has read it", OwnMessageRead, "Read"],
+    ])("should show %s, before the time", (_, Story, name) => {
         render(<Story />);
-        const icon = screen.getByTestId(`last-message-${state}`);
+        const icon = screen.getByRole("img", { name });
         expect(icon).toHaveClass(styles.lastMessageState);
         expect(icon.nextElementSibling).toBe(screen.getByText("12:41"));
     });
 
     it("should show no check for someone else's message", () => {
-        render(<Default />);
-        expect(screen.queryByTestId(/^last-message-/)).toBeNull();
+        const { container } = render(<Default />);
+        expect(container.querySelector(`.${styles.lastMessageState}`)).toBeNull();
     });
 
     it("should show when the room was last active at the end of its name, with the full date on hover", () => {

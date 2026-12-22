@@ -5,13 +5,41 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
+/* Telement: the geometry and fills of the app's other menus (TELEMENT.md, "Radius and spacing") */
+.dropdown [role="listbox"] {
+    padding: calc(var(--tl-inset-menu) - var(--cpd-border-width-1));
+    border-radius: var(--tl-radius-menu);
+
+    > [role="option"] {
+        box-sizing: border-box;
+        min-block-size: var(--tl-menu-row-size);
+        padding: var(--cpd-space-1x) var(--cpd-space-3x);
+        border: none;
+        border-radius: var(--tl-radius-row);
+        font: var(--cpd-font-body-md-regular);
+        color: var(--cpd-color-text-primary);
+
+        &:is(:hover, :focus-visible) {
+            background: var(--cpd-color-bg-action-secondary-hovered);
+        }
+
+        &:active {
+            background: var(--cpd-color-bg-action-secondary-pressed);
+        }
+
+        &:focus-visible {
+            outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
+            outline-offset: calc(-1 * var(--cpd-border-width-2));
+        }
+    }
+}
+
 .setStatusContainer {
     /* Floats in a 28px tall box so it doesn't visually shift when it changes to the pill */
     min-height: 28px;
 }
 
 .setStatusTrigger {
-    text-decoration: underline solid;
     display: flex;
     align-items: center;
     width: fit-content;
@@ -20,6 +48,11 @@ Please see LICENSE files in the repository root for full details.
         width: 20px;
         height: 20px;
         margin-right: var(--cpd-space-1-5x);
+    }
+
+    /* Telement: a text button, which only forced colors underline (_CompoundOverrides.pcss) */
+    @media (forced-colors: none) {
+        text-decoration: none;
     }
 }
 

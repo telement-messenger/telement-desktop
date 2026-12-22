@@ -301,7 +301,7 @@ exports[`UserMenu > renders a menu without an avatar 1`] = `
           </span>
           <div
             aria-invalid="false"
-            class="_container_1dsjc_8"
+            class="SetStatusView-module_dropdown _container_1dsjc_8"
           >
             <div
               class="SetStatusView-module_setStatusContainer"
@@ -470,6 +470,7 @@ exports[`UserMenu > renders a menu without an avatar 1`] = `
         />
         <section
           class="UserMenu-module_actions"
+          role="group"
         >
           <button
             class="_item_5dg5a_8 _interactive_5dg5a_26"
@@ -741,7 +742,7 @@ exports[`UserMenu > renders an open menu 1`] = `
           </span>
           <div
             aria-invalid="false"
-            class="_container_1dsjc_8"
+            class="SetStatusView-module_dropdown _container_1dsjc_8"
           >
             <div
               class="SetStatusView-module_setStatusContainer"
@@ -910,6 +911,7 @@ exports[`UserMenu > renders an open menu 1`] = `
         />
         <section
           class="UserMenu-module_actions"
+          role="group"
         >
           <button
             class="_item_5dg5a_8 _interactive_5dg5a_26"

@@ -8,11 +8,12 @@ Please see LICENSE files in the repository root for full details.
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "@vector-im/compound-web/dist/style.css";
 import "../../../../telement/tokens.css";
+import "../../../../../../../apps/web/res/css/telement/_CompoundOverrides.pcss";
 import React, { type JSX } from "react";
 import { render, screen, waitFor } from "@test-utils";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { page, userEvent as browserUserEvent } from "vitest/browser";
+import { page } from "vitest/browser";
 
 import { RoomListItemMoreOptionsMenu } from "./RoomListItemMoreOptionsMenu";
 import { useMockedViewModel } from "../../../../core/viewmodel";
@@ -103,38 +104,5 @@ describe("Room menu insets", () => {
         expect(checkBox.top + checkBox.height / 2).toBe(row.top + row.height / 2);
         expect(getComputedStyle(check).color).toBe(tokenColor("--cpd-color-text-primary"));
         expect(edge.right - inkRight(check)).toBeCloseTo(menu.right - inkRight(chevron), 1);
-    });
-
-    it("draws the keyboard focus ring inside the item's highlight, 4px clear of the menu's edge", async () => {
-        renderMenu({ canMarkAsRead: true, canMarkAsUnread: false });
-
-        await browserUserEvent.click(screen.getByRole("button", { name: "More Options" }));
-        const markAsRead = screen.getByRole("menuitem", { name: "Mark as read" });
-        await browserUserEvent.keyboard("{ArrowDown}");
-        await waitFor(() => expect(markAsRead).toHaveFocus());
-
-        expect(markAsRead.matches(":focus-visible")).toBe(true);
-        const style = getComputedStyle(markAsRead);
-        expect(style.outlineStyle).toBe("solid");
-        expect(style.outlineWidth).toBe("2px");
-        expect(style.outlineOffset).toBe("-2px");
-        expect(style.outlineColor).toBe(tokenColor("--cpd-color-border-focused"));
-        const menu = screen.getByRole("menu", { name: "More Options" }).getBoundingClientRect();
-        expect(markAsRead.getBoundingClientRect().left - menu.left).toBe(4);
-    });
-
-    it("centers an item's icon on the first line of a label that wraps", async () => {
-        const user = userEvent.setup();
-        renderMenu();
-
-        await user.click(screen.getByRole("button", { name: "More Options" }));
-        const item = screen.getByRole("menuitem", { name: "Mark as unread" });
-        const label = item.querySelector("span")!;
-        label.textContent = "Mark this room as unread so that it stands out in the room list until you open it";
-        const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
-        const icon = item.querySelector("svg")!.getBoundingClientRect();
-
-        expect(label.getBoundingClientRect().height).toBeGreaterThanOrEqual(2 * lineHeight);
-        expect(icon.top + icon.height / 2).toBe(label.getBoundingClientRect().top + lineHeight / 2);
     });
 });

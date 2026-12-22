@@ -122,16 +122,11 @@
 
 /* Like Telegram, the checks take the accent color and the clock is gray */
 .lastMessageState {
-    flex-shrink: 0;
     color: var(--cpd-color-icon-accent-primary);
 }
 
-/* Compound's clock fills its box, unlike the checks' small glyph: at 12px, in the checks' 16px slot, it looks as big */
 .lastMessageState.sending {
     color: var(--cpd-color-icon-tertiary);
-    inline-size: 12px;
-    block-size: 12px;
-    margin-inline: var(--cpd-space-0-5x);
 }
 
 .time {
@@ -368,19 +363,11 @@
 }
 
 /*
- * The room menus (more options, right-click and the notifications submenu) have the size of the message menu
- * (_IconizedContextMenu.pcss): 16px icons and regular body text in 32px items, with what they hold 12px from their
- * sides and the label 10px after the icon. The items are inset by the menu padding, and the menu's corner radius is an
- * item highlight's radius plus that padding, so the corners are concentric.
+ * The room menus (more options, right-click and the notifications submenu) hold their items in a group, which takes the
+ * geometry of the app's other menus (_CompoundOverrides.pcss), the padding around the items included.
  */
-[role="menu"]:has(> [role="none"] > .menuContent) {
-    border-radius: var(--tl-radius-menu);
-}
-
 [role="none"]:has(> .menuContent) {
-    padding: var(--tl-inset-menu);
-
-    --cpd-menu-padding-block-end: var(--tl-inset-menu);
+    padding: 0;
 }
 
 /* Compound offsets a submenu by its own 20px top padding to line its first item up with the item that opened it */
@@ -402,79 +389,12 @@
 }
 
 .menuContent {
-    /* Like the message menu's, separators span the menu with 2px above and below */
-    --cpd-separator-inset: 0;
-    --cpd-separator-spacing: var(--tl-menu-separator-spacing);
+    display: flex;
+    flex-direction: column;
 
     > [role^="menuitem"] {
-        padding-block: var(--cpd-space-1x);
-        /* As far from the item's sides as a 16px icon is from its top and bottom: 16px from the menu's edge, as the
-           content of the message menu and of Compound's menus */
-        padding-inline: var(--cpd-space-3x);
-        min-block-size: var(--tl-menu-row-size);
-        border-radius: var(--tl-radius-row);
         /* The message menu's minimum width (146px inside its padding), instead of Compound's 200px */
         min-inline-size: 146px;
-
-        /* Compound puts the icon and what ends the item (chevron, toggle or check) in the first of the two rows that
-           the label spans. Made as tall as the label's first line, that row centers them on it, also when the label
-           wraps; the rows stay together in the middle of the item */
-        grid-template-rows: minmax(calc(var(--cpd-font-size-body-md) * var(--cpd-font-line-height-regular)), auto) auto;
-        align-content: center;
-
-        /* Compound makes an icon's box at least 24px, and gray until the item is hovered */
-        > svg:first-child {
-            min-inline-size: 0;
-            min-block-size: 0;
-            inline-size: 16px;
-            block-size: 16px;
-        }
-
-        > [class*="_icon_"] {
-            margin-inline-end: var(--tl-menu-icon-gap);
-        }
-
-        &[data-kind="primary"] > [class*="_icon_"] {
-            color: var(--cpd-color-icon-primary);
-        }
-
-        > span {
-            /* Items without an icon put their label in the first row only */
-            grid-row: 1 / -1;
-            font: var(--cpd-font-body-md-regular);
-            /* Compound makes the label of an item without an icon 24px tall, which would put its line above the
-               item's center */
-            min-block-size: 0;
-        }
-
-        /* Like the message menu's, an item focused with the keyboard is highlighted as on hover. Radix focuses the
-           item under the pointer, which the browser takes for keyboard focus when a key was pressed last, so the
-           highlight and the ring wait until the keyboard is in use (what-input, which the app loads) */
-        :root:not([data-whatintent="mouse"]) &[data-kind="primary"]:focus-visible {
-            background: var(--cpd-color-bg-action-secondary-hovered);
-        }
-
-        :root:not([data-whatintent="mouse"]) &[data-kind="critical"]:focus-visible {
-            background: var(--cpd-color-bg-critical-subtle);
-        }
-
-        /* Inside the highlight, so that the ring keeps clear of the menu's edge, as far as the highlight does */
-        &:focus-visible {
-            outline: none;
-        }
-
-        :root:not([data-whatintent="mouse"]) &:focus-visible {
-            outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-            outline-offset: calc(-1 * var(--cpd-border-width-2));
-        }
-    }
-
-    /* The chevron of an item that opens a submenu, cropped to its width like Compound's. The crop leaves one of the
-       icon's 24 units after the stroke: pulled out by it, the chevron ends where the Low priority toggle does */
-    > [aria-haspopup="menu"] > svg:last-child {
-        inline-size: auto;
-        block-size: 16px;
-        margin-inline-end: calc(-16px / 24);
     }
 
     /* The check of the current notification setting is drawn 4.275 of its 24 units inside its box: pulled out by

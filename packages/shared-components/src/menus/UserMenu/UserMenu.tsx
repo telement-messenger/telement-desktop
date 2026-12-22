@@ -213,7 +213,7 @@ export function UserMenuView({ vm, className }: UserMenuViewProps): JSX.Element 
                     )}
                 </section>
                 <Separator />
-                <section className={styles.actions}>
+                <section role="group" className={styles.actions}>
                     {actions.openHomePage && (
                         <MenuItem Icon={HomeIcon} label={_t("user_menu|open_home")} onSelect={vm.openHomePage} />
                     )}

@@ -96,61 +96,16 @@
     .profileSecondary {
         margin-bottom: var(--cpd-space-4x);
     }
-    /* Items take the geometry of the app's other menus (_CompoundOverrides.pcss): 4px insets, 32px rows, 16px icons */
     section.actions {
-        margin: 0 var(--tl-inset-menu) var(--tl-inset-menu);
+        /* The group's own padding (_CompoundOverrides.pcss) in place of the 4px Compound puts between the sections */
+        margin: calc(-1 * var(--tl-inset-menu)) 0 0;
         padding-top: 0;
         display: flex;
         flex-direction: column;
-        gap: 0;
+        gap: var(--cpd-space-1x);
         font: var(--cpd-font-body-md-medium);
-        /* The same icon color as every other menu */
         > button[data-kind="primary"] > svg {
-            color: var(--cpd-color-icon-primary);
-        }
-
-        > [role="menuitem"] {
-            min-block-size: var(--tl-menu-row-size);
-            padding-block: var(--cpd-space-1x);
-            padding-inline: var(--cpd-space-3x);
-            border-radius: var(--tl-radius-row);
-            /* The first row, which holds the icon, is as tall as the label's first line, so that it
-               centers on it; the rows stay together in the middle of the item */
-            grid-template-rows:
-                minmax(calc(var(--cpd-font-size-body-md) * var(--cpd-font-line-height-regular)), auto)
-                auto;
-            align-content: center;
-
-            /* Compound makes an icon's box at least 24px */
-            > svg:first-child {
-                min-inline-size: 0;
-                min-block-size: 0;
-                inline-size: 16px;
-                block-size: 16px;
-                margin-inline-end: var(--tl-menu-icon-gap);
-            }
-
-            > span {
-                font: var(--cpd-font-body-md-regular);
-            }
-
-            /* Keyboard focus only gets the ring and highlight (what-input), as in _CompoundOverrides.pcss */
-            &:focus-visible {
-                outline: none;
-            }
-
-            :root:not([data-whatintent="mouse"]) &:focus-visible {
-                outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-                outline-offset: calc(-1 * var(--cpd-border-width-2));
-            }
-
-            :root:not([data-whatintent="mouse"]) &[data-kind="primary"]:focus-visible {
-                background: var(--cpd-color-bg-action-secondary-hovered);
-            }
-
-            :root:not([data-whatintent="mouse"]) &[data-kind="critical"]:focus-visible {
-                background: var(--cpd-color-bg-critical-subtle);
-            }
+            color: var(--cpd-color-icon-secondary);
         }
     }
 }

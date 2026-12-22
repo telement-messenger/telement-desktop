@@ -7,20 +7,15 @@
 
 import React, { type JSX, memo, type ReactNode } from "react";
 import { Text, Tooltip } from "@vector-im/compound-web";
-import {
-    CheckIcon,
-    NotificationsOffSolidIcon,
-    PinSolidIcon,
-    TimeIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { NotificationsOffSolidIcon, PinSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import classNames from "classnames";
 
 import { useViewModel } from "../../../../core/viewmodel";
 import { _t } from "../../../../core/i18n/i18n";
 import { NotificationDecoration } from "./NotificationDecoration";
 import { RoomListItemHoverMenu } from "./RoomListItemHoverMenu";
-import { type Room, type RoomListItemLastMessageState, type RoomListItemViewModel } from "./RoomListItemView";
-import { DoubleCheckIcon } from "../../../../telement/core/icons/DoubleCheckIcon";
+import { type Room, type RoomListItemViewModel } from "./RoomListItemView";
+import { MessageStatusView } from "../../../../telement/room/timeline/MessageStatusView";
 import styles from "./RoomListItemView.module.css";
 
 /**
@@ -37,20 +32,6 @@ export interface RoomListItemContentProps {
     showHoverMenu?: boolean;
     /** Reports the hover menu's popover opening and closing to the row */
     onMenuOpenChange?: (open: boolean) => void;
-}
-
-/** The check or clock before the time, as Telegram shows for the user's own last message */
-function LastMessageStateIcon({ state }: { state: RoomListItemLastMessageState }): JSX.Element {
-    const Icon = { sending: TimeIcon, sent: CheckIcon, read: DoubleCheckIcon }[state];
-    return (
-        <Icon
-            className={classNames(styles.lastMessageState, { [styles.sending]: state === "sending" })}
-            width="16px"
-            height="16px"
-            aria-hidden={true}
-            data-testid={`last-message-${state}`}
-        />
-    );
 }
 
 /**
@@ -123,7 +104,14 @@ export const RoomListItemContent = memo(function RoomListItemContent({
                     <div className={styles.timeSlot}>
                         {item.timestamp && (
                             <span className={styles.timestamp}>
-                                {item.lastMessageState && <LastMessageStateIcon state={item.lastMessageState} />}
+                                {item.lastMessageState && (
+                                    <MessageStatusView
+                                        status={item.lastMessageState}
+                                        className={classNames(styles.lastMessageState, {
+                                            [styles.sending]: item.lastMessageState === "sending",
+                                        })}
+                                    />
+                                )}
                                 <time
                                     // mx_RoomListItemView_time: hidden by the app's screenshot tests
                                     className={classNames(styles.time, "mx_RoomListItemView_time")}

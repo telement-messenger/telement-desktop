@@ -384,7 +384,7 @@ describe("Room list item layout", () => {
     it("puts the check 2px before the time, centered on its line, in the accent color", () => {
         const row = renderRow({ lastMessageState: "read", messagePreviewSender: "You" });
         const plate = rect(part(row, styles.container));
-        const check = screen.getByTestId("last-message-read");
+        const check = screen.getByRole("img", { name: "Read" });
         const time = rect(screen.getByText("12:41"));
 
         expect(rect(check).width).toBe(16);
@@ -409,21 +409,23 @@ describe("Room list item layout", () => {
 
     it("draws the sending clock at 12px in the checks' 16px slot, so it looks as big as they do", () => {
         const row = renderRow({ lastMessageState: "sending", messagePreviewSender: "You" });
-        const clock = rect(screen.getByTestId("last-message-sending"));
+        const icon = screen.getByRole("img", { name: "Sending" }).querySelector("svg")!;
+        const clock = rect(icon);
         const time = rect(screen.getByText("12:41"));
 
         expect([clock.width, clock.height]).toEqual([12, 12]);
         // 2px on each side make up the 16px a check takes, 2px before the time
         expect([time.left - clock.right, clock.left]).toEqual([4, time.left - 2 - 16 + 2]);
-        expect(center(screen.getByTestId("last-message-sending"))).toBeCloseTo(center(part(row, styles.titleRow)), 5);
+        expect(center(icon)).toBeCloseTo(center(part(row, styles.titleRow)), 5);
     });
 
     it("hides the check with the time when the more options button takes its place", async () => {
         const row = renderRow({ lastMessageState: "sent", messagePreviewSender: "You" });
+        const check = screen.getByRole("img", { name: "Sent" });
 
         await userEvent.hover(row);
 
-        expect(getComputedStyle(screen.getByTestId("last-message-sent")).visibility).toBe("hidden");
+        expect(getComputedStyle(check).visibility).toBe("hidden");
     });
 
     it("shows the draft label in red", () => {
@@ -435,7 +437,7 @@ describe("Room list item layout", () => {
 
     it("draws the read check white on the selected plate", () => {
         render(<Row isSelected={true} lastMessageState="read" messagePreviewSender="You" />);
-        expect(getComputedStyle(screen.getByTestId("last-message-read")).color).toBe(
+        expect(getComputedStyle(screen.getByRole("img", { name: "Read" })).color).toBe(
             tokenColor("--tl-color-on-selection"),
         );
     });

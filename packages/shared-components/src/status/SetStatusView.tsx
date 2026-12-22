@@ -166,6 +166,7 @@ export function SetStatusView({ vm, initialCustomMode = false }: SetStatusViewPr
 
     return (
         <Dropdown<StatusValue>
+            className={styles.dropdown}
             values={STATUS_KEYS}
             label={null}
             trigger={renderTrigger}

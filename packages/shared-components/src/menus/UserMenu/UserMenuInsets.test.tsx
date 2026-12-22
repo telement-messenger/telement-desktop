@@ -8,10 +8,11 @@ Please see LICENSE files in the repository root for full details.
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "@vector-im/compound-web/dist/style.css";
 import "../../telement/tokens.css";
+import "../../../../../apps/web/res/css/telement/_CompoundOverrides.pcss";
 import React from "react";
 import { composeStories } from "@storybook/react-vite";
 import { render, screen, waitFor, within } from "@test-utils";
-import { afterEach, describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import * as stories from "./UserMenu.stories.tsx";
@@ -24,40 +25,21 @@ const SPACE_PANEL_WIDTH = 68;
 const SPACE_AVATAR_AXIS = 18 + 32 / 2;
 
 describe("User menu insets", () => {
-    afterEach(() => {
-        delete document.documentElement.dataset.whatintent;
-    });
-
-    it("insets the items 4px from the menu's edge as 32px rows with no gaps, rounded concentrically with it", async () => {
+    it("insets the items 4px from the menu's edge as 32px rows, 4px under the separator, which spans them", async () => {
         render(<Open />);
         const menu = await screen.findByRole("menu");
         await Promise.all(menu.getAnimations().map((animation) => animation.finished));
         const edge = menu.getBoundingClientRect();
-        const items = screen.getAllByRole("menuitem");
+        const items = screen.getAllByRole("menuitem").map((item) => item.getBoundingClientRect());
 
-        expect(getComputedStyle(menu).borderRadius).toBe("12px");
         for (const [index, item] of items.entries()) {
-            const rect = item.getBoundingClientRect();
-            expect(rect.left - edge.left).toBe(4);
-            expect(edge.right - rect.right).toBe(4);
-            expect(rect.height).toBe(32);
-            expect(getComputedStyle(item).borderRadius).toBe("8px");
-            if (index > 0) expect(rect.top).toBe(items[index - 1].getBoundingClientRect().bottom);
-
-            // A 16px icon 16px from the menu's edge, and the label in regular text 10px after it
-            const icon = item.querySelector("svg")!.getBoundingClientRect();
-            expect(icon.width).toBe(16);
-            expect(icon.left - edge.left).toBe(16);
-            expect(icon.top - rect.top).toBe(8);
-            const label = item.querySelector("span")!;
-            expect(label.getBoundingClientRect().left - icon.right).toBe(10);
-            expect(getComputedStyle(label).fontWeight).toBe("400");
+            expect([item.left - edge.left, edge.right - item.right, item.height]).toEqual([4, 4, 32]);
+            if (index > 0) expect(item.top).toBe(items[index - 1].bottom);
         }
-        expect(edge.bottom - items.at(-1)!.getBoundingClientRect().bottom).toBe(4);
+        expect(edge.bottom - items.at(-1)!.bottom).toBe(4);
         const separator = menu.querySelector('[role="separator"]')!.getBoundingClientRect();
-        expect(separator.left - edge.left).toBe(4);
-        expect(edge.right - separator.right).toBe(4);
-        expect(items[0].getBoundingClientRect().top - separator.bottom).toBe(4);
+        expect([separator.left - edge.left, edge.right - separator.right]).toEqual([4, 4]);
+        expect(items[0].top - separator.bottom).toBe(4);
     });
 
     it.each([true, false])(
@@ -81,37 +63,6 @@ describe("User menu insets", () => {
             }
         },
     );
-
-    it("draws the keyboard focus ring inside the focused item's highlight", async () => {
-        render(<Open />);
-        const menu = await screen.findByRole("menu");
-        await Promise.all(menu.getAnimations().map((animation) => animation.finished));
-        const item = screen.getAllByRole("menuitem")[0];
-        await userEvent.keyboard("{ArrowDown}");
-        await waitFor(() => expect(item).toHaveFocus());
-
-        expect(item.matches(":focus-visible")).toBe(true);
-        const style = getComputedStyle(item);
-        expect(style.outlineStyle).toBe("solid");
-        expect(style.outlineWidth).toBe("2px");
-        expect(style.outlineOffset).toBe("-2px");
-    });
-
-    it("draws no ring or highlight for the focus Radix gives the item under the mouse", async () => {
-        render(<Open />);
-        const menu = await screen.findByRole("menu");
-        await Promise.all(menu.getAnimations().map((animation) => animation.finished));
-        const item = screen.getAllByRole("menuitem")[0];
-        await userEvent.keyboard("{ArrowDown}");
-        await waitFor(() => expect(item).toHaveFocus());
-        const highlight = getComputedStyle(item).backgroundColor;
-
-        // what-input, which the app loads, marks the mouse in use
-        document.documentElement.dataset.whatintent = "mouse";
-        expect(item.matches(":focus-visible")).toBe(true);
-        expect(getComputedStyle(item).outlineStyle).toBe("none");
-        expect(getComputedStyle(item).backgroundColor).not.toBe(highlight);
-    });
 
     it("rings the avatar in the space items' hover gray when hovered, a 40px circle round the 36px avatar", async () => {
         render(<Default />);

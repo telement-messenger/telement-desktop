@@ -23,6 +23,8 @@ export type MessageStatus = "sending" | "sent" | "read" | "failed";
 export interface MessageStatusViewProps {
     /** The status of the message. */
     status: MessageStatus;
+    /** Extra class name for the box, which can color it. */
+    className?: string;
 }
 
 const ICONS: Record<MessageStatus, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -40,15 +42,15 @@ const LABELS: Record<MessageStatus, TranslationKey> = {
 };
 
 /**
- * Telegram's checks after the time of a message the user sent, as the room list draws them: a clock while it is being
- * sent, one check once it is sent and two once anyone else has read it. A message that failed to send has an error
- * mark instead. They are a 16px box in the time's color; the failed mark is in the critical color.
+ * Telegram's checks after the time of a message the user sent, and before it in the room list: a clock while it is
+ * being sent, one check once it is sent and two once anyone else has read it. A message that failed to send has an
+ * error mark instead. They are a 16px box in the time's color; the failed mark is in the critical color.
  */
-export function MessageStatusView({ status }: Readonly<MessageStatusViewProps>): JSX.Element {
+export function MessageStatusView({ status, className }: Readonly<MessageStatusViewProps>): JSX.Element {
     const Icon = ICONS[status];
     return (
         <span
-            className={classNames(styles.status, styles[status])}
+            className={classNames(styles.status, styles[status], className)}
             role="img"
             aria-label={_t(LABELS[status])}
             data-status={status}

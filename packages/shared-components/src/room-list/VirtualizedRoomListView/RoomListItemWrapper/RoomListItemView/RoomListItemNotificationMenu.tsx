@@ -83,6 +83,7 @@ export function RoomListItemNotificationMenu({ vm, inContextMenu }: RoomListItem
         >
             <div
                 ref={contentRef}
+                role="group"
                 className={classNames(styles.menuContent, styles.subMenuContent, {
                     [styles.contextSubMenuContent]: inContextMenu,
                 })}

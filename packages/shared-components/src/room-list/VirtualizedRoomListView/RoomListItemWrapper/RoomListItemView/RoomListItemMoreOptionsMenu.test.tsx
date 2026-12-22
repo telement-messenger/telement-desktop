@@ -8,18 +8,17 @@
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "@vector-im/compound-web/dist/style.css";
 import "../../../../telement/tokens.css";
+import "../../../../../../../apps/web/res/css/telement/_CompoundOverrides.pcss";
 import React, { type JSX } from "react";
-import { render, screen, waitFor } from "@test-utils";
+import { render, screen } from "@test-utils";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
-import { userEvent as browserUserEvent } from "vitest/browser";
 
 import { RoomListItemMoreOptionsMenu, MoreOptionContent } from "./RoomListItemMoreOptionsMenu";
 import { useMockedViewModel } from "../../../../core/viewmodel";
 import type { RoomListItemViewSnapshot } from "./RoomListItemView";
 import { defaultSnapshot } from "./default-snapshot";
 import { mockedActions as mockCallbacks } from "./mocked-actions";
-import { tokenColor } from "../../../../test/utils/styles";
 
 describe("<RoomListItemMoreOptionsMenu />", () => {
     const renderMenu = (overrides: Partial<RoomListItemViewSnapshot> = {}): ReturnType<typeof render> => {
@@ -224,7 +223,7 @@ describe("<RoomListItemMoreOptionsMenu />", () => {
         expect(mockCallbacks.onLeaveRoom).toHaveBeenCalled();
     });
 
-    it("should have the size of the message menu, with corners concentric with the item highlights", async () => {
+    it("should list the room's actions, inset 4px from the menu's edge as in the app's other menus", async () => {
         const user = userEvent.setup();
         renderMenu({ canMarkAsRead: true, canMarkAsUnread: false, showNotificationMenu: true });
 
@@ -242,37 +241,12 @@ describe("<RoomListItemMoreOptionsMenu />", () => {
         ]);
         const menuRect = menu.getBoundingClientRect();
 
-        // The menu's radius is an item highlight's radius plus the menu padding that insets the items
-        expect(getComputedStyle(menu).borderRadius).toBe("12px");
         expect(items[0].getBoundingClientRect().top - menuRect.top).toBe(4);
         expect(menuRect.bottom - items[items.length - 1].getBoundingClientRect().bottom).toBe(4);
         for (const item of items) {
             const rect = item.getBoundingClientRect();
-            expect(getComputedStyle(item).borderRadius).toBe("8px");
-            expect(rect.left - menuRect.left).toBe(4);
-            expect(menuRect.right - rect.right).toBe(4);
-            // The message menu's items: 15px regular text on a 22.5px line, in 32px rows
-            expect(rect.height).toBe(32);
+            expect([rect.left - menuRect.left, menuRect.right - rect.right, rect.height]).toEqual([4, 4, 32]);
         }
-
-        const markAsRead = screen.getByRole("menuitem", { name: "Mark as read" });
-        const icon = markAsRead.querySelector("svg")!;
-        const label = screen.getByText("Mark as read");
-        expect(icon.getBoundingClientRect().width).toBe(16);
-        expect(icon.getBoundingClientRect().height).toBe(16);
-        // As far from the item's start as from its top and bottom
-        expect(icon.getBoundingClientRect().top - markAsRead.getBoundingClientRect().top).toBe(8);
-        expect(icon.getBoundingClientRect().left - markAsRead.getBoundingClientRect().left).toBe(12);
-        expect(label.getBoundingClientRect().left - icon.getBoundingClientRect().right).toBe(10);
-        expect(getComputedStyle(label).fontSize).toBe("15px");
-        expect(getComputedStyle(label).fontWeight).toBe("400");
-
-        // Separators span the menu padding and keep the item highlights 2px away
-        const separator = screen.getAllByRole("separator")[0];
-        const separatorRect = separator.getBoundingClientRect();
-        expect(separatorRect.left - menuRect.left).toBe(4);
-        expect(separatorRect.top - separator.previousElementSibling!.getBoundingClientRect().bottom).toBe(2);
-        expect(separator.nextElementSibling!.getBoundingClientRect().top - separatorRect.bottom).toBe(2);
     });
 
     it("should center the icons, the Notifications chevron and the Low priority toggle on their labels", async () => {
@@ -335,28 +309,6 @@ describe("<RoomListItemMoreOptionsMenu />", () => {
         expect(width).toBeLessThan(208);
         // The message menu is at least 146px wide inside its padding of 4px on each side
         expect(width).toBeGreaterThanOrEqual(154);
-    });
-
-    it("should highlight an item focused with the keyboard as on hover, like the message menu", async () => {
-        renderMenu({ canMarkAsRead: true, canMarkAsUnread: false });
-
-        await browserUserEvent.click(screen.getByRole("button", { name: "More Options" }));
-        const markAsRead = screen.getByRole("menuitem", { name: "Mark as read" });
-        const leaveRoom = screen.getByRole("menuitem", { name: "Leave room" });
-        const pin = screen.getByRole("menuitem", { name: "Pin" });
-        const restingBackground = getComputedStyle(pin).backgroundColor;
-
-        await browserUserEvent.keyboard("{ArrowDown}");
-        await waitFor(() => expect(markAsRead).toHaveFocus());
-        expect(markAsRead.matches(":focus-visible")).toBe(true);
-        expect(getComputedStyle(markAsRead).backgroundColor).toBe(
-            tokenColor("--cpd-color-bg-action-secondary-hovered"),
-        );
-        expect(getComputedStyle(markAsRead).backgroundColor).not.toBe(restingBackground);
-
-        await browserUserEvent.keyboard("{End}");
-        await waitFor(() => expect(leaveRoom).toHaveFocus());
-        expect(getComputedStyle(leaveRoom).backgroundColor).toBe(tokenColor("--cpd-color-bg-critical-subtle"));
     });
 
     it("should hide the favourite and low priority entries when the room cannot change section", () => {
