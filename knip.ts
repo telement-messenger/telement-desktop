@@ -20,7 +20,6 @@ export default {
                 "!src/test/**!",
                 "!src/**/test-*!",
                 // Telement: used by its stories and tests only
-                "!src/telement/core/Avatar/loadAvatarPhotos.ts!",
                 "!src/telement/settings/SettingsStoryCard.tsx!",
                 "!src/**/*-{mock,mocks,snapshot,actions}.*!",
             ],

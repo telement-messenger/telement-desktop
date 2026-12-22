@@ -43,7 +43,8 @@ expect.addSnapshotSerializer({
     print: (value: unknown, serialize: (value: unknown) => string): string => {
         isSerializingDomSnapshot = true;
         try {
-            return normaliseReactUseIds(serialize(value));
+            // Telement: without the letter an avatar carries while its photo loads
+            return normaliseReactUseIds(serialize(value)).replace(/\n\s*data-initial="[^"]*"/g, "");
         } finally {
             isSerializingDomSnapshot = false;
         }
