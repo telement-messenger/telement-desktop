@@ -12,7 +12,7 @@ import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.
 import "@vector-im/compound-web/dist/style.css";
 import "../../../../telement/tokens.css";
 import React, { type JSX } from "react";
-import { render, screen } from "@test-utils";
+import { render, screen, waitFor } from "@test-utils";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
@@ -382,6 +382,13 @@ describe("Room list item layout", () => {
             expect(rect(name).width).toBe(nameWidth);
         },
     );
+
+    it("hides the time when the font grows in a list that is already shown", async () => {
+        renderRow({}, "ltr", "300px");
+        expect(screen.getByText("12:41")).toBeVisible();
+        document.documentElement.style.fontSize = "36px";
+        await waitFor(() => expect(screen.getByText("12:41")).not.toBeVisible());
+    });
 
     it("keeps the time in a list of the default width at the largest font size", () => {
         document.documentElement.style.fontSize = "36px";

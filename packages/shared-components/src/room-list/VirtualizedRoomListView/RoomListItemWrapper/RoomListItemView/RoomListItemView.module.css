@@ -20,7 +20,6 @@
     width: 100%;
     box-sizing: border-box;
     padding: var(--cpd-space-1x);
-    container-type: inline-size;
 
     font: var(--cpd-font-body-md-regular);
     letter-spacing: var(--cpd-font-letter-spacing-body-md);
@@ -36,8 +35,10 @@
 /*
  * The avatar is 8px from the plate's start, top and bottom. The name and two preview lines are 3.25px taller than the
  * avatar, so the block padding is 6px and both are centered; with a larger font the plate grows with the text.
+ * The row's width is measured here because Chrome misses a new font size in the container queries of a button.
  */
 .container {
+    container-type: inline-size;
     flex: 1;
     min-inline-size: 0;
     display: flex;
@@ -153,10 +154,10 @@
 }
 
 /*
- * Too narrow for a time and a short name beside it: the row's other parts, the check included, take 102px. The slot
+ * Too narrow for a time and a short name beside it: the plate's other parts, the check included, take 86px. The slot
  * keeps the width of the "…" button, so that the name doesn't move on hover here either.
  */
-@container (width < calc(102px + 6.5rem)) {
+@container (width < calc(86px + 6.5rem)) {
     .timeSlot {
         min-inline-size: calc(var(--cpd-space-6x) + var(--menu-margin));
     }
