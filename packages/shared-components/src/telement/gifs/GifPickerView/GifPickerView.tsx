@@ -8,7 +8,6 @@ Please see LICENSE files in the repository root for full details.
 import React, {
     type ComponentType,
     type JSX,
-    type KeyboardEvent,
     type MouseEvent,
     type SVGAttributes,
     useCallback,
@@ -37,8 +36,10 @@ import { AutoHideScrollbar } from "../../../core/utils/Scrollbar";
 import { RovingGridIndexProvider } from "../../../core/roving";
 import { RovingButton } from "../../../core/EmojiPicker/RovingButton";
 import { PickerSearchField } from "../../core/PickerSearchField";
+import { DialogFooterButton } from "../../core/DialogFooterView";
 import { EmptyStateView } from "../../core/EmptyStateView";
 import type { MediaAnimation } from "../../core/MediaAnimation";
+import { leaveFocusOnRemoval } from "../../core/leaveFocus";
 import { usePickerGrid } from "../../core/usePickerGrid";
 import { PickerNotice } from "../../core/PickerNotice";
 import { useHoverOrFocus } from "../../core/useHoverOrFocus";
@@ -165,9 +166,9 @@ const GridFooter: Components<GifRow, GridContext>["Footer"] = ({ context }) => {
     if (context?.more === "failed") {
         return (
             <div className={styles.moreFailed}>
-                <button type="button" className={styles.textButton} onClick={context.retry}>
+                <DialogFooterButton ref={leaveFocusOnRemoval} className={styles.retry} onClick={context.retry}>
                     {_t("action|retry")}
-                </button>
+                </DialogFooterButton>
             </div>
         );
     }
@@ -294,7 +295,7 @@ export function GifPickerView({ vm }: Readonly<GifPickerViewProps>): JSX.Element
 
     // Enter with no GIF marked searches at once
     const submitSearch = useCallback((): void => vm.submitSearch(), [vm]);
-    const { gridProps, onSearchKeyDown } = usePickerGrid({
+    const { gridProps, onSearchKeyDown, releaseSearchFocus } = usePickerGrid({
         searchRef,
         query,
         showHighlight,
@@ -320,23 +321,6 @@ export function GifPickerView({ vm }: Readonly<GifPickerViewProps>): JSX.Element
         [shownGifs],
     );
 
-    // The context menu key opens the menu of the focused GIF by itself, but Shift+F10 doesn't on macOS: open it here,
-    // where the browser would, from the GIF's middle
-    const onSavedGridKeyDown = useCallback((event: KeyboardEvent): void => {
-        if (event.key !== "F10" || !event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-        if (!(event.target instanceof HTMLElement)) return;
-        event.preventDefault();
-        const { left, top, width, height } = event.target.getBoundingClientRect();
-        event.target.dispatchEvent(
-            new globalThis.MouseEvent("contextmenu", {
-                bubbles: true,
-                cancelable: true,
-                clientX: left + width / 2,
-                clientY: top + height / 2,
-            }),
-        );
-    }, []);
-
     const renderRow = useCallback(
         (_index: number, row: GifRow): React.ReactNode =>
             row.gifs.map((gif) => (
@@ -355,11 +339,17 @@ export function GifPickerView({ vm }: Readonly<GifPickerViewProps>): JSX.Element
         );
     } else if (empty) {
         content = (
-            <EmptyStateView size="compact" Icon={empty.Icon} description={empty.text} className={styles.state}>
+            <EmptyStateView
+                size="compact"
+                Icon={empty.Icon}
+                description={empty.text}
+                className={styles.state}
+                role="status"
+            >
                 {empty.retry && (
-                    <button type="button" className={styles.textButton} onClick={vm.retry}>
+                    <DialogFooterButton ref={leaveFocusOnRemoval} className={styles.retry} onClick={vm.retry}>
                         {_t("action|retry")}
-                    </button>
+                    </DialogFooterButton>
                 )}
             </EmptyStateView>
         );
@@ -369,7 +359,6 @@ export function GifPickerView({ vm }: Readonly<GifPickerViewProps>): JSX.Element
                 id={gridId}
                 className={styles.grid}
                 onContextMenu={showsSavedGifs ? onSavedGridContextMenu : preventContextMenu}
-                onKeyDown={showsSavedGifs ? onSavedGridKeyDown : undefined}
             >
                 {scrollElement && (
                     <Virtuoso
@@ -415,7 +404,7 @@ export function GifPickerView({ vm }: Readonly<GifPickerViewProps>): JSX.Element
                 <section className={styles.picker} onKeyDown={onKeyDownHandler} aria-label={_t("telement|gifs|title")}>
                     <GifStrip
                         tabs={tabs}
-                        selectedTab={selectedTab}
+                        selectedTab={query.trim() ? undefined : selectedTab}
                         onTabSelected={onTabSelected}
                         controlsId={status === "ready" ? gridId : undefined}
                     />
@@ -438,6 +427,7 @@ export function GifPickerView({ vm }: Readonly<GifPickerViewProps>): JSX.Element
                             placeholder={_t("telement|gifs|search_placeholder")}
                             maxLength={MAX_QUERY_LENGTH}
                             onChange={onSearch}
+                            releaseFocus={releaseSearchFocus}
                             onKeyDown={(event) => onSearchKeyDown(event, onKeyDownHandler)}
                             ref={searchRef}
                             aria-controls={status === "ready" ? gridId : undefined}

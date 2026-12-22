@@ -7,7 +7,10 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import classNames from "classnames";
+import { IconButton, Tooltip } from "@vector-im/compound-web";
 
+import { controlIconButtonProps } from "../controlIconButtonProps";
+import { scrollSidewaysOnWheel } from "../scrollSidewaysOnWheel";
 import styles from "./PickerTabStrip.module.css";
 
 /**
@@ -65,28 +68,33 @@ export function PickerTabStrip({
     ariaLabel,
     endButton,
 }: Readonly<PickerTabStripProps>): JSX.Element {
-    const tabRefs = useRef(new Map<string, HTMLButtonElement>());
+    const stripRef = useRef<HTMLElement>(null);
     // Only one tab takes the focus from Tab and the drawer's focus lock: the selected one, else the first
     const focusableTab = tabs.some((tab) => tab.id === selectedTab) ? selectedTab : tabs[0]?.id;
 
     useEffect(() => {
-        if (selectedTab) tabRefs.current.get(selectedTab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        stripRef.current
+            ?.querySelector("[aria-selected=true]")
+            ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     }, [selectedTab]);
 
-    const onKeyDown = (event: KeyboardEvent): void => {
+    useEffect(() => scrollSidewaysOnWheel(stripRef.current), []);
+
+    const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
         const move = TAB_KEYS[event.key];
         if (!move || tabs.length === 0) return;
         event.preventDefault();
         event.stopPropagation();
         const index = tabs.findIndex((tab) => tab.id === focusableTab);
-        const next = tabs[move(Math.max(index, 0), tabs.length)];
-        onTabSelected(next.id);
-        tabRefs.current.get(next.id)?.focus();
+        const next = move(Math.max(index, 0), tabs.length);
+        onTabSelected(tabs[next].id);
+        event.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[next].focus();
     };
 
     return (
         <div className={styles.strip}>
             <nav
+                ref={stripRef}
                 className={classNames(styles.tabs, { [styles.tabsBeforeButton]: endButton !== undefined })}
                 role="tablist"
                 aria-label={ariaLabel}
@@ -95,42 +103,36 @@ export function PickerTabStrip({
                 {tabs.map((tab) => {
                     const selected = tab.id === selectedTab;
                     return (
-                        <button
-                            key={tab.id}
-                            ref={(element) => {
-                                if (element) tabRefs.current.set(tab.id, element);
-                                else tabRefs.current.delete(tab.id);
-                            }}
-                            type="button"
-                            role="tab"
-                            className={classNames(styles.tab, {
-                                [styles.selected]: selected,
-                                [styles.glyph]: tab.glyph,
-                            })}
-                            title={tab.showTitle === false ? undefined : tab.label}
-                            aria-label={tab.label}
-                            aria-selected={selected}
-                            aria-controls={controlsId}
-                            tabIndex={tab.id === focusableTab ? 0 : -1}
-                            // The drawer's focus lock focuses this, leaving the search field at rest
-                            data-autofocus={tab.id === focusableTab || undefined}
-                            onClick={() => onTabSelected(tab.id)}
-                        >
-                            {tab.icon}
-                        </button>
+                        <Tooltip key={tab.id} label={tab.label} disabled={tab.showTitle === false}>
+                            <button
+                                type="button"
+                                role="tab"
+                                className={classNames(styles.tab, {
+                                    [styles.selected]: selected,
+                                    [styles.glyph]: tab.glyph,
+                                })}
+                                aria-selected={selected}
+                                aria-controls={controlsId}
+                                tabIndex={tab.id === focusableTab ? 0 : -1}
+                                // The drawer's focus lock focuses this, leaving the search field at rest
+                                data-autofocus={tab.id === focusableTab || undefined}
+                                onClick={() => onTabSelected(tab.id)}
+                            >
+                                {tab.icon}
+                            </button>
+                        </Tooltip>
                     );
                 })}
             </nav>
             {endButton && (
-                <button
-                    type="button"
+                <IconButton
+                    {...controlIconButtonProps}
                     className={styles.endButton}
-                    aria-label={endButton.label}
-                    title={endButton.label}
+                    tooltip={endButton.label}
                     onClick={endButton.onClick}
                 >
                     {endButton.icon}
-                </button>
+                </IconButton>
             )}
         </div>
     );

@@ -32,12 +32,12 @@ Please see LICENSE files in the repository root for full details.
 }
 
 .endButton {
+    flex: none;
     margin-block-end: var(--cpd-space-1x);
     margin-inline-end: var(--cpd-space-2x);
 }
 
-.tab,
-.endButton {
+.tab {
     position: relative;
     flex: none;
     display: grid;
@@ -48,10 +48,13 @@ Please see LICENSE files in the repository root for full details.
     border: none;
     border-radius: var(--tl-radius-control);
     background: none;
-    cursor: pointer;
 
     &:hover {
         background-color: var(--cpd-color-bg-subtle-primary);
+    }
+
+    &:active {
+        background-color: var(--tl-color-bg-subtle-pressed);
     }
 
     &:focus-visible {
@@ -61,8 +64,7 @@ Please see LICENSE files in the repository root for full details.
 }
 
 /* Compound's outline icons, in an icon button's colors */
-.glyph,
-.endButton {
+.glyph {
     color: var(--cpd-color-icon-secondary);
 
     &:hover {

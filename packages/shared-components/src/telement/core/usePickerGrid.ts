@@ -13,7 +13,7 @@ import {
     type RovingGridIndexProviderProps,
     RovingStateActionType,
 } from "../../core/roving";
-import { isSearchKey } from "./pickerSearch";
+import { isSearchKey, useReleaseSearchFocus } from "./pickerSearch";
 
 /** The row an item's button is in: its cell's parent. */
 const rowOf = (node?: Element): Element | undefined => node?.parentElement?.parentElement ?? undefined;
@@ -34,12 +34,28 @@ interface PickerGrid {
     gridProps: Pick<RovingGridIndexProviderProps, "handleInputFields" | "moveFocus" | "onGridNavigation" | "onKeyDown">;
     /** The search field's key handler, given the provider's `onKeyDownHandler`. */
     onSearchKeyDown: (event: KeyboardEvent, onKeyDownHandler: (event: KeyboardEvent) => void) => void;
+    /** The search field's `releaseFocus`: cleared with the pointer, it hands the focus to the strip. */
+    releaseSearchFocus: () => void;
+}
+
+/** Opens the menu of the item a key was pressed on, where the browser would, from the item's middle. */
+function openContextMenu(item: Element): void {
+    const { left, top, width, height } = item.getBoundingClientRect();
+    item.dispatchEvent(
+        new globalThis.MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: left + width / 2,
+            clientY: top + height / 2,
+        }),
+    );
 }
 
 /**
  * The keys of a picker in the composer's drawer, with a strip of tabs, a search field and a grid of items, as the emoji
  * picker's: typing anywhere goes to the search, Down from the strip enters the grid and Up goes to the search, the
- * arrows move the marked item while the search keeps the focus, and Enter there sends the marked item.
+ * arrows move the marked item while the search keeps the focus, and Enter there sends the marked item. Shift+F10 opens
+ * the focused item's menu, if the picker has one.
  */
 export function usePickerGrid({
     searchRef,
@@ -72,15 +88,24 @@ export function usePickerGrid({
             }
 
             // The first arrow from the search field marks the first item rather than moving past it
-            if (state.activeNode && ["ArrowDown", "ArrowRight", "ArrowLeft", "ArrowUp"].includes(event.key)) {
-                if (!showHighlight) {
-                    setShowHighlight(true);
-                    if (state.nodes.length > 0) {
-                        dispatch({ type: RovingStateActionType.SetFocus, payload: { node: state.nodes[0] } });
-                    }
-                    event.preventDefault();
-                    event.stopPropagation();
-                }
+            if (
+                event.target === search &&
+                !showHighlight &&
+                state.nodes.length > 0 &&
+                ["ArrowDown", "ArrowRight", "ArrowLeft", "ArrowUp"].includes(event.key)
+            ) {
+                setShowHighlight(true);
+                dispatch({ type: RovingStateActionType.SetFocus, payload: { node: state.nodes[0] } });
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            // The context menu key opens the focused item's menu by itself, but Shift+F10 doesn't on macOS
+            const item = state.nodes.find((node) => node === event.target);
+            if (item && event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+                event.preventDefault();
+                openContextMenu(item);
             }
         },
         [searchRef, query, showHighlight, setShowHighlight],
@@ -112,9 +137,17 @@ export function usePickerGrid({
         [scrollElement, showHighlight, onSubmit],
     );
 
+    const focusStrip = useCallback((): void => {
+        searchRef.current
+            ?.closest("section")
+            ?.querySelector<HTMLElement>("[role=tab][tabindex='0']")
+            ?.focus({ preventScroll: true, focusVisible: false });
+    }, [searchRef]);
+    const releaseSearchFocus = useReleaseSearchFocus(query, focusStrip);
+
     const gridProps = useMemo(
         () => ({ handleInputFields: true, moveFocus, onGridNavigation, onKeyDown }),
         [moveFocus, onGridNavigation, onKeyDown],
     );
-    return { gridProps, onSearchKeyDown };
+    return { gridProps, onSearchKeyDown, releaseSearchFocus };
 }

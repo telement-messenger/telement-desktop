@@ -27,36 +27,6 @@ Please see LICENSE files in the repository root for full details.
     overflow-y: scroll;
 }
 
-/* Telegram's × on Recently used: a gray 16px glyph in a 24px box, as the notice's */
-.headerClear {
-    flex: none;
-    display: grid;
-    place-items: center;
-    inline-size: var(--cpd-space-6x);
-    block-size: var(--cpd-space-6x);
-    padding: 0;
-    border: none;
-    border-radius: var(--tl-radius-control);
-    background: none;
-    color: var(--cpd-color-icon-secondary);
-    cursor: pointer;
-
-    &:hover {
-        background-color: var(--cpd-color-bg-subtle-primary);
-        color: var(--cpd-color-icon-primary);
-    }
-
-    &:focus-visible {
-        outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-        outline-offset: calc(-1 * var(--cpd-border-width-2));
-    }
-
-    svg {
-        inline-size: var(--cpd-space-4x);
-        block-size: var(--cpd-space-4x);
-    }
-}
-
 .search {
     composes: search from "../../core/Picker.module.css";
 }
@@ -86,45 +56,40 @@ Please see LICENSE files in the repository root for full details.
     font-size: 1rem;
 }
 
+/* The footer's button at the header's size, its label ending where the stickers do */
 .headerAction {
     flex: none;
+    min-block-size: 0;
+    margin-block: 0;
     margin-inline-end: calc(-1 * var(--cpd-space-2x));
     padding: var(--cpd-space-1x) var(--cpd-space-2x);
-    border: none;
-    border-radius: var(--tl-radius-control);
-    background: none;
-    color: var(--cpd-color-text-action-accent);
     font: var(--cpd-font-body-sm-semibold);
     letter-spacing: var(--cpd-font-letter-spacing-body-sm);
-    cursor: pointer;
-
-    /* On the gray, the label takes the accent's step for gray (tokens.css) */
-    &:hover {
-        background-color: var(--cpd-color-bg-subtle-primary);
-
-        --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
-    }
-
-    &:focus-visible {
-        outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-        outline-offset: calc(-1 * var(--cpd-border-width-2));
-    }
+    /* Inside, as the scroll area's edge would cut the ring */
+    outline-offset: calc(-1 * var(--cpd-border-width-2));
 }
 
-/* The × on Recently used ends its box on the stickers' end */
+/* The title and the action's smaller label on one baseline */
+.header:has(.headerAction) {
+    align-items: baseline;
+}
+
+/* Telegram's × on Recently used: a gray 16px glyph in a 24px box, which ends on the stickers' end */
 .headerClear {
+    flex: none;
     margin-inline-end: calc(-1 * var(--cpd-space-1x));
+    padding: var(--cpd-space-1x);
 }
 
-/* Telegram's five columns of 60px stickers, spread across the width so the first and last line up with the search */
+/* Telegram's five columns of 60px stickers, spread across the width so the first and last line up with the search. In
+   the 320px side pane, or beside a scrollbar, they are a little narrower */
 .row {
     display: grid;
-    grid-template-columns: repeat(5, 64px);
+    grid-template-columns: repeat(5, minmax(0, 64px));
     justify-content: space-between;
 }
 
 .cell {
-    inline-size: 64px;
     block-size: 64px;
 }
 
@@ -135,7 +100,6 @@ Please see LICENSE files in the repository root for full details.
     inline-size: 100%;
     block-size: 100%;
     border-radius: var(--tl-radius-row);
-    cursor: pointer;
 
     &:hover {
         background-color: var(--cpd-color-bg-subtle-primary);
@@ -151,8 +115,17 @@ Please see LICENSE files in the repository root for full details.
     background-color: var(--cpd-color-bg-subtle-primary);
 }
 
+/* Forced colors drop the fill */
+@media (forced-colors: active) {
+    .bodyShowHighlight .cell [tabindex="0"] {
+        outline: var(--cpd-border-width-2) solid Highlight;
+        outline-offset: calc(-1 * var(--cpd-border-width-2));
+    }
+}
+
 .image {
     inline-size: 60px;
+    max-inline-size: 100%;
     block-size: 60px;
 }
 

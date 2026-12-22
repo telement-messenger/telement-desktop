@@ -12,7 +12,6 @@ import React, {
     type Dispatch,
     type SVGProps,
     useCallback,
-    useEffect,
     useId,
     useMemo,
     useRef,
@@ -41,6 +40,7 @@ import { Emoji } from "./Emoji";
 import { type ButtonEvent } from "./RovingButton";
 import styles from "./EmojiPicker.module.css";
 import { isSearchKey, useReleaseSearchFocus } from "../../telement/core/pickerSearch";
+import { useTopSection } from "../../telement/core/useTopSection";
 
 const ZERO_WIDTH_JOINER = "\u200D";
 
@@ -91,9 +91,9 @@ const GridItem: Components<ListItem>["Item"] = ({ item, ...props }) => {
     // Headers are interleaved with emoji rows as direct children of the role="grid"
     // list, so they must also be grid rows: a grid may only own rows/rowgroups.
     if (item.type === "header") {
-        return <div {...props} role="row" data-category={category} />;
+        return <div {...props} role="row" data-section={category} />;
     }
-    return <div {...props} role="row" className={styles.row} data-category={category} />;
+    return <div {...props} role="row" className={styles.row} data-section={category} />;
 };
 
 const gridComponents = { List: GridList, Item: GridItem };
@@ -277,38 +277,15 @@ export function EmojiPicker({
         return flat;
     }, [dataByCategory]);
 
-    const updateSelectedCategory = useCallback((): void => {
-        if (items.length === 0) {
-            setSelectedCategory("people");
-            return;
-        }
-        if (!scrollElement) return;
-        const visibleTop = scrollElement.getBoundingClientRect().top;
-        const firstVisible = Array.from(scrollElement.querySelectorAll<HTMLElement>("[data-category]")).find(
-            (node) => node.getBoundingClientRect().bottom > visibleTop,
-        );
-        const category = CATEGORY_CONFIG.find((cat) => cat.id === firstVisible?.dataset.category);
-        if (category) setSelectedCategory(category.id);
-    }, [items, scrollElement]);
-
-    // Virtuoso renders new rows after it reports a new range or gets new items, so look at them in the next frame.
-    const pendingCategoryUpdate = useRef(0);
-    const scheduleCategoryUpdate = useCallback((): void => {
-        cancelAnimationFrame(pendingCategoryUpdate.current);
-        pendingCategoryUpdate.current = requestAnimationFrame(updateSelectedCategory);
-    }, [updateSelectedCategory]);
-
-    // A new query changes the rows without necessarily scrolling or changing Virtuoso's range
-    useEffect(() => {
-        scheduleCategoryUpdate();
-        return () => cancelAnimationFrame(pendingCategoryUpdate.current);
-    }, [scheduleCategoryUpdate]);
-
-    // Rows can scroll out of view without changing Virtuoso's range, so follow scrolling too.
-    useEffect(() => {
-        scrollElement?.addEventListener("scroll", updateSelectedCategory, { passive: true });
-        return () => scrollElement?.removeEventListener("scroll", updateSelectedCategory);
-    }, [scrollElement, updateSelectedCategory]);
+    // A new query changes the items without necessarily scrolling
+    const onTopSection = useCallback(
+        (section: string | undefined): void => {
+            const category = items.length === 0 ? "people" : CATEGORY_CONFIG.find((cat) => cat.id === section)?.id;
+            if (category) setSelectedCategory(category);
+        },
+        [items],
+    );
+    const onRangeChanged = useTopSection(scrollElement, onTopSection);
 
     // Given a roving emoji button returns the role=gridcell element containing it
     const getGridcell = useCallback((rovingNode?: Element): Element | undefined => {
@@ -334,7 +311,7 @@ export function EmojiPicker({
         (state: RovingState, category: string | undefined): HTMLElement | undefined => {
             const visibleTop = scrollElement?.getBoundingClientRect().top ?? -Infinity;
             const isInCategory = (node: HTMLElement): boolean =>
-                getRow(node)?.getAttribute("data-category") === category;
+                getRow(node)?.getAttribute("data-section") === category;
             const isShown = (node: HTMLElement): boolean => node.getBoundingClientRect().bottom > visibleTop;
 
             if (state.activeNode && isInCategory(state.activeNode) && isShown(state.activeNode)) {
@@ -377,7 +354,8 @@ export function EmojiPicker({
 
             if (state.activeNode && ["ArrowDown", "ArrowRight", "ArrowLeft", "ArrowUp"].includes(ev.key)) {
                 // If highlight is not shown yet, show it and reset to first emoji
-                if (!showHighlight) {
+                // Telement: only from the search field, as the focused emoji has neighbors to move to
+                if (!showHighlight && ev.target === search) {
                     setShowHighlight(true);
                     // Reset to first emoji when showing highlight for the first time (or after it was hidden)
                     if (state.nodes.length > 0) {
@@ -569,7 +547,7 @@ export function EmojiPicker({
                                     defaultItemHeight={EMOJI_HEIGHT}
                                     components={gridComponents}
                                     itemContent={renderItem}
-                                    rangeChanged={scheduleCategoryUpdate}
+                                    rangeChanged={onRangeChanged}
                                 />
                             )}
                         </div>

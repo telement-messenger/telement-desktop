@@ -96,14 +96,10 @@ describe("GifPickerView", () => {
         const { vm } = renderPicker();
         const strip = screen.getByRole("tablist", { name: "GIF lists" });
 
-        expect(
-            within(strip)
-                .getAllByRole("tab")
-                .map((tab) => tab.getAttribute("aria-label")),
-        ).toEqual(MOCK_GIF_TABS.map((tab) => tab.label));
+        expect(MOCK_GIF_TABS.map(({ label }) => within(strip).getByRole("tab", { name: label }))).toEqual(
+            within(strip).getAllByRole("tab"),
+        );
         expect(within(strip).getByRole("tab", { name: "laugh" })).toHaveTextContent("😂");
-        expect(within(strip).getByRole("tab", { name: "laugh" })).not.toHaveAttribute("title");
-        expect(within(strip).getByRole("tab", { name: "Trending" })).toHaveAttribute("title", "Trending");
         expect(within(strip).getByRole("tab", { name: "Trending" })).toHaveAttribute("aria-selected", "true");
         // 36px tabs 8px from the top and the start, so the drawer's corners are concentric with them
         const picker = screen.getByRole("region", { name: "GIFs" }).getBoundingClientRect();
@@ -137,6 +133,17 @@ describe("GifPickerView", () => {
         expect(vm.submitSearch).toHaveBeenCalledTimes(1);
         expect(vm.send).not.toHaveBeenCalled();
         expect(search).toHaveAttribute("maxLength", "50");
+    });
+
+    it("marks no list in the strip during a search, and gives it the focus when × ends the search", async () => {
+        renderPicker({ query: "cat" });
+        const trending = within(screen.getByRole("tablist")).getByRole("tab", { name: "Trending" });
+        expect(trending).toHaveAttribute("aria-selected", "false");
+
+        await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+        expect(trending).toHaveAttribute("aria-selected", "true");
+        expect(trending).toHaveFocus();
     });
 
     it("marks a GIF with the arrow keys from the search field and sends it with Enter", async () => {
@@ -320,7 +327,7 @@ describe("GifPickerView", () => {
         async (status, line, retry) => {
             const { vm } = renderPicker({ gifs: [], status });
 
-            expect(screen.getByText(line)).toBeVisible();
+            expect(within(screen.getByRole("status")).getByText(line)).toBeVisible();
             expect(screen.queryByRole("grid")).toBeNull();
             if (retry) {
                 await userEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -346,6 +353,22 @@ describe("GifPickerView", () => {
 
         expect(vm.retry).toHaveBeenCalled();
     });
+
+    it.each<[string, Partial<GifPickerViewSnapshot>, Partial<GifPickerViewSnapshot>]>([
+        ["a list", { gifs: [], status: "offline" }, { status: "loading" }],
+        ["the next page", { more: "failed" }, { more: "loading" }],
+    ])(
+        "keeps the focus in the picker when Retry gives way to the gray cells of %s, so that typing still searches",
+        async (_name, failed, loading) => {
+            const { vm } = renderPicker(failed);
+            (await screen.findByRole("button", { name: "Retry" })).focus();
+
+            vm.update(loading);
+            await userEvent.keyboard("c");
+
+            expect(vm.search).toHaveBeenCalledWith("c");
+        },
+    );
 
     it("says once that GIPHY sees the searches, until dismissed", async () => {
         const { vm } = renderPicker({ showPrivacyNotice: true });

@@ -78,12 +78,10 @@ Please see LICENSE files in the repository root for full details.
     block-size: 100%;
     overflow: hidden;
     background-color: var(--cpd-color-bg-subtle-secondary);
-    cursor: pointer;
 }
 
 /* The focus ring, and the GIF the arrows mark while the search field keeps the focus */
 .gif:focus-visible,
-.textButton:focus-visible,
 .bodyShowHighlight .cell [tabindex="0"] {
     outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
     outline-offset: calc(-1 * var(--cpd-border-width-2));
@@ -102,23 +100,9 @@ Please see LICENSE files in the repository root for full details.
     block-size: auto;
 }
 
-/* Retry under a state's line or at the grid's end, a text button in the accent, which takes its step for gray on the
-   gray hover fill (tokens.css) */
-.textButton {
-    padding: var(--cpd-space-1x) var(--cpd-space-2x);
-    border: none;
-    border-radius: var(--tl-radius-control);
-    background: none;
-    color: var(--cpd-color-text-action-accent);
-    font: var(--cpd-font-body-md-semibold);
-    letter-spacing: var(--cpd-font-letter-spacing-body-md);
-    cursor: pointer;
-
-    &:hover {
-        background-color: var(--cpd-color-bg-subtle-primary);
-
-        --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
-    }
+/* Retry under a state's line or at the grid's end, without the footer's overhang */
+.retry {
+    margin-block: 0;
 }
 
 .moreFailed {

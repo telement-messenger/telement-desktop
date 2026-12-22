@@ -77,7 +77,7 @@ describe("StickerImage", () => {
         expect(video.currentTime).toBe(0);
     });
 
-    it("pauses a video sticker while it is scrolled out of view, and plays it once back", async () => {
+    it("loads a video sticker once it is scrolled into view, and pauses it while out of view", async () => {
         const { container } = render(
             <div data-testid="scroller" style={{ blockSize: 100, overflow: "auto" }}>
                 <div style={{ blockSize: 400 }} />
@@ -88,8 +88,9 @@ describe("StickerImage", () => {
         );
         const scroller = screen.getByTestId("scroller");
         const video = container.querySelector("video")!;
-        await waitFor(() => expect(video.readyState).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_CURRENT_DATA));
-        expect(video.paused).toBe(true);
+        // Long enough for the video to load if it were to
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect([video.preload, video.readyState, video.paused]).toEqual(["none", HTMLMediaElement.HAVE_NOTHING, true]);
 
         scroller.scrollTop = 400;
 

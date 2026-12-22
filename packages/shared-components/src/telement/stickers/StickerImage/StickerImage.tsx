@@ -41,7 +41,7 @@ interface StickerImageProps {
 
 /**
  * A sticker's image or video, fitted into the box it is given without cropping, still or moving as `animation` says. A
- * video sticker moves only while on screen (see {@link StickerVideo}).
+ * video sticker loads once on screen, and moves only while there (see {@link StickerVideo}).
  */
 export function StickerImage({ sticker, animation, active, className }: Readonly<StickerImageProps>): JSX.Element {
     const moving = animation === "loop" || (animation === "hover" && !!active);
@@ -52,6 +52,7 @@ export function StickerImage({ sticker, animation, active, className }: Readonly
                 src={sticker.src}
                 poster={sticker.stillSrc}
                 playing={moving}
+                lazy
             />
         );
     }

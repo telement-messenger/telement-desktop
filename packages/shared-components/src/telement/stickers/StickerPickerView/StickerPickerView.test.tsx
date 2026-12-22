@@ -7,6 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import userEvent from "@testing-library/user-event";
+import { userEvent as browserUser } from "vitest/browser";
 import { act, render, screen, waitFor, within } from "@test-utils";
 import { describe, expect, it, vi } from "vitest";
 // The layout assertions need the real spacing tokens, Compound's pill radius and Telement's radius tokens
@@ -61,10 +62,10 @@ class TestStickerPickerViewModel extends TestViewModel<StickerPickerViewSnapshot
     public readonly runSectionAction = vi.fn<StickerPickerViewActions["runSectionAction"]>();
 }
 
-const renderPicker = (changes: Partial<StickerPickerViewSnapshot> = {}) => {
+const renderPicker = (changes: Partial<StickerPickerViewSnapshot> = {}, width = 340) => {
     const vm = new TestStickerPickerViewModel({ ...SNAPSHOT, ...changes });
     const result = render(
-        <div style={{ width: 340 }}>
+        <div style={{ width }}>
             <StickerPickerView vm={vm} />
         </div>,
     );
@@ -105,15 +106,23 @@ describe("StickerPickerView", () => {
         expect([image.width, image.height]).toEqual([60, 60]);
     });
 
+    it("fits the five stickers of a row, whole, in the side pane at its narrowest", async () => {
+        renderPicker({}, 319);
+        const image = (await screen.findAllByRole("button", { name: "😉" }))[0].querySelector("img")!;
+
+        const { width, right } = image.getBoundingClientRect();
+        const search = screen.getByRole("textbox", { name: "Search" }).parentElement!.getBoundingClientRect();
+        expect(width).toBe(60);
+        expect(right).toBeLessThanOrEqual(search.right);
+    });
+
     it("names each pack in the strip, the room's avatar round, and scrolls to a section when its tab is picked", async () => {
         renderPicker();
         const strip = screen.getByRole("tablist", { name: "Sticker packs" });
 
-        expect(
-            within(strip)
-                .getAllByRole("tab")
-                .map((tab) => tab.getAttribute("aria-label")),
-        ).toEqual(["Favorites", "Recent", "Daily moods", "Critters"]);
+        expect(SNAPSHOT.tabs.map(({ label }) => within(strip).getByRole("tab", { name: label }))).toEqual(
+            within(strip).getAllByRole("tab"),
+        );
         expect(
             getComputedStyle(within(strip).getByRole("tab", { name: "Critters" }).querySelector("img")!).borderRadius,
         ).toBe("50%");
@@ -128,7 +137,7 @@ describe("StickerPickerView", () => {
         await waitFor(() =>
             expect(within(strip).getByRole("tab", { name: "Critters" })).toHaveAttribute("aria-selected", "true"),
         );
-        expect(screen.getByRole("heading", { name: "Critters" })).toBeVisible();
+        expect(await screen.findByRole("heading", { name: "Critters" })).toBeVisible();
     });
 
     it("sends the sticker clicked", async () => {
@@ -168,6 +177,15 @@ describe("StickerPickerView", () => {
         await userEvent.keyboard("[Enter]");
 
         expect(vm.send).toHaveBeenCalledWith("recent", "1-👍");
+    });
+
+    it("moves on from the sticker that has the focus, such as one clicked in the docked drawer", async () => {
+        renderPicker();
+        await userEvent.click(await screen.findByRole("button", { name: "🤣" }));
+
+        await userEvent.keyboard("[ArrowRight]");
+
+        expect(sticker("😭")).toHaveFocus();
     });
 
     it("names the sticker the arrows mark from the search field to screen readers, and none before", async () => {
@@ -211,7 +229,9 @@ describe("StickerPickerView", () => {
         await userEvent.click(within(menu).getByRole("menuitem", { name: "Remove from recent" }));
         expect(vm.removeFromRecent).toHaveBeenCalledWith("0-🥶");
 
-        await userEvent.pointer({ keys: "[MouseRight]", target: sticker("😍", 1) });
+        // The closing menu hides the stickers from screen readers until it is gone
+        const [, inPack] = await screen.findAllByRole("button", { name: "😍" });
+        await userEvent.pointer({ keys: "[MouseRight]", target: inPack });
         const packMenu = await screen.findByRole("menu", { name: "Sticker options" });
         expect(
             within(packMenu)
@@ -221,9 +241,22 @@ describe("StickerPickerView", () => {
         await userEvent.click(within(packMenu).getByRole("menuitem", { name: "Remove from favorites" }));
         expect(vm.toggleFavorite).toHaveBeenCalledWith("moods", "5-😍");
 
-        await userEvent.pointer({ keys: "[MouseRight]", target: sticker("😂") });
+        await userEvent.pointer({ keys: "[MouseRight]", target: await screen.findByRole("button", { name: "😂" }) });
         await userEvent.click(await screen.findByRole("menuitem", { name: "View pack" }));
         expect(vm.viewPack).toHaveBeenCalledWith("moods", "1-😂");
+    });
+
+    it("opens the focused sticker's menu with Shift+F10, as the browser sends it", async () => {
+        const { vm } = renderPicker();
+        (await screen.findByRole("button", { name: "🥶" })).focus();
+
+        await browserUser.keyboard("{Shift>}{F10}{/Shift}");
+        const menu = await screen.findByRole("menu", { name: "Sticker options" });
+        await waitFor(() => expect(within(menu).getByRole("menuitem", { name: "View pack" })).toHaveFocus());
+        expect(screen.getAllByRole("menu")).toHaveLength(1);
+        await browserUser.keyboard("{Enter}");
+
+        expect(vm.viewPack).toHaveBeenCalledExactlyOnceWith("recent", "0-🥶");
     });
 
     it("opens no menu on a header", async () => {
@@ -329,10 +362,26 @@ describe("StickerPickerView", () => {
         expect(vm.clearRecent).toHaveBeenCalled();
     });
 
+    it.each(["Clear recent stickers", "Move to Telement's packs"])(
+        "keeps the focus in the picker once %s has taken its section away, so that typing still searches",
+        async (name) => {
+            const [favorites, recent, moods, critters] = SECTIONS;
+            const { vm } = renderPicker({
+                sections: [favorites, recent, { ...moods, action: "Move to Telement's packs" }, critters],
+            });
+            (await screen.findByRole("button", { name })).focus();
+
+            vm.update({ sections: [favorites, critters] });
+            await userEvent.keyboard("c");
+
+            expect(vm.search).toHaveBeenCalledWith("c");
+        },
+    );
+
     it("says when a search finds nothing", () => {
         renderPicker({ query: "zebra", sections: [] });
 
-        expect(screen.getByText("No stickers found")).toBeVisible();
+        expect(screen.getByRole("status")).toHaveTextContent("No stickers found");
         expect(screen.queryByRole("grid")).toBeNull();
     });
 

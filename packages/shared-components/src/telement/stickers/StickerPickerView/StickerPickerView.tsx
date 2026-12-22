@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import React, { type JSX, type MouseEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import classNames from "classnames";
 import { Virtuoso, type Components, type VirtuosoHandle } from "react-virtuoso";
-import { Button, ContextMenu, Heading, MenuItem } from "@vector-im/compound-web";
+import { Button, ContextMenu, Heading, IconButton, MenuItem } from "@vector-im/compound-web";
 import {
     CloseIcon,
     DeleteIcon,
@@ -25,9 +25,11 @@ import { AutoHideScrollbar } from "../../../core/utils/Scrollbar";
 import { RovingGridIndexProvider } from "../../../core/roving";
 import { RovingButton } from "../../../core/EmojiPicker/RovingButton";
 import { PickerSearchField } from "../../core/PickerSearchField";
+import { DialogFooterButton } from "../../core/DialogFooterView";
 import { EmptyStateView } from "../../core/EmptyStateView";
-import { useReleaseSearchFocus } from "../../core/pickerSearch";
+import { leaveFocusOnRemoval } from "../../core/leaveFocus";
 import { usePickerGrid } from "../../core/usePickerGrid";
+import { useTopSection } from "../../core/useTopSection";
 import { PickerNotice } from "../../core/PickerNotice";
 import { StickerImage, type StickerItem } from "../StickerImage";
 import type { MediaAnimation } from "../../core/MediaAnimation";
@@ -169,7 +171,6 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
     const [selectedTab, setSelectedTab] = useState<string | undefined>(tabs[0]?.id);
     const [showHighlight, setShowHighlight] = useState(false);
     const [menuTarget, setMenuTarget] = useState<MenuTarget>();
-    const pickerRef = useRef<HTMLElement>(null);
     const searchRef = useRef<HTMLInputElement>(null);
     const virtuosoRef = useRef<VirtuosoHandle>(null);
     const pendingScroll = useRef<string | undefined>(undefined);
@@ -195,31 +196,14 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
     // A picked tab stays selected while the grid scrolls to its section, which may stop short of the top when the
     // sections after it are short, until the user scrolls themselves
     const pickedTab = useRef<string | undefined>(undefined);
-    const updateSelectedTab = useCallback((): void => {
-        if (!scrollElement) return;
-        if (pickedTab.current !== undefined) {
-            setSelectedTab(pickedTab.current);
-            return;
-        }
-        const visibleTop = scrollElement.getBoundingClientRect().top;
-        const firstVisible = Array.from(scrollElement.querySelectorAll<HTMLElement>("[data-section]")).find(
-            (node) => node.getBoundingClientRect().bottom > visibleTop,
-        );
-        const section = firstVisible?.dataset.section;
-        setSelectedTab(tabs.some((tab) => tab.id === section) ? section : undefined);
-    }, [scrollElement, tabs]);
-
-    // Virtuoso renders new rows after it reports a new range or gets new items, so look at them in the next frame
-    const pendingTabUpdate = useRef(0);
-    const scheduleTabUpdate = useCallback((): void => {
-        cancelAnimationFrame(pendingTabUpdate.current);
-        pendingTabUpdate.current = requestAnimationFrame(updateSelectedTab);
-    }, [updateSelectedTab]);
-
-    useEffect(() => {
-        scheduleTabUpdate();
-        return () => cancelAnimationFrame(pendingTabUpdate.current);
-    }, [scheduleTabUpdate]);
+    const onTopSection = useCallback(
+        (section: string | undefined): void => {
+            if (pickedTab.current !== undefined) setSelectedTab(pickedTab.current);
+            else setSelectedTab(tabs.some((tab) => tab.id === section) ? section : undefined);
+        },
+        [tabs],
+    );
+    const onRangeChanged = useTopSection(scrollElement, onTopSection);
 
     useEffect(() => {
         if (!scrollElement) return;
@@ -227,13 +211,11 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
         const releasePickedTab = (): void => {
             pickedTab.current = undefined;
         };
-        scrollElement.addEventListener("scroll", updateSelectedTab, { passive: true });
         for (const type of userScrolls) scrollElement.addEventListener(type, releasePickedTab, { passive: true });
         return () => {
-            scrollElement.removeEventListener("scroll", updateSelectedTab);
             for (const type of userScrolls) scrollElement.removeEventListener(type, releasePickedTab);
         };
-    }, [scrollElement, updateSelectedTab]);
+    }, [scrollElement]);
 
     const scrollToSection = useCallback(
         (sectionId: string): void => {
@@ -276,13 +258,7 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
         [scrollElement, vm],
     );
 
-    // Cleared with the pointer, the search hands the focus to the strip
-    const focusStrip = useCallback((): void => {
-        pickerRef.current?.querySelector<HTMLElement>("[role=tab][tabindex='0']")?.focus({ preventScroll: true });
-    }, []);
-    const releaseSearchFocus = useReleaseSearchFocus(query, focusStrip);
-
-    const { gridProps, onSearchKeyDown } = usePickerGrid({
+    const { gridProps, onSearchKeyDown, releaseSearchFocus } = usePickerGrid({
         searchRef,
         query,
         showHighlight,
@@ -316,24 +292,24 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
                             {section.title}
                         </Heading>
                         {section.action && (
-                            <button
-                                type="button"
+                            <DialogFooterButton
+                                ref={leaveFocusOnRemoval}
                                 className={styles.headerAction}
                                 onClick={() => vm.runSectionAction(section.id)}
                             >
                                 {section.action}
-                            </button>
+                            </DialogFooterButton>
                         )}
                         {section.kind === "recent" && (
-                            <button
-                                type="button"
+                            <IconButton
+                                ref={leaveFocusOnRemoval}
+                                size="24px"
                                 className={styles.headerClear}
-                                aria-label={_t("telement|stickers|clear_recent")}
-                                title={_t("telement|stickers|clear_recent")}
+                                tooltip={_t("telement|stickers|clear_recent")}
                                 onClick={vm.clearRecent}
                             >
                                 <CloseIcon aria-hidden />
-                            </button>
+                            </IconButton>
                         )}
                     </div>
                 );
@@ -355,7 +331,7 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
 
     if (tabs.length === 0) {
         return (
-            <section ref={pickerRef} className={styles.picker} aria-label={_t("telement|stickers|title")}>
+            <section className={styles.picker} aria-label={_t("telement|stickers|title")}>
                 <EmptyStateView
                     Icon={StickerIcon}
                     title={_t("telement|stickers|empty_title")}
@@ -403,7 +379,6 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
         <RovingGridIndexProvider {...gridProps}>
             {({ onKeyDownHandler }) => (
                 <section
-                    ref={pickerRef}
                     className={styles.picker}
                     onKeyDown={onKeyDownHandler}
                     aria-label={_t("telement|stickers|title")}
@@ -447,6 +422,7 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
                                 Icon={SearchIcon}
                                 description={_t("telement|stickers|no_results")}
                                 className={styles.noResults}
+                                role="status"
                             />
                         ) : (
                             <ContextMenu
@@ -472,7 +448,7 @@ export function StickerPickerView({ vm }: Readonly<StickerPickerViewProps>): JSX
                                                 defaultItemHeight={ROW_HEIGHT}
                                                 components={gridComponents}
                                                 itemContent={renderItem}
-                                                rangeChanged={scheduleTabUpdate}
+                                                rangeChanged={onRangeChanged}
                                             />
                                         )}
                                     </div>

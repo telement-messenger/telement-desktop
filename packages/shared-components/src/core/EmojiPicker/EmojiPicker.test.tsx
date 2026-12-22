@@ -495,6 +495,15 @@ describe("EmojiPicker", function () {
             expect(document.activeElement).toHaveAttribute("aria-disabled", "true");
         });
 
+        it("moves on from an emoji that has the focus, such as one just clicked", async () => {
+            await renderPicker();
+            await userEvent.click(screen.getByRole("button", { name: "🙂" }));
+
+            await userEvent.keyboard("[ArrowRight]");
+
+            expect(screen.getByRole("button", { name: "🙃" })).toHaveFocus();
+        });
+
         it("takes the up arrow from the category bar to the search field, which Tab can't reach in a menu", async () => {
             const { container } = await renderPicker();
             screen.getByRole("tab", { name: "😀" }).focus();

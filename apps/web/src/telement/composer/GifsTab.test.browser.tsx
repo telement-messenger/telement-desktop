@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import React from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
+import { TooltipProvider } from "@vector-im/compound-web";
 import compoundBase from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-base.css?raw";
 import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-semantic.css?raw";
 import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base.css?raw";
@@ -72,11 +73,13 @@ function renderDrawer(changes: Partial<GifPickerViewSnapshot> = {}): void {
     root = createRoot(container);
     flushSync(() =>
         root!.render(
-            <div className="mx_ContextualMenu mx_ComposerDrawer_menu" style={{ position: "static" }}>
-                <ComposerDrawerView vm={drawerVm as never} className="mx_ComposerDrawer">
-                    <GifPickerView vm={gifsVm as never} />
-                </ComposerDrawerView>
-            </div>,
+            <TooltipProvider>
+                <div className="mx_ContextualMenu mx_ComposerDrawer_menu" style={{ position: "static" }}>
+                    <ComposerDrawerView vm={drawerVm as never} className="mx_ComposerDrawer">
+                        <GifPickerView vm={gifsVm as never} />
+                    </ComposerDrawerView>
+                </div>
+            </TooltipProvider>,
         ),
     );
 }

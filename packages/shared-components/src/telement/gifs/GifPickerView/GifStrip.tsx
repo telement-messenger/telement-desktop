@@ -28,7 +28,7 @@ export interface GifPickerTab {
 
 interface GifStripProps {
     tabs: GifPickerTab[];
-    selectedTab: string;
+    selectedTab?: string;
     onTabSelected: (id: string) => void;
     /** The ID of the grid the tabs fill, while there is one. */
     controlsId?: string;

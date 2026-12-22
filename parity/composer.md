@@ -265,7 +265,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 
 **Behavior:**
 
-- Tab strip (stickers and GIFs): 36px tabs, 8px from the top and sides and 4px from the strip's bottom border. It scrolls sideways without a scrollbar, keeping the selected tab in view. Glyph tabs (24px outline icons in the secondary icon color, primary on hover) mix with image tabs such as pack icons. A tab's label is its accessible name and tooltip (no tooltip on the GIF emoji tabs). An end button ("Create a pack") stays in view while the tabs scroll.
+- Tab strip (stickers and GIFs): 36px tabs, 8px from the top and sides and 4px from the strip's bottom border. It scrolls sideways without a scrollbar, with a mouse wheel too, keeping the selected tab in view. Glyph tabs (24px outline icons in the secondary icon color, primary on hover) mix with image tabs such as pack icons. A tab's label is its accessible name and tooltip (no tooltip on the GIF emoji tabs). An end button ("Create a pack") stays in view while the tabs scroll.
 - Emoji category bar: nine categories share the width in 36px tabs. "Frequently used" is a 24px outline clock in the secondary icon color; the others are 😀 🐕 🍎 ⚽️ 🚗 💡 ⁉️ 🏁. A category without matches for the search fades to 30%. The grid is 8 columns of 38px cells with 4px corners, 8px from the edges like the bar and the search.
 - The selected tab or category has a 2px accent line with round ends, 8px in from each side of the tab, on the strip's border; forced colors keep it. Hover is a round gray fill.
 - Search: a 36px filled pill (TL-FND-040), 8px from the sides, that scrolls away with the content. In the emoji picker a new query scrolls to the top, and the selected category follows what shows under the bar.
@@ -308,7 +308,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 - Docked, the emoji button opens and closes the drawer as a side pane in place of Room info, Threads or People, and they replace it in turn (TL-ROM-001). Screen readers hear that the button controls the panel.
 - The pane has the standard card header, titled after the open tab ("Emoji", "Stickers", "GIFs"), with a "Show above the composer" button (pop-out icon) that closes the pane and undocks, leaving the focus on the emoji button. The drawer fills the pane, square-cornered, its tabs along the bottom.
 - Emoji go to the room composer's caret; stickers and GIFs go to the room as TL-CMP-004 says. The drawer stays open after sending.
-- Open or closed carries from chat to chat, and is remembered across the home page, spaces' pages and rooms the user may only read, which don't show it. A thread or a verification opened from another chat takes its place.
+- Open or closed carries from chat to chat, and is remembered across the home page, spaces' pages, video rooms and rooms the user may only read, which don't show it. A thread or a verification opened from another chat takes its place.
 - It closes only from the emoji button, Escape in the pane, another pane, or undocking. Once undocked, it is closed in every room.
 - The composer of a thread, or of the chat beside a call or a maximized widget, always opens the drawer above itself, without the dock button.
 

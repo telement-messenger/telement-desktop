@@ -7,8 +7,10 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import userEvent from "@testing-library/user-event";
-import { render, screen, within } from "@test-utils";
+import { cleanup, render, screen, waitFor, within } from "@test-utils";
 import { describe, expect, it, vi } from "vitest";
+// Clips the closed tooltips
+import "@vector-im/compound-web/dist/style.css";
 
 import { PickerTabStrip, type PickerTab } from "./PickerTabStrip";
 
@@ -32,13 +34,28 @@ describe("PickerTabStrip", () => {
 
         const strip = screen.getByRole("tablist", { name: "Lists" });
         const tabs = within(strip).getAllByRole("tab");
-        expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Recently used", "laugh", "Cats"]);
+        expect(TABS.map(({ label }) => within(strip).getByRole("tab", { name: label }))).toEqual(tabs);
         expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);
         expect(tabs.map((tab) => tab.tabIndex)).toEqual([-1, 0, -1]);
         expect(tabs[1]).toHaveAttribute("data-autofocus");
         expect(tabs[0]).toHaveAttribute("aria-controls", "grid");
-        expect(tabs[0]).toHaveAttribute("title", "Recently used");
-        expect(tabs[1]).not.toHaveAttribute("title");
+    });
+
+    it("shows the focused tab's name in a tooltip, unless the tab goes without one", async () => {
+        // Compound clips a closed tooltip, which still names its button
+        const shown = (label: string): boolean =>
+            getComputedStyle(screen.getByText(label).parentElement!).clipPath === "none";
+        renderStrip({ selectedTab: "recent" });
+        expect(shown("Recently used")).toBe(false);
+
+        await userEvent.tab();
+        await waitFor(() => expect(shown("Recently used")).toBe(true));
+        cleanup();
+
+        renderStrip({ selectedTab: "laugh" });
+        await userEvent.tab();
+        expect(screen.getByRole("tab", { name: "laugh" })).toHaveFocus();
+        expect(shown("laugh")).toBe(false);
     });
 
     it("lets the first tab take the focus while none is selected", () => {
@@ -62,6 +79,19 @@ describe("PickerTabStrip", () => {
         expect(onTabSelected).toHaveBeenLastCalledWith("recent");
     });
 
+    it("scrolls its tabs sideways with a mouse wheel, as they show no scrollbar", () => {
+        render(
+            <div style={{ width: 60 }}>
+                <PickerTabStrip tabs={TABS} onTabSelected={vi.fn()} ariaLabel="Lists" />
+            </div>,
+        );
+        const strip = screen.getByRole("tablist");
+
+        strip.dispatchEvent(new WheelEvent("wheel", { cancelable: true, deltaY: 20 }));
+
+        expect(strip.scrollLeft).toBe(20);
+    });
+
     it("selects a clicked tab", async () => {
         const { onTabSelected } = renderStrip();
 
@@ -74,7 +104,6 @@ describe("PickerTabStrip", () => {
         renderStrip({ endButton: { label: "Create a pack", icon: <svg aria-hidden />, onClick } });
 
         const button = screen.getByRole("button", { name: "Create a pack" });
-        expect(button).toHaveAttribute("title", "Create a pack");
         expect(screen.getByRole("tablist")).not.toContainElement(button);
         await userEvent.click(button);
         expect(onClick).toHaveBeenCalled();

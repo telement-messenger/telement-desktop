@@ -41,16 +41,16 @@ Related entries: the drawer and its tabs (TL-CMP-007, TL-CMP-008, TL-CMP-009), s
     - "+" ("Create a pack"), always in view at the end, which opens the pack editor (TL-STK-011).
 - Pack tabs show the pack's icon at 28px, uncropped, or a round room avatar, with the pack's name as tooltip and accessible name.
 - Picking a tab clears any search, scrolls its section to the top and keeps it selected until the user scrolls; otherwise the selected tab follows the topmost section in view.
-- The grid: sections with a 16px semibold header ("Favorites", "Recent", the pack's name), five 64px cells a row spread across the width at the search's 8px inset, stickers 60px and uncropped. Hover fills the cell (8px radius); a pressed sticker shrinks to 95% (0.1s ease-out, none under reduced motion). A sticker can be in Favorites, Recent and its pack at once.
+- The grid: sections with a 16px semibold header ("Favorites", "Recent", the pack's name), five 64px cells a row (narrower in the 320px side pane) spread across the width at the search's 8px inset, stickers 60px and uncropped. Hover fills the cell (8px radius); a pressed sticker shrinks to 95% (0.1s ease-out, none under reduced motion). A sticker can be in Favorites, Recent and its pack at once.
 - Recent's header ends with an × (24px box, 16px glyph, "Clear recent stickers"), which clears the recent stickers on every device without asking: "Recent stickers cleared" or "Couldn't clear your recent stickers".
 - Sending: a click, Enter or Space sends the sticker at once, as the composer would send a message: to its room and thread, with its reply (TL-DAT-007), which it clears, scrolling to the bottom (upstream's "Jump to the bottom of the timeline when you send a message", on by default). A chat not created yet gets it once it exists. The drawer then closes, unless docked (TL-CMP-009).
-- The sticker menu (right-click, the context menu key, or Shift+F10 except on macOS, a known gap): "View pack", "Add to favorites" or "Remove from favorites", and in Recent "Remove from recent" (no toast). Right-clicking elsewhere opens nothing.
+- The sticker menu (right-click, the context menu key or Shift+F10, macOS included): "View pack", "Add to favorites" or "Remove from favorites", and in Recent "Remove from recent" (no toast). Right-clicking elsewhere opens nothing.
 - View pack closes the drawer and opens the pack's sheet (TL-STK-008), which shows the sticker alone when its pack can't be read.
 - Search (typing anywhere in the tab goes into it, TL-CMP-008):
     - a query with emoji finds the stickers carrying any of them, ignoring skin tones and U+FE0F;
     - any other query finds the stickers carrying any of the 40 emoji the emoji picker's search ranks best for it, and those whose body or shortcode contains it, ignoring case;
     - the stickers found, once each by image URL, show without a header, followed by each pack whose name contains the query, whole and under its header;
-    - nothing found: a magnifier and "No stickers found".
+    - nothing found: a magnifier and "No stickers found", which screen readers hear.
 - In a room with an `m.room.encryption` state event, until dismissed once per account, a notice (lock-off icon, 13px secondary text): "Stickers aren't end-to-end encrypted. Your server can see which ones you send." with a "Dismiss" ×.
 - With nothing to show: a sticker glyph, "No sticker packs yet", "Create a pack from your own pictures, or click a sticker in a chat to add its pack." and a primary "Create a pack" button.
 - Accessibility: a region named "Stickers" with a tab list named "Sticker packs" and a grid; each sticker is a button named by its emoji (space-separated), else its body, else "Sticker". Arrow keys move through the grid, and focus follows the pointer.
@@ -438,7 +438,7 @@ Other clients ignore the source field (TL-DAT-003).
     - hover: the switch is off; stickers show their first frame and play while hovered, or while focused in the pickers, sheets and editor;
     - still: the system asks for reduced motion; first frame, hovered or not.
 - The first frame is the still a sticker carries as its thumbnail, as Telement's own always do (TL-STK-012). Without one, an animated image shows the server's 128×128 thumbnail in the pickers and sheets and a frame drawn from the image in chats; a video sticker pauses on its first frame.
-- Video stickers pause while off screen and resume where they were; when they stop playing (the pointer leaves in the hover mode) they go back to their first frame.
+- Video stickers pause while off screen and resume where they were; when they stop playing (the pointer leaves in the hover mode) they go back to their first frame. In chats they load ahead of coming on screen; in the pickers, sheets, editor and suggestions only once on screen.
 - Animated stickers get no "GIF" badge, in reply quotes neither; a quoted sticker shows the still it carries like any other ([open question 40](porting-guide.md#open-questions)).
 - Under reduced motion the switch is disabled and treated as off, with "Off while your system is set to reduce motion." under its label. Changes apply at once.
 
@@ -790,13 +790,13 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 - Layout as the Stickers tab (TL-STK-002), in thread composers too.
 - The strip ("GIF lists"): "Your GIFs" (clock), only once the user has some; "Trending" (trending glyph); then eight emoji (24px) that each search GIPHY for an English word: 😂 laugh, 😍 love, 👍 thumbs up, 😭 cry, 🥳 party, 🔥 fire, 🙏 thank you, 😮 wow. Emoji tabs have no tooltip; the word is their accessible name.
 - Opens on Your GIFs when the user has some, else Trending; if Your GIFs empties while shown, it moves to Trending.
-- Search: placeholder "Search GIFs", at most 50 characters; searches after a 450ms pause, or at once on Enter (which also retries a failed search) and for a query already loaded. Picking a tab clears the search and scrolls to the top.
+- Search: placeholder "Search GIFs", at most 50 characters; searches after a 450ms pause, or at once on Enter (which also retries a failed search) and for a query already loaded. No tab is selected during a search; picking one clears the search and scrolls to the top.
 - The grid: three equal columns (about 107px in the 340px panel) of 100px rows, 2px apart both ways, on the search's 8px inset. Each GIF is cropped to fill its cell, square corners, gray until it loads.
 - A cell shows GIPHY's `fixed_height` (200px tall), or `fixed_width` (200px wide) for a GIF narrower than its cell, as an animated WebP when GIPHY has one, else the GIF; its still is the matching `*_still`. The user's GIFs show from the homeserver, the still being their `thumbnail_url`, else the server's 214×200 crop.
 - Each GIF is named by GIPHY's `alt_text`, else its title, else "GIF" (the user's GIFs by their body).
 - Animation follows "Autoplay GIFs" (TL-MED-010): when off, first frames that play while hovered or focused; under reduced motion, first frames.
 - Loading: 12 gray cells (a status named "Loading…"). More loads when the grid's end comes into view: a gray row while it loads, "Retry" if a page fails. Lists stay loaded while the drawer is open, one first page loads at a time, and closing the drawer stops every request. Lists that failed offline load again once the device is back online.
-- States, each a compact line with an icon: "No GIFs found on GIPHY"; "Too many GIF searches right now. Try again in a few minutes."; "You're offline." with Retry; "GIPHY isn't responding." with Retry; "GIF search isn't available right now." (key rejected).
+- States, each a compact line with an icon, which screen readers hear: "No GIFs found on GIPHY"; "Too many GIF searches right now. Try again in a few minutes."; "You're offline." with Retry; "GIPHY isn't responding." with Retry; "GIF search isn't available right now." (key rejected).
 - Sending: a click, Enter or Space sends at once (TL-STK-019) and closes the drawer unless docked.
 - GIPHY's GIFs have no menu or tooltip (GIFs are saved from chats only). The user's GIFs have a menu ("GIF options": right-click, the context menu key or Shift+F10, macOS included) with "Remove from GIFs" (toast "GIF removed" or "Couldn't remove the GIF"); the grid doesn't change under it while it is open.
 - Once per account, a gray line at the top: "GIFs come from GIPHY, which sees what you search for and your IP address." (eye icon, "Dismiss" ×).

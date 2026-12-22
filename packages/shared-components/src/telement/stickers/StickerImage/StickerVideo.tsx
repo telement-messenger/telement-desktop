@@ -35,6 +35,8 @@ export interface StickerVideoProps {
     poster?: string;
     /** Whether it plays, looping; otherwise it shows its first frame. Either way it is paused while off screen. */
     playing: boolean;
+    /** Whether it loads only once on screen, as a grid's stickers do; otherwise at once. */
+    lazy?: boolean;
     className?: string;
     onLoadedData?: ReactEventHandler<HTMLVideoElement>;
     onError?: ReactEventHandler<HTMLVideoElement>;
@@ -51,6 +53,7 @@ export function StickerVideo({
     src,
     poster,
     playing,
+    lazy,
     className,
     onLoadedData,
     onError,
@@ -83,7 +86,7 @@ export function StickerVideo({
             muted
             loop
             playsInline
-            preload="auto"
+            preload={lazy && !onScreen ? "none" : "auto"}
             disablePictureInPicture
             disableRemotePlayback
             aria-hidden
