@@ -114,6 +114,9 @@ test.describe("EventTileView application coverage", () => {
             await app.viewRoomById(roomId);
 
             const tile = page.locator(`.mx_RoomView_MessageList .mx_EventTile[data-event-id='${event.event_id}']`);
+            // The room's intro can grow after it opens, which leaves the list short of its end
+            await expect(tile).toBeVisible();
+            await app.timeline.scrollToBottom();
             const line = tile.locator(".mx_EventTile_line");
             const actionBar = tile
                 .getByTestId("event-tile-slot-actionBar")
