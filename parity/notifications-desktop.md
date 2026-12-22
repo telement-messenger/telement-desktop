@@ -50,6 +50,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 - Notifications come by push while the app is in the background or not running (TL-NTF-016), with the same titles and bodies. In the foreground Desktop's rules apply: nothing for the chat on screen, the usual notification for others.
 - Where the notification already shows the sender, as a phone's conversation notification does, the body doesn't repeat the name: an audio file is its `body` without Desktop's "`<sender>`: " prefix, a voice message "Voice message", a poll "Poll: `<question>`", a location "Shared their location".
+- A push whose event can't be fetched or decrypted shows a general notification, "You have new messages", as Element X does.
 - Notifications are grouped by chat and show the sender's avatar. "Show message" off keeps only the title; the system's lock-screen privacy comes on top. Telegram's phone apps add switches Telement lacks (Names on lock-screen, In-App Preview, Sounds and Vibrate).
 - Accepted: a deleted message's text can stay in its notification until the next push or until the chat is read, as no push rule matches a redaction; a silence set in another session while the app is closed can miss one push.
 - Permission is asked once after sign-in and, if dismissed, again after the first message sent in a chat with others. Tapping a notification opens the room, or the thread for a thread event.
