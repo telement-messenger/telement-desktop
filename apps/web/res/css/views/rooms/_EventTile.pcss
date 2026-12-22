@@ -163,7 +163,7 @@ $left-gutter: 64px;
         }
 
         code:not(pre *) {
-            background-color: $inlinecode-background-color;
+            background-color: var(--cpd-color-alpha-gray-300);
             border: 1px solid $inlinecode-border-color;
             border-radius: var(--tl-radius-inline);
             padding: 0 var(--cpd-space-1x);
@@ -401,7 +401,7 @@ $left-gutter: 64px;
         letter-spacing: var(--cpd-font-letter-spacing-body-sm);
         /* A whole pixel line, so that the text sits as far from the line's top as from its bottom */
         line-height: var(--cpd-space-5x);
-        color: var(--cpd-color-text-secondary);
+        color: var(--tl-color-text-secondary-on-pressed);
         user-select: none;
 
         :is(.mx_ReplyChain, .mx_ReplyPreview) & {
@@ -427,7 +427,7 @@ $left-gutter: 64px;
 .mx_EventTile_lineNumbers {
     /* The numbers start at the block's padding, like its text */
     margin-inline-end: var(--cpd-space-2x);
-    color: var(--cpd-color-text-secondary);
+    color: var(--tl-color-text-secondary-on-pressed);
 
     & span {
         text-align: end;

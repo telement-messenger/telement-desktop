@@ -9,6 +9,7 @@
     /* With the 1px border, the 20px icon is 12px from the top, the bottom and the start */
     min-height: 44px;
     width: 100%;
+    background-color: var(--cpd-color-bg-canvas-default);
     border: 1px solid var(--cpd-color-border-interactive-secondary);
     border-radius: var(--MBody-border-radius, var(--tl-radius-row));
     padding: var(--cpd-space-2x) calc(var(--cpd-space-3x) - 1px);

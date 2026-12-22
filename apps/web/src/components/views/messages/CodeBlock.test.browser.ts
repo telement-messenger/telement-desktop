@@ -18,8 +18,7 @@ import compoundDarkTheme from "@vector-im/compound-design-tokens/assets/web/css/
 import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
 import githubMarkdown from "github-markdown-css/github-markdown-light.css?raw";
 
-// The package's built bundle needs Node's `process`, so the bubble is written out below and its stylesheet is loaded
-// from source, with its local class names
+// The bubble is written out below, and its stylesheet is loaded from source, with its local class names
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
@@ -34,7 +33,8 @@ import eventTileStyles from "../../../../res/css/views/rooms/_EventTile.pcss?raw
 import editorStyles from "../../../../res/css/views/rooms/wysiwyg_composer/components/_Editor.pcss?raw";
 import lightTheme from "../../../../res/themes/light/css/_light.pcss?raw";
 import { moduleCss, toBrowserCss, unglobal } from "../../../test/telement/browserCss";
-import { contrastOver, tokenColor } from "../../../test/telement/computedStyle";
+import { compositeColor, contrast, contrastOver, tokenColor } from "../../../test/telement/computedStyle";
+import { box } from "../../../test/telement/dom";
 import { loadFiraCode, loadInter } from "../../../test/telement/fonts";
 
 const CODE_LINES = ["pnpm i18n", "pnpm lint:fmt:fix"];
@@ -111,10 +111,6 @@ function render(html: string, style = "", theme = "cpd-theme-light"): void {
             ${html}
         </div>
     `;
-}
-
-function box(selector: string): DOMRect {
-    return document.querySelector(selector)!.getBoundingClientRect();
 }
 
 function radius(selector: string): string {
@@ -220,6 +216,20 @@ describe("Code in a message", () => {
             expect(getComputedStyle(pre).backgroundColor).toBe("rgba(0, 0, 0, 0)");
             expect(getComputedStyle(pre.querySelector("code")!).backgroundColor).toBe("rgba(0, 0, 0, 0)");
         });
+
+        it.each([".mx_EventTile_codeBlockHeader", ".mx_EventTile_lineNumbers"])(
+            "writes %s 4.5:1 or more on the block in other people's bubble",
+            (selector) => {
+                render(bubble(MESSAGE), "", theme);
+                const fill = compositeColor(
+                    getComputedStyle(document.querySelector(".line")!).backgroundColor,
+                    getComputedStyle(document.querySelector(BLOCK)!).backgroundColor,
+                );
+
+                const { color } = getComputedStyle(document.querySelector(selector)!);
+                expect(contrast(color, fill)).toBeGreaterThanOrEqual(4.5);
+            },
+        );
     });
 
     it("draws no outline around a code block while its message is hovered", async () => {
@@ -242,13 +252,6 @@ describe("Code in a message", () => {
 
         expect(draft.backgroundColor).toBe(getComputedStyle(document.querySelector(BLOCK)!).backgroundColor);
         expect(draft.borderTopColor).toBe(sent.borderTopColor);
-    });
-
-    it("writes the line numbers in the secondary text color", () => {
-        render(MESSAGE);
-        const numbers = document.querySelector(".mx_EventTile_lineNumbers")!;
-
-        expect(getComputedStyle(numbers).color).toBe(tokenColor("--cpd-color-text-secondary", numbers));
     });
 
     describe.each(LAYOUT_LINE_HEIGHTS)("in %s", (_, lineHeight) => {
@@ -406,7 +409,7 @@ describe("Code in a message", () => {
         },
     );
 
-    it("names the fence's language at the start of the header line, in 13px secondary text on the code's 12px edge", () => {
+    it("names the fence's language at the start of the header line, in 13px text on the code's 12px edge", () => {
         render(MESSAGE);
         const block = box(BLOCK);
         const header = box(".mx_EventTile_codeBlockHeader");
@@ -417,7 +420,6 @@ describe("Code in a message", () => {
         expect(text.left - block.left).toBe(12);
         expect(Math.abs((text.top + text.bottom) / 2 - (header.top + 14))).toBeLessThanOrEqual(0.5);
         expect(getComputedStyle(language).fontSize).toBe("13px");
-        expect(getComputedStyle(language).color).toBe(tokenColor("--cpd-color-text-secondary", language));
     });
 
     it("keeps the buttons at the end of the header line of a block that names no language", () => {

@@ -29,8 +29,7 @@ import githubMarkdownDark from "github-markdown-css/github-markdown-dark.css?raw
 import hljsLight from "highlight.js/styles/atom-one-light.min.css?raw";
 import hljsDark from "highlight.js/styles/atom-one-dark.min.css?raw";
 
-// The package's built bundle needs Node's `process`, so the views' DOM is written out below and their stylesheets are
-// loaded from source
+// The views' DOM is written out below, and their stylesheets are loaded from source
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
@@ -645,6 +644,17 @@ describe("Your own bubbles", () => {
             expect(color(list.querySelector(".mx_Pill_UserIcon"))).toBe(theme.fill);
         });
 
+        it("draws the person icon in a mention of someone outside the room in the mention's text color", () => {
+            const nonMember = pill(
+                "@carol:example.org",
+                "mx_UserPill",
+                icon(UserSolidIcon, { className: "mx_Pill_UserIcon" }),
+            );
+            const list = render(tile(formatted(`<p>Hey ${nonMember}</p>`), { own: false }));
+
+            expect(color(list.querySelector(".mx_Pill_UserIcon"))).toBe(color(list.querySelector(".mx_Pill")));
+        });
+
         it("draws code, its line numbers, language and buttons in white on translucent white, syntax colors included", () => {
             const list = render(tile(formatted(`<p>Run <code>pnpm i18n</code>:</p>${CODE}`)));
             const inline = list.querySelector("p code")!;
@@ -660,6 +670,7 @@ describe("Your own bubbles", () => {
                 expect(alpha).toBeGreaterThan(0);
                 expect(alpha).toBeLessThan(0.25);
             }
+            expect(fill(inline)).toBe(fill(block));
             expect(contrastOver(fill(block), theme.fill)).toBeLessThan(1.25);
             // The secondary white would be under 3:1 on the block's fill in light themes
             expect(color(list.querySelector(".mx_EventTile_lineNumbers"))).toBe(WHITE);
@@ -699,6 +710,7 @@ describe("Your own bubbles", () => {
 
                 // The code's grays are a step deeper than a bubble's, where the accent's step for gray is 4.1:1 or
                 // more, as the accent is on white
+                expect(compositeColor(page, fill(inline))).not.toBe(page);
                 expect(color(inline)).toBe(onGray);
                 expect(contrastOver(color(inline), compositeColor(page, fill(inline)))).toBeGreaterThanOrEqual(4.1);
                 expect(color(inBlock)).toBe(onGray);
@@ -1047,9 +1059,13 @@ describe("Your own bubbles", () => {
                 expect(color(title)).toBe(tokenColor("--cpd-color-text-primary", list));
                 expect(contrastOver(color(title), menuFill)).toBeGreaterThanOrEqual(4.5);
             }
-            expect(color(menu.querySelector(".mx_Autocomplete_Completion_description"))).toBe(
-                tokenColor("--cpd-color-text-secondary", list),
-            );
+            expect(
+                color(
+                    menu.querySelector(
+                        ".mx_Autocomplete_Completion:not(.selected) .mx_Autocomplete_Completion_description",
+                    ),
+                ),
+            ).toBe(tokenColor("--cpd-color-text-secondary", list));
             expect(getComputedStyle(menu).borderTopColor).toBe(
                 tokenColor("--cpd-color-border-interactive-secondary", list),
             );

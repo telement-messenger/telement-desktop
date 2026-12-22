@@ -17,8 +17,7 @@ import compoundLightHcSemantic from "@vector-im/compound-design-tokens/assets/we
 import compoundDarkHcTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-dark-hc-base.css?raw";
 import compoundDarkHcSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-dark-hc-semantic.css?raw";
 
-// The package's built bundle needs Node's `process`, so the views' DOM is written out below and their stylesheets are
-// loaded from source
+// The views' DOM is written out below, and their stylesheets are loaded from source
 // eslint-disable-next-line no-restricted-imports
 import telementTokens from "../../../../packages/shared-components/src/telement/tokens.css?raw";
 // eslint-disable-next-line no-restricted-imports
@@ -35,6 +34,10 @@ import dateSeparatorStyles from "../../../../packages/shared-components/src/room
 import videoNoteBodyViewStyles from "../../../../packages/shared-components/src/telement/room/timeline/VideoNoteBodyView/VideoNoteBodyView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
 import chatWallpaperViewStyles from "../../../../packages/shared-components/src/telement/wallpaper/ChatWallpaperView/ChatWallpaperView.module.css?raw";
+// eslint-disable-next-line no-restricted-imports
+import callCardStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/call/ongoing/components/TileContainer/TileContainer.module.css?raw";
+// eslint-disable-next-line no-restricted-imports
+import endedCallCardStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/call/tombstone/common.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
 import mediaPreviewTileStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/MediaPreviewGroupView/MediaPreviewTile/MediaPreviewTile.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
@@ -297,6 +300,8 @@ describe("Chat wallpapers in the timeline", () => {
                 ${unglobal(dateSeparatorStyles)}
                 ${unglobal(chatWallpaperViewStyles)}
                 ${moduleCss(videoNoteBodyViewStyles, "VideoNoteBodyView")}
+                ${moduleCss(callCardStyles, "CallCard")}
+                ${moduleCss(endedCallCardStyles, "EndedCallCard")}
                 ${moduleCss(mediaPreviewTileStyles, "MediaPreviewTile")}
                 ${moduleCss(linkedTextStyles, "LinkedText")}
             }
@@ -517,6 +522,21 @@ describe("Chat wallpapers in the timeline", () => {
         expect(link()).toBe(tokenColor("--tl-color-text-accent-on-gray", theme()));
         expect(link()).not.toBe(tokenColor("--cpd-color-text-link-external", theme()));
     });
+
+    it.each<Theme>(["cpd-theme-light", "cpd-theme-dark"])(
+        "draws calls' cards on the page's color (%s)",
+        (themeClass) => {
+            render(themeClass, "gradient");
+            room().insertAdjacentHTML(
+                "beforeend",
+                '<div class="CallCard_container"></div><div class="EndedCallCard_container"></div>',
+            );
+
+            for (const card of room().querySelectorAll("[class$=CallCard_container]")) {
+                expect(style(card).backgroundColor).toBe(tokenColor("--cpd-color-bg-canvas-default", theme()));
+            }
+        },
+    );
 
     it("writes the links in a link preview's description in the accent's step for gray on its card, in others' white bubbles too", () => {
         render("cpd-theme-light", "gradient");

@@ -526,12 +526,12 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **Behavior:**
 
-- The header is 28px tall with a 1px line under it: the language (13px secondary text, drawn as typed) at the start, then expand, then copy.
+- The header is 28px tall with a 1px line under it: the language (13px secondary text, drawn as typed and, like the line numbers, a step darker, to stay 4.5:1 on the gray) at the start, then expand, then copy.
 - Expand shows only when the collapsed height, 30% of the window's height, hides lines.
 - The code scrolls sideways, and fades out over 24px on each side scrolled out of view.
 - The block's fill is one translucent gray step over what is behind it, with no outline. Code has no contextual alternates. Line numbers, when shown, start at the block's padding.
 - A reply's quote shows the code alone, without the header, clamped.
-- Inline code is a chip on a 24px line. A link on inline code or in a block takes the accent's step for gray.
+- Inline code is a chip in the block's fill, with a border, on a 24px line. A link on inline code or in a block takes the accent's step for gray.
 - Blocks in the editor and the Markdown viewer match sent ones.
 
 **Data and interop:** Reads the language from `formatted_body` (`<pre><code class="language-ts">`), as the Matrix spec recommends. Nothing new is sent.
@@ -959,6 +959,7 @@ The room and thread timelines: messages and what sits in and around them, the me
     - times on the wallpaper (beside a video message, under a sticker or large emoji): 24px tall, 4px 8px padding, primary text.
 - Their fill is the canvas color at 60% (55% in dark themes) over what is behind it, blurred by 12px and saturated to 160%. Times on the pills use `gray-1100`.
 - With Reduce transparency the wallpaper stays and the pills turn opaque (the canvas, or one level up in dark themes).
+- Element Call's cards, of calls in progress and ended ones, have the canvas's color, here as on the plain page.
 - In light themes other people's bubbles turn white and keep the page's accent (`#2481cc`) for their links.
 - Text must keep at least 4.5:1 over each preset's darkest color under a doodle (its brightest in dark themes).
 - A picture's time stays the dark badge over the picture. "Pattern only" keeps the plain page's look, without pills.

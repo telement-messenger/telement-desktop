@@ -157,17 +157,18 @@ Please see LICENSE files in the repository root for full details.
         }
 
         tr:hover {
-            /* Colour choice: first one autocomplete gave me. */
-            background-color: $accent;
+            /* Telement: the rows' hover gray, as the settings' names are accent links */
+            --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
+            background-color: var(--cpd-color-bg-action-secondary-hovered);
         }
     }
 
     .mx_DevTools_SettingsExplorer_mutable {
-        background-color: $accent;
+        background-color: var(--cpd-color-bg-accent-subtle);
     }
 
     .mx_DevTools_SettingsExplorer_immutable {
-        background-color: $alert;
+        background-color: var(--cpd-color-bg-critical-subtle);
     }
 
     .mx_DevTools_SettingsExplorer_edit {

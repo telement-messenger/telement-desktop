@@ -36,9 +36,9 @@ Please see LICENSE files in the repository root for full details.
 }
 
 /*
- * The app's sliders' look (SeekBar, VideoLightboxView): a thin track, filled up to the thumb in the accent as the thumb is.
- * The rest of the track is the switches' off gray. --slider-fill is how far the thumb is, from 0 to 1; the thumb's middle
- * stays its radius inside the track's ends.
+ * The app's sliders' look (SeekBar draws its own): a thin track, filled up to the thumb in the accent as the thumb is.
+ * The rest of the track is the switches' off gray. --slider-fill is how far the thumb is, from 0 to 1; the thumb's
+ * middle stays its radius inside the track's ends.
  */
 .range {
     --slider-track: var(--cpd-space-1x);
@@ -46,6 +46,9 @@ Please see LICENSE files in the repository root for full details.
     --slider-fill-end: calc(var(--slider-thumb) / 2 + (100% - var(--slider-thumb)) * var(--slider-fill, 0));
     --slider-rest: var(--tl-color-bg-switch-off, var(--cpd-color-separator-primary));
     --slider-direction: to right;
+    /* Not the accent's fill, whose deeper dark steps are for white text on it */
+    --slider-color: var(--cpd-color-icon-accent-primary);
+    --slider-color-hovered: var(--tl-accent-1000);
 
     appearance: none;
     flex: 1;
@@ -69,7 +72,7 @@ Please see LICENSE files in the repository root for full details.
     border-radius: var(--tl-radius-control);
     background: linear-gradient(
         var(--slider-direction),
-        var(--cpd-color-bg-accent-rest) var(--slider-fill-end),
+        var(--slider-color) var(--slider-fill-end),
         var(--slider-rest) var(--slider-fill-end)
     );
 }
@@ -80,7 +83,7 @@ Please see LICENSE files in the repository root for full details.
     border-radius: var(--tl-radius-control);
     background: linear-gradient(
         var(--slider-direction),
-        var(--cpd-color-bg-accent-rest) var(--slider-fill-end),
+        var(--slider-color) var(--slider-fill-end),
         var(--slider-rest) var(--slider-fill-end)
     );
 }
@@ -93,7 +96,7 @@ Please see LICENSE files in the repository root for full details.
     margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
     border: none;
     border-radius: var(--tl-radius-control);
-    background-color: var(--cpd-color-bg-accent-rest);
+    background-color: var(--slider-color);
 }
 
 .range::-moz-range-thumb {
@@ -102,15 +105,15 @@ Please see LICENSE files in the repository root for full details.
     block-size: var(--slider-thumb);
     border: none;
     border-radius: var(--tl-radius-control);
-    background-color: var(--cpd-color-bg-accent-rest);
+    background-color: var(--slider-color);
 }
 
 .range:hover::-webkit-slider-thumb {
-    background-color: var(--cpd-color-bg-accent-hovered);
+    background-color: var(--slider-color-hovered);
 }
 
 .range:hover::-moz-range-thumb {
-    background-color: var(--cpd-color-bg-accent-hovered);
+    background-color: var(--slider-color-hovered);
 }
 
 /* Compound's focus ring, around the thumb */

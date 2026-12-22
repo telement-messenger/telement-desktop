@@ -42,7 +42,7 @@ Please see LICENSE files in the repository root for full details.
 
 .ringValue {
     fill: none;
-    stroke: var(--cpd-color-bg-accent-rest);
+    stroke: var(--cpd-color-icon-accent-primary);
     stroke-width: 4;
     stroke-linecap: round;
     transition: stroke-dashoffset 0.1s linear;
