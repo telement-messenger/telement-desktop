@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX } from "react";
 import classNames from "classnames";
-import { Separator, Text, Badge, Heading, IconButton, Link } from "@vector-im/compound-web";
+import { Separator, Text, Badge, Heading, IconButton } from "@vector-im/compound-web";
 import UserAddIcon from "@vector-im/compound-design-tokens/assets/web/icons/user-add";
 import LinkIcon from "@vector-im/compound-design-tokens/assets/web/icons/link";
 import SettingsIcon from "@vector-im/compound-design-tokens/assets/web/icons/settings";
@@ -31,6 +31,7 @@ import { Box, Flex, HistoryVisibilityBadge, LinkedText, StatusTextView } from "@
 import BaseCard from "./BaseCard.tsx";
 import { _t } from "../../../languageHandler";
 import RoomAvatar from "../avatars/RoomAvatar";
+import AccessibleButton from "../elements/AccessibleButton";
 import { E2EStatus } from "../../../utils/ShieldUtils.ts";
 import { type RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks.ts";
 import { topicToHtml } from "../../../HtmlUtils.tsx";
@@ -64,11 +65,11 @@ const RoomTopic: React.FC<Pick<IProps, "room">> = ({ room }): JSX.Element | null
                 className="mx_RoomSummaryCard_topic"
             >
                 <Box flex="1" className="mx_RoomSummaryCard_topic_box">
-                    <Link kind="primary" className="mx_RoomSummaryCard_topic_link" onClick={vm.onEditClick}>
+                    <AccessibleButton kind="link" onClick={vm.onEditClick}>
                         <Text size="sm" weight="regular">
                             {_t("right_panel|add_topic")}
                         </Text>
-                    </Link>
+                    </AccessibleButton>
                 </Box>
             </Flex>
         );
@@ -90,17 +91,23 @@ const RoomTopic: React.FC<Pick<IProps, "room">> = ({ room }): JSX.Element | null
                 <Text size="sm" weight="regular" onClick={vm.onTopicLinkClick}>
                     {content}
                 </Text>
-                <IconButton className="mx_RoomSummaryCard_topic_chevron" size="24px" onClick={vm.onExpandedClick}>
+                <IconButton
+                    className="mx_RoomSummaryCard_topic_chevron"
+                    size="24px"
+                    onClick={vm.onExpandedClick}
+                    aria-label={vm.expanded ? _t("action|collapse") : _t("action|expand")}
+                    aria-expanded={vm.expanded}
+                >
                     <ChevronDownIcon />
                 </IconButton>
             </Box>
             {vm.expanded && vm.canEditTopic && (
                 <Box flex="1" className="mx_RoomSummaryCard_topic_edit">
-                    <Link kind="primary" className="mx_RoomSummaryCard_topic_link" onClick={vm.onEditClick}>
+                    <AccessibleButton kind="link" onClick={vm.onEditClick}>
                         <Text size="sm" weight="regular">
                             {_t("action|edit")}
                         </Text>
-                    </Link>
+                    </AccessibleButton>
                 </Box>
             )}
         </Flex>
@@ -183,13 +190,7 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
     );
 
     return (
-        <BaseCard
-            id="room-summary-panel"
-            className="mx_RoomSummaryCard"
-            ariaLabelledBy="room-summary-panel-tab"
-            role="tabpanel"
-            header={getRoomInfoTitle(room)}
-        >
+        <BaseCard id="room-summary-panel" className="mx_RoomSummaryCard" header={getRoomInfoTitle(room)}>
             {roomInfo}
 
             <Separator />
@@ -262,7 +263,13 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
                     </>
                 )}
 
-                <RovingMenuItem Icon={SettingsIcon} label={_t("common|settings")} onSelect={vm.onRoomSettingsClick} />
+                {vm.showSettings && (
+                    <RovingMenuItem
+                        Icon={SettingsIcon}
+                        label={_t("common|settings")}
+                        onSelect={vm.onRoomSettingsClick}
+                    />
+                )}
 
                 <Separator />
                 <div className="mx_RoomSummaryCard_bottomOptions">

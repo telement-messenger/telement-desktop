@@ -3,10 +3,8 @@
 exports[`<RoomSummaryCard /> > has button to edit topic 1`] = `
 <div>
   <div
-    aria-labelledby="room-summary-panel-tab"
     class="mx_BaseCard mx_RoomSummaryCard"
     id="room-summary-panel"
-    role="tabpanel"
   >
     <div
       class="mx_BaseCard_header"
@@ -134,6 +132,8 @@ exports[`<RoomSummaryCard /> > has button to edit topic 1`] = `
               </span>
             </p>
             <button
+              aria-expanded="true"
+              aria-label="Collapse"
               class="_icon-button mx_RoomSummaryCard_topic_chevron"
               data-kind="primary"
               role="button"
@@ -162,18 +162,17 @@ exports[`<RoomSummaryCard /> > has button to edit topic 1`] = `
             class="mx_RoomSummaryCard_topic_edit _box-flex"
             style="--mx-box-flex: 1;"
           >
-            <a
-              class="_link mx_RoomSummaryCard_topic_link"
-              data-kind="primary"
-              data-size="md"
-              rel="noreferrer noopener"
+            <div
+              class="mx_AccessibleButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link"
+              role="button"
+              tabindex="0"
             >
               <p
                 class="_typography _font-body-sm-regular"
               >
                 Edit
               </p>
-            </a>
+            </div>
           </div>
         </section>
       </header>
@@ -667,10 +666,8 @@ exports[`<RoomSummaryCard /> > has button to edit topic 1`] = `
 exports[`<RoomSummaryCard /> > renders the room summary 1`] = `
 <div>
   <div
-    aria-labelledby="room-summary-panel-tab"
     class="mx_BaseCard mx_RoomSummaryCard"
     id="room-summary-panel"
-    role="tabpanel"
   >
     <div
       class="mx_BaseCard_header"
@@ -784,18 +781,17 @@ exports[`<RoomSummaryCard /> > renders the room summary 1`] = `
             class="mx_RoomSummaryCard_topic_box _box-flex"
             style="--mx-box-flex: 1;"
           >
-            <a
-              class="_link mx_RoomSummaryCard_topic_link"
-              data-kind="primary"
-              data-size="md"
-              rel="noreferrer noopener"
+            <div
+              class="mx_AccessibleButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link"
+              role="button"
+              tabindex="0"
             >
               <p
                 class="_typography _font-body-sm-regular"
               >
                 Add topic
               </p>
-            </a>
+            </div>
           </div>
         </section>
       </header>
@@ -1289,10 +1285,8 @@ exports[`<RoomSummaryCard /> > renders the room summary 1`] = `
 exports[`<RoomSummaryCard /> > renders the room topic in the summary 1`] = `
 <div>
   <div
-    aria-labelledby="room-summary-panel-tab"
     class="mx_BaseCard mx_RoomSummaryCard"
     id="room-summary-panel"
-    role="tabpanel"
   >
     <div
       class="mx_BaseCard_header"
@@ -1420,6 +1414,8 @@ exports[`<RoomSummaryCard /> > renders the room topic in the summary 1`] = `
               </span>
             </p>
             <button
+              aria-expanded="true"
+              aria-label="Collapse"
               class="_icon-button mx_RoomSummaryCard_topic_chevron"
               data-kind="primary"
               role="button"
@@ -1448,18 +1444,17 @@ exports[`<RoomSummaryCard /> > renders the room topic in the summary 1`] = `
             class="mx_RoomSummaryCard_topic_edit _box-flex"
             style="--mx-box-flex: 1;"
           >
-            <a
-              class="_link mx_RoomSummaryCard_topic_link"
-              data-kind="primary"
-              data-size="md"
-              rel="noreferrer noopener"
+            <div
+              class="mx_AccessibleButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link"
+              role="button"
+              tabindex="0"
             >
               <p
                 class="_typography _font-body-sm-regular"
               >
                 Edit
               </p>
-            </a>
+            </div>
           </div>
         </section>
       </header>

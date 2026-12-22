@@ -22,8 +22,6 @@ interface IProps {
     footer?: ReactNode;
     className?: string;
     id?: string;
-    role?: "tabpanel";
-    ariaLabelledBy?: string;
     withoutScrollContainer?: boolean;
     onKeyDown?(this: void, ev: KeyboardEvent): void;
     ref?: Ref<HTMLDivElement>;
@@ -33,8 +31,6 @@ interface IProps {
 const BaseCard: React.FC<IProps> = ({
     className,
     id,
-    ariaLabelledBy,
-    role,
     header,
     footer,
     withoutScrollContainer,
@@ -50,14 +46,7 @@ const BaseCard: React.FC<IProps> = ({
 
     return (
         <CardContext.Provider value={context}>
-            <div
-                id={id}
-                aria-labelledby={ariaLabelledBy}
-                role={role}
-                className={classNames("mx_BaseCard", className)}
-                ref={ref}
-                onKeyDown={onKeyDown}
-            >
+            <div id={id} className={classNames("mx_BaseCard", className)} ref={ref} onKeyDown={onKeyDown}>
                 {header && (
                     <div className="mx_BaseCard_header">
                         {typeof header === "string" ? (

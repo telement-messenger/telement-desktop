@@ -80,6 +80,7 @@ describe("<RoomSummaryCard />", () => {
         canInviteToState: true,
         pinCount: 0,
         showPeople: false,
+        showSettings: true,
         onRoomMembersClick: vi.fn(),
         onRoomFilesClick: vi.fn(),
         onRoomExtensionsClick: vi.fn(),
@@ -146,8 +147,9 @@ describe("<RoomSummaryCard />", () => {
                 state_key: "",
             }),
         ]);
-        const { container, getByText } = getComponent();
-        expect(getByText("Edit")).toBeInTheDocument();
+        const { container, getByRole } = getComponent();
+        expect(getByRole("button", { name: "Edit" })).toHaveAttribute("tabindex", "0");
+        expect(getByRole("button", { name: "Collapse" })).toHaveAttribute("aria-expanded", "true");
         expect(container).toMatchSnapshot();
     });
 
@@ -269,6 +271,13 @@ describe("<RoomSummaryCard />", () => {
         fireEvent.click(getByText(_t("common|settings")));
 
         expect(vmDefaultValues.onRoomSettingsClick).toHaveBeenCalled();
+    });
+
+    it("leaves out the settings where the user may not change them", () => {
+        vi.mocked(useRoomSummaryCardViewModel).mockReturnValue({ ...vmDefaultValues, showSettings: false });
+        getComponent();
+
+        expect(screen.queryByRole("menuitem", { name: "Settings" })).not.toBeInTheDocument();
     });
 
     it("opens room member list on button click, where it lists the people", () => {

@@ -48,19 +48,6 @@ Please see LICENSE files in the repository root for full details.
 
         .mx_RoomSummaryCard_topic_edit {
             width: max-content;
-            /* Compound pads a link by 0.25rem for its pressed pill; this puts the text under the topic's */
-            margin-inline-start: -0.25rem;
-        }
-
-        /* "Add topic" and "Edit" stand on their own, so they are text buttons in the accent, without an underline. On
-           the gray of Compound's pressed pill the accent takes its step for gray (telement/tokens.css) */
-        .mx_RoomSummaryCard_topic_link {
-            color: var(--cpd-color-text-action-accent);
-            text-decoration: none;
-
-            &:active {
-                color: var(--tl-color-text-accent-on-gray);
-            }
         }
 
         p {
@@ -92,13 +79,6 @@ Please see LICENSE files in the repository root for full details.
                 transform: rotate(-90deg);
             }
         }
-    }
-
-    .mx_AccessibleButton_kind_link {
-        margin-top: 12px;
-        margin-bottom: 12px;
-        font-size: $font-13px;
-        font-weight: var(--cpd-font-weight-semibold);
     }
 }
 

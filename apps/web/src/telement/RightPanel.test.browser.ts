@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Avatar, Badge, IconButton, Link, MenuItem, Separator, ToggleMenuItem } from "@vector-im/compound-web";
+import { Avatar, Badge, IconButton, MenuItem, Separator, ToggleMenuItem } from "@vector-im/compound-web";
 import {
     ChatIcon,
     ChevronDownIcon,
@@ -50,7 +50,7 @@ import thirdPartyMemberInfoStyles from "../../res/css/views/rooms/_ThirdPartyMem
 import compoundOverrides from "../../res/css/telement/_CompoundOverrides.pcss?raw";
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import { cornerRadii, toBrowserCss } from "../test/telement/browserCss";
-import { compositeColor, contrastOver, mouseButton, settledStyle, tokenColor } from "../test/telement/computedStyle";
+import { settledStyle, tokenColor } from "../test/telement/computedStyle";
 import { EMPTY_STATE_VIEW_STYLES, emptyStateView } from "../test/telement/emptyStateView";
 
 /** The right panel's width less its 1px border, which is what the cards inside it get. */
@@ -63,6 +63,10 @@ const html = (element: ReturnType<typeof createElement>): string => renderToStat
 
 const menuItem = (label: string, Icon: typeof ChatIcon, props: Record<string, unknown> = {}): string =>
     html(createElement(MenuItem, { label, Icon, onSelect: () => {}, ...props }));
+
+/** An AccessibleButton of the link kind. */
+const linkButton = (label: string): string =>
+    `<div class="mx_AccessibleButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link" role="button" tabindex="0">${label}</div>`;
 
 /** Shared-components' Flex, with the styles its module would give it. */
 const flex = (direction: "row" | "column", className: string, children: string, gap = "0"): string =>
@@ -94,7 +98,7 @@ function renderRoomSummaryCard(dir = "ltr"): HTMLElement {
             <p>This is the room's topic, which is long enough to wrap onto a second line in the right panel</p>
             ${html(createElement(IconButton, { className: "mx_RoomSummaryCard_topic_chevron", size: "24px" }, createElement(ChevronDownIcon)))}
         </div>
-        <div class="mx_RoomSummaryCard_topic_edit" style="flex: 1">${html(createElement(Link, { kind: "primary", className: "mx_RoomSummaryCard_topic_link" }, "Edit"))}</div>`,
+        <div class="mx_RoomSummaryCard_topic_edit" style="flex: 1">${linkButton("Edit")}</div>`,
         "var(--cpd-space-2x)",
     );
     document.body.innerHTML = `
@@ -284,31 +288,9 @@ describe("Right panel", () => {
             });
             expect(insets(textOf(card.querySelector(".mx_RoomSummaryCard_topic p")!), card).start).toBe(CONTENT_EDGE);
             expect(insets(card.querySelector(".mx_RoomSummaryCard_topic_chevron")!, card).end).toBe(CONTENT_EDGE);
-            expect(insets(textOf(card.querySelector(".mx_RoomSummaryCard_topic_edit a")!), card).start).toBe(
+            expect(insets(textOf(card.querySelector(".mx_AccessibleButton_kind_link")!), card).start).toBe(
                 CONTENT_EDGE,
             );
-        });
-
-        it("shows the topic's Edit link as a text button in the accent", () => {
-            const card = renderRoomSummaryCard();
-            const style = getComputedStyle(card.querySelector(".mx_RoomSummaryCard_topic_edit a")!);
-
-            expect(style.color).toBe(tokenColor("--tl-accent-900", card));
-            expect(style.textDecorationLine).toBe("none");
-        });
-
-        it("writes the topic's Edit link in the accent's step for gray on Compound's pressed pill", async () => {
-            const card = renderRoomSummaryCard();
-            const link = card.querySelector<HTMLElement>(".mx_RoomSummaryCard_topic_edit a")!;
-            const page = getComputedStyle(card).backgroundColor;
-
-            await mouseButton("mousePressed", link);
-            const { color, backgroundColor } = settledStyle(link);
-            await mouseButton("mouseReleased", link);
-            expect(backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-            expect(color).toBe(tokenColor("--tl-color-text-accent-on-gray", card));
-            // The pressed pill is the deeper gray, where the accent's step for gray is 4.1:1 or more
-            expect(contrastOver(color, compositeColor(page, backgroundColor))).toBeGreaterThanOrEqual(4.1);
         });
 
         it("keeps the place of the encryption badge, unseen, until it is known, so that nothing moves once it is", () => {
@@ -492,7 +474,7 @@ describe("Right panel", () => {
                                     <svg width="16" height="16"></svg>
                                 </div>
                             </div>
-                            ${html(createElement(Link, { kind: "primary" }, "Set layout for everyone"))}
+                            ${linkButton("Set layout for everyone")}
                         </div>
                     </div>
                 `;
@@ -509,7 +491,9 @@ describe("Right panel", () => {
                 expect(insets(card.querySelector(".mx_ExtensionsCard_app_options")!, card).end).toBe(
                     CONTENT_EDGE + pin.getBoundingClientRect().width,
                 );
-                expect(insets(textOf(card.querySelector("a")!), card).start).toBe(CONTENT_EDGE);
+                expect(insets(textOf(card.querySelector(".mx_AccessibleButton_kind_link")!), card).start).toBe(
+                    CONTENT_EDGE,
+                );
             },
         );
     });

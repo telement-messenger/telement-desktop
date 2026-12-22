@@ -128,8 +128,6 @@ const ThreadPanel: React.FC<IProps> = ({ roomId, permalinkCreator }) => {
                 header={_t("common|threads")}
                 id="thread-panel"
                 className="mx_ThreadPanel"
-                ariaLabelledBy="thread-panel-tab"
-                role="tabpanel"
                 withoutScrollContainer={true}
                 ref={card}
             >

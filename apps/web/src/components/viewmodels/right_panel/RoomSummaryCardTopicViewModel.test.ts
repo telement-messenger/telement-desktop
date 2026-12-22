@@ -13,6 +13,7 @@ import { createTestClient, mkStubRoom } from "test-utils";
 
 import { useRoomTopicViewModel } from "./RoomSummaryCardTopicViewModel";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
+import { Action } from "../../../dispatcher/actions";
 import { onRoomTopicLinkClick } from "../../views/elements/RoomTopic";
 
 vi.mock("../../views/elements/RoomTopic");
@@ -58,6 +59,13 @@ describe("RoomSummaryCardTopicViewModel", () => {
         const { result } = render();
         result.current.onEditClick(mockEvent);
         expect(defaultDispatcher.dispatch).toHaveBeenCalledWith({ action: "open_room_settings" });
+    });
+
+    it("should open the space's settings on edit click in a space", () => {
+        vi.mocked(mockRoom.isSpaceRoom).mockReturnValueOnce(true);
+        const { result } = render();
+        result.current.onEditClick(mockEvent);
+        expect(defaultDispatcher.dispatch).toHaveBeenCalledWith({ action: Action.OpenSpaceSettings, space: mockRoom });
     });
 
     it("should handle topic link clicks when the target is an anchor element", () => {

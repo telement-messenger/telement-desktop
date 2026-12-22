@@ -57,7 +57,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 - Card header buttons (a thread's and a widget's "…") are 36px filled circles (`bg-subtle-secondary`) around 24px icons, `bg-subtle-primary` on hover and press.
 - Second header, under the card's header and over what scrolls: the People pane's search field and Invite button (TL-ROM-003), the Threads pane's filter chips and Mark all as read (TL-ROM-004). At least 64px tall, growing only where chips wrap; 8px top and bottom and 12px side padding; 12px between controls; a full-width divider under it like the one under the title.
 - Content edge: 12px everywhere. Menu rows (room info, a profile) highlight 4px from the panel's edges with an 8px radius, their icons on the 12px edge; a row focused with the keyboard gets the hover fill and a focus ring inside it.
-- Room info's summary: "Add topic" and the topic's "Edit" are accent text buttons without an underline, in the accent's step for gray while pressed (TL-FND-023). The green "Encrypted" badge keeps its place but stays invisible until both the room's encryption state and its members' verification are known, so it never shows "Not trusted" or "Not encrypted" for a moment first.
+- Room info's summary: "Add topic" and the topic's "Edit" are accent text buttons without an underline (TL-FND-023). The green "Encrypted" badge keeps its place but stays invisible until both the room's encryption state and its members' verification are known, so it never shows "Not trusted" or "Not encrypted" for a moment first.
 - Files: media has no download button under it (Save as… is in the message menu, TL-MED-006); voice message players span the card; the empty state is centered on the card.
 - Empty states (Files, Pinned messages, Threads, Extensions, Notifications) are the panel-size empty state (TL-FND-038) over a radial glow in the accent at 12%.
 - Destructive rows (Report room, Leave room, a member's Ban or Remove) are red, with the menus' red hover and pressed fills.
@@ -310,7 +310,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 **Behavior:**
 
 - "Space info" (info icon) sits right under "Space home" in the space panel's context menu and the chat list header's space menu. It opens the space's home with Room info for the space beside it, replacing the space's People pane or keeping Room info open.
-- For a space, the pane and its header buttons are titled "Space info" instead of "Room info".
+- For a space, the pane and its header buttons are titled "Space info" instead of "Room info". Settings opens the space's own settings (TL-SET-025) and shows only to someone who may change them. Leave room asks which of the space's rooms to leave with it (TL-ROM-017).
 - The chat list header's space menu: Space home, Space info, Invite, Preferences, Space settings. The space's name is its accessible name, not a title row.
 - The space panel's context menu: Space home, Space info, Invite, Explore rooms (or "Manage & explore rooms"), Preferences, developer tools when enabled, Settings, Leave space; then, under a separator, a group titled "Add" (a 32px row in 13px semibold secondary text) with Room, Video room (where video rooms are on) and Space.
 

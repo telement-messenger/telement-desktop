@@ -239,14 +239,13 @@ exports[`<ExtensionsCard /> > should render widgets 1`] = `
           </svg>
         </div>
       </div>
-      <a
-        class="_link"
-        data-kind="primary"
-        data-size="md"
-        rel="noreferrer noopener"
+      <div
+        class="mx_AccessibleButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link"
+        role="button"
+        tabindex="0"
       >
         Set layout for everyone
-      </a>
+      </div>
     </div>
   </div>
 </DocumentFragment>

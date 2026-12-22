@@ -11,6 +11,7 @@ import { useRoomState } from "../../../hooks/useRoomState";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
 import { onRoomTopicLinkClick } from "../../views/elements/RoomTopic";
 import { useTopic } from "../../../hooks/room/useTopic";
+import { showSpaceSettings } from "../../../utils/space";
 
 export interface RoomTopicState {
     /**
@@ -56,7 +57,11 @@ export function useRoomTopicViewModel(room: Room): RoomTopicState {
     const onEditClick = (e: SyntheticEvent): void => {
         e.preventDefault();
         e.stopPropagation();
-        defaultDispatcher.dispatch({ action: "open_room_settings" });
+        if (room.isSpaceRoom()) {
+            showSpaceSettings(room);
+        } else {
+            defaultDispatcher.dispatch({ action: "open_room_settings" });
+        }
     };
 
     const onExpandedClick = (e: SyntheticEvent): void => {

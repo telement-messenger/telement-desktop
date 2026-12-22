@@ -22,6 +22,8 @@ import Modal from "../../../Modal";
 import { ShareDialog } from "../../views/dialogs/ShareDialog";
 import { PollHistoryDialog } from "../../views/dialogs/PollHistoryDialog";
 import { ReportRoomDialog } from "../../views/dialogs/ReportRoomDialog";
+import LeaveSpaceDialog from "../../views/dialogs/LeaveSpaceDialog";
+import { Action } from "../../../dispatcher/actions";
 import { inviteToRoom } from "../../../utils/room/inviteToRoom";
 import DMRoomMap from "../../../utils/DMRoomMap";
 import * as hooks from "../../../hooks/useAccountData";
@@ -99,6 +101,37 @@ describe("useRoomSummaryCardViewModel", () => {
         expect(spy).toHaveBeenCalledWith({
             action: "leave_room",
             room_id: room.roomId,
+        });
+    });
+
+    describe("Telement: in a space", () => {
+        beforeEach(() => {
+            vi.mocked(room.isSpaceRoom).mockReturnValue(true);
+        });
+
+        it("opens the space's settings", () => {
+            const spy = vi.spyOn(defaultDispatcher, "dispatch").mockImplementation(() => {});
+            const { result } = render();
+
+            result.current.onRoomSettingsClick();
+            expect(spy).toHaveBeenCalledWith({ action: Action.OpenSpaceSettings, space: room });
+        });
+
+        it.each([true, false])("offers its settings to someone who may change them: %s", (maySendStateEvent) => {
+            vi.mocked(room.currentState.maySendStateEvent).mockReturnValue(maySendStateEvent);
+            const { result } = render();
+
+            expect(result.current.showSettings).toBe(maySendStateEvent);
+        });
+
+        it("asks which of the space's rooms to leave with it", () => {
+            const spy = vi
+                .spyOn(Modal, "createDialog")
+                .mockReturnValue({ finished: Promise.resolve([false]), close: vi.fn() } as any);
+            const { result } = render();
+
+            result.current.onLeaveRoomClick();
+            expect(spy).toHaveBeenCalledWith(LeaveSpaceDialog, { space: room }, expect.anything());
         });
     });
 

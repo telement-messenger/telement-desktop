@@ -37,6 +37,8 @@ import { usePinnedEvents } from "../../../hooks/usePinnedEvents";
 import { tagRoom } from "../../../utils/room/tagRoom";
 import { inviteToRoom } from "../../../utils/room/inviteToRoom";
 import { getTagsForRoom } from "../../../utils/room/getTagsForRoom";
+import { shouldShowSpaceSettings, showSpaceSettings } from "../../../utils/space";
+import { leaveSpace } from "../../../utils/leave-behaviour";
 import { useDmMember } from "../../views/avatars/WithPresenceIndicator";
 import { useUserStatus } from "../../../hooks/useUserStatus";
 
@@ -48,11 +50,13 @@ export interface RoomSummaryCardState {
      */
     userStatus: UserStatus | undefined;
     /**
-     * Whether the room is encrypted, used to display the correct badge and icon. Null until it is known.
+     * Whether the room is encrypted, used to display the correct badge and icon.
+     * Null while the encryption state is still being determined, in which case
+     * no badge is shown.
      */
     isRoomEncrypted: boolean | null;
     /**
-     * The e2e status of the room, used to display the correct badge and icon. Undefined until it is known.
+     * The e2e status of the room, used to display the correct badge and icon
      */
     e2eStatus: E2EStatus | undefined;
     /**
@@ -87,6 +91,10 @@ export interface RoomSummaryCardState {
      * Telement: whether the card has a People item: only in a DM, where the room header has no people button
      */
     showPeople: boolean;
+    /**
+     * Telement: whether the card has a Settings item: in a space, only for someone who may change its settings
+     */
+    showSettings: boolean;
     /**
      * Callbacks to all the actions button in the right panel
      */
@@ -167,7 +175,11 @@ export function useRoomSummaryCardViewModel(room: Room, permalinkCreator: RoomPe
     };
 
     const onRoomSettingsClick = (): void => {
-        defaultDispatcher.dispatch({ action: "open_room_settings" });
+        if (room.isSpaceRoom()) {
+            showSpaceSettings(room);
+        } else {
+            defaultDispatcher.dispatch({ action: "open_room_settings" });
+        }
     };
 
     const onShareRoomClick = (): void => {
@@ -195,6 +207,10 @@ export function useRoomSummaryCardViewModel(room: Room, permalinkCreator: RoomPe
     };
 
     const onLeaveRoomClick = (): void => {
+        if (room.isSpaceRoom()) {
+            leaveSpace(room);
+            return;
+        }
         defaultDispatcher.dispatch({
             action: "leave_room",
             room_id: room.roomId,
@@ -205,12 +221,7 @@ export function useRoomSummaryCardViewModel(room: Room, permalinkCreator: RoomPe
         const [leave] = await Modal.createDialog(ReportRoomDialog, {
             roomId: room.roomId,
         }).finished;
-        if (leave) {
-            defaultDispatcher.dispatch({
-                action: "leave_room",
-                room_id: room.roomId,
-            });
-        }
+        if (leave) onLeaveRoomClick();
     };
 
     const onFavoriteToggleClick = (): void => {
@@ -234,6 +245,7 @@ export function useRoomSummaryCardViewModel(room: Room, permalinkCreator: RoomPe
         canInviteToState,
         pinCount,
         showPeople: !!dmMember,
+        showSettings: !room.isSpaceRoom() || shouldShowSpaceSettings(room),
         onRoomMembersClick,
         onRoomFilesClick,
         onRoomExtensionsClick,

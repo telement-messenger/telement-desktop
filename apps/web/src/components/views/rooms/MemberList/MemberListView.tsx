@@ -121,8 +121,6 @@ const MemberListView: React.FC<IProps> = (props: IProps) => {
         <BaseCard
             id="memberlist-panel"
             className="mx_MemberListView"
-            ariaLabelledBy="memberlist-panel-tab"
-            role="tabpanel"
             header={_t("telement|right_panel|people_count", { total: formatCountLong(vm.peopleCount) })}
             // The list scrolls on its own, under the card's two headers
             withoutScrollContainer

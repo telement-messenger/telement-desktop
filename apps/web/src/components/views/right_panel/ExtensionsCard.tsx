@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 import React, { type JSX, useContext, useEffect, useMemo, useState } from "react";
 import { type Room } from "matrix-js-sdk/src/matrix";
 import classNames from "classnames";
-import { Button, Link, Separator, Text } from "@vector-im/compound-web";
+import { Button, Separator, Text } from "@vector-im/compound-web";
 import {
     PlusIcon,
     ExtensionsIcon,
@@ -170,9 +170,9 @@ const ExtensionsCard: React.FC<Props> = ({ room }) => {
         let copyLayoutBtn: JSX.Element | null = null;
         if (sdkContext.widgetLayoutStore.canCopyLayoutToRoom(room)) {
             copyLayoutBtn = (
-                <Link onClick={() => sdkContext.widgetLayoutStore.copyLayoutToRoom(room)}>
+                <AccessibleButton kind="link" onClick={() => sdkContext.widgetLayoutStore.copyLayoutToRoom(room)}>
                     {_t("widget|set_room_layout")}
-                </Link>
+                </AccessibleButton>
             );
         }
 
