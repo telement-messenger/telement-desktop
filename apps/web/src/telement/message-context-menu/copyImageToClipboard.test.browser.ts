@@ -9,6 +9,9 @@ import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { canCopyImageToClipboard, copyImageToClipboard } from "./copyImageToClipboard";
+import { showShortToast } from "../toast/showShortToast";
+
+vi.mock("../toast/showShortToast");
 
 async function drawPicture(type: string): Promise<Blob> {
     const canvas = document.createElement("canvas");
@@ -60,6 +63,7 @@ describe("copyImageToClipboard", () => {
         await copyImageToClipboard(Promise.resolve(picture));
 
         expect(await copiedPicture(write)).toBe(picture);
+        expect(showShortToast).not.toHaveBeenCalled();
     });
 
     it("converts other pictures to PNG", async () => {
@@ -81,5 +85,6 @@ describe("copyImageToClipboard", () => {
 
         await expect(copyImageToClipboard(drawPicture("image/png"))).resolves.toBeUndefined();
         expect(warn).toHaveBeenCalledWith("Could not copy the picture to the clipboard", error);
+        expect(showShortToast).toHaveBeenCalledExactlyOnceWith("telement|timeline|context_menu|copy_image_failed");
     });
 });

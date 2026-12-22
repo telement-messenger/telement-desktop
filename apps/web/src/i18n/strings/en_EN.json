@@ -3419,6 +3419,7 @@
             "context_menu": {
                 "collapse_quotes": "Collapse quotes",
                 "copy_image": "Copy image",
+                "copy_image_failed": "Couldn't copy the image",
                 "copy_text": "Copy text",
                 "expand_quotes": "Expand quotes",
                 "hide_media": "Hide",

@@ -7,6 +7,9 @@ Please see LICENSE files in the repository root for full details.
 
 import { logger } from "matrix-js-sdk/src/logger";
 
+import { _t } from "../../languageHandler";
+import { showShortToast } from "../toast/showShortToast";
+
 const PNG = "image/png";
 
 /** Whether this browser can put a picture on the clipboard. Browsers only accept PNG pictures there. */
@@ -38,7 +41,7 @@ async function toPng(picture: Blob): Promise<Blob> {
 }
 
 /**
- * Puts a picture on the clipboard, converted to PNG.
+ * Puts a picture on the clipboard, converted to PNG, and says so when that fails.
  *
  * The clipboard write starts at once and waits for the picture inside it, because Safari only allows writing to
  * the clipboard while the click that asked for it is being handled.
@@ -50,5 +53,6 @@ export async function copyImageToClipboard(picture: Promise<Blob>): Promise<void
         await navigator.clipboard.write([new ClipboardItem({ [PNG]: picture.then(toPng) })]);
     } catch (error) {
         logger.warn("Could not copy the picture to the clipboard", error);
+        showShortToast(_t("telement|timeline|context_menu|copy_image_failed"));
     }
 }

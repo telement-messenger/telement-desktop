@@ -570,7 +570,7 @@ The room and thread timelines: messages and what sits in and around them, the me
     7. "View in room", "Open in OpenStreetMap", "End poll", Forward, Share, Report, "Source URL", "View related event" (developer mode), "Show preview", Hide (shown media, TL-MED-009), "View source", "Resend N reaction(s)", "Expand quotes" or "Collapse quotes", "Collapse reply thread";
     8. Remove, in red.
 - "Copy text" copies the whole message or caption: the plain `body`, of the latest edit, of an `m.text`, `m.notice` or `m.emote` message or a captioned file, without an old reply fallback's quoted text. Polls, locations, stickers, files without a caption and removed messages don't have it. With text selected the item is Element's Copy.
-- "Copy image" copies the picture under the pointer as PNG (an animated picture's first frame), in full size for the message's own picture. Avatars, custom reactions, reply quotes, video posters, video sticker stills and browsers that can't copy PNG don't have it.
+- "Copy image" copies the picture under the pointer as PNG (an animated picture's first frame), in full size for the message's own picture. Avatars, custom reactions, reply quotes, video posters, video sticker stills and browsers that can't copy PNG don't have it. When the picture can't be downloaded or copied, a short toast says "Couldn't copy the image".
 - "Copy link" is never offered for media download paths (`/_matrix/media/`, `/_matrix/client/v1/media/`) or `blob:` addresses.
 - In the room's timeline "Reply in thread" also shows on a removed message that has a thread.
 - "Expand quotes" and "Collapse quotes" show only on a quote long enough to collapse (TL-TML-034).
