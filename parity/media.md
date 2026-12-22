@@ -15,7 +15,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - Play button: a 48px disc in the media overlay color (TL-MED-008) with a 28px white solid play glyph, 3px right of center. The whole poster is one button.
 - Length: `info.duration` as `0:05`, `12:34` or `1:02:03`, whole seconds rounded down, tabular digits, in the media badge at the top start corner. No badge when the duration is missing, 0 or not a number.
 - The poster is named `Play video: %(name)s` with the message's `body`, and its length is its description for screen readers. Focus returns to it when the viewer closes; its focus ring is drawn inside it, over the picture (TL-FND-047).
-- Hidden media shows the placeholder `Show video` with an eye (TL-MED-009); a thumbnail that can't be decrypted shows a file error icon and `Error decrypting video`.
+- Hidden media shows the placeholder `Show video` with an eye (TL-MED-009). A thumbnail that can't be loaded leaves the blurhash or the dark box, and the video still opens.
 - A video quoted in a reply shows the same poster, but a click jumps to the quoted message. Round video messages have their own quote (TL-MED-019).
 - In a chat exported to HTML the poster links to the saved file.
 - Differs from upstream: Element plays an `m.video` inline with controls, and autoplays it when `autoplayVideo` is on.
@@ -51,8 +51,8 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
     - Speed: a button showing `1x` (13px semibold, at least 48px wide), named `Playback speed: 1x`. Its menu, 8px above the bar, lined up with the button's end and at least 120px wide, has rows 0.5x, 1x, 1.25x, 1.5x and 2x, the current one with a check at its end. That row takes the focus, Up and Down move through the rows, and choosing one closes the menu. Each video starts at 1x; the choice isn't kept.
     - Under 560px the seek bar takes a row of its own above the buttons, Play at the start and the rest at the end; under 320px the volume slider hides.
 - Hiding: after 3 idle seconds of playing, both bars fade out over 0.2s (no fade with reduced motion) and the mouse pointer hides. They stay while a menu is open, while the mouse is over a bar's controls, while a control has keyboard focus, and while the video is paused, ended, buffering or failed. Any pointer move, touch or key shows them again; a touch or pen press while they are hidden only shows them. Hidden bars still reach screen readers.
-- Loading: the message's thumbnail as the poster, with a 32px spinner on a 56px disc in the media overlay color while the file downloads and decrypts; the same spinner when playing has waited for data for 0.5s.
-- Errors: `Error decrypting video` for a file that can't be downloaded or decrypted; `This video can't be played here. Save it to watch it in another app.` for one the platform can't play. Neither shows the control bar; Save as… stays.
+- Loading: the message's thumbnail as the poster. While an encrypted video downloads and decrypts, the large download ring (TL-MED-007) is over it, whose × cancels the download and closes the viewer. When playing has waited for data for 0.5s, a 32px spinner shows on a 56px disc in the media overlay color.
+- Errors: `Error downloading video` for an encrypted file that can't be downloaded, `Error decrypting video` for one that can't be decrypted; `This video can't be played here. Save it to watch it in another app.` for one the platform can't play or stream. None shows the control bar; Save as… stays.
 - Length: the player's own duration, else `info.duration` (as for WebM recorded in a browser), else 0.
 - Keyboard: focus starts on Play. Space plays or pauses (except in the speed menu and on a button reached with the keyboard), Left and Right seek 5 seconds (not on the volume slider), M mutes, F toggles full screen, Ctrl+S or Cmd+S saves. Escape closes the speed menu, else leaves full screen, else closes the viewer. Key presses with Alt are ignored.
 - Forward opens the Forward dialog over the viewer and pauses the video. Menus and dialogs also show over full screen, which closing the viewer leaves.
@@ -203,7 +203,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 
 ### TL-MED-007 Download progress ring
 
-**What:** Telegram's ring shows how far a picture, voice message or audio file has downloaded, with an × that cancels the download and an arrow that starts it again.
+**What:** Telegram's ring shows how far a picture, voice message, audio file or encrypted video in the viewer (TL-MED-002) has downloaded, with an × that cancels the download and an arrow that starts it again.
 
 **Behavior:**
 

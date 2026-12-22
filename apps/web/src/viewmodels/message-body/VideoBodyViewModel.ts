@@ -64,10 +64,6 @@ interface InternalState {
      */
     decryptedThumbnailUrl: string | null;
     /**
-     * Last media-processing error, if any.
-     */
-    error: unknown | null;
-    /**
      * Whether the blurhash poster is being shown while the real poster loads.
      */
     posterLoading: boolean;
@@ -118,7 +114,6 @@ export class VideoBodyViewModel
     private static createInitialState(): InternalState {
         return {
             decryptedThumbnailUrl: null,
-            error: null,
             posterLoading: false,
             blurhashUrl: null,
             imageSize: SettingsStore.getValue("Images.size"),
@@ -196,16 +191,6 @@ export class VideoBodyViewModel
         const aspectRatio = VideoBodyViewModel.getAspectRatio(props.mxEvent);
         const { w: maxWidth, h: maxHeight } = VideoBodyViewModel.getDimensions(props.mxEvent, state.imageSize);
 
-        if (state.error !== null) {
-            return {
-                state: VideoBodyViewState.ERROR,
-                errorLabel: _t("timeline|m.video|error_decrypting"),
-                maxWidth,
-                maxHeight,
-                aspectRatio,
-            };
-        }
-
         if (!props.mediaVisible) {
             return {
                 state: VideoBodyViewState.HIDDEN,
@@ -250,7 +235,6 @@ export class VideoBodyViewModel
         this.state = {
             ...this.state,
             decryptedThumbnailUrl: null,
-            error: null,
             posterLoading: false,
             blurhashUrl: null,
         };
@@ -336,20 +320,8 @@ export class VideoBodyViewModel
             };
             this.updateSnapshotFromState();
         } catch (error) {
-            if (
-                this.isDisposed ||
-                currentEvent !== this.props.mxEvent ||
-                currentHelper !== this.props.mediaEventHelper
-            ) {
-                return;
-            }
-
-            logger.warn("Unable to decrypt attachment: ", error);
-            this.state = {
-                ...this.state,
-                error,
-            };
-            this.updateSnapshotFromState();
+            // The video still opens: the viewer loads it itself, and says so if it can't
+            logger.warn("Unable to load the video's thumbnail", error);
         }
     }
 

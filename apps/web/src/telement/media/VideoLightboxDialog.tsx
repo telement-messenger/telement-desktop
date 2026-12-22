@@ -13,6 +13,8 @@ import Modal from "../../Modal";
 import { type MediaEventHelper } from "../../utils/MediaEventHelper";
 import { type RoomPermalinkCreator } from "../../utils/permalinks/Permalinks";
 import { VideoLightboxViewModel } from "../../viewmodels/telement/media/VideoLightboxViewModel";
+import { getMediaDownloadParts } from "./getMediaDownloadParts";
+import { MediaDownloadRing } from "./MediaDownloadRing";
 import { MessageLightbox } from "./MessageLightbox";
 
 interface VideoLightboxDialogProps {
@@ -50,7 +52,21 @@ export function VideoLightboxDialog({
             closeOptions={vm.closeOptions}
             onFinished={onFinished}
         >
-            <VideoLightboxView vm={vm} videoRef={videoRef} />
+            <VideoLightboxView
+                vm={vm}
+                videoRef={videoRef}
+                progress={
+                    // Only an encrypted video is downloaded whole before it plays
+                    mxEvent.getContent().file && (
+                        <MediaDownloadRing
+                            parts={getMediaDownloadParts(mxEvent)}
+                            onCancel={vm.onDownloadCancelled}
+                            // Never offered, as cancelling closes the viewer
+                            onRestart={() => {}}
+                        />
+                    )
+                }
+            />
         </MessageLightbox>
     );
 }

@@ -3189,6 +3189,7 @@
             "save_as": "Save as…",
             "save_as_failed_description": "An error occurred while saving this file.",
             "save_as_failed_title": "Couldn't save the file",
+            "video_download_failed": "Error downloading video",
             "video_unplayable": "This video can't be played here. Save it to watch it in another app."
         },
         "mobile_guide": {

@@ -27,6 +27,7 @@ import { type RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks"
 import { getForwardableEvent } from "../../../events/forward/getForwardableEvent";
 import { PlaybackManager } from "../../../audio/PlaybackManager";
 import { formatVideoTime } from "../../../telement/media/formatVideoTime";
+import { videoErrorLabel } from "../../../telement/media/videoErrorLabel";
 import { getInfoDurationSeconds } from "../../../telement/media/getInfoDurationSeconds";
 import { checkCanSave, getLightboxSender, showSenderProfile } from "../../../telement/media/lightboxMessage";
 import { saveMediaAs } from "../../../telement/media/saveMediaAs";
@@ -75,6 +76,7 @@ export class VideoLightboxViewModel
     private readonly infoDurationSeconds: number;
     private controlsHovered = false;
     private controlsFocused = false;
+    private downloadCancelled = false;
     private optionsButtonRect?: DOMRect;
     private hideControlsTimer?: ReturnType<typeof setTimeout>;
 
@@ -144,11 +146,11 @@ export class VideoLightboxViewModel
             if (!src) throw new Error("The video has no address");
             this.snapshot.merge({ state: VideoLightboxViewState.READY, src });
         } catch (error) {
-            if (this.isDisposed) return;
+            if (this.isDisposed || this.downloadCancelled) return;
             logger.warn("Unable to load the video", error);
             this.snapshot.merge({
                 state: VideoLightboxViewState.ERROR,
-                errorLabel: _t("timeline|m.video|error_decrypting"),
+                errorLabel: videoErrorLabel(error),
             });
         }
     }
@@ -212,6 +214,12 @@ export class VideoLightboxViewModel
     }
 
     public onClose = (): void => {
+        this.props.onFinished();
+    };
+
+    /** Called as the user cancels the video's download, which then fails: closes the viewer, without an error. */
+    public onDownloadCancelled = (): void => {
+        this.downloadCancelled = true;
         this.props.onFinished();
     };
 

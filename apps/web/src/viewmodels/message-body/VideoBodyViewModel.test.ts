@@ -259,7 +259,7 @@ describe("VideoBodyViewModel", () => {
         });
     });
 
-    it("switches to the error state when the encrypted thumbnail cannot be decrypted", async () => {
+    it("still opens an encrypted video whose thumbnail can't be loaded", async () => {
         vi.spyOn(logger, "warn").mockImplementation(vi.fn());
         const vm = createVm({
             mxEvent: createEvent({
@@ -277,8 +277,9 @@ describe("VideoBodyViewModel", () => {
 
         await flushPromises();
 
-        expect(vm.getSnapshot().state).toBe(VideoBodyViewState.ERROR);
-        expect(vm.getSnapshot().errorLabel).toBeTruthy();
+        expect(vm.getSnapshot()).toMatchObject({ state: VideoBodyViewState.READY, poster: undefined, playable: true });
+        vm.onPlayClick();
+        expect(openVideoLightbox).toHaveBeenCalled();
     });
 
     it("recomputes dimensions when the image-size setting changes", () => {

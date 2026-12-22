@@ -16,6 +16,11 @@ import "../../tokens.css";
 
 import { MockViewModel } from "../../../core/viewmodel/MockViewModel";
 import {
+    MediaDownloadProgressView,
+    type MediaDownloadProgressViewModel,
+    type MediaDownloadProgressViewSnapshot,
+} from "../MediaDownloadProgressView";
+import {
     VideoLightboxView,
     VideoLightboxViewState,
     type VideoLightboxViewActions,
@@ -106,6 +111,11 @@ function renderInWindow(
         </div>,
     );
     return actions;
+}
+
+function createDownload(cancel: () => void): MediaDownloadProgressViewModel {
+    const vm = new MockViewModel<MediaDownloadProgressViewSnapshot>({ state: "downloading", progress: 0.4 });
+    return Object.assign(vm, { cancel, restart: vi.fn() });
 }
 
 /** The viewer's element with the module's class. */
@@ -686,6 +696,27 @@ describe("VideoLightboxView", () => {
         const video = screen.getByRole("dialog").querySelector("video")!.getBoundingClientRect();
         expect(spinnerRect.top + spinnerRect.height / 2).toBeCloseTo(video.top + video.height / 2, 0);
         expect(getComputedStyle(part(styles.status)).animationName).toBe("none");
+    });
+
+    it("shows a download's ring in the spinner's place, whose × can be pressed, but not while the video buffers", async () => {
+        const cancel = vi.fn();
+        const ring = <MediaDownloadProgressView vm={createDownload(cancel)} />;
+        const viewer = (overrides: Partial<VideoLightboxViewSnapshot>): React.JSX.Element => (
+            <div style={{ height: "560px" }}>
+                <VideoLightboxView vm={createViewModel(overrides).vm} progress={ring} />
+            </div>
+        );
+        const { rerender } = render(viewer({ state: VideoLightboxViewState.LOADING, src: undefined }));
+
+        expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+        expect(screen.getByRole("progressbar", { name: "Downloading" })).toHaveAttribute("aria-valuenow", "40");
+        // A real click, which the layer over the video would let through
+        await userEvent.click(screen.getByRole("button", { name: "Cancel download" }));
+        expect(cancel).toHaveBeenCalledTimes(1);
+
+        rerender(viewer({ playing: true, buffering: true }));
+        expect(screen.queryByRole("button", { name: "Cancel download" })).toBeNull();
+        expect(part(styles.spinner)).toBeInTheDocument();
     });
 
     it("shows a spinner when the playing video waits for more of it, after a moment", () => {

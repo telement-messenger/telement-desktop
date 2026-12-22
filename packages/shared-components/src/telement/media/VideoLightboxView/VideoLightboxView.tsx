@@ -13,6 +13,7 @@ import React, {
     type MouseEvent,
     type MouseEventHandler,
     type PointerEvent,
+    type ReactNode,
     type Ref,
     type RefObject,
     useEffect,
@@ -234,6 +235,10 @@ interface VideoLightboxViewProps {
      * Ref to the video element, which the view model plays and seeks.
      */
     videoRef?: Ref<HTMLVideoElement>;
+    /**
+     * Shown in place of the spinner while the video loads, such as how much of it has been downloaded.
+     */
+    progress?: ReactNode;
 }
 
 interface RangeStyle extends CSSProperties {
@@ -277,7 +282,7 @@ function useSpeedMenuFocus(
  * While the video plays and the user is idle, the bars and the pointer fade out. The bars only turn transparent, so
  * screen readers still reach every control.
  */
-export function VideoLightboxView({ vm, videoRef }: Readonly<VideoLightboxViewProps>): JSX.Element {
+export function VideoLightboxView({ vm, videoRef, progress }: Readonly<VideoLightboxViewProps>): JSX.Element {
     const {
         state,
         senderName,
@@ -319,7 +324,7 @@ export function VideoLightboxView({ vm, videoRef }: Readonly<VideoLightboxViewPr
     // play button's when the viewer opens, did not come from the user moving through the controls.
     const keyPressedRef = useRef(false);
 
-    // Every control of the viewer sits in one of its bars, so keyboard focus anywhere in it keeps the bars shown.
+    // The viewer's controls sit in its bars, but for a download's ×, so keyboard focus anywhere in it keeps them shown.
     const onFocus = (event: FocusEvent<HTMLDivElement>): void => {
         const keyboardFocus = event.target.matches(":focus-visible");
         keyboardFocusRef.current = keyboardFocus ? event.target : null;
@@ -537,9 +542,11 @@ export function VideoLightboxView({ vm, videoRef }: Readonly<VideoLightboxViewPr
                             [styles.buffering]: state !== VideoLightboxViewState.LOADING,
                         })}
                     >
-                        <span className={styles.spinner}>
-                            <InlineSpinner aria-label={_t("common|loading")} role="progressbar" size={32} />
-                        </span>
+                        {(state === VideoLightboxViewState.LOADING && progress) || (
+                            <span className={styles.spinner}>
+                                <InlineSpinner aria-label={_t("common|loading")} role="progressbar" size={32} />
+                            </span>
+                        )}
                     </div>
                 )}
                 {state === VideoLightboxViewState.ERROR && (

@@ -47,10 +47,24 @@ describe("VideoLightboxDialog", () => {
         const dialog = screen.getByRole("dialog", { name: "Video view" });
         await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toHaveFocus());
         expect(screen.getByText("1:05")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Cancel download" })).toBeNull();
         await waitFor(() => expect(dialog.querySelector("video")).toHaveAttribute("src", "https://server/video.mp4"));
 
         fireEvent.keyDown(screen.getByRole("button", { name: "Play" }), { key: "Escape" });
         expect(onFinished).toHaveBeenCalled();
+    });
+
+    it("shows how much of an encrypted video has been downloaded, and closes as the user cancels the download", () => {
+        const { url, ...content } = mxEvent.getContent();
+        const encrypted = new MatrixEvent({ ...mxEvent.event, content: { ...content, file: { url } } });
+        const loading = { ...mediaEventHelper, sourceUrl: { value: new Promise(() => {}) } } as MediaEventHelper;
+        const onFinished = vi.fn();
+        render(<VideoLightboxDialog mxEvent={encrypted} mediaEventHelper={loading} onFinished={onFinished} />);
+        expect(screen.getByRole("progressbar", { name: "Downloading" })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Cancel download" }));
+
+        expect(onFinished).toHaveBeenCalledTimes(1);
     });
 
     it("opens the message's options menu from its options button", async () => {

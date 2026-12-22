@@ -15,6 +15,7 @@ import { stubClient } from "test-utils";
 
 import dis from "../../../dispatcher/dispatcher";
 import { Action } from "../../../dispatcher/actions";
+import { DecryptError, DownloadError } from "../../../utils/DecryptFile";
 import { MediaEventHelper } from "../../../utils/MediaEventHelper";
 import { cacheUploadedMedia, clearUploadedMediaCache } from "../../../utils/UploadedMediaCache";
 import { type RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks";
@@ -296,16 +297,28 @@ describe("VideoLightboxViewModel", () => {
             });
         });
 
-        it("shows an error when the video cannot be decrypted", async () => {
+        it.each([
+            ["decrypted", new DecryptError(new Error("bad key")), "Error decrypting video"],
+            ["downloaded", new DownloadError(new Error("offline")), "Error downloading video"],
+        ])("says so when the video can't be %s", async (_what, error, errorLabel) => {
             vi.spyOn(logger, "warn").mockImplementation(() => {});
-            createVm({ mediaEventHelper: createHelper({ sourceUrl: Promise.reject(new Error("bad key")) }) });
+            createVm({ mediaEventHelper: createHelper({ sourceUrl: Promise.reject(error) }) });
 
             await flush();
 
-            expect(vm!.getSnapshot()).toMatchObject({
-                state: VideoLightboxViewState.ERROR,
-                errorLabel: "Error decrypting video",
-            });
+            expect(vm!.getSnapshot()).toMatchObject({ state: VideoLightboxViewState.ERROR, errorLabel });
+        });
+
+        it("closes without an error when the user cancels the download", async () => {
+            const download = Promise.withResolvers<string | null>();
+            createVm({ mediaEventHelper: createHelper({ sourceUrl: download.promise }) });
+
+            vm!.onDownloadCancelled();
+            expect(onFinished).toHaveBeenCalledTimes(1);
+            download.reject(new DownloadError(new Error("aborted")));
+            await flush();
+
+            expect(vm!.getSnapshot().state).toBe(VideoLightboxViewState.LOADING);
         });
 
         it("shows an error when the browser cannot play the video", async () => {

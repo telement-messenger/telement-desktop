@@ -99,6 +99,11 @@ Please see LICENSE files in the repository root for full details.
     pointer-events: none;
 }
 
+/* A download's ring can be pressed to cancel it, unlike the spinner, which leaves clicks to the video */
+.status > :not(.spinner) {
+    pointer-events: auto;
+}
+
 /* A dark disc, like the play button on a video's poster, keeps the spinner visible over a bright poster. */
 .spinner {
     display: flex;

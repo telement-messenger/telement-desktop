@@ -17,10 +17,11 @@ import {
     type VideoLightboxViewActions,
     type VideoLightboxViewSnapshot,
 } from "./VideoLightboxView";
+import { MediaDownloadProgressView } from "../MediaDownloadProgressView";
 import { useMockedViewModel } from "../../../core/viewmodel/useMockedViewModel";
 import { withViewDocs } from "../../../../.storybook/withViewDocs";
 
-type VideoLightboxViewProps = VideoLightboxViewSnapshot & VideoLightboxViewActions;
+type VideoLightboxViewProps = VideoLightboxViewSnapshot & VideoLightboxViewActions & { progress?: ReactNode };
 
 const VideoLightboxViewWrapperImpl = ({
     onClose,
@@ -45,6 +46,7 @@ const VideoLightboxViewWrapperImpl = ({
     onUserActivity,
     setControlsHovered,
     setControlsFocused,
+    progress,
     ...snapshotProps
 }: VideoLightboxViewProps): ReactNode => {
     const vm = useMockedViewModel(snapshotProps, {
@@ -71,7 +73,7 @@ const VideoLightboxViewWrapperImpl = ({
         setControlsHovered,
         setControlsFocused,
     });
-    return <VideoLightboxView vm={vm} />;
+    return <VideoLightboxView vm={vm} progress={progress} />;
 };
 
 const VideoLightboxViewWrapper = withViewDocs(VideoLightboxViewWrapperImpl, VideoLightboxView);
@@ -195,6 +197,19 @@ export const Loading: Story = {
         duration: 0,
         currentTimeLabel: "0:00",
         durationLabel: "1:05",
+    },
+};
+
+const DownloadRing = (): ReactNode => {
+    const vm = useMockedViewModel({ state: "downloading", progress: 0.4 } as const, { cancel: fn(), restart: fn() });
+    return <MediaDownloadProgressView vm={vm} />;
+};
+
+/** An encrypted video, which has to be downloaded whole before it plays. */
+export const Downloading: Story = {
+    args: {
+        ...Loading.args,
+        progress: <DownloadRing />,
     },
 };
 
