@@ -10,6 +10,7 @@ import { type MatrixClient, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { FavouriteIcon, StickerIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { _t } from "../../languageHandler";
+import { useScopedRoomContext } from "../../contexts/ScopedRoomContext";
 import {
     IconizedContextMenuOption,
     IconizedContextMenuOptionList,
@@ -31,6 +32,7 @@ interface Props {
  * or Remove from favorites.
  */
 export function StickerMenuOptions({ client, mxEvent, onFinished }: Readonly<Props>): JSX.Element | null {
+    const { threadId } = useScopedRoomContext("threadId");
     const sticker = stickerEntryFromContent(mxEvent.getContent());
     if (!sticker) return null;
     const favorite = isFavoriteSticker(client, sticker.url);
@@ -42,7 +44,7 @@ export function StickerMenuOptions({ client, mxEvent, onFinished }: Readonly<Pro
                 label={_t("telement|stickers|view_pack")}
                 onClick={() => {
                     onFinished();
-                    openStickerSheetForEvent(client, mxEvent);
+                    openStickerSheetForEvent(client, mxEvent, threadId);
                 }}
             />
             <IconizedContextMenuOption

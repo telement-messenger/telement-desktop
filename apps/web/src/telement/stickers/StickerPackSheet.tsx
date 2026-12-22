@@ -11,7 +11,6 @@ import { type MatrixClient, type MatrixEvent, THREAD_RELATION_TYPE } from "matri
 import { StickerPackSheetView } from "@element-hq/web-shared-components";
 
 import Modal from "../../Modal";
-import { TimelineRenderingType } from "../../contexts/RoomContext";
 import { ImagePackStore } from "./ImagePackStore";
 import { stickerEntryFromContent } from "./stickerCollections";
 import { getComposerReply } from "../composer/composerReplies";
@@ -45,7 +44,8 @@ export function StickerPackSheet({ vm, onFinished }: Readonly<StickerPackSheetPr
     return (
         <FocusLock
             returnFocus
-            lockProps={{ "role": "dialog", "aria-modal": true, "aria-labelledby": titleId, onKeyDown }}
+            // Focusable, so that Escape still closes it after a click beside its controls
+            lockProps={{ "role": "dialog", "aria-modal": true, "aria-labelledby": titleId, "tabIndex": -1, onKeyDown }}
         >
             <StickerPackSheetView vm={vm} titleId={titleId} />
         </FocusLock>
@@ -69,39 +69,35 @@ export function openStickerPackSheet(props: Omit<StickerPackSheetViewModelProps,
  * What the preview of a sticker in a chat shows, or nothing for a sticker without an image: the pack it came from, or
  * the sticker alone when its pack can't be read. Stickers clicked in it go to the chat the sticker is in: the thread it
  * was sent in, if any, as a reply to the message that chat's composer is replying to, as the Stickers tab sends them.
+ *
+ * @param openThreadId - The thread the sticker shows in, if any, which a thread's first message doesn't name itself.
  */
 export function stickerSheetForEvent(
     client: MatrixClient,
     event: MatrixEvent,
+    openThreadId?: string,
 ): Pick<StickerPackSheetViewModelProps, "target" | "sendTo"> | undefined {
     const content = event.getContent();
     const sticker = stickerEntryFromContent(content);
     const room = client.getRoom(event.getRoomId());
     if (!sticker) return undefined;
     const relation = event.getRelation();
-    const threadId = relation?.rel_type === THREAD_RELATION_TYPE.name ? relation.event_id : undefined;
+    const threadId = openThreadId ?? (relation?.rel_type === THREAD_RELATION_TYPE.name ? relation.event_id : undefined);
     return {
         target: {
             sticker,
             lookup: ImagePackStore.of(client).findPackForSticker(content, room?.roomId),
             sender: { userId: event.getSender() ?? "", name: event.sender?.name ?? event.getSender() ?? "" },
         },
-        sendTo: room
-            ? {
-                  room,
-                  threadId,
-                  replyToEvent: getComposerReply(room.roomId, threadId),
-                  context: threadId ? TimelineRenderingType.Thread : TimelineRenderingType.Room,
-              }
-            : undefined,
+        sendTo: room ? { room, threadId, replyTo: getComposerReply(room.roomId, threadId) } : undefined,
     };
 }
 
 /**
  * Opens the preview of a sticker in a chat, as {@link stickerSheetForEvent} describes it.
  */
-export function openStickerSheetForEvent(client: MatrixClient, event: MatrixEvent): void {
-    const sheet = stickerSheetForEvent(client, event);
+export function openStickerSheetForEvent(client: MatrixClient, event: MatrixEvent, openThreadId?: string): void {
+    const sheet = stickerSheetForEvent(client, event, openThreadId);
     if (sheet) openStickerPackSheet({ client, ...sheet });
 }
 
@@ -115,8 +111,6 @@ export function openStickerSheetForLink(client: MatrixClient, link: PackLink): v
     openStickerPackSheet({
         client,
         target: { link },
-        sendTo: room
-            ? { room, replyToEvent: getComposerReply(room.roomId), context: TimelineRenderingType.Room }
-            : undefined,
+        sendTo: room ? { room, replyTo: getComposerReply(room.roomId) } : undefined,
     });
 }

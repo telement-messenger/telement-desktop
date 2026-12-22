@@ -15,7 +15,9 @@ import { SettingLevel } from "../../settings/SettingLevel";
 import { ImagePackEventType, ImagePackRoomsEventType, LEGACY_USER_PACK_EVENT_TYPE } from "./imagePackEvents";
 import { ImagePackRoomType } from "./imagePackRoom";
 import { type ImagePack, ImagePackStore } from "./ImagePackStore";
-import { addStickerPack, moveLegacyPack, removeStickerPack } from "./stickerPackActions";
+import { ImagePackWriter, PackTooLargeError } from "./ImagePackWriter";
+import { showShortToast } from "../toast/showShortToast";
+import { addStickerPack, moveLegacyPack, removeStickerPack, sharePack, stopSharingPack } from "./stickerPackActions";
 import {
     makeRoom,
     ME,
@@ -26,6 +28,8 @@ import {
     stateEvent,
     type StickerTestClient,
 } from "./__mocks__/stickerTestClient";
+
+vi.mock("../toast/showShortToast");
 
 const MINE = "!mine:example.org";
 const HIKES = "!hikes:example.org";
@@ -51,7 +55,10 @@ describe("sticker pack actions", () => {
                 stateKey!,
             ]);
 
+    const toasts = (): string[] => vi.mocked(showShortToast).mock.calls.map(([text]) => text);
+
     beforeEach(() => {
+        vi.mocked(showShortToast).mockClear();
         test = setUpStickerTestClient();
         store = ImagePackStore.of(test.client);
         persistAccountData(test);
@@ -82,13 +89,54 @@ describe("sticker pack actions", () => {
 
     afterEach(() => {
         store.destroy();
+        vi.restoreAllMocks();
     });
 
-    it("adds a pack as a copy in the user's pack room", async () => {
-        const location = await addStickerPack(test.client, offered(HIKES, "Peaks"));
+    it("adds a pack as a copy in the user's pack room, saying so", async () => {
+        await expect(addStickerPack(test.client, offered(HIKES, "Peaks"))).resolves.toBe(true);
 
-        expect(location.roomId).toBe(MINE);
+        expect(sentTo()[0][0]).toBe(MINE);
         expect(sentTo()[0][1]).toContain(`"dev.hloth.telement.source":{"room_id":"${HIKES}","state_key":"peaks"}`);
+        expect(toasts()).toEqual(["Peaks has been added to your stickers."]);
+    });
+
+    it.each([
+        ["adding", "copyPack", addStickerPack, "Couldn't add the pack"],
+        ["removing", "deletePack", removeStickerPack, "Couldn't remove the pack"],
+        ["moving the legacy pack", "copyPack", moveLegacyPack, "Couldn't move the stickers"],
+        ["stopping sharing", "stopSharing", stopSharingPack, "Couldn't stop sharing the pack"],
+    ] as const)("says when %s fails", async (_, method, action, text) => {
+        vi.spyOn(ImagePackWriter.of(test.client), method).mockRejectedValue(new Error("offline"));
+
+        await expect(action(test.client, offered(MINE, "Moods"))).resolves.toBe(false);
+
+        expect(toasts()).toEqual([text]);
+    });
+
+    it("says when a pack is too large to add", async () => {
+        vi.spyOn(ImagePackWriter.of(test.client), "copyPack").mockRejectedValue(new PackTooLargeError(70_000));
+
+        await addStickerPack(test.client, offered(HIKES, "Peaks"));
+
+        expect(toasts()).toEqual(["This pack is too large to add"]);
+    });
+
+    it("shares a pack and stops sharing it, saying so, and tells where it is only when that worked", async () => {
+        const writer = ImagePackWriter.of(test.client);
+        const moods = offered(MINE, "Moods");
+        const location = { roomId: "!shared:example.org", stateKey: "moods" };
+        vi.spyOn(writer, "stopSharing").mockResolvedValue();
+        vi.spyOn(writer, "sharePack").mockResolvedValueOnce(location).mockRejectedValueOnce(new Error("offline"));
+
+        await expect(sharePack(test.client, moods)).resolves.toBe(location);
+        await stopSharingPack(test.client, moods);
+        await expect(sharePack(test.client, moods)).resolves.toBeUndefined();
+
+        expect(toasts()).toEqual([
+            "Moods is shared. Copy its link from the … menu.",
+            "Moods is no longer shared.",
+            "Couldn't share the pack",
+        ]);
     });
 
     it("deletes a pack the user made and a copy, and deletes the copy of an added pack", async () => {
@@ -123,6 +171,7 @@ describe("sticker pack actions", () => {
 
     it("disables a pack another client enabled, and leaves a pack the user hasn't added alone", async () => {
         await removeStickerPack(test.client, offered(HIKES, "Lake"));
+        expect(toasts()).toEqual(["Lake is no longer in your stickers."]);
         await removeStickerPack(test.client, offered(HIKES, "Peaks"));
 
         expect(test.client.sendStateEvent).not.toHaveBeenCalled();
@@ -131,13 +180,16 @@ describe("sticker pack actions", () => {
         });
     });
 
-    it("moves the legacy personal pack into the user's packs and stops offering it", async () => {
+    it("moves the legacy personal pack into the user's packs, once however often it is asked, and stops offering it", async () => {
         setAccountData(test, LEGACY_USER_PACK_EVENT_TYPE, { images: { party: { url: "mxc://example.org/party" } } });
         const setValue = vi.spyOn(SettingsStore, "setValue").mockResolvedValue();
+        const legacy = store.getLegacyPack()!;
 
-        await moveLegacyPack(test.client, store.getLegacyPack()!);
+        await Promise.all([moveLegacyPack(test.client, legacy), moveLegacyPack(test.client, legacy)]);
 
+        expect(sentTo()).toHaveLength(2);
         expect(sentTo()[0][1]).toContain(`"display_name":"My stickers"`);
+        expect(toasts()).toEqual(["Stickers moved to Telement's packs"]);
         expect(setValue).toHaveBeenCalledWith("Stickers.legacyPackMoved", null, SettingLevel.ACCOUNT, true);
         expect(test.accountData.get(LEGACY_USER_PACK_EVENT_TYPE)).toBeDefined();
     });

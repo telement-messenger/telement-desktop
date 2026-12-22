@@ -215,7 +215,7 @@ Then `PUT /user/{userId}/rooms/{roomId}/tags/m.lowpriority` with `{}`; a failure
 - Remove, without asking, with the toast "<name> is no longer in your stickers." ("Couldn't remove the pack" on failure): a Copy is deleted; an Added pack loses the user's copy; an Enabled pack's entry leaves both enabled lists, and its room with it when no pack of it is left.
 - A Created pack is deleted only after a question: "Delete <name>?", "This deletes the pack and its N stickers on all your devices. Stickers you already sent stay in their chats." and a red "Delete pack"; the toasts are Remove's. There is no archive.
 - Deleting writes `{}` under both names and disables the pack (TL-DAT-001, TL-DAT-002).
-- Each button is disabled while its action runs, and a list runs one action at a time.
+- One action runs at a time: every button of a list, or of the sheet, is disabled meanwhile.
 
 **Data and interop:** The `pack` part of a copy of a room's pack (the stickers keep their `info`, including `dev.hloth.telement.emoji`):
 
@@ -342,7 +342,7 @@ Other clients ignore the source field (TL-DAT-003).
     - Created: an accent text button "Edit pack", which opens the editor instead.
 - The "…" menu of a pack the user made: "Share pack" (not yet shared), or "Copy link" and "Stop sharing" (shared), and a red "Delete pack" (asks first, TL-STK-005). Anyone's shared pack with a snapshot offers "Copy link" (toast "Link copied").
 - Add, Remove and Move show a toast and close the sheet; Share and Stop sharing keep it open (TL-STK-016). The main button is disabled meanwhile.
-- Clicking a sticker sends it to the chat and thread the sheet was opened from, with its composer's reply, and closes the sheet. From a pack link, stickers go to the chat being viewed, if any. From Settings or Room settings, they can't be sent.
+- Clicking a sticker sends it to the chat and thread the sheet was opened from, with its composer's reply, and closes the sheet. From a pack link, stickers go to the chat being viewed, if any. From Settings or Room settings, and to a chat the user may not write in, they can't be sent.
 - A sticker whose pack can't be shown appears alone: title "Sticker", the sticker at 160px, its first emoji (28px) under it, "Add to favorites" or "Remove from favorites" as a text button at the bottom, and the reason in secondary text:
     - "This pack is in a room you're not in." (and no snapshot loaded);
     - "This sticker comes from a pack outside Matrix." (bridged from Telegram), with an "Open the pack" link to its `pack_url`;

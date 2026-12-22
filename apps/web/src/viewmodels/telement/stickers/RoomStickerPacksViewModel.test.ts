@@ -11,13 +11,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventType, KnownMembership, Room } from "matrix-js-sdk/src/matrix";
 
 import { imagePackKey, ImagePackStore } from "../../../telement/stickers/ImagePackStore";
-import { PackTooLargeError } from "../../../telement/stickers/ImagePackWriter";
 import { ImagePackRoomType } from "../../../telement/stickers/imagePackRoom";
 import { ImagePackEventType } from "../../../telement/stickers/imagePackEvents";
 import { addStickerPack, removeStickerPack } from "../../../telement/stickers/stickerPackActions";
 import { openPackEditor } from "../../../telement/stickers/openPackEditor";
 import { openStickerPackSheet } from "../../../telement/stickers/StickerPackSheet";
-import { showShortToast } from "../../../telement/toast/showShortToast";
 import {
     makeRoom,
     ME,
@@ -31,11 +29,9 @@ import { mayEditRoomPacks, RoomStickerPacksViewModel } from "./RoomStickerPacksV
 
 vi.mock("../../../telement/stickers/openPackEditor", () => ({ openPackEditor: vi.fn() }));
 vi.mock("../../../telement/stickers/StickerPackSheet", () => ({ openStickerPackSheet: vi.fn() }));
-vi.mock("../../../telement/toast/showShortToast");
-vi.mock("../../../telement/stickers/stickerPackActions", async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    addStickerPack: vi.fn(() => Promise.resolve({ roomId: "!mine:example.org", stateKey: "copy" })),
-    removeStickerPack: vi.fn(() => Promise.resolve()),
+vi.mock("../../../telement/stickers/stickerPackActions", () => ({
+    addStickerPack: vi.fn(() => Promise.resolve(true)),
+    removeStickerPack: vi.fn(() => Promise.resolve(true)),
 }));
 
 const HIKES = "!hikes:example.org";
@@ -73,27 +69,8 @@ describe("RoomStickerPacksViewModel", () => {
         return vm;
     };
 
-    const toasts = (): string[] => vi.mocked(showShortToast).mock.calls.map(([text]) => text);
-
-    /** Gives the user a copy of the room's pack, so that it offers Remove. */
-    const makeCopy = (): void => {
-        makeRoom(test, MINE, {
-            type: ImagePackRoomType.Unstable,
-            state: [
-                packEvent(MINE, "copy", {
-                    ...trail,
-                    pack: {
-                        "display_name": "Trail days",
-                        "dev.hloth.telement.source": { room_id: HIKES, state_key: "trail" },
-                    },
-                }),
-            ],
-        });
-    };
-
     beforeEach(() => {
         test = setUpStickerTestClient();
-        vi.mocked(showShortToast).mockClear();
     });
 
     afterEach(() => {
@@ -183,7 +160,7 @@ describe("RoomStickerPacksViewModel", () => {
             hikes = hikesAt(0);
         });
 
-        it("lists the packs with stickers with Add to my stickers, and adds a copy, saying so", async () => {
+        it("lists the packs with stickers with Add to my stickers, and adds a copy", async () => {
             createVm();
             expect(vm.getSnapshot().createLabel).toBeUndefined();
             expect(vm.getSnapshot().packs).toEqual([
@@ -192,44 +169,31 @@ describe("RoomStickerPacksViewModel", () => {
 
             vm.runAction(imagePackKey(HIKES, "trail"));
 
-            expect(vm.getSnapshot().busyId).toBe(imagePackKey(HIKES, "trail"));
-            await vi.waitFor(() => expect(toasts()).toEqual(["Trail days has been added to your stickers."]));
+            expect(vm.getSnapshot().busy).toBe(true);
             expect(addStickerPack).toHaveBeenCalledWith(test.client, expect.objectContaining({ stateKey: "trail" }));
-            expect(vm.getSnapshot().busyId).toBeUndefined();
+            await vi.waitFor(() => expect(vm.getSnapshot().busy).toBe(false));
             expect(openPackEditor).not.toHaveBeenCalled();
         });
 
-        it("offers Remove once the member has a copy", async () => {
-            makeCopy();
+        it("offers Remove once the member has a copy", () => {
+            makeRoom(test, MINE, {
+                type: ImagePackRoomType.Unstable,
+                state: [
+                    packEvent(MINE, "copy", {
+                        ...trail,
+                        pack: {
+                            "display_name": "Trail days",
+                            "dev.hloth.telement.source": { room_id: HIKES, state_key: "trail" },
+                        },
+                    }),
+                ],
+            });
             createVm();
             expect(vm.getSnapshot().packs[0].action).toEqual({ kind: "remove", label: "Remove" });
 
             vm.runAction(imagePackKey(HIKES, "trail"));
 
-            await vi.waitFor(() => expect(toasts()).toEqual(["Trail days is no longer in your stickers."]));
             expect(removeStickerPack).toHaveBeenCalled();
-        });
-
-        it.each([
-            ["fails", new Error("offline"), "Couldn't add the pack"],
-            ["is refused as too large", new PackTooLargeError(70_000), "This pack is too large to add"],
-        ])("says when adding %s", async (_, error, text) => {
-            vi.mocked(addStickerPack).mockRejectedValueOnce(error);
-            createVm();
-
-            vm.runAction(imagePackKey(HIKES, "trail"));
-
-            await vi.waitFor(() => expect(toasts()).toEqual([text]));
-        });
-
-        it("says when removing fails", async () => {
-            vi.mocked(removeStickerPack).mockRejectedValueOnce(new Error("offline"));
-            makeCopy();
-            createVm();
-
-            vm.runAction(imagePackKey(HIKES, "trail"));
-
-            await vi.waitFor(() => expect(toasts()).toEqual(["Couldn't remove the pack"]));
         });
 
         it("says the room has no packs when it has none with stickers", () => {

@@ -30,7 +30,7 @@ Please see LICENSE files in the repository root for full details.
     inset-inline: var(--settings-row-inset);
     block-size: var(--cpd-border-width-2);
     border-radius: var(--tl-radius-control);
-    background-color: var(--cpd-color-bg-accent-rest);
+    background-color: var(--cpd-color-icon-accent-primary);
 }
 
 .pack[data-drop-position="before"]::after {
@@ -56,10 +56,6 @@ Please see LICENSE files in the repository root for full details.
     font: inherit;
     letter-spacing: inherit;
     text-align: start;
-
-    &:is(button) {
-        cursor: pointer;
-    }
 
     &:focus-visible {
         outline: none;
@@ -104,40 +100,12 @@ Please see LICENSE files in the repository root for full details.
     font-feature-settings: normal;
 }
 
-/* A text button at the row's end in the accent, or in red to delete, its label on the card's edge. On its gray hover
-   fill the accent takes its step for gray (tokens.css), as on the import row's fills */
+/* The footer's text button at the row's end, its label on the card's edge and its box 8px from it, as on the app's other
+   settings rows (settingsRowActions) */
 .action {
     flex: none;
-    min-block-size: var(--tl-control-size);
-    margin-inline-end: calc(-1 * var(--cpd-space-3x));
-    padding: 0 var(--cpd-space-3x);
-    border: none;
-    border-radius: var(--tl-radius-control);
-    background: none;
-    color: var(--cpd-color-text-action-accent);
-    font: var(--cpd-font-body-md-semibold);
-    letter-spacing: var(--cpd-font-letter-spacing-body-md);
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-        background-color: var(--cpd-color-bg-subtle-primary);
-
-        --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
-    }
-
-    &:focus-visible {
-        outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-        outline-offset: calc(-1 * var(--cpd-border-width-2));
-    }
-
-    &:disabled {
-        cursor: default;
-        opacity: 0.6;
-    }
-}
-
-.critical {
-    color: var(--cpd-color-text-critical-primary);
+    margin-inline-end: calc(-1 * var(--cpd-space-2x));
+    padding-inline: var(--cpd-space-2x);
 }
 
 /* Nothing to list: a line of secondary text in a row's place */
@@ -145,8 +113,8 @@ Please see LICENSE files in the repository root for full details.
     color: var(--cpd-color-text-secondary);
 }
 
-/* The Import from Telegram row: a 52px two-line row whose label button takes the whole row's clicks, with the row
-   hover and pressed fills and, from the keyboard, the row's focus ring (SettingsRow.module.css) */
+/* The import rows: 52px two-line rows whose label button takes the whole row's clicks, with the row hover and pressed
+   fills and, from the keyboard, the row's focus ring (SettingsRow.module.css) */
 .importRow {
     position: relative;
 
@@ -195,7 +163,6 @@ Please see LICENSE files in the repository root for full details.
     font: var(--cpd-font-body-md-semibold);
     letter-spacing: var(--cpd-font-letter-spacing-body-md);
     text-align: start;
-    cursor: pointer;
 
     &::after {
         content: "";

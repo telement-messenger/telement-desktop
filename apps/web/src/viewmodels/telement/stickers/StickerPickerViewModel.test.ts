@@ -35,8 +35,9 @@ import {
     type StickerTestClient,
 } from "../../../telement/stickers/__mocks__/stickerTestClient";
 import { openPackEditor } from "../../../telement/stickers/openPackEditor";
-import { StickerPickerViewModel, type StickerPickerViewModelProps } from "./StickerPickerViewModel";
+import { StickerPickerViewModel } from "./StickerPickerViewModel";
 import { setComposerReply } from "../../../telement/composer/composerReplies";
+import { type ComposerTarget } from "../../../telement/composer/useComposerTarget";
 
 vi.mock("../../../telement/stickers/sendSticker", () => ({ sendSticker: vi.fn(() => Promise.resolve({})) }));
 vi.mock("../../../telement/stickers/StickerPackSheet", () => ({ openStickerPackSheet: vi.fn() }));
@@ -44,7 +45,7 @@ vi.mock("../../../telement/stickers/openPackEditor", () => ({ openPackEditor: vi
 vi.mock("../../../telement/toast/showShortToast");
 vi.mock("../../../telement/stickers/stickerPackActions", async (importOriginal) => ({
     ...(await importOriginal()),
-    moveLegacyPack: vi.fn(() => Promise.resolve({ roomId: "!mine:example.org", stateKey: "my-stickers" })),
+    moveLegacyPack: vi.fn(),
 }));
 
 const CHAT = "!chat:example.org";
@@ -70,7 +71,7 @@ describe("StickerPickerViewModel", () => {
     let vm: StickerPickerViewModel;
     const onFinished = vi.fn();
 
-    const createVm = (props: Partial<StickerPickerViewModelProps> = {}): StickerPickerViewModel => {
+    const createVm = (props: Partial<ComposerTarget> = {}): StickerPickerViewModel => {
         vm = new StickerPickerViewModel({
             client: test.client,
             room: chat,
@@ -213,12 +214,14 @@ describe("StickerPickerViewModel", () => {
         });
     });
 
-    it("sends a sticker where the composer would, in its thread and as its reply, and closes the drawer", () => {
+    it("sends a sticker where the composer would, in its thread and as its reply then, and closes the drawer", () => {
         const replyTo = replyEvent();
-        createVm({ threadId: "$thread", replyToEvent: replyTo, timelineRenderingType: TimelineRenderingType.Thread });
+        createVm({ threadId: "$thread", timelineRenderingType: TimelineRenderingType.Thread });
         const trail = vm.getSnapshot().sections[2];
+        setComposerReply(CHAT, "$thread", replyTo);
 
         vm.send(trail.id, trail.stickers[0].id);
+        setComposerReply(CHAT, "$thread");
 
         expect(sendSticker).toHaveBeenCalledWith(
             chat,
@@ -232,34 +235,20 @@ describe("StickerPickerViewModel", () => {
         expect(onFinished).toHaveBeenCalled();
     });
 
-    it("replies to what the composer replies to when a sticker is sent, from the docked drawer", () => {
-        const replyTo = replyEvent();
-        createVm();
-        const trail = vm.getSnapshot().sections[2];
-        setComposerReply(CHAT, null, replyTo);
-
-        vm.send(trail.id, trail.stickers[0].id);
-        setComposerReply(CHAT, null);
-        vm.send(trail.id, trail.stickers[0].id);
-
-        expect(vi.mocked(sendSticker).mock.calls.map(([, , options]) => options?.replyTo)).toEqual([
-            replyTo,
-            undefined,
-        ]);
-    });
-
     it("opens a sticker's pack, closing the drawer, and its sheet sends where the composer would", () => {
         const replyTo = replyEvent();
-        createVm({ replyToEvent: replyTo });
+        createVm();
         const critters = vm.getSnapshot().sections[3];
+        setComposerReply(CHAT, null, replyTo);
 
         vm.viewPack(critters.id, "fox");
+        setComposerReply(CHAT, null);
 
         expect(onFinished).toHaveBeenCalled();
         expect(openStickerPackSheet).toHaveBeenLastCalledWith({
             client: test.client,
             target: { pack: expect.objectContaining({ name: "Critters", roomId: MINE, stateKey: "critters" }) },
-            sendTo: { room: chat, threadId: undefined, replyToEvent: replyTo, context: TimelineRenderingType.Room },
+            sendTo: { room: chat, threadId: undefined, replyTo, context: TimelineRenderingType.Room },
         });
     });
 
@@ -373,7 +362,7 @@ describe("StickerPickerViewModel", () => {
         expect(createVm().getSnapshot().showEncryptionNotice).toBe(false);
     });
 
-    it("offers to move the legacy personal pack into Telement's packs", async () => {
+    it("offers to move the legacy personal pack into Telement's packs", () => {
         setAccountData(test, LEGACY_USER_PACK_EVENT_TYPE, { images: { party: sticker("party", "🎉") } });
         createVm();
         const legacy = vm.getSnapshot().sections.at(-1)!;
@@ -382,9 +371,10 @@ describe("StickerPickerViewModel", () => {
         vm.runSectionAction(legacy.id);
         vm.runSectionAction("favorites");
 
-        await vi.waitFor(() => expect(toasts()).toEqual(["Stickers moved to Telement's packs"]));
-        expect(moveLegacyPack).toHaveBeenCalledTimes(1);
-        expect(moveLegacyPack).toHaveBeenCalledWith(test.client, expect.objectContaining({ source: "legacy" }));
+        expect(moveLegacyPack).toHaveBeenCalledExactlyOnceWith(
+            test.client,
+            expect.objectContaining({ source: "legacy" }),
+        );
     });
 
     it("plays animated stickers as the loop setting says, following it as it changes", async () => {

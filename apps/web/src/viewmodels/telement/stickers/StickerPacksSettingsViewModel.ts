@@ -13,7 +13,6 @@ import {
 } from "@element-hq/web-shared-components";
 import type { MatrixClient } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
-import { isEqual } from "lodash";
 
 import { _t } from "../../../languageHandler";
 import SettingsStore from "../../../settings/SettingsStore";
@@ -27,7 +26,7 @@ import {
     StickerPackStatus,
 } from "../../../telement/stickers/ImagePackStore";
 import { ImagePackWriter } from "../../../telement/stickers/ImagePackWriter";
-import { moveLegacyPack, removeStickerPack } from "../../../telement/stickers/stickerPackActions";
+import { moveLegacyPack, removeStickerPack, runPackAction } from "../../../telement/stickers/stickerPackActions";
 import { showShortToast } from "../../../telement/toast/showShortToast";
 import { importStickerZip, STICKER_ZIP_BOT } from "../../../telement/stickers/importStickerZip";
 import { openPackEditor } from "../../../telement/stickers/openPackEditor";
@@ -63,7 +62,7 @@ export class StickerPacksSettingsViewModel
 {
     private readonly store: ImagePackStore;
     private rows = new Map<string, Row>();
-    /** The enabled packs' order just written, shown until the account data says the same. */
+    /** The enabled packs' order being written, shown until it syncs back. */
     private pendingOrder?: string[];
 
     public constructor(props: StickerPacksSettingsViewModelProps) {
@@ -160,16 +159,7 @@ export class StickerPacksSettingsViewModel
 
         if (this.pendingOrder) {
             const order = this.pendingOrder;
-            // Packs added or removed meanwhile aren't in both lists, so only the packs both hold have to agree
-            const shown = rows.map((row) => row.item.id);
-            if (
-                isEqual(
-                    shown.filter((id) => order.includes(id)),
-                    order.filter((id) => shown.includes(id)),
-                )
-            )
-                this.pendingOrder = undefined;
-            else rows.sort((a, b) => order.indexOf(a.item.id) - order.indexOf(b.item.id));
+            rows.sort((a, b) => order.indexOf(a.item.id) - order.indexOf(b.item.id));
         }
 
         const legacy = this.store.getLegacyPack();
@@ -228,60 +218,46 @@ export class StickerPacksSettingsViewModel
             .reorderEnabledPacks(locations)
             .catch((e) => {
                 logger.error("Failed to reorder the sticker packs", e);
-                this.pendingOrder = undefined;
-                if (!this.isDisposed) this.update();
                 showShortToast(_t("telement|stickers|pack_move_failed"));
+            })
+            .finally(() => {
+                // A later move shows its own order
+                if (this.isDisposed || this.pendingOrder !== order) return;
+                this.pendingOrder = undefined;
+                this.update();
             });
     };
 
-    /** Does a pack's action once at a time, then says how it went. */
-    private async act(id: string, work: () => Promise<unknown>, done: string, failed: string): Promise<void> {
-        if (this.getSnapshot().busyId !== undefined) return;
-        this.snapshot.merge({ busyId: id });
-        try {
-            await work();
-            showShortToast(done);
-        } catch (e) {
-            logger.error("Failed to change the sticker packs", e);
-            showShortToast(failed);
-        } finally {
-            if (!this.isDisposed) this.snapshot.merge({ busyId: undefined });
-        }
+    /** Does a pack's action, once at a time. */
+    private async act(work: () => Promise<unknown>): Promise<void> {
+        if (this.getSnapshot().busy) return;
+        this.snapshot.merge({ busy: true });
+        await work();
+        if (!this.isDisposed) this.snapshot.merge({ busy: false });
     }
 
     public runAction = (id: string): void => {
         const row = this.rows.get(id);
         if (!row) return;
         const { client } = this.props;
-        const removeFailed = _t("telement|stickers|pack_remove_failed");
+        const { name } = row.item;
         if (row.kind === "unreadable") {
             const { roomId, stateKey } = row.ref;
-            void this.act(
-                id,
-                () => ImagePackWriter.of(client).disablePack(roomId, stateKey),
-                _t("telement|stickers|pack_removed", { name: row.item.name }),
-                removeFailed,
+            void this.act(() =>
+                runPackAction(
+                    () => ImagePackWriter.of(client).disablePack(roomId, stateKey),
+                    _t("telement|stickers|pack_removed", { name }),
+                    () => _t("telement|stickers|pack_remove_failed"),
+                ),
             );
             return;
         }
         const { pack } = row;
-        const name = row.item.name;
         if (row.kind === "legacy") {
-            void this.act(
-                id,
-                () => moveLegacyPack(client, pack),
-                _t("telement|stickers|legacy_pack_moved"),
-                _t("telement|stickers|legacy_pack_move_failed"),
-            );
+            void this.act(() => moveLegacyPack(client, pack));
             return;
         }
-        const remove = (): Promise<void> =>
-            this.act(
-                id,
-                () => removeStickerPack(client, pack),
-                _t("telement|stickers|pack_removed", { name }),
-                removeFailed,
-            );
+        const remove = (): Promise<void> => this.act(() => removeStickerPack(client, pack));
         if (row.status !== StickerPackStatus.Created) {
             void remove();
             return;

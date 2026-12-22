@@ -12,12 +12,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 import { EventType } from "matrix-js-sdk/src/matrix";
-import { mkEvent } from "test-utils";
+import { getRoomContext, mkEvent } from "test-utils";
 
+import { ScopedRoomContextProvider } from "../../contexts/ScopedRoomContext";
 import { FAVORITE_STICKERS_EVENT_TYPE } from "../stickers/stickerCollections";
 import { toggleFavoriteSticker } from "../stickers/toggleFavoriteSticker";
 import { openStickerSheetForEvent } from "../stickers/StickerPackSheet";
 import {
+    makeRoom,
     setAccountData,
     setUpStickerTestClient,
     type StickerTestClient,
@@ -50,13 +52,17 @@ describe("StickerMenuOptions", () => {
         onFinished.mockReset();
     });
 
-    it("opens the sticker's pack, closing the menu", async () => {
-        render(<StickerMenuOptions client={test.client} mxEvent={event} onFinished={onFinished} />);
+    it("opens the sticker's pack, closing the menu, for the thread it shows in", async () => {
+        render(
+            <ScopedRoomContextProvider {...getRoomContext(makeRoom(test, "!room:example.org"), { threadId: "$root" })}>
+                <StickerMenuOptions client={test.client} mxEvent={event} onFinished={onFinished} />
+            </ScopedRoomContextProvider>,
+        );
 
         await userEvent.click(screen.getByRole("menuitem", { name: "View pack" }));
 
         expect(onFinished).toHaveBeenCalled();
-        expect(openStickerSheetForEvent).toHaveBeenCalledWith(test.client, event);
+        expect(openStickerSheetForEvent).toHaveBeenCalledWith(test.client, event, "$root");
     });
 
     it("adds the sticker to the favorites, or removes it once it is one", async () => {

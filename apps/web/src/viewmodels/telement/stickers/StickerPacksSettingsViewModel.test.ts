@@ -45,8 +45,8 @@ vi.mock("../../../telement/toast/showShortToast");
 vi.mock("../../../telement/telegram-import/TelegramImportDialog", () => ({ openTelegramImportDialog: vi.fn() }));
 vi.mock("../../../telement/stickers/stickerPackActions", async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    removeStickerPack: vi.fn(() => Promise.resolve()),
-    moveLegacyPack: vi.fn(() => Promise.resolve({ roomId: "!mine:example.org", stateKey: "moved" })),
+    removeStickerPack: vi.fn(() => Promise.resolve(true)),
+    moveLegacyPack: vi.fn(() => Promise.resolve(true)),
 }));
 
 const MINE = "!mine:example.org";
@@ -138,7 +138,7 @@ describe("StickerPacksSettingsViewModel", () => {
         expect(item("Daily moods").iconSrc).toContain("Daily moods-0");
     });
 
-    it("offers the legacy personal pack at the end until it is moved", async () => {
+    it("offers the legacy personal pack at the end until it is moved", () => {
         setAccountData(test, LEGACY_USER_PACK_EVENT_TYPE, { images: { fox: { url: "mxc://example.org/fox" } } });
         createVm();
         expect(item("From other apps")).toMatchObject({
@@ -148,7 +148,6 @@ describe("StickerPacksSettingsViewModel", () => {
         });
 
         vm.runAction("legacy");
-        await vi.waitFor(() => expect(toasts()).toEqual(["Stickers moved to Telement's packs"]));
         expect(moveLegacyPack).toHaveBeenCalledWith(test.client, expect.objectContaining({ key: "legacy" }));
 
         vi.spyOn(SettingsStore, "getValue").mockImplementation((name) => name === "Stickers.legacyPackMoved");
@@ -216,18 +215,19 @@ describe("StickerPacksSettingsViewModel", () => {
         unmockPlatformPeg();
     });
 
-    it("removes a copy at once, saying so", async () => {
+    it("removes a copy at once, one action at a time", async () => {
         createVm();
 
         vm.runAction(item("Party time").id);
-        expect(vm.getSnapshot().busyId).toBe(item("Party time").id);
+        expect(vm.getSnapshot().busy).toBe(true);
+        vm.runAction(item("Unavailable pack").id);
 
-        await vi.waitFor(() => expect(toasts()).toEqual(["Party time is no longer in your stickers."]));
+        await vi.waitFor(() => expect(vm.getSnapshot().busy).toBe(false));
         expect(removeStickerPack).toHaveBeenCalledWith(
             test.client,
             expect.objectContaining({ key: imagePackKey(MINE, "party-copy") }),
         );
-        expect(vm.getSnapshot().busyId).toBeUndefined();
+        expect(test.client.setAccountData).not.toHaveBeenCalled();
     });
 
     it("deletes a pack the user made only once they confirm", async () => {
@@ -244,7 +244,6 @@ describe("StickerPacksSettingsViewModel", () => {
         createDialog.mockReturnValue({ finished: Promise.resolve([true]) } as never);
         vm.runAction(item("Daily moods").id);
         await vi.waitFor(() => expect(removeStickerPack).toHaveBeenCalled());
-        await vi.waitFor(() => expect(toasts()).toEqual(["Daily moods is no longer in your stickers."]));
     });
 
     it("disables a pack it can't read", async () => {
@@ -252,20 +251,12 @@ describe("StickerPacksSettingsViewModel", () => {
 
         vm.runAction(item("Unavailable pack").id);
 
-        await vi.waitFor(() => expect(ImagePackStore.of(test.client).isPackEnabled(AWAY, "gone")).toBe(false));
+        await vi.waitFor(() => expect(toasts()).toEqual(["Unavailable pack is no longer in your stickers."]));
+        expect(ImagePackStore.of(test.client).isPackEnabled(AWAY, "gone")).toBe(false);
         expect(ids()).not.toContain(imagePackKey(AWAY, "gone"));
     });
 
-    it("says when an action fails", async () => {
-        vi.mocked(removeStickerPack).mockRejectedValueOnce(new Error("offline"));
-        createVm();
-
-        vm.runAction(item("Party time").id);
-
-        await vi.waitFor(() => expect(toasts()).toEqual(["Couldn't remove the pack"]));
-    });
-
-    it("moves a pack, writing every enabled pack's order and showing it until the account data agrees", async () => {
+    it("moves a pack, writing every enabled pack's order and showing it until the account data has it", async () => {
         const writes: Array<() => void> = [];
         vi.mocked(test.client.setAccountData).mockImplementation(
             (type, content) =>
@@ -301,24 +292,36 @@ describe("StickerPacksSettingsViewModel", () => {
         writes[1]();
         await vi.waitFor(() => expect(ImagePackStore.of(test.client).getEnabledPacks()[0].stateKey).toBe("party-copy"));
         expect(ids()[0]).toBe(party);
+
+        // From then on it follows the account data again, as another device changes it
+        const moodsFirst = {
+            "moods": { "com.enovale.msc4377.order": "0" },
+            "party-copy": { "com.enovale.msc4377.order": "1" },
+        };
+        await vi.waitFor(() => {
+            setAccountData(test, ImagePackRoomsEventType.Stable, { rooms: { [MINE]: moodsFirst } });
+            expect(ids()[0]).toBe(item("Daily moods").id);
+        });
     });
 
-    it("follows the account data's order again once a move lands with a pack removed meanwhile", () => {
-        vi.mocked(test.client.setAccountData).mockReturnValue(new Promise(() => {}));
-        const enable = (stateKeys: string[]): void => {
-            const order = stateKeys.map((key, index) => [key, { "com.enovale.msc4377.order": String(index) }]);
-            setAccountData(test, ImagePackRoomsEventType.Stable, { rooms: { [MINE]: Object.fromEntries(order) } });
-        };
-        const names = (): string[] => vm.getSnapshot().packs.map((entry) => entry.name);
+    it("keeps the order of a move and the move back asked for right after it, and never shows the one undone", async () => {
         createVm();
+        const before = ids();
+        const shown: string[][] = [];
 
-        vm.movePack(item("Critters").id, 0);
-        // The move lands as another device removes the other packs
-        enable(["critters", "moods"]);
-        expect(names()).toEqual(["Critters", "Daily moods"]);
+        vm.movePack(item("Daily moods").id, 1);
+        vm.movePack(item("Daily moods").id, 0);
+        vm.subscribe(() => shown.push(ids()));
 
-        enable(["moods", "critters"]);
-        expect(names()).toEqual(["Daily moods", "Critters"]);
+        await vi.waitFor(() => expect(test.client.setAccountData).toHaveBeenCalledTimes(4));
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect([...shown, ids()].filter((order) => String(order) !== String(before))).toEqual([]);
+        expect(
+            ImagePackStore.of(test.client)
+                .getEnabledPacks()
+                .slice(0, 2)
+                .map(({ stateKey }) => stateKey),
+        ).toEqual(["moods", "critters"]);
     });
 
     it("puts the list back and says so when moving fails", async () => {

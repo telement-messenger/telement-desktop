@@ -15,7 +15,6 @@ import { EventType, type MatrixEvent, THREAD_RELATION_TYPE } from "matrix-js-sdk
 import { mkEvent } from "test-utils";
 
 import Modal from "../../Modal";
-import { TimelineRenderingType } from "../../contexts/RoomContext";
 import { ImagePackStore } from "./ImagePackStore";
 import {
     openStickerPackSheet,
@@ -89,15 +88,19 @@ describe("StickerPackSheet", () => {
                 lookup: { kind: "pack", pack: { name: "Trail days" } },
                 sender: { userId: "@mira:example.org" },
             },
-            sendTo: { room: test.rooms.get(ROOM), threadId: "$root", context: TimelineRenderingType.Thread },
+            sendTo: { room: test.rooms.get(ROOM), threadId: "$root" },
         });
+    });
+
+    it("sends stickers to the thread it was opened in for the thread's first message", () => {
+        expect(stickerSheetForEvent(test.client, stickerEvent(fox), "$root")?.sendTo?.threadId).toBe("$root");
     });
 
     it("sends to the room for a sticker outside threads, and shows nothing for one without an image", () => {
         expect(stickerSheetForEvent(test.client, stickerEvent({ body: "🦊" }))).toBeUndefined();
         expect(stickerSheetForEvent(test.client, stickerEvent(fox))).toMatchObject({
             target: { lookup: { kind: "none" } },
-            sendTo: { threadId: undefined, context: TimelineRenderingType.Room },
+            sendTo: { room: test.rooms.get(ROOM), threadId: undefined },
         });
     });
 
@@ -129,9 +132,9 @@ describe("StickerPackSheet", () => {
         setComposerReply(ROOM, "$root");
 
         expect(sent).toEqual([
-            expect.objectContaining({ threadId: undefined, replyToEvent: reply }),
-            expect.objectContaining({ threadId: "$root", replyToEvent: threadReply }),
-            expect.objectContaining({ replyToEvent: undefined }),
+            expect.objectContaining({ threadId: undefined, replyTo: reply }),
+            expect.objectContaining({ threadId: "$root", replyTo: threadReply }),
+            expect.objectContaining({ replyTo: undefined }),
         ]);
     });
 
@@ -169,8 +172,13 @@ describe("StickerPackSheet", () => {
         expect(screen.getByRole("dialog", { name: "Sticker" })).toBeInTheDocument();
         screen.getByRole("button", { name: "Add to favorites" }).focus();
         await userEvent.keyboard("[Escape]");
+        expect(onFinished).toHaveBeenCalledTimes(1);
 
-        expect(onFinished).toHaveBeenCalled();
+        // A click beside its controls focuses the sheet itself, where Escape still works
+        await userEvent.click(screen.getByRole("heading", { name: "Sticker" }));
+        expect(screen.getByRole("dialog", { name: "Sticker" })).toHaveFocus();
+        await userEvent.keyboard("[Escape]");
+        expect(onFinished).toHaveBeenCalledTimes(2);
         vm.dispose();
     });
 });

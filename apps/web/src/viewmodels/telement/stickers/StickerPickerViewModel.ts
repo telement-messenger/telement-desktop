@@ -15,13 +15,11 @@ import {
     type StickerPickerViewModel as StickerPickerViewModelInterface,
     type StickerPickerViewSnapshot,
 } from "@element-hq/web-shared-components";
-import type { MatrixClient, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { _t } from "../../../languageHandler";
 import SettingsStore from "../../../settings/SettingsStore";
 import { SettingLevel } from "../../../settings/SettingLevel";
-import { type TimelineRenderingType } from "../../../contexts/RoomContext";
 import {
     clearRecentStickers,
     removeRecentSticker,
@@ -43,24 +41,9 @@ import { animationMode, watchAnimationMode } from "../../../telement/media/anima
 import { packIcon, packsInStripOrder, stickerItem } from "./stickerItem";
 import { openStickerPackSheet } from "../../../telement/stickers/StickerPackSheet";
 import { openPackEditor } from "../../../telement/stickers/openPackEditor";
+import { type ComposerSendOptions } from "../../../telement/composer/clearReplyAndScroll";
 import { getComposerReply } from "../../../telement/composer/composerReplies";
-
-export interface StickerPickerViewModelProps {
-    client: MatrixClient;
-    /** The room the composer writes in, where stickers go. */
-    room: Room;
-    /** The thread the composer writes in, if any. */
-    threadId?: string | null;
-    /**
-     * The message the composer replies to, if any. Without it, stickers reply to the message the composer of the room,
-     * or of the thread, replies to when they are sent, as from the docked drawer, which stays open meanwhile.
-     */
-    replyToEvent?: MatrixEvent;
-    /** Where the composer is, whose reply preview goes once a sticker is sent. */
-    timelineRenderingType: TimelineRenderingType;
-    /** Closes the drawer, once a sticker is sent. */
-    onFinished: () => void;
-}
+import { type ComposerTarget } from "../../../telement/composer/useComposerTarget";
 
 const RECENT = "recent";
 const RESULTS = "results";
@@ -81,14 +64,14 @@ interface SectionEntries {
  * composer would (in its thread, as a reply), and changes the favorites and recent stickers, which it can also empty.
  */
 export class StickerPickerViewModel
-    extends BaseViewModel<StickerPickerViewSnapshot, StickerPickerViewModelProps>
+    extends BaseViewModel<StickerPickerViewSnapshot, ComposerTarget>
     implements StickerPickerViewModelInterface
 {
     private readonly store: ImagePackStore;
     private query = "";
     private sectionEntries = new Map<string, SectionEntries>();
 
-    public constructor(props: StickerPickerViewModelProps) {
+    public constructor(props: ComposerTarget) {
         super(props, {
             tabs: [],
             sections: [],
@@ -101,9 +84,7 @@ export class StickerPickerViewModel
 
         this.disposables.trackListener(this.store, ImagePackStoreEvent.Update, this.update);
         this.disposables.track(
-            watchAnimationMode("Stickers.loopAnimated", () =>
-                this.snapshot.merge({ animation: animationMode("Stickers.loopAnimated") }),
-            ),
+            watchAnimationMode("Stickers.loopAnimated", (animation) => this.snapshot.merge({ animation })),
         );
         const noticeWatcher = SettingsStore.watchSetting("Stickers.encryptionNoticeDismissed", null, this.update);
         this.disposables.track(() => SettingsStore.unwatchSetting(noticeWatcher));
@@ -231,18 +212,16 @@ export class StickerPickerViewModel
         this.update();
     };
 
-    private get replyTo(): MatrixEvent | undefined {
-        const { room, threadId, replyToEvent } = this.props;
-        return replyToEvent ?? getComposerReply(room.roomId, threadId);
+    /** As the composer would send now, as the docked drawer stays open while its reply changes. */
+    private get sendOptions(): ComposerSendOptions {
+        const { room, threadId, timelineRenderingType } = this.props;
+        return { threadId, replyTo: getComposerReply(room.roomId, threadId), context: timelineRenderingType };
     }
 
     public send = (sectionId: string, stickerId: string): void => {
         const entry = this.entry(sectionId, stickerId);
         if (!entry) return;
-        const { room, threadId, timelineRenderingType } = this.props;
-        sendSticker(room, entry, { threadId, replyTo: this.replyTo, context: timelineRenderingType }).catch((e) =>
-            logger.error("Failed to send a sticker", e),
-        );
+        sendSticker(this.props.room, entry, this.sendOptions).catch((e) => logger.error("Failed to send a sticker", e));
         this.props.onFinished();
     };
 
@@ -273,8 +252,7 @@ export class StickerPickerViewModel
         const entries = this.sectionEntries.get(sectionId);
         const entry = entries?.entries.get(stickerId);
         if (!entries || !entry) return;
-        const { client, room, threadId, timelineRenderingType } = this.props;
-        const replyToEvent = this.replyTo;
+        const { client, room } = this.props;
         const source = entry.source;
         const pack = entries.pack ?? (source && this.store.getPack(source.room_id, source.state_key));
         const target = pack?.stickers.some((image) => image.url === entry.url)
@@ -287,11 +265,7 @@ export class StickerPickerViewModel
                   ),
               };
         this.props.onFinished();
-        openStickerPackSheet({
-            client,
-            target,
-            sendTo: { room, threadId, replyToEvent, context: timelineRenderingType },
-        });
+        openStickerPackSheet({ client, target, sendTo: { room, ...this.sendOptions } });
     };
 
     public dismissEncryptionNotice = (): void => {
@@ -308,11 +282,6 @@ export class StickerPickerViewModel
     public runSectionAction = (sectionId: string): void => {
         const pack = this.sectionEntries.get(sectionId)?.pack;
         if (pack?.source !== ImagePackSource.Legacy) return;
-        moveLegacyPack(this.props.client, pack)
-            .then(() => showShortToast(_t("telement|stickers|legacy_pack_moved")))
-            .catch((e) => {
-                logger.error("Failed to move the legacy sticker pack", e);
-                showShortToast(_t("telement|stickers|legacy_pack_move_failed"));
-            });
+        void moveLegacyPack(this.props.client, pack);
     };
 }

@@ -223,8 +223,8 @@ describe("StickerPackListView", () => {
         await userEvent.click(screen.getByRole("button", { name: "Delete Reactions" }));
         expect(vm.runAction).toHaveBeenCalledWith("pack-2");
 
-        vm.update({ busyId: "pack-2" });
-        expect(screen.getByRole("button", { name: "Delete Reactions" })).toBeDisabled();
+        vm.update({ busy: true });
+        for (const button of screen.getAllByRole("button", { name: /^Delete/ })) expect(button).toBeDisabled();
     });
 
     it("has no Create a pack without its label, and doesn't open what can't be read", () => {

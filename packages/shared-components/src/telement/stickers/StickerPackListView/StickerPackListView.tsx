@@ -12,6 +12,7 @@ import { DownloadIcon, PlusIcon, StickerIcon } from "@vector-im/compound-design-
 import { type ViewModel, useViewModel } from "../../../core/viewmodel";
 import { _t } from "../../../core/i18n/i18n";
 import { ActionRowView } from "../../settings/ActionRowView";
+import { DialogFooterButton } from "../../core/DialogFooterView";
 import { ExternalLink } from "../../core/ExternalLink";
 import { useReorder } from "../../core/useReorder";
 import rowStyles from "../../settings/SettingsRow.module.css";
@@ -54,8 +55,8 @@ export interface StickerPackListViewSnapshot {
     /** The label of the row at the top that creates a pack, if the user may create one here. */
     createLabel?: string;
     /**
-     * The username of the Telegram bot that sends a sticker set as a zip, which adds an Import from Telegram row under
-     * the Create a pack row, saying to send it a sticker; absent where packs aren't imported, as in a room's settings.
+     * The username of the Telegram bot that sends a sticker set as a zip, which adds an "Import a zip from @bot" row
+     * under the Create a pack row, saying to send it a sticker; absent where packs aren't imported, as in a room's settings.
      */
     importBot?: string;
     /**
@@ -66,8 +67,8 @@ export interface StickerPackListViewSnapshot {
     packs: StickerPackListItem[];
     /** What the card says when there are no packs and no Create a pack row. */
     emptyText?: string;
-    /** The pack whose action is under way, whose button is off meanwhile. */
-    busyId?: string;
+    /** Whether a pack's action is under way, as only one runs at a time: every pack's button is off meanwhile. */
+    busy?: boolean;
 }
 
 export interface StickerPackListViewActions {
@@ -176,7 +177,7 @@ function BotImportRow({ bot, onImport }: Readonly<BotImportRowProps>): JSX.Eleme
  * moved with Alt and the up and down arrow keys.
  */
 export function StickerPackListView({ vm }: Readonly<StickerPackListViewProps>): JSX.Element {
-    const { createLabel, importBot, accountImport, packs, emptyText, busyId } = useViewModel(vm);
+    const { createLabel, importBot, accountImport, packs, emptyText, busy } = useViewModel(vm);
     const movable = packs.filter((pack) => pack.movable).map((pack) => pack.id);
     const { getItemProps } = useReorder({ ids: movable, onMove: vm.movePack });
 
@@ -240,17 +241,15 @@ export function StickerPackListView({ vm }: Readonly<StickerPackListViewProps>):
                                     </span>
                                 )}
                                 {pack.action && (
-                                    <button
-                                        type="button"
-                                        className={classNames(styles.action, {
-                                            [styles.critical]: pack.action.kind === "delete",
-                                        })}
-                                        disabled={busyId === pack.id}
+                                    <DialogFooterButton
+                                        className={styles.action}
+                                        destructive={pack.action.kind === "delete"}
+                                        disabled={busy}
                                         aria-label={`${pack.action.label} ${pack.name}`}
                                         onClick={() => vm.runAction(pack.id)}
                                     >
                                         {pack.action.label}
-                                    </button>
+                                    </DialogFooterButton>
                                 )}
                             </li>
                         );

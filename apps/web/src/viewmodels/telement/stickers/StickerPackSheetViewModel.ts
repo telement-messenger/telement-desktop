@@ -11,11 +11,10 @@ import {
     type StickerPackSheetViewSnapshot,
 } from "@element-hq/web-shared-components";
 import { copyPlainTextToClipboard } from "@element-hq/element-web-shared-utils";
-import type { MatrixClient, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
+import type { MatrixClient, Room } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { _t } from "../../../languageHandler";
-import { type TimelineRenderingType } from "../../../contexts/RoomContext";
 import {
     addStickerPack,
     moveLegacyPack,
@@ -36,10 +35,10 @@ import {
 import { isFavoriteSticker, type StickerEntry, stickerEntry } from "../../../telement/stickers/stickerCollections";
 import { loadPackSnapshot } from "../../../telement/stickers/packSnapshot";
 import { type PackLink } from "../../../telement/stickers/packLink";
-import { PackTooLargeError } from "../../../telement/stickers/ImagePackWriter";
 import { readStickerEmoji } from "../../../telement/stickers/stickerEmoji";
 import { sendSticker } from "../../../telement/stickers/sendSticker";
 import { toggleFavoriteSticker } from "../../../telement/stickers/toggleFavoriteSticker";
+import { type ComposerSendOptions } from "../../../telement/composer/clearReplyAndScroll";
 import { showShortToast } from "../../../telement/toast/showShortToast";
 import { animationMode, watchAnimationMode } from "../../../telement/media/animationMode";
 import { openPackEditor } from "../../../telement/stickers/openPackEditor";
@@ -48,11 +47,8 @@ import { stickerItem } from "./stickerItem";
 /**
  * Where a sticker clicked in the sheet goes: the chat the sheet was opened from, as the composer would send it.
  */
-export interface StickerSheetSendTarget {
+export interface StickerSheetSendTarget extends ComposerSendOptions {
     room: Room;
-    threadId?: string | null;
-    replyToEvent?: MatrixEvent;
-    context?: TimelineRenderingType;
 }
 
 /**
@@ -112,7 +108,7 @@ export class StickerPackSheetViewModel
             canShare: false,
             canCopyLink: false,
             canStopSharing: false,
-            canSend: !!props.sendTo,
+            canSend: !!props.sendTo?.room.maySendMessage(),
             busy: false,
             animation: animationMode("Stickers.loopAnimated"),
         });
@@ -126,9 +122,7 @@ export class StickerPackSheetViewModel
 
         this.disposables.trackListener(this.store, ImagePackStoreEvent.Update, this.update);
         this.disposables.track(
-            watchAnimationMode("Stickers.loopAnimated", () =>
-                this.snapshot.merge({ animation: animationMode("Stickers.loopAnimated") }),
-            ),
+            watchAnimationMode("Stickers.loopAnimated", (animation) => this.snapshot.merge({ animation })),
         );
     }
 
@@ -299,72 +293,33 @@ export class StickerPackSheetViewModel
 
     public send = (stickerId: string): void => {
         const entry = this.entry(stickerId);
-        const sendTo = this.props.sendTo;
-        if (!entry || !sendTo) return;
-        sendSticker(sendTo.room, entry, {
-            threadId: sendTo.threadId,
-            replyTo: sendTo.replyToEvent,
-            context: sendTo.context,
-        }).catch((e) => logger.error("Failed to send a sticker", e));
+        if (!entry || !this.props.sendTo) return;
+        const { room, ...options } = this.props.sendTo;
+        sendSticker(room, entry, options).catch((e) => logger.error("Failed to send a sticker", e));
         this.close();
     };
 
-    /**
-     * Does the main button's work, or a menu item's, once at a time, then says how it went and closes the sheet, unless
-     * asked to stay open on the pack.
-     */
-    private async act(
-        work: () => Promise<unknown>,
-        done: string,
-        failed: (e: unknown) => string,
-        { close = true } = {},
-    ): Promise<void> {
+    /** Does the main button's work, or a menu item's, once at a time. */
+    private async act(work: () => Promise<unknown>): Promise<void> {
         if (this.getSnapshot().busy) return;
         this.snapshot.merge({ busy: true });
-        try {
-            await work();
-            showShortToast(done);
-            if (close) this.close();
-        } catch (e) {
-            logger.error("Failed to change the sticker packs", e);
-            showShortToast(failed(e));
-        } finally {
-            if (!this.isDisposed) this.snapshot.merge({ busy: false });
-        }
+        await work();
+        if (!this.isDisposed) this.snapshot.merge({ busy: false });
+    }
+
+    /** Does work as {@link act} does, and closes the sheet if it worked. */
+    private actAndClose(work: () => Promise<boolean>): void {
+        void this.act(async () => {
+            if (await work()) this.close();
+        });
     }
 
     public runAction = (): void => {
         const pack = this.pack;
         const action = this.getSnapshot().action;
         if (!pack || !action) return;
-        const { client } = this.props;
-        const name = pack.name ?? _t("telement|stickers|legacy_pack_title");
-        switch (action.kind) {
-            case "add":
-                void this.act(
-                    () => addStickerPack(client, pack),
-                    _t("telement|stickers|pack_added", { name }),
-                    (e) =>
-                        e instanceof PackTooLargeError
-                            ? _t("telement|stickers|pack_too_large")
-                            : _t("telement|stickers|pack_add_failed"),
-                );
-                break;
-            case "remove":
-                void this.act(
-                    () => removeStickerPack(client, pack),
-                    _t("telement|stickers|pack_removed", { name }),
-                    () => _t("telement|stickers|pack_remove_failed"),
-                );
-                break;
-            case "move":
-                void this.act(
-                    () => moveLegacyPack(client, pack),
-                    _t("telement|stickers|legacy_pack_moved"),
-                    () => _t("telement|stickers|legacy_pack_move_failed"),
-                );
-                break;
-        }
+        const run = { add: addStickerPack, remove: removeStickerPack, move: moveLegacyPack }[action.kind];
+        this.actAndClose(() => run(this.props.client, pack));
     };
 
     public editPack = (): void => {
@@ -378,14 +333,8 @@ export class StickerPackSheetViewModel
     public deletePack = (): void => {
         const pack = this.pack;
         if (!pack || !this.getSnapshot().canDelete) return;
-        const name = pack.name ?? "";
-        void confirmPackDeletion(name, pack.stickers.length).then((confirmed) => {
-            if (!confirmed) return;
-            void this.act(
-                () => removeStickerPack(this.props.client, pack),
-                _t("telement|stickers|pack_removed", { name }),
-                () => _t("telement|stickers|pack_remove_failed"),
-            );
+        void confirmPackDeletion(pack.name ?? "", pack.stickers.length).then((confirmed) => {
+            if (confirmed) this.actAndClose(() => removeStickerPack(this.props.client, pack));
         });
     };
 
@@ -397,19 +346,14 @@ export class StickerPackSheetViewModel
         const pack = this.pack;
         const { client } = this.props;
         if (!pack || !this.getSnapshot().canShare) return;
-        const name = pack.name ?? "";
-        void confirmPackSharing(name, client.getSafeUserId()).then((confirmed) => {
+        void confirmPackSharing(pack.name ?? "", client.getSafeUserId()).then((confirmed) => {
             if (!confirmed) return;
-            void this.act(
-                async () => {
-                    const location = await sharePack(client, pack);
-                    this.location = { legacy: false, ...location };
-                    this.update();
-                },
-                _t("telement|stickers|pack_shared", { name }),
-                () => _t("telement|stickers|pack_share_failed"),
-                { close: false },
-            );
+            void this.act(async () => {
+                const location = await sharePack(client, pack);
+                if (!location) return;
+                this.location = { legacy: false, ...location };
+                this.update();
+            });
         });
     };
 
@@ -425,13 +369,7 @@ export class StickerPackSheetViewModel
     public stopSharing = (): void => {
         const pack = this.pack;
         if (!pack || !this.getSnapshot().canStopSharing) return;
-        const name = pack.name ?? "";
-        void this.act(
-            () => stopSharingPack(this.props.client, pack),
-            _t("telement|stickers|pack_unshared", { name }),
-            () => _t("telement|stickers|pack_unshare_failed"),
-            { close: false },
-        );
+        void this.act(() => stopSharingPack(this.props.client, pack));
     };
 
     public toggleFavorite = (): void => {
