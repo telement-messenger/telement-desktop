@@ -481,13 +481,13 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
     - Escape hides the panel until the message changes; a second Escape then cancels the reply.
 - Sending sends the sticker as TL-CMP-004 says and clears the composer.
 - Works in the room's and threads' composers, plain and rich text. Hidden while a voice or video message records or a voice message waits for review, and never shows together with the autocomplete, which opens only for text such as `:`, `@` or `#`.
-- Screen readers: a listbox "Suggested stickers" of options named by their emoji (else body, else "Sticker"), the picked one selected. Options send on Enter or Space.
+- Screen readers: a listbox "Suggested stickers" of options named by their emoji (else body, else "Sticker"), the picked one selected. As the focus stays in the text field, each pick is announced with its place, such as "😂, 2 of 14". Options send on Enter or Space.
 
 **Data and interop:**
 
 - A sticker's emoji come from the first of these that has any, at most 20: `info["dev.hloth.telement.emoji"]` (list), `info["fi.mau.bridged_sticker"].emoji`, `info["net.maunium.telegram.sticker"].emoticons`, `body` when it is emoji alone. A `net.maunium.telegram.sticker` at the content's top level isn't read here.
 - Favorites and recents are account data `dev.hloth.telement.favorite_stickers` and `dev.hloth.telement.recent_stickers` (TL-STK-007). Sending an `m.sticker` (TL-DAT-007) puts it first among the recents.
-- String `telement|stickers|suggestions`.
+- Strings `telement|stickers|suggestions` and `telement|stickers|suggestion_position` ("%(sticker)s, %(number)s of %(total)s").
 
 **Settings:** `Stickers.suggestByEmoji` (account, in `im.vector.web.settings`, default `true`): Settings > Stickers > Suggestions, "Suggest stickers by emoji", described "Shows your matching stickers above the composer while you type emoji."
 

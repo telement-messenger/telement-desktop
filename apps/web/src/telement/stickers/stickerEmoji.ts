@@ -64,7 +64,7 @@ function emojiInList(list: unknown): string[] {
 /**
  * The emoji of a text made of emoji alone, else none.
  */
-function emojiOnlyIn(text: unknown): string[] {
+export function emojiOnlyIn(text: unknown): string[] {
     if (typeof text !== "string" || qualifyEmoji(text).replace(emojiPattern(), "").trim() !== "") return [];
     return emojiIn(text);
 }

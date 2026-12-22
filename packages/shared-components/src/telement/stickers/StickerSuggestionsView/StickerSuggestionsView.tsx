@@ -22,6 +22,7 @@ import { _t } from "../../../core/i18n/i18n";
 import { AutoHideScrollbar } from "../../../core/utils/Scrollbar";
 import { StickerImage, type StickerItem } from "../StickerImage";
 import type { MediaAnimation } from "../../core/MediaAnimation";
+import hiddenStyles from "../../core/visuallyHidden.module.css";
 import styles from "./StickerSuggestionsView.module.css";
 
 export interface StickerSuggestionsViewSnapshot {
@@ -161,6 +162,7 @@ const Suggestion = React.memo(function Suggestion({
 export function StickerSuggestionsView({ vm, ref }: Readonly<StickerSuggestionsViewProps>): JSX.Element | null {
     const { stickers, selectedId, animation } = useViewModel(vm);
     const gridRef = useRef<HTMLDivElement>(null);
+    const selected = stickers.findIndex((sticker) => sticker.id === selectedId);
 
     useImperativeHandle(
         ref,
@@ -168,7 +170,6 @@ export function StickerSuggestionsView({ vm, ref }: Readonly<StickerSuggestionsV
             handleKeyDown: (event: StickerSuggestionsKey): boolean => {
                 if (stickers.length === 0 || event.isComposing) return false;
                 if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return false;
-                const selected = stickers.findIndex((sticker) => sticker.id === selectedId);
                 if (event.key === "Escape") {
                     vm.dismiss();
                     return true;
@@ -184,7 +185,7 @@ export function StickerSuggestionsView({ vm, ref }: Readonly<StickerSuggestionsV
                 return true;
             },
         }),
-        [stickers, selectedId, vm],
+        [stickers, selected, vm],
     );
 
     // The picked sticker stays in view as the arrows move through rows the panel has to scroll to
@@ -196,6 +197,15 @@ export function StickerSuggestionsView({ vm, ref }: Readonly<StickerSuggestionsV
     if (stickers.length === 0) return null;
     return (
         <AutoHideScrollbar className={styles.panel} onMouseDown={keepComposerFocus}>
+            {/* The focus stays in the text field, so screen readers hear what is picked from here */}
+            <span className={hiddenStyles.visuallyHidden} role="status">
+                {selected >= 0 &&
+                    _t("telement|stickers|suggestion_position", {
+                        sticker: stickers[selected].label,
+                        number: selected + 1,
+                        total: stickers.length,
+                    })}
+            </span>
             <div ref={gridRef} role="listbox" aria-label={_t("telement|stickers|suggestions")} className={styles.grid}>
                 {stickers.map((sticker) => (
                     <Suggestion

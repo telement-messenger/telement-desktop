@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { getEmojiRegex } from "../../HtmlUtils";
+import { emojiOnlyIn } from "./stickerEmoji";
 
 /**
  * What the composer holds, in the shape of the composer writing it: the plain composer's parts (text, emoji, pills and
@@ -41,9 +41,6 @@ function plainText(message: ComposerMessage): string | null {
  * emoji. Any other text, a pill or formatting makes it not emoji.
  */
 export function emojiOfMessage(message: ComposerMessage | null): string[] | null {
-    const text = message && plainText(message)?.replace(SEPARATORS, "");
-    if (!text) return null;
-    const emoji = getEmojiRegex();
-    const found = text.match(new RegExp(emoji.source, `${emoji.flags}g`)) ?? [];
-    return found.join("") === text ? found : null;
+    const emoji = emojiOnlyIn(message && plainText(message)?.replace(SEPARATORS, ""));
+    return emoji.length > 0 ? emoji : null;
 }

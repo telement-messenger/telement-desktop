@@ -171,6 +171,21 @@ describe("StickerSuggestionsView", () => {
         expect(selected()).toBe("😂");
     });
 
+    it("tells screen readers which sticker is picked, also between two of the same emoji", async () => {
+        const [first, second] = emojiStickers(["😂", "😂"]);
+        renderSuggestions({ stickers: [first, second] });
+        screen.getByRole("textbox", { name: "Message" }).focus();
+        const status = screen.getByRole("status");
+        expect(status).toBeEmptyDOMElement();
+
+        await userEvent.keyboard("{ArrowDown}");
+        expect(status).toHaveTextContent("😂, 1 of 2");
+        await userEvent.keyboard("{ArrowRight}");
+        expect(status).toHaveTextContent("😂, 2 of 2");
+        await userEvent.keyboard("{ArrowDown}");
+        expect(status).toBeEmptyDOMElement();
+    });
+
     it("sends the picked sticker with Enter, and leaves Enter to the text field while none is picked", async () => {
         const { vm, onFieldKey } = renderSuggestions();
         screen.getByRole("textbox", { name: "Message" }).focus();

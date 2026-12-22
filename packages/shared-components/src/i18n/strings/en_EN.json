@@ -366,6 +366,7 @@
             "sticker_needs_emoji": "Needs an emoji",
             "sticker_options": "Sticker options",
             "stop_sharing_pack": "Stop sharing",
+            "suggestion_position": "%(sticker)s, %(number)s of %(total)s",
             "suggestions": "Suggested stickers",
             "title": "Stickers",
             "uploading": "Uploading",

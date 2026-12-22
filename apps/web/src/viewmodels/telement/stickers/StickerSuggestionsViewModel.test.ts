@@ -132,6 +132,7 @@ describe("StickerSuggestionsViewModel", () => {
 
     it("counts an emoji with its presentation selector, skin tone or ZWJ sequence as one, and matches it without them", () => {
         expect(suggestedFor(typed("❤️"))).toEqual(["heart"]);
+        expect(suggestedFor(typed("❤"))).toEqual(["heart"]);
         expect(suggestedFor(typed("👍\uFE0F"))).toEqual(["thumbs"]);
         expect(suggestedFor(typed("👍🏽"))).toEqual(["thumbs"]);
         expect(suggestedFor(typed("👩‍💻"))).toEqual(["coder"]);

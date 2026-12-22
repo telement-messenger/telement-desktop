@@ -29,7 +29,6 @@ Please see LICENSE files in the repository root for full details.
     place-items: center;
     aspect-ratio: 1;
     border-radius: var(--tl-radius-row);
-    cursor: pointer;
 
     &:hover {
         background-color: var(--cpd-color-bg-subtle-primary);
@@ -44,6 +43,13 @@ Please see LICENSE files in the repository root for full details.
 /* The sticker the arrow keys picked, filled as a hovered one is */
 .selected {
     background-color: var(--cpd-color-bg-subtle-primary);
+}
+
+@media (forced-colors: active) {
+    .selected {
+        outline: var(--cpd-border-width-2) solid Highlight;
+        outline-offset: calc(-1 * var(--cpd-border-width-2));
+    }
 }
 
 /* Telegram leaves 4px around each sticker */
