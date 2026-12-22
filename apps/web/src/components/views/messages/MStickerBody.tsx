@@ -50,6 +50,7 @@ class MStickerBodyInner extends ImageBodyBaseInner {
             return (
                 <AccessibleButton
                     className={className}
+                    aria-label={this.isVideoSticker ? this.props.mxEvent.getContent().body : undefined}
                     onClick={this.onClick}
                     onFocus={this.onFocus}
                     onBlur={this.onBlur}

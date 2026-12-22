@@ -225,6 +225,7 @@ describe("<MStickerBody/>", () => {
                 expect(element.closest(".mx_MStickerBody_video")).not.toBeNull();
                 // Named by its text, as the video has none, also in a reply quote, which has no button
                 expect(screen.getByRole("button", { name: "🥳" })).toContainElement(element);
+                expect(element.closest("[role=button]")).toHaveAttribute("aria-label", "🥳");
                 expect(screen.getByRole("img", { name: "🥳" })).toContainElement(element);
                 expect(screen.queryByText("GIF")).toBeNull();
             });
