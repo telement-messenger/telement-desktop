@@ -10,7 +10,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "test-utils-rtl";
+import { cleanup, fireEvent, render, screen, waitFor } from "test-utils-rtl";
 import { EventType, getHttpUriForMxc, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
 import fetchMock from "@fetch-mock/vitest";
 import userEvent from "@testing-library/user-event";
@@ -161,7 +161,7 @@ describe("<MStickerBody/>", () => {
             expect(screen.queryByText("GIF")).toBeNull();
         });
 
-        it("shows an animated sticker's still, and plays it while hovered, with looping off", async () => {
+        it("shows an animated sticker's still, and plays it while hovered or focused, with looping off", async () => {
             mockAnimation(false);
             const image = await loaded(sticker(ANIMATED));
 
@@ -169,6 +169,13 @@ describe("<MStickerBody/>", () => {
             expect(screen.queryByText("GIF")).toBeNull();
             await userEvent.hover(image);
             expect(image.src).toContain("/sticker");
+            await userEvent.unhover(image);
+            expect(image.src).toContain("/still");
+            await userEvent.tab();
+            expect(screen.getByRole("button", { name: "🥳" })).toHaveFocus();
+            expect(image.src).toContain("/sticker");
+            await userEvent.tab();
+            expect(image.src).toContain("/still");
         });
 
         it("keeps an animated sticker still, hovered or not, when the system asks for reduced motion", async () => {
@@ -232,6 +239,20 @@ describe("<MStickerBody/>", () => {
                 expect(video(container)).toBeNull();
                 await userEvent.hover(still);
                 expect(video(container)!.src).toContain("/sticker");
+            });
+
+            it("stays on its still, else its first frame, when its file is over 1 MiB", async () => {
+                mockAnimation(true);
+                const tooLarge = { ...VIDEO, size: 1024 * 1024 + 1 };
+                const container = rendered(tooLarge);
+                await waitFor(() => expect(screen.getByRole("img", { name: "🥳" })).toBeInTheDocument());
+                expect((screen.getByRole("img", { name: "🥳" }) as HTMLImageElement).src).toContain("/still");
+                expect(video(container)).toBeNull();
+                cleanup();
+
+                const withoutStill = rendered({ ...tooLarge, thumbnail_url: undefined, thumbnail_info: undefined });
+                const element = await waitFor(() => video(withoutStill)!);
+                expect(element.paused).toBe(true);
             });
 
             it("stays on its still, hovered or not, when the system asks for reduced motion", async () => {

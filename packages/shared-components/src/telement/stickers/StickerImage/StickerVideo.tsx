@@ -25,6 +25,10 @@ function useOnScreen(element: React.RefObject<Element | null>): boolean {
     return onScreen;
 }
 
+/** The longest side and length of a video that plays, as one received may be of any size: 600 frames at 30 a second. */
+const MAX_PLAYED_SIDE = 1024;
+const MAX_PLAYED_SECONDS = 20;
+
 /**
  * Props of {@link StickerVideo}.
  */
@@ -46,8 +50,9 @@ export interface StickerVideoProps {
 
 /**
  * A video sticker, such as a Telegram one: a muted video without controls that loops while `playing` and on screen,
- * and stays on its first frame otherwise, so that only the stickers in view use the processor. Its label comes from
- * what holds it, as for a sticker's image.
+ * and stays on its first frame otherwise, so that only the stickers in view use the processor. A video larger than
+ * 1024px, or longer than 20 seconds or of unknown length, stays on its first frame too. Its label comes from what holds
+ * it, as for a sticker's image.
  */
 export function StickerVideo({
     src,
@@ -62,7 +67,9 @@ export function StickerVideo({
 }: Readonly<StickerVideoProps>): JSX.Element {
     const video = useRef<HTMLVideoElement>(null);
     const onScreen = useOnScreen(video);
-    const moving = playing && onScreen;
+    const [heldSrc, setHeldSrc] = useState<string>();
+    const plays = playing && heldSrc !== src;
+    const moving = plays && onScreen;
 
     // Again for a new file, which loads paused
     useEffect(() => {
@@ -73,9 +80,14 @@ export function StickerVideo({
             element.play().catch(() => undefined);
         } else {
             element.pause();
-            if (!playing) element.currentTime = 0;
+            if (!plays) element.currentTime = 0;
         }
-    }, [moving, playing, src]);
+    }, [moving, plays, src]);
+
+    const holdIfTooLarge: ReactEventHandler<HTMLVideoElement> = ({ currentTarget: element }) => {
+        const side = Math.max(element.videoWidth, element.videoHeight);
+        if (side > MAX_PLAYED_SIDE || element.duration > MAX_PLAYED_SECONDS) setHeldSrc(src);
+    };
 
     return (
         <video
@@ -92,6 +104,8 @@ export function StickerVideo({
             aria-hidden
             tabIndex={-1}
             draggable={false}
+            onLoadedMetadata={holdIfTooLarge}
+            onDurationChange={holdIfTooLarge}
             onLoadedData={onLoadedData}
             onError={onError}
             onMouseEnter={onMouseEnter}

@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { render, screen, waitFor } from "@test-utils";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StickerImage, type StickerItem } from "./StickerImage";
 import type { MediaAnimation } from "../../core/MediaAnimation";
@@ -24,6 +24,10 @@ function renderSticker(sticker: StickerItem, animation: MediaAnimation, active =
 }
 
 describe("StickerImage", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it("shows a still sticker's image, and an animated one's image or still as it is told", () => {
         const still = { id: "cat", src: emojiImage("😺"), label: "😺" };
         const animated = { id: "party", src: emojiImage("🎉"), stillSrc: emojiImage("🎊"), label: "🎉" };
@@ -75,6 +79,40 @@ describe("StickerImage", () => {
         await waitFor(() => expect(video.readyState).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_CURRENT_DATA));
         expect(video.paused).toBe(true);
         expect(video.currentTime).toBe(0);
+    });
+
+    it.each<[string, "videoWidth" | "videoHeight" | "duration", number]>([
+        ["a picture over 1024px wide", "videoWidth", 1025],
+        ["a picture over 1024px tall", "videoHeight", 1025],
+        ["more than 20 seconds", "duration", 20.5],
+        ["no length in its header", "duration", Infinity],
+    ])("keeps a video with %s on its first frame", async (_, property, value) => {
+        const owner = property === "duration" ? HTMLMediaElement.prototype : HTMLVideoElement.prototype;
+        vi.spyOn(owner as HTMLVideoElement, property, "get").mockReturnValue(value);
+        const container = renderSticker(VIDEO, "loop");
+
+        const video = container.querySelector("video")!;
+        await waitFor(() => expect(video.readyState).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_CURRENT_DATA));
+        await waitFor(() => expect(video.paused).toBe(true));
+        expect(video.currentTime).toBe(0);
+    });
+
+    it("plays a video of exactly 1024px and 20 seconds", async () => {
+        vi.spyOn(HTMLVideoElement.prototype, "videoWidth", "get").mockReturnValue(1024);
+        vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(20);
+        const video = renderSticker(VIDEO, "loop").querySelector("video")!;
+
+        await waitFor(() => expect(video.currentTime).toBeGreaterThan(0));
+        expect(video.paused).toBe(false);
+    });
+
+    it("shows a video whose file is too large to play as its still, else as its first frame, paused", async () => {
+        const tooLarge = { ...VIDEO, tooLargeToPlay: true };
+        expect(renderSticker(tooLarge, "loop").querySelector("img")).toHaveAttribute("src", VIDEO.stillSrc);
+
+        const video = renderSticker({ ...tooLarge, stillSrc: undefined }, "loop").querySelector("video")!;
+        await waitFor(() => expect(video.readyState).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_CURRENT_DATA));
+        expect(video.paused).toBe(true);
     });
 
     it("loads a video sticker once it is scrolled into view, and pauses it while out of view", async () => {

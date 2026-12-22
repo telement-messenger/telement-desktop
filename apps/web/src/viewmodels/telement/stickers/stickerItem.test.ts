@@ -75,6 +75,9 @@ describe("stickerItem", () => {
             label: "💃",
         });
         expect(stickerItem(client, "v", video)).toMatchObject({ stillSrc: undefined, video: true });
+        expect(
+            stickerItem(client, "v", { ...video, info: { ...video.info, size: 1024 * 1024 + 1 } }).tooLargeToPlay,
+        ).toBe(true);
         // A thumbnail that is the video itself isn't a still
         expect(
             stickerItem(client, "v", { ...video, info: { ...video.info, thumbnail_url: video.url } }).stillSrc,

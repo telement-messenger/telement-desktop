@@ -12,7 +12,12 @@ import { sortBy } from "lodash";
 import { _t } from "../../../languageHandler";
 import { mediaFromMxc } from "../../../customisations/Media";
 import { type ImagePack, ImagePackSource } from "../../../telement/stickers/ImagePackStore";
-import { isAnimatedSticker, isVideoSticker, stickerStill } from "../../../telement/stickers/stickerAnimation";
+import {
+    isAnimatedSticker,
+    isVideoSticker,
+    isVideoTooLargeToPlay,
+    stickerStill,
+} from "../../../telement/stickers/stickerAnimation";
 import { readStickerEmoji } from "../../../telement/stickers/stickerEmoji";
 import { type StickerEntry } from "../../../telement/stickers/stickerCollections";
 
@@ -41,6 +46,7 @@ export function stickerItem(client: MatrixClient, id: string, sticker: StickerEn
         src: media.srcHttp ?? "",
         stillSrc: stillSrc ?? undefined,
         video: video || undefined,
+        tooLargeToPlay: isVideoTooLargeToPlay(sticker.info) || undefined,
         label: emoji.length > 0 ? emoji.join(" ") : sticker.body || _t("telement|stickers|sticker"),
     };
 }

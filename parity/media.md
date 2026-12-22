@@ -314,7 +314,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - Off, or forced off by reduced motion: an animated picture shows a still (its thumbnail when that is a still, else its first frame) with the `GIF` media badge (TL-MED-008), and plays while hovered or keyboard focused, hiding the badge meanwhile.
 - Under reduced motion the switch is disabled with `Off while your system is set to reduce motion.` (TL-FND-053).
 - Animated means `info["org.matrix.msc4230.is_animated"]` is true or, without that flag, the mimetype may be animated (`image/gif`, `image/webp`, `image/png`, `image/apng`, `image/avif`) and the file turns out to be.
-- Stickers follow `Loop animated stickers` and get no badge, except in reply quotes. A quoted sticker follows this setting, as quoted pictures do: with it off, or under reduced motion, it shows its still with Element's bordered `GIF` label and plays while hovered (TL-STK-010).
+- Stickers follow `Loop animated stickers` and get no badge, in reply quotes neither (TL-STK-010).
 
 **Data and interop:** Account setting `autoplayGifs` in `im.vector.web.settings`, shared with Element Web. Animated flags: TL-DAT-008.
 

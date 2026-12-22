@@ -10,7 +10,13 @@ Please see LICENSE files in the repository root for full details.
 import { describe, expect, it } from "vitest";
 import { EventType, MatrixEvent } from "matrix-js-sdk/src/matrix";
 
-import { isAnimatedSticker, isVideoSticker, isVideoStickerEvent, stickerImageUrl } from "./stickerAnimation";
+import {
+    isAnimatedSticker,
+    isVideoSticker,
+    isVideoStickerEvent,
+    isVideoTooLargeToPlay,
+    stickerImageUrl,
+} from "./stickerAnimation";
 
 const event = (type: string, mimetype: string): MatrixEvent =>
     new MatrixEvent({ type, content: { url: "mxc://example.org/a", info: { mimetype } } });
@@ -26,6 +32,14 @@ describe("video stickers", () => {
         expect(isAnimatedSticker({ mimetype: "video/webm", is_animated: true })).toBe(true);
         expect(isAnimatedSticker({ mimetype: "video/webm" })).toBe(true);
         expect(isAnimatedSticker({ mimetype: "video/webm", is_animated: false })).toBe(true);
+    });
+
+    it("play up to 1 MiB, by the size their info gives, if any", () => {
+        const mebibyte = 1024 * 1024;
+        expect(isVideoTooLargeToPlay({ mimetype: "video/webm", size: mebibyte + 1 })).toBe(true);
+        expect(isVideoTooLargeToPlay({ mimetype: "video/webm", size: mebibyte })).toBe(false);
+        expect(isVideoTooLargeToPlay({ mimetype: "video/webm" })).toBe(false);
+        expect(isVideoTooLargeToPlay({ mimetype: "image/gif", size: mebibyte + 1 })).toBe(false);
     });
 
     it("are told in the timeline by their event's type and file", () => {

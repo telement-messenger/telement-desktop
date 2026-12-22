@@ -33,7 +33,12 @@ import { DecryptError, DownloadError } from "../../../utils/DecryptFile";
 import { useMediaVisible } from "../../../hooks/useMediaVisible";
 import { isMimeTypeAllowed } from "../../../utils/blobs.ts";
 import { FileBodyFactory, renderMBody } from "./MBodyFactory";
-import { isAnimatedSticker, isVideoStickerEvent, stickerStill } from "../../../telement/stickers/stickerAnimation";
+import {
+    isAnimatedSticker,
+    isVideoStickerEvent,
+    isVideoTooLargeToPlay,
+    stickerStill,
+} from "../../../telement/stickers/stickerAnimation";
 import { animationMode, watchAnimationMode } from "../../../telement/media/animationMode";
 import { getMediaDownloadParts } from "../../../telement/media/getMediaDownloadParts";
 import { watchMediaDownload } from "../../../telement/media/mediaDownloads";
@@ -191,11 +196,11 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
         this.setState({ hover: false });
     };
 
-    private onFocus = (): void => {
+    protected onFocus = (): void => {
         this.setState({ focus: true });
     };
 
-    private onBlur = (): void => {
+    protected onBlur = (): void => {
         this.setState({ focus: false });
     };
 
@@ -310,10 +315,10 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
         }
 
         const content = this.props.mxEvent.getContent<ImageContent>();
-        // Telement: a video sticker moves whatever its flags say
-        let isAnimated =
-            this.isVideoSticker ||
-            (content.info?.["org.matrix.msc4230.is_animated"] ?? mayBeAnimated(content.info?.mimetype));
+        // Telement: a video sticker moves whatever its flags say, unless its file is too large to play
+        let isAnimated = this.isVideoSticker
+            ? !isVideoTooLargeToPlay(content.info)
+            : (content.info?.["org.matrix.msc4230.is_animated"] ?? mayBeAnimated(content.info?.mimetype));
 
         if (isAnimated && !this.autoplaysAnimation) {
             if (
@@ -505,7 +510,10 @@ export class ImageBodyBaseInner extends React.Component<ImageBodyBaseProps, ISta
                             className="mx_MImageBody_thumbnail"
                             src={url}
                             poster={this.state.thumbUrl !== contentUrl ? (this.state.thumbUrl ?? undefined) : undefined}
-                            playing={this.autoplaysAnimation || (hoverOrFocus && this.shouldAutoplay)}
+                            playing={
+                                !!this.state.isAnimated &&
+                                (this.autoplaysAnimation || (hoverOrFocus && this.shouldAutoplay))
+                            }
                             onLoadedData={this.onImageLoad}
                             onError={this.onImageError}
                             onMouseEnter={this.onImageEnter}

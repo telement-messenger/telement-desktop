@@ -27,6 +27,8 @@ export interface StickerItem {
     stillSrc?: string;
     /** Whether the sticker is a video (WebM), played in a video element rather than shown as an image. */
     video?: boolean;
+    /** Whether the video's file is too large to play, so that it stays on its still or its first frame. */
+    tooLargeToPlay?: boolean;
     /** What the sticker says, such as its emoji, for assistive technologies. */
     label: string;
 }
@@ -44,7 +46,7 @@ interface StickerImageProps {
  * video sticker loads once on screen, and moves only while there (see {@link StickerVideo}).
  */
 export function StickerImage({ sticker, animation, active, className }: Readonly<StickerImageProps>): JSX.Element {
-    const moving = animation === "loop" || (animation === "hover" && !!active);
+    const moving = !sticker.tooLargeToPlay && (animation === "loop" || (animation === "hover" && !!active));
     if (sticker.video && (moving || !sticker.stillSrc)) {
         return (
             <StickerVideo

@@ -48,7 +48,12 @@ class MStickerBodyInner extends ImageBodyBaseInner {
         const className = classNames("mx_MStickerBody_wrapper", { mx_MStickerBody_video: this.isVideoSticker });
         if (this.props.mediaVisible) {
             return (
-                <AccessibleButton className={className} onClick={this.onClick}>
+                <AccessibleButton
+                    className={className}
+                    onClick={this.onClick}
+                    onFocus={this.onFocus}
+                    onBlur={this.onBlur}
+                >
                     {content}
                 </AccessibleButton>
             );

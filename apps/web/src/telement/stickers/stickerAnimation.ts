@@ -27,6 +27,17 @@ export function isVideoSticker(info?: ImageInfo): boolean {
     return typeof info?.mimetype === "string" && info.mimetype.startsWith("video/");
 }
 
+/** The largest file of a video sticker that plays: 1 MiB. */
+const MAX_PLAYED_VIDEO_BYTES = 1024 * 1024;
+
+/**
+ * Whether a video sticker's file is too large to play, by the size its info gives, as anyone may send one of any size.
+ * `StickerVideo` tells a picture too large or a video too long once it loads.
+ */
+export function isVideoTooLargeToPlay(info?: ImageInfo): boolean {
+    return isVideoSticker(info) && Number(info?.size) > MAX_PLAYED_VIDEO_BYTES;
+}
+
 /** Whether an event is a sticker whose file is a video (see {@link isVideoSticker}). */
 export function isVideoStickerEvent(event: MatrixEvent): boolean {
     return event.getType() === EventType.Sticker && isVideoSticker(event.getContent().info);

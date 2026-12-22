@@ -41,7 +41,7 @@ Sticker packs:
 - [TL-STK-004](stickers-gifs.md#tl-stk-004-private-sticker-pack-room): the user's packs live in one private pack room of type `com.beeper.image_pack`, created on first need with Desktop's exact settings.
 - [TL-STK-005](stickers-gifs.md#tl-stk-005-adding-and-removing-sticker-packs): adding a pack copies it into the pack room and enables it; removing one does what its status calls for.
 - [TL-STK-011](stickers-gifs.md#tl-stk-011-sticker-pack-editor) (P0 part): the pack editor writes by TL-DAT-001's and TL-DAT-006's rules.
-- [TL-STK-013](stickers-gifs.md#tl-stk-013-video-webm-stickers) (P0 part): WebM stickers (VP9, often with transparency) show, muted and looping; adding them is P1.
+- [TL-STK-013](stickers-gifs.md#tl-stk-013-video-webm-stickers) (P0 part): WebM stickers (VP9, often with transparency) show, muted and looping, up to 1 MiB, 1024px and 600 frames; adding them is P1.
 - [TL-LST-023](chat-list.md#tl-lst-023-sticker-pack-rooms-are-not-chats): pack rooms never show as chats, in room pickers or in the app badge.
 - [TL-TGM-009](telegram.md#tl-tgm-009-favorite-stickers-from-telegram) (P0 part): rewriting the favorites keeps each item's `origin`.
 

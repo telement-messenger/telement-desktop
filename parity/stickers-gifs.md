@@ -435,7 +435,7 @@ Other clients ignore the source field (TL-DAT-003).
 
 - Three modes, wherever a sticker shows, reply quotes included:
     - loop: "Loop animated stickers" is on (the default) and the system doesn't ask for reduced motion;
-    - hover: the switch is off; stickers show their first frame and play while hovered, or while focused in the pickers, sheets and editor;
+    - hover: the switch is off; stickers show their first frame and play while hovered or focused, and in a reply's quote only while hovered;
     - still: the system asks for reduced motion; first frame, hovered or not.
 - The first frame is the still a sticker carries as its thumbnail, as Telement's own always do (TL-STK-012). Without one, an animated image shows the server's 128×128 thumbnail in the pickers and sheets and a frame drawn from the image in chats; a video sticker pauses on its first frame.
 - Video stickers pause while off screen and resume where they were; when they stop playing (the pointer leaves in the hover mode) they go back to their first frame. In chats they load ahead of coming on screen; in the pickers, sheets, editor and suggestions only once on screen.
@@ -572,6 +572,10 @@ Other clients ignore the source field (TL-DAT-003).
     - when its EBML header's DocType isn't `webm`, such as Matroska's, with the message for any unsupported file (TL-STK-012);
     - when it doesn't play within 10 seconds ("This video can't be played").
 - Its first frame becomes a WebP still of at most 256px, uploaded as its thumbnail. A pack's icon is never a video: a pack without one takes its first sticker's still.
+- One received may be of any size, and plays only up to these limits; above them it stays on its still, else its first frame:
+    - 1 MiB, by `info.size`, and by the file's real size once it is known. Desktop goes by `info.size` alone, as a browser doesn't tell the size of a video it plays;
+    - 1024px on its longest side, as the file has it;
+    - 600 frames. Desktop can't count them without decoding the file, so it goes by the length, at most 20 seconds, which is 600 frames at 30 a second. A file without a duration in its header counts as longer.
 - Plays muted and looping (TL-STK-010), without controls, picture-in-picture or remote playback, wherever a sticker shows.
 
 **Data and interop:**
@@ -603,7 +607,7 @@ Other clients ignore the source field (TL-DAT-003).
 
 **Desktop reference:**
 
-- Code: [loadStickerVideo.ts](../apps/web/src/telement/stickers/loadStickerVideo.ts), [loadFirstFrame.ts](../apps/web/src/telement/media/loadFirstFrame.ts), [prepareStickerImage.ts](../apps/web/src/telement/stickers/prepareStickerImage.ts), [StickerVideo.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerVideo.tsx), [sendSticker.ts](../apps/web/src/telement/stickers/sendSticker.ts).
+- Code: [loadStickerVideo.ts](../apps/web/src/telement/stickers/loadStickerVideo.ts), [loadFirstFrame.ts](../apps/web/src/telement/media/loadFirstFrame.ts), [prepareStickerImage.ts](../apps/web/src/telement/stickers/prepareStickerImage.ts), [StickerVideo.tsx](../packages/shared-components/src/telement/stickers/StickerImage/StickerVideo.tsx) and [stickerAnimation.ts](../apps/web/src/telement/stickers/stickerAnimation.ts) (what plays), [sendSticker.ts](../apps/web/src/telement/stickers/sendSticker.ts).
 - TELEMENT.md: [Stickers pane](../TELEMENT.md#stickers-pane) ("Video stickers").
 - Tests: [loadStickerVideo.test.ts](../apps/web/src/telement/stickers/loadStickerVideo.test.ts), [prepareStickerImage.test.browser.ts](../apps/web/src/telement/stickers/prepareStickerImage.test.browser.ts), [sendSticker.test.ts](../apps/web/src/telement/stickers/sendSticker.test.ts), fixture [ball.webm](../apps/web/test/unit-tests/stickers/ball.webm).
 
