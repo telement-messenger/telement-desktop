@@ -16,9 +16,11 @@ import compoundLightSemantic from "@vector-im/compound-design-tokens/assets/web/
 import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
 import sharedComponentsStyles from "@element-hq/web-shared-components/dist/element-web-shared-components.css?raw";
 
+import commonStyles from "../../../../res/css/_common.pcss?raw";
 import contextualMenuStyles from "../../../../res/css/structures/_ContextualMenu.pcss?raw";
 import iconizedContextMenuStyles from "../../../../res/css/views/context_menus/_IconizedContextMenu.pcss?raw";
 import spacePanelStyles from "../../../../res/css/structures/_SpacePanel.pcss?raw";
+import { toBrowserCss } from "../../../test/telement/browserCss";
 import { IconizedContextMenuRadio } from "./IconizedContextMenu";
 
 let stylesheet: HTMLStyleElement;
@@ -29,7 +31,7 @@ function option(id: string, label: string): string {
     return `<li class="mx_IconizedContextMenu_item" role="menuitem" tabindex="-1" id="${id}">${ICON}<span class="mx_IconizedContextMenu_label">${label}</span></li>`;
 }
 
-/** A selectable option, its radio checked, as IconizedContextMenuRadio renders it. */
+/** The chosen one of a menu's options, as IconizedContextMenuRadio renders it. */
 function radioOption(id: string, label: string): string {
     return renderToStaticMarkup(
         createElement(IconizedContextMenuRadio, { id, label, active: true, onClick: () => {} }),
@@ -113,7 +115,7 @@ describe("IconizedContextMenu", () => {
                 --cpd-color-text-disabled: rgb(150, 150, 150);
             }
             ${contextualMenuStyles}
-            ${iconizedContextMenuStyles}
+            ${toBrowserCss(iconizedContextMenuStyles, commonStyles)}
             ${spacePanelStyles}
         `;
         document.head.append(stylesheet);
@@ -182,17 +184,17 @@ describe("IconizedContextMenu", () => {
         expect(document.querySelector("#copy svg")!.getBoundingClientRect().left - menu.left).toBe(16);
     });
 
-    it("puts the radio of a selectable option where an icon would be, 10px before its label", () => {
+    it("marks the chosen option with a 16px check 16px from the menu's edge, its label starting on the items' edge", () => {
         render();
-        const radio = document.querySelector("#reply .mx_IconizedContextMenu_selection")!.getBoundingClientRect();
-        const labelElement = document.querySelector("#reply .mx_IconizedContextMenu_label")!;
-        const label = labelElement.getBoundingClientRect();
+        const check = document.querySelector("#reply svg")!.getBoundingClientRect();
+        const label = document.querySelector("#reply .mx_IconizedContextMenu_label")!.getBoundingClientRect();
+        const menu = rectOf("menu");
 
-        expect(radio.left - rectOf("menu").left).toBe(16);
-        // The label's padding puts its text 10px after the radio, as after an icon
-        expect(label.left).toBe(radio.right);
-        expect(getComputedStyle(labelElement).paddingInlineStart).toBe("10px");
-        expect(radio.top + radio.height / 2).toBe(label.top + label.height / 2);
+        expect([check.width, check.height]).toEqual([16, 16]);
+        expect(menu.right - check.right).toBe(16);
+        expect(check.left - label.right).toBe(10);
+        expect(check.top + check.height / 2).toBe(label.top + label.height / 2);
+        expect(label.left - menu.left).toBe(16);
     });
 
     it("paints destructive items red, with a red highlight", async () => {

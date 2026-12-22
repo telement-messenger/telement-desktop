@@ -8,12 +8,11 @@ Please see LICENSE files in the repository root for full details.
 
 import classNames from "classnames";
 import React, { type JSX, type FunctionComponent, type Key, type PropsWithChildren, type ReactNode } from "react";
-import { ChevronDownIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { ChevronDownIcon, CheckIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { MenuItemRadio } from "../../accessibility/context_menu/MenuItemRadio";
 import { type ButtonEvent } from "../views/elements/AccessibleButton";
 import ContextMenu, { aboveLeftOf, ChevronFace, ContextMenuButton, useContextMenu } from "./ContextMenu";
-import { MenuRadioMark } from "../../telement/menus/MenuRadioMark";
 
 export type GenericDropdownMenuOption<T> = {
     key: T;
@@ -33,29 +32,22 @@ export function GenericDropdownMenuOption<T extends Key>({
     description,
     onClick,
     isSelected,
-    icon,
     adornment,
 }: GenericDropdownMenuOption<T> & {
     onClick: (ev: ButtonEvent) => void;
-    /** Whether this option is the chosen one. Leave it out for an option that runs an action instead. */
-    isSelected?: boolean;
-    /** Telement: an icon in the radio's place, for an option that runs an action */
-    icon?: ReactNode;
+    isSelected: boolean;
 }): JSX.Element {
     return (
         <MenuItemRadio
-            active={!!isSelected}
+            active={isSelected}
             className="mx_GenericDropdownMenu_Option mx_GenericDropdownMenu_Option--item"
             onClick={onClick}
         >
-            {isSelected !== undefined && (
-                <MenuRadioMark className="mx_GenericDropdownMenu_Option--selection" checked={isSelected} />
-            )}
-            {icon}
             <div className="mx_GenericDropdownMenu_Option--label">
                 <span>{label}</span>
                 {description && <span>{description}</span>}
             </div>
+            {isSelected && <CheckIcon />}
             {adornment}
         </MenuItemRadio>
     );

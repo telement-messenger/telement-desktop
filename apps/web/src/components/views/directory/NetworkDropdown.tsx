@@ -18,14 +18,13 @@ import SdkConfig from "../../../SdkConfig";
 import { SettingLevel } from "../../../settings/SettingLevel";
 import SettingsStore from "../../../settings/SettingsStore";
 import { type Protocols } from "../../../utils/DirectoryUtils";
+import { MenuItem } from "../../../accessibility/context_menu/MenuItem";
 import {
     type AdditionalOptionsProps,
     GenericDropdownMenu,
     type GenericDropdownMenuItem,
-    GenericDropdownMenuOption,
 } from "../../structures/GenericDropdownMenu";
 import TextInputDialog from "../dialogs/TextInputDialog";
-import AccessibleButton from "../elements/AccessibleButton";
 import withValidation from "../elements/Validation";
 import { type SettingKey, type Settings } from "../../../settings/Settings.tsx";
 
@@ -187,13 +186,14 @@ export const NetworkDropdown: React.FC<IProps> = ({ protocols, config, setConfig
         ...(userDefinedServers.includes(roomServer)
             ? {
                   adornment: (
-                      <AccessibleButton
+                      // Telement: a menu item, as only those can be reached with the keyboard
+                      <MenuItem
                           className="mx_NetworkDropdown_removeServer"
                           title={_t("spotlight|public_rooms|network_dropdown_remove_server_adornment", { roomServer })}
                           onClick={() => setUserDefinedServers(without(userDefinedServers, roomServer))}
                       >
                           <CloseIcon />
-                      </AccessibleButton>
+                      </MenuItem>
                   ),
               }
             : {}),
@@ -203,8 +203,9 @@ export const NetworkDropdown: React.FC<IProps> = ({ protocols, config, setConfig
         ({ closeMenu }: AdditionalOptionsProps) => (
             <>
                 <span className="mx_GenericDropdownMenu_divider" />
-                <GenericDropdownMenuOption
-                    key="add-server"
+                {/* Telement: an action rather than a choice, its icon where the chosen option's check is */}
+                <MenuItem
+                    className="mx_GenericDropdownMenu_Option mx_GenericDropdownMenu_Option--item"
                     onClick={async (): Promise<void> => {
                         closeMenu();
                         const { finished } = Modal.createDialog(
@@ -231,9 +232,12 @@ export const NetworkDropdown: React.FC<IProps> = ({ protocols, config, setConfig
                             });
                         }
                     }}
-                    icon={<PlusIcon />}
-                    label={_t("spotlight|public_rooms|network_dropdown_add_server_option")}
-                />
+                >
+                    <div className="mx_GenericDropdownMenu_Option--label">
+                        <span>{_t("spotlight|public_rooms|network_dropdown_add_server_option")}</span>
+                    </div>
+                    <PlusIcon />
+                </MenuItem>
             </>
         ),
         [allServers, setConfig, setUserDefinedServers, userDefinedServers],

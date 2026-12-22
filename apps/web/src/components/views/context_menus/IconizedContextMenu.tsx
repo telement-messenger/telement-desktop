@@ -9,6 +9,7 @@ Please see LICENSE files in the repository root for full details.
 import React, { type ReactNode } from "react";
 import classNames from "classnames";
 import { CheckboxInput } from "@vector-im/compound-web";
+import { CheckIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import ContextMenu, {
     ChevronFace,
@@ -17,7 +18,6 @@ import ContextMenu, {
     MenuItemCheckbox,
     MenuItemRadio,
 } from "../../structures/ContextMenu";
-import { MenuRadioMark } from "../../../telement/menus/MenuRadioMark";
 
 const noop = (): void => {};
 
@@ -56,9 +56,9 @@ export const IconizedContextMenuRadio: React.FC<IRadioProps> = ({ label, icon, a
             active={active}
             label={label}
         >
-            <MenuRadioMark className="mx_IconizedContextMenu_selection" checked={active} />
             {icon}
             <span className="mx_IconizedContextMenu_label">{label}</span>
+            {active && <CheckIcon className="mx_IconizedContextMenu_checked" />}
         </MenuItemRadio>
     );
 };

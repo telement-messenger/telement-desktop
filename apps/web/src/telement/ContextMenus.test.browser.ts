@@ -25,21 +25,15 @@ import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import { toBrowserCss } from "../test/telement/browserCss";
 import { keyboardFocus, outlineRing, textBox, tokenColor } from "../test/telement/computedStyle";
 
-/** Compound's RadioInput, sized as its stylesheet sizes it */
-function radio(className: string, checked: boolean): string {
-    return (
-        `<div class="${className}" style="display: inline-flex; inline-size: 20px; block-size: 20px">` +
-        `<input type="radio" style="margin: 0; inline-size: 20px; block-size: 20px"${checked ? " checked" : ""}></div>`
-    );
-}
+/** One of Compound's icons, which has 24px of its own. */
+const ICON = `<svg width="1em" height="1em" viewBox="0 0 24 24"><path d="M11 5h2v14h-2zM5 11h14v2H5z" /></svg>`;
 
 /** The room directory's server picker, as NetworkDropdown renders it, with Matrix on matrix.org selected. */
 function renderServerPicker(): void {
     const option = (id: string, label: string, checked: boolean): string =>
         `<div class="mx_AccessibleButton mx_GenericDropdownMenu_Option mx_GenericDropdownMenu_Option--item" ` +
         `role="menuitemradio" id="${id}" aria-checked="${checked}" tabindex="-1">` +
-        radio("mx_GenericDropdownMenu_Option--selection", checked) +
-        `<div class="mx_GenericDropdownMenu_Option--label"><span>${label}</span></div></div>`;
+        `<div class="mx_GenericDropdownMenu_Option--label"><span>${label}</span></div>${checked ? ICON : ""}</div>`;
     document.body.innerHTML = `
         <div class="mx_ContextualMenu_wrapper mx_GenericDropdownMenu_wrapper mx_NetworkDropdown_wrapper cpd-theme-light"
             style="top: 48px; left: 48px">
@@ -51,9 +45,8 @@ function renderServerPicker(): void {
                 ${option("irc", "IRC", false)}
                 <span class="mx_GenericDropdownMenu_divider" id="divider"></span>
                 <div class="mx_AccessibleButton mx_GenericDropdownMenu_Option mx_GenericDropdownMenu_Option--item"
-                    role="menuitemradio" id="add" aria-checked="false" tabindex="-1">
-                    <svg viewBox="0 0 24 24"><path d="M11 5h2v14h-2zM5 11h14v2H5z" /></svg>
-                    <div class="mx_GenericDropdownMenu_Option--label"><span>Add new server…</span></div>
+                    role="menuitem" id="add" tabindex="-1">
+                    <div class="mx_GenericDropdownMenu_Option--label"><span>Add new server…</span></div>${ICON}
                 </div>
             </div>
         </div>
@@ -131,7 +124,7 @@ describe("Legacy context menus", () => {
     });
 
     describe("the room directory's server picker", () => {
-        it("lays out 32px rows inset 4px, radios and the add icon 16px in, and labels 10px after them", () => {
+        it("lays out 32px rows inset 4px, their labels and at the end the check and the add icon 16px in", () => {
             renderServerPicker();
             const menu = rectOf(document.getElementById("menu")!);
             const items = [...document.querySelectorAll<HTMLElement>(".mx_GenericDropdownMenu_Option")];
@@ -144,13 +137,10 @@ describe("Legacy context menus", () => {
                 expect(menu.right - rectOf(item).right).toBe(4);
                 expect(getComputedStyle(item).borderRadius).toBe("8px");
             }
-            // The group's title starts where the options' radios do
-            expect(textBox(document.querySelector("#header span")!).left - menu.left).toBe(16);
-            for (const id of ["matrix", "irc", "add"]) {
-                const option = document.getElementById(id)!;
-                const marker = rectOf(option.firstElementChild!);
-                expect([marker.width, marker.left - menu.left]).toEqual([20, 16]);
-                expect(textBox(option.querySelector("span")!).left - marker.right).toBe(10);
+            for (const item of items) expect(textBox(item.querySelector("span")!).left - menu.left).toBe(16);
+            for (const id of ["matrix", "add"]) {
+                const icon = rectOf(document.querySelector(`#${id} svg`)!);
+                expect([icon.width, icon.height, menu.right - icon.right]).toEqual([16, 16, 16]);
             }
             // The separator keeps the rows 2px clear of it
             const divider = rectOf(document.getElementById("divider")!);

@@ -1008,7 +1008,6 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 - 12px corners; 32px rows with no gaps (Telegram's 28px rows at 13px text, scaled to 15px); rows inset 4px from the menu's edge with an 8px highlight radius; 12px side padding, so content sits 16px from the menu's edge; 16px icons with the label 10px after; regular 15px text; separators spanning the highlights, 2px from the rows; title rows as tall as items, their line a separator. Legacy menus keep Element's 146px minimum width.
 - Icons, checks, toggles and chevrons sit on the label's first line, also when the label wraps.
 - The chosen option has a check at the row's end, 16px from the menu's edge. An option that runs an action shows an icon in the check's place.
-- Exception on Desktop only: the legacy call menu's device choice and the room directory's server picker still mark the chosen option with a 20px radio at the start.
 - Only submenus have chevrons; other items show none when hovered.
 - Destructive items are red, with a red hover as strong as the gray one (TL-FND-025).
 - The highlight and the focus ring (2px, inside the highlight) show only while the keyboard is in use, not for the focus an item gets under the mouse.
@@ -1020,7 +1019,7 @@ TrendingIcon (viewBox 0 0 24 24, stroke currentColor, width 2, round caps and jo
 
 **Settings:** None.
 
-**Desktop reference:** [`_CompoundOverrides.pcss`](../apps/web/res/css/telement/_CompoundOverrides.pcss), [Dropdown.tsx](../apps/web/src/components/views/elements/Dropdown.tsx), [GenericDropdownMenu.tsx](../apps/web/src/components/structures/GenericDropdownMenu.tsx), [IconizedContextMenu.tsx](../apps/web/src/components/views/context_menus/IconizedContextMenu.tsx), [MenuRadioMark.tsx](../apps/web/src/telement/menus/MenuRadioMark.tsx), [ValueRowView.tsx](../packages/shared-components/src/telement/settings/ValueRowView/ValueRowView.tsx); tests [CompoundMenus.test.browser.ts](../apps/web/src/telement/CompoundMenus.test.browser.ts), [ContextMenus.test.browser.ts](../apps/web/src/telement/ContextMenus.test.browser.ts), [Dropdown.test.tsx](../apps/web/src/components/views/elements/Dropdown.test.tsx); [TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing) (Menus share one geometry), [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Menus).
+**Desktop reference:** [`_CompoundOverrides.pcss`](../apps/web/res/css/telement/_CompoundOverrides.pcss), [Dropdown.tsx](../apps/web/src/components/views/elements/Dropdown.tsx), [GenericDropdownMenu.tsx](../apps/web/src/components/structures/GenericDropdownMenu.tsx), [IconizedContextMenu.tsx](../apps/web/src/components/views/context_menus/IconizedContextMenu.tsx), [ValueRowView.tsx](../packages/shared-components/src/telement/settings/ValueRowView/ValueRowView.tsx); tests [CompoundMenus.test.browser.ts](../apps/web/src/telement/CompoundMenus.test.browser.ts), [ContextMenus.test.browser.ts](../apps/web/src/telement/ContextMenus.test.browser.ts), [Dropdown.test.tsx](../apps/web/src/components/views/elements/Dropdown.test.tsx); [TELEMENT.md › Radius and spacing](../TELEMENT.md#radius-and-spacing) (Menus share one geometry), [Colors, type and components](../TELEMENT.md#colors-type-and-components) (Menus).
 
 **On phones:**
 

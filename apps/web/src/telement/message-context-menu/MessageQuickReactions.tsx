@@ -85,16 +85,15 @@ export function MessageQuickReactions({
         onFinished();
     };
 
-    // In the row, left and right move along it in reading order instead of closing the menu, down moves to the menu's
-    // first item, and up does nothing, as the row is the menu's top.
+    // In the row, left and right move along it instead of closing the menu, down moves to the menu's first item, and up
+    // does nothing, as the row is the menu's top.
     const onKeyDown = (ev: KeyboardEvent<HTMLDivElement>): void => {
         const row = ev.currentTarget;
         const action = getKeyBindingsManager().getAccessibilityAction(ev);
         let target: HTMLElement | undefined;
         if (action === KeyBindingAction.ArrowLeft || action === KeyBindingAction.ArrowRight) {
             const items = [...row.querySelectorAll<HTMLElement>(MENU_ITEM)];
-            const isRtl = getComputedStyle(row).direction === "rtl";
-            const step = (action === KeyBindingAction.ArrowRight) !== isRtl ? 1 : -1;
+            const step = action === KeyBindingAction.ArrowRight ? 1 : -1;
             target = items[items.indexOf(document.activeElement as HTMLElement) + step];
         } else if (action === KeyBindingAction.ArrowDown) {
             const menuItems = row.closest('[role="menu"]')?.querySelectorAll<HTMLElement>(MENU_ITEM) ?? [];

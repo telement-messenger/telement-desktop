@@ -601,7 +601,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 **Behavior:**
 
 - The six are the most used emoji from the emoji history, then Telegram's defaults, `👍️` (U+1F44D U+FE0F), `❤️` (U+2764 U+FE0F), `🔥` (U+1F525), `🥰` (U+1F970), `👏` (U+1F44F), `😁` (U+1F601), without duplicates: all in the emoji picker's form, and compared without U+FE0F (TL-DAT-017).
-- The capsule is a pill 8px above the menu, which is at least as wide. Its 32px round buttons are inset 4px from every edge, with 20px emoji. The capsule and menu cast one shadow together.
+- The capsule is a pill 8px above the menu, which is at least as wide. Its 32px round buttons are inset 4px from every edge, with 20px emoji, which grow with the font size up to 24px. The capsule and menu cast one shadow together.
 - The user's own reactions have the accent 300 fill (400 hovered); one they may not remove is dimmed to 50%. The capsule follows reactions made from other sessions while open.
 - Choosing an emoji adds the reaction and records it in the history, or redacts it when it is already the user's and they may redact it. The menu then closes and focus returns to the timeline's composer.
 - The chevron ("React") opens the full reaction picker in the capsule's place, without Element's own quick reactions bar, and hides the menu meanwhile.

@@ -52,20 +52,7 @@ Please see LICENSE files in the repository root for full details.
             display: flex;
             align-items: center;
 
-            &:hover,
-            &:focus-visible {
-                background-color: var(--cpd-color-bg-action-secondary-hovered);
-            }
-
-            &:active {
-                background-color: var(--cpd-color-bg-action-secondary-pressed);
-            }
-
-            /* Inside the highlight, so that the ring keeps clear of the menu's border, as far as the highlight does */
-            &:focus-visible {
-                outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-                outline-offset: calc(-1 * var(--cpd-border-width-2));
-            }
+            @mixin menuRowStates;
 
             /* Compound's disabled look rather than a faded item */
             &.mx_AccessibleButton_disabled {
@@ -78,7 +65,7 @@ Please see LICENSE files in the repository root for full details.
                 }
             }
 
-            /* Compound's 20px radio or checkbox marks the selected option where an icon would be */
+            /* Compound's 20px checkbox, where an icon would be */
             .mx_IconizedContextMenu_selection {
                 flex-shrink: 0;
                 pointer-events: none;
@@ -108,6 +95,10 @@ Please see LICENSE files in the repository root for full details.
                 & + .mx_IconizedContextMenu_label {
                     padding-left: var(--tl-menu-icon-gap);
                 }
+            }
+
+            .mx_IconizedContextMenu_checked {
+                margin-inline-start: var(--tl-menu-icon-gap);
             }
 
             .mx_BetaCard_betaPill {

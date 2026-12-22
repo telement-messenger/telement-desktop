@@ -27,7 +27,7 @@ Please see LICENSE files in the repository root for full details.
 }
 
 /* Telement: the shared menu geometry (TELEMENT.md, "Radius and spacing"): 32px rows with 8px highlights, inset 4px
-   from the menu's edge, their content 16px in, and a radio or icon 10px before the label */
+   from the menu's edge, their content 16px in, and the chosen option's check or an action's icon at the row's end */
 .mx_ContextualMenu_wrapper.mx_GenericDropdownMenu_wrapper {
     .mx_ContextualMenu {
         position: initial;
@@ -69,32 +69,14 @@ Please see LICENSE files in the repository root for full details.
         }
 
         &.mx_GenericDropdownMenu_Option--item {
-            &:hover,
-            &:focus-visible {
-                background-color: var(--cpd-color-bg-action-secondary-hovered);
-            }
-
-            &:active {
-                background-color: var(--cpd-color-bg-action-secondary-pressed);
-            }
-
-            /* Inside the highlight, as in the other menus */
-            &:focus-visible {
-                outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
-                outline-offset: calc(-1 * var(--cpd-border-width-2));
-            }
+            @mixin menuRowStates;
 
             > svg {
                 flex-shrink: 0;
-                width: 20px;
-                height: 20px;
+                width: 16px;
+                height: 16px;
                 color: var(--cpd-color-icon-primary);
             }
-        }
-
-        .mx_GenericDropdownMenu_Option--selection {
-            flex-shrink: 0;
-            pointer-events: none;
         }
     }
 }

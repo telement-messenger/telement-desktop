@@ -22,54 +22,8 @@ import focusRing from "../../res/css/telement/FocusRing.pcss?raw";
 import { toBrowserCss } from "../test/telement/browserCss";
 import { mouseButton, press, settledStyle, tokenColor } from "../test/telement/computedStyle";
 
-/**
- * Legacy dialog buttons in a dialog, outside its footer, which is DialogFooterView's text buttons: Deactivate account's
- * submit input, developer tools' buttons, an interactive auth stage's.
- */
-function buttons(primaryClasses = "mx_Dialog_primary", cancelClasses = ""): string {
-    return `
-        <button id="cancel" class="mx_LegacyDialogButton ${cancelClasses}" type="button">Cancel</button>
-        <button id="primary" class="mx_LegacyDialogButton ${primaryClasses}" type="button">Leave</button>
-    `;
-}
-
-interface ButtonCase {
-    name: string;
-    html: string;
-    id: "cancel" | "primary";
-    /** The background and border color tokens on hover */
-    hover: [string, string];
-    /** The background and border color tokens when pressed */
-    pressed: [string, string];
-}
-
-const OUTLINE_HOVER: [string, string] = ["--cpd-color-bg-subtle-secondary", "--cpd-color-border-interactive-hovered"];
-const OUTLINE_PRESSED: [string, string] = ["--cpd-color-bg-subtle-primary", "--cpd-color-border-interactive-hovered"];
-
-const BUTTON_CASES: ButtonCase[] = [
-    { name: "an outline button", html: buttons(), id: "cancel", hover: OUTLINE_HOVER, pressed: OUTLINE_PRESSED },
-    {
-        name: "a primary button",
-        html: buttons(),
-        id: "primary",
-        hover: ["--cpd-color-bg-action-primary-hovered", "--cpd-color-bg-action-primary-hovered"],
-        pressed: ["--cpd-color-bg-action-primary-pressed", "--cpd-color-bg-action-primary-pressed"],
-    },
-    {
-        name: "a danger primary button",
-        html: buttons("mx_Dialog_primary danger"),
-        id: "primary",
-        hover: ["--cpd-color-bg-critical-hovered", "--cpd-color-bg-critical-hovered"],
-        pressed: ["--cpd-color-red-1100", "--cpd-color-red-1100"],
-    },
-    {
-        name: "a warning button",
-        html: buttons("mx_Dialog_primary danger", "warning"),
-        id: "cancel",
-        hover: ["--cpd-color-bg-critical-subtle", "--cpd-color-border-critical-hovered"],
-        pressed: ["--cpd-color-bg-critical-subtle-hovered", "--cpd-color-border-critical-hovered"],
-    },
-];
+/** A legacy dialog button, such as developer tools' or an interactive auth stage's. */
+const BUTTON = `<button id="button" class="mx_LegacyDialogButton" type="button">Leave</button>`;
 
 /** InteractiveAuthDialog after an error: the message, a line break, then the Dismiss button. */
 const AUTH_ERROR = `
@@ -123,9 +77,9 @@ describe("Legacy dialog button styles", () => {
         document.body.innerHTML = "";
     });
 
-    it.each(["cancel", "primary"])("gives the %s button Compound's md geometry, as wide as its label", (id) => {
-        render(buttons());
-        const button = element(id);
+    it("gives a button Compound's md geometry, as wide as its label", () => {
+        render(BUTTON);
+        const button = element("button");
         const style = getComputedStyle(button);
 
         expect(button.getBoundingClientRect().height).toBe(36);
@@ -144,26 +98,28 @@ describe("Legacy dialog button styles", () => {
         expect(button.getBoundingClientRect().width).toBeCloseTo(label.getBoundingClientRect().width + 2 * (19 + 1), 0);
     });
 
-    it.each(BUTTON_CASES)("colors $name like Compound's Button on hover", async ({ html, id, hover }) => {
-        render(html);
+    it("colors a button like Compound's outline Button on hover and when pressed", async () => {
+        render(BUTTON);
+        const button = element("button");
+        const border = lightColor("--cpd-color-border-interactive-hovered");
 
-        await userEvent.hover(element(id));
+        await userEvent.hover(button);
+        const hovered = settledStyle(button);
+        expect([hovered.backgroundColor, hovered.borderTopColor]).toEqual([
+            lightColor("--cpd-color-bg-subtle-secondary"),
+            border,
+        ]);
 
-        const style = settledStyle(element(id));
-        expect([style.backgroundColor, style.borderTopColor]).toEqual(hover.map(lightColor));
-    });
-
-    it.each(BUTTON_CASES)("colors $name like Compound's Button when pressed", async ({ html, id, pressed }) => {
-        render(html);
-
-        const style = await press(element(id));
-
-        expect([style.backgroundColor, style.borderTopColor]).toEqual(pressed.map(lightColor));
+        const pressed = await press(button);
+        expect([pressed.backgroundColor, pressed.borderTopColor]).toEqual([
+            lightColor("--cpd-color-bg-subtle-primary"),
+            border,
+        ]);
     });
 
     it("shows Compound's pressed color, unfiltered, while the mouse holds a button down", async () => {
-        render(buttons());
-        const button = element("primary");
+        render(BUTTON);
+        const button = element("button");
 
         await mouseButton("mousePressed", button);
         const style = settledStyle(button);
@@ -173,15 +129,15 @@ describe("Legacy dialog button styles", () => {
 
         expect(pressed).toEqual({ active: true, focusVisible: false });
         expect(filter).toBe("none");
-        expect(backgroundColor).toBe(lightColor("--cpd-color-bg-action-primary-pressed"));
+        expect(backgroundColor).toBe(lightColor("--cpd-color-bg-subtle-primary"));
         // Still focused after the click, still without the filter
         expect(button.matches(":focus")).toBe(true);
         expect(getComputedStyle(button).filter).toBe("none");
     });
 
     it("rings a button focused from the keyboard in the app's one focus ring, rather than brightening it", async () => {
-        render(buttons());
-        const button = element("primary");
+        render(BUTTON);
+        const button = element("button");
 
         const style = await press(button);
 
@@ -191,22 +147,13 @@ describe("Legacy dialog button styles", () => {
         expect(style.outlineColor).toBe(lightColor("--cpd-color-border-focused"));
     });
 
-    it("keeps a warning cancel button a red outline, like Compound's destructive secondary Button", () => {
-        render(buttons("mx_Dialog_primary danger", "warning"));
-        const style = getComputedStyle(element("cancel"));
-
-        expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
-        expect(style.borderTopColor).toBe(lightColor("--cpd-color-border-critical-subtle"));
-        expect(style.color).toBe(lightColor("--cpd-color-text-critical-primary"));
-    });
-
     it("leaves a disabled button's colors alone on hover", async () => {
-        render(buttons().replace('type="button">Leave', 'type="button" disabled>Leave'));
-        const before = getComputedStyle(element("primary")).backgroundColor;
+        render(BUTTON.replace(">Leave", " disabled>Leave"));
+        const before = getComputedStyle(element("button")).backgroundColor;
 
-        await userEvent.hover(element("primary"));
+        await userEvent.hover(element("button"));
 
-        expect(settledStyle(element("primary")).backgroundColor).toBe(before);
+        expect(settledStyle(element("button")).backgroundColor).toBe(before);
     });
 
     it("lays the interactive auth Dismiss button out as a 36px Compound md button", () => {
