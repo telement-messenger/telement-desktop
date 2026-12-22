@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 // @vitest-environment happy-dom
 
 import React from "react";
-import { render, screen, within } from "test-utils-rtl";
+import { render, screen, waitFor, within } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MatrixClient, type MatrixEvent, type Room, RoomMember } from "matrix-js-sdk/src/matrix";
@@ -76,10 +76,43 @@ describe("ReplyPreview", () => {
         );
     }
 
-    it("renders nothing when not replying", () => {
-        const { container } = renderPreview(undefined);
+    it("tells screen readers whose message is chosen to reply to, also when the next one has the same sender", () => {
+        const inRoom = (replyToEvent?: MatrixEvent): React.ReactElement => (
+            <MatrixClientContext.Provider value={cli}>
+                <ScopedRoomContextProvider {...getRoomContext(room, {})}>
+                    <ReplyPreview replyToEvent={replyToEvent} />
+                </ScopedRoomContextProvider>
+            </MatrixClientContext.Provider>
+        );
+        const { container, rerender } = render(inRoom());
+        const status = screen.getByRole("status");
+        expect(status).toBeEmptyDOMElement();
+        expect(container.querySelector(".mx_ReplyPreview")).not.toBeInTheDocument();
 
-        expect(container).toBeEmptyDOMElement();
+        rerender(inRoom(mkReplyTarget("Alice")));
+        const first = within(status).getByText("Reply to Alice");
+        const other = mkReplyTarget("Alice", "Another one");
+        vi.spyOn(other, "getId").mockReturnValue("$other");
+        rerender(inRoom(other));
+
+        expect(within(status).getByText("Reply to Alice")).not.toBe(first);
+    });
+
+    it("keeps the title and the cancel button when the message can't be drawn", () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const picture = mkEvent({
+            event: true,
+            type: "m.room.message",
+            user: ALICE,
+            room: room.roomId,
+            content: { msgtype: "m.image", body: "picture.png", url: "mxc://server/picture", info: null },
+        });
+
+        const { container } = renderPreview(picture);
+
+        expect(container.querySelector(".mx_ReplyPreview_title")).toHaveTextContent(`Reply to ${ALICE}`);
+        expect(screen.getByRole("button", { name: "Cancel reply" })).toBeInTheDocument();
+        expect(screen.getByText(/Can't load this message/)).toBeInTheDocument();
     });
 
     it("titles the preview with the sender's name, coloured like the quote's sender", () => {
@@ -110,6 +143,32 @@ describe("ReplyPreview", () => {
 
         expect(screen.getByTestId("reply-tile-body")).toHaveTextContent("Hello there");
         expect(screen.queryByTestId("reply-tile-sender")).not.toBeInTheDocument();
+    });
+
+    it("shows the picture of another message picked to reply to", async () => {
+        const mkPicture = (name: string): MatrixEvent =>
+            mkEvent({
+                event: true,
+                type: "m.room.message",
+                user: ALICE,
+                room: room.roomId,
+                id: `$${name}`,
+                content: { msgtype: "m.image", body: `${name}.png`, url: `mxc://server/${name}` },
+            });
+        const inRoom = (replyToEvent: MatrixEvent): React.ReactElement => (
+            <MatrixClientContext.Provider value={cli}>
+                <ScopedRoomContextProvider {...getRoomContext(room, {})}>
+                    <ReplyPreview replyToEvent={replyToEvent} />
+                </ScopedRoomContextProvider>
+            </MatrixClientContext.Provider>
+        );
+        const { container, rerender } = render(inRoom(mkPicture("first")));
+        const picture = (): string | undefined => container.querySelector("img")?.src;
+        await waitFor(() => expect(picture()).toContain("server/first"));
+
+        rerender(inRoom(mkPicture("second")));
+
+        await waitFor(() => expect(picture()).toContain("server/second"));
     });
 
     it("isolates a right-to-left name from the title around it", () => {

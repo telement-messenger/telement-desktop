@@ -404,7 +404,9 @@ test.describe("Composer", () => {
                 await app.viewRoomByName(firstRoomname);
 
                 // Assert reply mode and reply text
-                await expect(page.getByText("Reply to Janet", { exact: true })).toBeVisible();
+                await expect(
+                    page.locator(".mx_ReplyPreview").getByText("Reply to Janet", { exact: true }),
+                ).toBeVisible();
                 await expect(page.locator("div[contenteditable=true]", { hasText: "my reply" })).toBeVisible();
             });
 

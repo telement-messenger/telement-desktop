@@ -21,6 +21,8 @@ import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 import { ReplyTileViewModel } from "../../../viewmodels/room/timeline/event-tile/ReplyTileViewModel";
 import { useUserStatus } from "../../../hooks/useUserStatus";
 import { getUserNameColorClass } from "../../../utils/FormattingUtils";
+import { getSenderName } from "../../../utils/event/getSenderName";
+import { EventTileErrorBoundary } from "./EventTile";
 
 function cancelQuoting(context: TimelineRenderingType): void {
     dis.dispatch({
@@ -69,10 +71,25 @@ export default class ReplyPreview extends React.Component<IProps> {
     public static contextType = RoomContext;
     declare public context: React.ContextType<typeof RoomContext>;
 
-    public render(): JSX.Element | null {
+    public render(): JSX.Element {
         const { replyToEvent } = this.props;
-        if (!replyToEvent) return null;
+        return (
+            <>
+                {/* Telement: tells screen readers which message Ctrl/Cmd+Up and Down chose. Always here, as they read
+                    only what changes in it, and keyed, as they'd skip a second message of the same sender. */}
+                <span className="mx_ReplyPreview_status" role="status">
+                    {replyToEvent && (
+                        <span key={replyToEvent.getId()}>
+                            {_t("telement|composer|reply_to", { name: getSenderName(replyToEvent) })}
+                        </span>
+                    )}
+                </span>
+                {replyToEvent && this.renderPreview(replyToEvent)}
+            </>
+        );
+    }
 
+    private renderPreview(replyToEvent: MatrixEvent): JSX.Element {
         // As the quote's sender row: a member who shares their name with another is told apart by their Matrix ID.
         const sender = replyToEvent.sender;
         const senderId = replyToEvent.getSender() ?? "";
@@ -101,7 +118,10 @@ export default class ReplyPreview extends React.Component<IProps> {
                             <CloseIcon />
                         </AccessibleButton>
                     </div>
-                    <ReplyTile mxEvent={replyToEvent} permalinkCreator={this.props.permalinkCreator} />
+                    {/* Telement: keyed, as bodies load their picture or recording only once */}
+                    <EventTileErrorBoundary key={replyToEvent.getId()} mxEvent={replyToEvent}>
+                        <ReplyTile mxEvent={replyToEvent} permalinkCreator={this.props.permalinkCreator} />
+                    </EventTileErrorBoundary>
                 </div>
             </div>
         );

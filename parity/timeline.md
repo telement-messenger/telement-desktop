@@ -728,7 +728,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 - A 36px outlined circle (upstream 38px) with a 24px chevron, 24px from the timeline's end and bottom, filled while hovered and a step deeper while pressed.
 - Its count is the chat list's counter, centered on the circle's bottom edge: white on the accent with or without mentions, gray only in a muted room without mentions, never red.
-- After a jump from a reply's quote, a pinned message (banner or card), "View in timeline" or a search result, its label is "Back to where you were". A press returns to where the jump started (the replying message for a quote, else the reading position), highlighted as a jump (TL-TML-023). The next presses go to the previous places, then to the bottom.
+- After a jump from a reply's quote, a pinned message (banner or card), "View in timeline" or a search result, its label is "Back to where you were". A press returns to where the jump started (the replying message for a quote, else the reading position), highlighted as a jump (TL-TML-023). The next presses go to the previous places, then to the bottom, where the focus goes to the composer.
 - It keeps the last 10 places. A jump whose start is its target or the last recorded place adds nothing, and a jump from the bottom of the timeline records no reading position. Scrolling to the bottom or pressing Escape clears them.
 
 **Data and interop:** None. String `telement|timeline|jump_back`.

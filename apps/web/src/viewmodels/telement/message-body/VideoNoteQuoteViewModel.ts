@@ -15,7 +15,7 @@ import {
 
 import { _t } from "../../../languageHandler";
 import { mediaFromContent } from "../../../customisations/Media";
-import { type MediaEventHelper } from "../../../utils/MediaEventHelper";
+import { MediaEventHelper } from "../../../utils/MediaEventHelper";
 
 /** Props for {@link VideoNoteQuoteViewModel}. */
 export interface VideoNoteQuoteViewModelProps {
@@ -37,7 +37,7 @@ export interface VideoNoteQuoteViewModelProps {
  * View model of the body of a reply quote of a round video note (MSC4546): "Video message" beside the note's still.
  *
  * The still is the note's thumbnail, decrypted in encrypted rooms; a plain circle stands in while it decrypts, while
- * media is hidden, when the note has none, or when it can't be decrypted.
+ * media is hidden, when the note has none or no file, or when it can't be decrypted.
  */
 export class VideoNoteQuoteViewModel
     extends BaseViewModel<VideoNoteQuoteViewSnapshot, VideoNoteQuoteViewModelProps>
@@ -57,7 +57,7 @@ export class VideoNoteQuoteViewModel
         props: VideoNoteQuoteViewModelProps,
         decryptedThumbnailUrl: string | null,
     ): string | undefined {
-        if (!props.mediaVisible) return undefined;
+        if (!props.mediaVisible || !MediaEventHelper.isEligible(props.mxEvent)) return undefined;
         const media = mediaFromContent(props.mxEvent.getContent());
         if (media.isEncrypted) return decryptedThumbnailUrl ?? undefined;
         return media.thumbnailHttp ?? undefined;

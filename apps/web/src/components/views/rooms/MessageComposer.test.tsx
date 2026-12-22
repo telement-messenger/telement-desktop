@@ -290,7 +290,7 @@ describe("MessageComposer", () => {
                 act(() => dis.dispatch({ action: SWITCH_RECORD_MODE, context: TimelineRenderingType.Room }, true));
 
                 expect(await screen.findByRole("button", { name: "Video message" })).toBeInTheDocument();
-                expect(screen.getByRole("status")).toHaveTextContent("Switched to video messages");
+                expect(screen.getByText("Switched to video messages")).toHaveAttribute("role", "status");
                 expect(SettingsStore.getValue("VideoNotes.recordVideo")).toBe(true);
             });
 
@@ -358,9 +358,8 @@ describe("MessageComposer", () => {
                 addTextToComposer(container, "😂");
 
                 const suggestions = await screen.findByRole("listbox", { name: "Suggested stickers" });
-                expect(suggestions.closest(".mx_StickerSuggestions")!.nextElementSibling).toBe(
-                    document.querySelector(".mx_ReplyPreview"),
-                );
+                expect(suggestions.closest(".mx_StickerSuggestions")).toBeInTheDocument();
+                expect(document.querySelector(".mx_StickerSuggestions ~ .mx_ReplyPreview")).toBeInTheDocument();
             });
 
             it("sends the sticker picked with the arrow keys on Enter, as a reply, and clears the emoji", async () => {

@@ -92,6 +92,7 @@ Everything below a chat's timeline: the composer's layout and text field, the re
     - Media show a 44px-high thumbnail (a video without its length), and a location or live location a 66 × 44px one without map controls or live status.
     - A video message shows a 30px round still and "Video message", or a plain disc while there is no still (TL-MED-019).
     - A voice message that is playing keeps playing in the quote, with the message's player (TL-MED-021).
+    - A message that can't be drawn shows the timeline's error there; the title and the × stay.
 - A 2px quote line in the sender's color runs along title and excerpt, 12px from the title and in line with the paperclip's glyph (13px from the bar's start). Forced colors keep it. In right-to-left text it is on the right and the cancel button on the left.
 - Cancel: a 20px × in a round 28px target at the title row's end, labeled "Cancel reply"; gray, primary with the gray fill on hover and focus. Escape in the composer cancels the reply too (TL-CMP-018).
 - The bar is at most half the window's height, then scrolls.

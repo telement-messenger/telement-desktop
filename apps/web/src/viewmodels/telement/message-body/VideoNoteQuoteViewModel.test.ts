@@ -89,6 +89,17 @@ describe("VideoNoteQuoteViewModel", () => {
         expect(createVm().getSnapshot().thumbnailSrc).toBeUndefined();
     });
 
+    it("draws a plain circle for a note without a file, which has no media to read", () => {
+        vi.mocked(mediaFromContent).mockImplementation(() => {
+            throw new Error("Invalid file provided");
+        });
+
+        expect(createVm({ mxEvent: createEvent({ url: undefined }) }).getSnapshot()).toEqual({
+            label: "Video message",
+            thumbnailSrc: undefined,
+        });
+    });
+
     it("decrypts the still of a note in an encrypted room", async () => {
         const decryptThumbnail = vi.fn().mockResolvedValue("blob:still");
         const vm = createVm({ mxEvent: createEncryptedEvent(), mediaEventHelper: createHelper(decryptThumbnail) });

@@ -23,7 +23,8 @@ const clickButtonReply = async (tile: Locator) => {
         await tile.click({ button: "right" });
         await tile.page().getByRole("menuitem", { name: "Reply", exact: true }).click();
     }).toPass();
-    await expect(tile.page().getByText("Reply to Hanako", { exact: true })).toBeVisible();
+    const preview = tile.page().locator(".mx_ReplyPreview");
+    await expect(preview.getByText("Reply to Hanako", { exact: true })).toBeVisible();
 };
 
 test.describe("Audio player", { tag: ["@no-firefox", "@no-webkit"] }, () => {
