@@ -634,6 +634,21 @@ describe("EventTile", () => {
                 expect(removeFromQueue).toHaveBeenCalledWith(client, ownEvent);
             });
 
+            it("opens no message menu from a right click inside the failed mark's menu", async () => {
+                const ownEvent = ownMessage();
+                ownEvent.setStatus(EventStatus.NOT_SENT);
+                getComponent({
+                    mxEvent: ownEvent,
+                    layout: Layout.Bubble,
+                    eventSendStatus: EventStatus.NOT_SENT,
+                });
+                await userEvent.click(screen.getByRole("button", { name: "Failed to send" }));
+
+                fireEvent.contextMenu(await screen.findByRole("menuitem", { name: "Resend" }));
+
+                expect(screen.queryByTestId("mx_MessageContextMenu")).toBeNull();
+            });
+
             it("shows neither checks nor receipts on other people's messages", () => {
                 const { queryByRole } = getComponent({
                     layout: Layout.Bubble,
@@ -941,16 +956,34 @@ describe("EventTile", () => {
             expect(container.querySelector(".mx_MessageActionBar")).toBeNull();
         });
 
-        it("opens the reaction picker from the action bar in a menu rounded like the picker", async () => {
+        /** Focuses the tile as the Tab key does, which shows its action bar. */
+        function focusByKeyboard(container: HTMLElement): void {
             const matches = HTMLElement.prototype.matches;
             vi.spyOn(HTMLElement.prototype, "matches").mockImplementation(function (this: HTMLElement, selector) {
                 if (selector === ":focus-visible") return true;
                 return matches.call(this, selector);
             });
-            const { container } = getComponent({}, TimelineRenderingType.Room, { canReact: true });
             act(() => {
                 getTile(container).focus();
             });
+        }
+
+        it("lists who has read your own message in the options menu too, which is the keyboard's", async () => {
+            const { container } = getComponent({
+                mxEvent: makeOwnMessage({ ts: 1234 }),
+                layout: Layout.Bubble,
+                seenBy: [{ userId: "@bob:example.org", roomMember: null, ts: 1 }],
+            });
+            focusByKeyboard(container);
+
+            await userEvent.click(screen.getByRole("button", { name: "Options" }));
+
+            expect(await screen.findByRole("menuitem", { name: "Seen by 1 person" })).toBeInTheDocument();
+        });
+
+        it("opens the reaction picker from the action bar in a menu rounded like the picker", async () => {
+            const { container } = getComponent({}, TimelineRenderingType.Room, { canReact: true });
+            focusByKeyboard(container);
 
             await userEvent.click(screen.getByRole("button", { name: "React" }));
 

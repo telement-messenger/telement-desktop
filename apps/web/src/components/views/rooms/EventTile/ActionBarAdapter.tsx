@@ -18,6 +18,7 @@ import { CardContext } from "../../right_panel/context";
 import { type RoomPermalinkCreator } from "../../../../utils/permalinks/Permalinks";
 import { type EventTileViewModel } from "../../../../viewmodels/room/timeline/event-tile/EventTileViewModel";
 import { type GetRelationsForEvent } from "../../../../viewmodels/room/timeline/event-tile/reactions/EventTileReactionState";
+import { type IReadReceiptProps } from "../EventTile";
 
 /**
  * Operations exposed by the event tile for action bar interactions.
@@ -61,6 +62,8 @@ interface ActionBarAdapterProps {
     toggleThreadExpanded: () => void;
     /** Looks up relation data for the current event. */
     getRelationsForEvent?: GetRelationsForEvent;
+    /** Telement: who has read the message, which the options menu lists. */
+    seenBy?: IReadReceiptProps[];
 }
 
 /**
@@ -77,6 +80,7 @@ export function ActionBarAdapter({
     isQuoteExpanded,
     toggleThreadExpanded,
     getRelationsForEvent,
+    seenBy,
 }: Readonly<ActionBarAdapterProps>): JSX.Element {
     const roomContext = useContext(RoomContext);
     const { isCard } = useContext(CardContext);
@@ -171,6 +175,7 @@ export function ActionBarAdapter({
                     collapseReplyChain={collapseReplyChain}
                     onFinished={closeOptionsMenu}
                     getRelationsForEvent={getRelationsForEvent}
+                    seenBy={seenBy}
                 />
             ) : null}
             {reactionsMenuAnchorRect ? (

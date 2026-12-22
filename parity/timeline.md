@@ -240,7 +240,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **Behavior:**
 
-- Shown when the message's status is `read` (TL-TML-007), as the menu's first group under the quick reactions.
+- Shown when the message's status is `read` (TL-TML-007), as the menu's first group under the quick reactions, and first in the menu the keyboard toolbar's Options button opens.
 - The item reads "Seen by 1 person" or "Seen by N people", with the double check icon, and ends with a pile of the 3 latest readers' 20px avatars, 8px after the label, on the menu's 16px content edge.
 - Hovering it, clicking it, Right arrow, Enter or Space open a submenu on whichever side has room. Left arrow, Escape or pointing at another item close it. The item keeps its hover fill meanwhile.
 - The submenu lists every reader, counted as in TL-TML-007, most recent first, in 32px rows: 20px avatar, name and, at the row's end, when they read it, in Element's date format with the 12 or 24-hour setting. It is at most 320px wide and `min(420px, 60vh)` tall.

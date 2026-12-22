@@ -408,6 +408,11 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
         });
     }
 
+    /** Telement: who has read the message, for its menus, which list them as bubbles show no receipts. */
+    private get menuSeenBy(): IReadReceiptProps[] | undefined {
+        return this.messageStatus === "read" ? this.props.seenBy : undefined;
+    }
+
     public componentDidMount(): void {
         this.suppressReadReceiptAnimation = false;
         this.e2eViewModelSubscription = this.e2eViewModel.subscribe(() => {
@@ -765,8 +770,9 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
     };
 
     private showContextMenu(ev: React.MouseEvent, permalink?: string): void {
-        // A control inside the message, such as the add-reaction button, has already opened its own menu.
-        if (ev.defaultPrevented) return;
+        // A control inside the message, such as the add-reaction button, has already opened its own menu, and events
+        // from the open menu of the failed mark, drawn elsewhere, bubble here too.
+        if (ev.defaultPrevented || !ev.currentTarget.contains(ev.target as Node)) return;
 
         // Right clicks anywhere on the message open its menu, which offers to copy the picture or link under the
         // pointer. Text fields keep the browser's own menu.
@@ -995,7 +1001,7 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
                 link={this.state.interaction.contextMenu.link}
                 loadImage={imageSrc ? (): Promise<Blob> => this.loadContextMenuImage(imageSrc) : undefined}
                 getRelationsForEvent={this.props.getRelationsForEvent}
-                seenBy={this.messageStatus === "read" ? this.props.seenBy : undefined}
+                seenBy={this.menuSeenBy}
             />
         );
     }
@@ -1063,6 +1069,7 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
                     isQuoteExpanded={isQuoteExpanded}
                     toggleThreadExpanded={() => this.setQuoteExpanded(!isQuoteExpanded)}
                     getRelationsForEvent={this.props.getRelationsForEvent}
+                    seenBy={this.menuSeenBy}
                 />
             ) : undefined;
 
@@ -1276,7 +1283,7 @@ interface EventTileErrorBoundaryState {
     error?: Error;
 }
 
-class EventTileErrorBoundary extends React.Component<EventTileErrorBoundaryProps, EventTileErrorBoundaryState> {
+export class EventTileErrorBoundary extends React.Component<EventTileErrorBoundaryProps, EventTileErrorBoundaryState> {
     public constructor(props: EventTileErrorBoundaryProps) {
         super(props);
         this.state = {};
