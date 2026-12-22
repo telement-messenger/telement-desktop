@@ -518,11 +518,11 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 - Offered only where compression exists (Telement Desktop's media helper, not a browser) and only for a GIF or a still JPEG, PNG, WebP, BMP or TIFF. Animated PNG and WebP, video and other files don't have it.
 - It sits at the start of the dialog's footer, before the buttons. The device remembers the last choice.
 - While ticked, the file is compressed once, as soon as the dialog shows it, and its size line then reads "4.82 MB → 412 KB". If the copy isn't smaller, the original goes and only its size shows. Unticking shows the original's size and keeps the copy for ticking again.
-- Upload sends the copy without compressing it again or, unticked, the original as it is.
+- Upload sends the copy without compressing it again or, unticked, the original as it is. When the copy isn't ready yet, the dialog closes and the room's (or thread's) upload bar says "Compressing…" until it is, with a × that cancels the upload.
 - Picked, pasted and dropped files all go through this dialog, one at a time. Files after "Upload all" skip it and follow the setting (TL-MED-011), and so do GIFs from the GIFs tab (TL-STK-019).
 - "Upload all" is a footer text button.
 
-**Data and interop:** The uploaded file is a smaller JPEG or PNG, renamed for its type (`Screenshot.png` to `Screenshot.jpg`), or a re-encoded GIF, sent as an ordinary image. Strings `telement|upload|compress_images`, `telement|upload|compressed_size` ("%(original)s → %(compressed)s").
+**Data and interop:** The uploaded file is a smaller JPEG or PNG, renamed for its type (`Screenshot.png` to `Screenshot.jpg`), or a re-encoded GIF, sent as an ordinary image. Strings `telement|upload|compress_images`, `telement|upload|compressed_size` ("%(original)s → %(compressed)s"), `telement|upload|compressing`.
 
 **Settings:** `Media.compress` (device, default `true`; set from the dialog only).
 

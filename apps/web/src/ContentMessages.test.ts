@@ -36,7 +36,7 @@ import SettingsStore from "./settings/SettingsStore";
 import { SettingLevel } from "./settings/SettingLevel";
 import { stripFileMetadata } from "./utils/media/stripFileMetadata";
 import { MetadataStripError } from "./utils/media/MetadataStripError";
-import { compressForSending } from "./telement/media/compressForSending";
+import { canCompress, compressForSending } from "./telement/media/compressForSending";
 
 vi.mock("matrix-encrypt-attachment", () => ({ default: { encryptAttachment: vi.fn().mockResolvedValue({}) } }));
 
@@ -53,6 +53,7 @@ vi.mock("./utils/local-room", () => ({
 }));
 
 vi.mock("./telement/media/compressForSending", () => ({
+    canCompress: vi.fn(async () => false),
     compressForSending: vi.fn(async (file: File) => file),
 }));
 
@@ -391,6 +392,28 @@ describe("ContentMessages", () => {
             dispatch.mockRestore();
         });
 
+        it("gives a file its own upload in a chat created while it was prepared", async () => {
+            vi.mocked(client.uploadContent).mockResolvedValue({ content_uri: "mxc://server/file" });
+            const prepared = contentMessages.prepareUpload("local+chat", "GIF", "Preparing GIF…", undefined);
+            const file = new File([new Uint8Array(64)], "GIF", { type: "image/gif" });
+
+            const sending = contentMessages.sendContentToRoom(
+                file,
+                roomId,
+                undefined,
+                client,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                prepared,
+            );
+            expect(contentMessages.getCurrentUploads().map((upload) => upload.roomId)).toEqual([roomId]);
+            await sending;
+
+            expect(client.sendMessage).toHaveBeenCalledWith(roomId, null, expect.objectContaining({ body: "GIF" }));
+        });
+
         it("ends a prepared upload whose file won't be sent", () => {
             const dispatch = vi.spyOn(dis, "dispatch");
             const prepared = contentMessages.prepareUpload(roomId, "GIF", "Preparing GIF…", undefined);
@@ -680,6 +703,7 @@ describe("sendContentListToRoom", () => {
     afterEach(async () => {
         vi.restoreAllMocks();
         vi.mocked(compressForSending).mockReset();
+        vi.mocked(canCompress).mockReset();
         await SettingsStore.setValue("feature_strip_upload_metadata", null, SettingLevel.DEVICE, null);
     });
 
@@ -725,6 +749,76 @@ describe("sendContentListToRoom", () => {
 
         expect(compressForSending).toHaveBeenCalledWith(screenshot);
         expect(vi.mocked(contentMessages.sendContentToRoom).mock.calls.map(([file]) => file)).toEqual([smaller, notes]);
+    });
+
+    describe("while a picture is compressed", () => {
+        const screenshot = new File([new Uint8Array(5000)], "Screenshot.png", { type: "image/png" });
+        const smaller = new File([new Uint8Array(300)], "Screenshot.jpg", { type: "image/jpeg" });
+        let compressed: PromiseWithResolvers<File>;
+
+        beforeEach(async () => {
+            compressed = Promise.withResolvers();
+            vi.mocked(canCompress).mockImplementation(async (file) => file === screenshot);
+            vi.mocked(contentMessages.sendContentToRoom).mockRestore();
+            vi.mocked(client.uploadContent).mockResolvedValue({ content_uri: "mxc://server/file" });
+        });
+
+        afterEach(async () => {
+            await SettingsStore.setValue("Media.compress", null, SettingLevel.DEVICE, null);
+        });
+
+        it.each([
+            ["the dialog compresses", (): void => answerDialogs([true, false, undefined, compressed.promise])],
+            [
+                "Upload all compresses",
+                (): void => {
+                    vi.mocked(compressForSending).mockReturnValue(compressed.promise);
+                    answerDialogs([true, true, undefined]);
+                },
+            ],
+        ])("shows Compressing… in the upload bar for one that %s, then its upload", async (_case, answer) => {
+            answer();
+            await contentMessages.sendContentListToRoom([screenshot], roomId, undefined, undefined, client);
+
+            const [upload] = contentMessages.getCurrentUploads();
+            expect(upload).toMatchObject({ roomId, fileName: "Screenshot.png", preparingLabel: "Compressing…" });
+            compressed.resolve(smaller);
+
+            await vi.waitFor(() =>
+                expect(client.sendMessage).toHaveBeenCalledWith(
+                    roomId,
+                    null,
+                    expect.objectContaining({ body: "Screenshot.jpg" }),
+                ),
+            );
+            expect(upload.preparingLabel).toBeUndefined();
+            expect(contentMessages.getCurrentUploads()).toEqual([]);
+        });
+
+        it("doesn't send one cancelled in the upload bar", async () => {
+            answerDialogs([true, false, undefined, compressed.promise]);
+            await contentMessages.sendContentListToRoom([screenshot], roomId, undefined, undefined, client);
+
+            contentMessages.cancelUpload(contentMessages.getCurrentUploads()[0]);
+            compressed.resolve(smaller);
+            await flushPromises();
+
+            expect(contentMessages.getCurrentUploads()).toEqual([]);
+            expect(client.uploadContent).not.toHaveBeenCalled();
+            expect(client.sendMessage).not.toHaveBeenCalled();
+        });
+
+        it("shows only what is compressed as such", async () => {
+            const prepareUpload = vi.spyOn(contentMessages, "prepareUpload");
+            const notes = new File(["notes"], "notes.txt", { type: "text/plain" });
+            answerDialogs([true, false, undefined], [true, false, undefined, Promise.resolve(screenshot)]);
+
+            await contentMessages.sendContentListToRoom([notes], roomId, undefined, undefined, client);
+            await SettingsStore.setValue("Media.compress", null, SettingLevel.DEVICE, false);
+            await contentMessages.sendContentListToRoom([screenshot], roomId, undefined, undefined, client);
+
+            expect(prepareUpload).not.toHaveBeenCalled();
+        });
     });
 
     it("sends the file the upload dialog prepared with Compress images, without compressing it again", async () => {

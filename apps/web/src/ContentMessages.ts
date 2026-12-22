@@ -57,7 +57,7 @@ import { blobIsAnimated, blobIsHiDpiPng } from "./utils/Image.ts";
 import { cacheUploadedMedia } from "./utils/UploadedMediaCache";
 import { stripFileMetadata } from "./utils/media/stripFileMetadata";
 import { MetadataStripError } from "./utils/media/MetadataStripError";
-import { compressForSending } from "./telement/media/compressForSending";
+import { canCompress, compressForSending } from "./telement/media/compressForSending";
 
 export class UploadCanceledError extends Error {}
 export class UploadFailedError extends Error {
@@ -492,6 +492,11 @@ export default class ContentMessages {
 
             // Telement: compress pictures and GIFs, as Telegram does, unless the dialog already chose the file
             sending ??= compressForSending(file);
+            // Telement: the upload bar shows the file, with its cancel button, while it is compressed
+            const compressing =
+                SettingsStore.getValue("Media.compress") && (await canCompress(file))
+                    ? this.prepareUpload(roomId, file.name, _t("telement|upload|compressing"), relation)
+                    : undefined;
             promBefore = doMaybeLocalRoomAction(
                 roomId,
                 async (actualRoomId) =>
@@ -503,6 +508,8 @@ export default class ContentMessages {
                         replyToEvent ?? undefined,
                         loopPromiseBefore,
                         stripThisFile,
+                        undefined,
+                        compressing,
                     ),
                 matrixClient,
             );
@@ -543,8 +550,8 @@ export default class ContentMessages {
 
     /**
      * Telement: shows an upload in the room's upload bar before its file is ready, such as a GIF that is still being
-     * downloaded, with `label` in place of the upload's progress. The bar's cancel button aborts the upload's
-     * signal. Pass it to {@link sendContentToRoom} once the file is ready, or end it with
+     * downloaded or a picture being compressed, with `label` in place of the upload's progress. The bar's cancel button
+     * aborts the upload's signal. Pass it to {@link sendContentToRoom} once the file is ready, or end it with
      * {@link discardPreparedUpload}.
      */
     public prepareUpload(
@@ -574,7 +581,8 @@ export default class ContentMessages {
      * @param stripMetadata - whether to remove metadata such as location from images and audio first.
      *     If it cannot be removed then the file is not sent. Defaults to whether the labs feature is enabled.
      * @param extraInfo - Telement: added to the info read from the file, such as a GIF's stable is_animated.
-     * @param preparedUpload - Telement: the upload from {@link prepareUpload} that showed while the file was made.
+     * @param preparedUpload - Telement: the upload from {@link prepareUpload} that showed while the file was made. The
+     *     file isn't sent if it was cancelled, and a chat created meanwhile gets an upload of its own.
      * @returns Telement: the content sent, so a GIF can be sent again from the user's GIFs without another upload,
      *     or undefined when the upload failed or was cancelled.
      */
@@ -589,6 +597,12 @@ export default class ContentMessages {
         extraInfo?: Partial<MediaEventInfo>,
         preparedUpload?: RoomUpload,
     ): Promise<MediaEventContent | undefined> {
+        if (preparedUpload && (preparedUpload.cancelled || preparedUpload.roomId !== roomId)) {
+            this.discardPreparedUpload(preparedUpload);
+            if (preparedUpload.cancelled) return undefined;
+            preparedUpload = undefined;
+        }
+
         const fileName = file.name || _t("common|attachment");
         const content: Omit<MediaEventContent, "info"> & { info: Partial<MediaEventInfo> } = {
             body: fileName,

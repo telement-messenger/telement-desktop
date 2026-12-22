@@ -345,7 +345,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
     - Opaque (no alpha channel, or one that is opaque everywhere): a progressive JPEG at quality 85 with optimized Huffman tables and the profile embedded.
     - Transparent: a PNG with the best compression and adaptive filtering, with the profile where it can be embedded.
 - The copy is sent only when it is strictly smaller. It is renamed for its type when the name had an extension (`Screenshot.png` becomes `Screenshot.jpg`; `image/jpeg` → `jpg`, `image/png` → `png`, `image/gif` → `gif`) and keeps the file's modification time.
-- Files over 200 MiB and empty files aren't compressed; compressing gives up after 60 seconds (120 for GIFs); any failure sends the original. A file enters the upload bar only once it is compressed, so it can't be cancelled before (a GIF from the GIFs tab can, TL-STK-019).
+- Files over 200 MiB and empty files aren't compressed; compressing gives up after 60 seconds (120 for GIFs); any failure sends the original. A file still being compressed after Upload is in the upload bar as "Compressing…", with no size or progress, and its × cancels it.
 - The size, thumbnail and blurhash come from the file that is sent. Element's labs option `feature_strip_upload_metadata` (`Remove location and other metadata from uploads`, with a per-file choice in the upload dialog) still applies.
 
 **Data and interop:** An ordinary upstream `m.image`. The file name in `body` gets the new extension (Element's uploads set no `filename`), and `info.mimetype` (`image/jpeg` or `image/png`), `info.size`, `info.w` and `info.h` are the copy's. The rules are shared by every app; the bytes needn't match.

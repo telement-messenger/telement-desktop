@@ -101,11 +101,7 @@ function uploadGif(
     replyTo: MatrixEvent | undefined,
     { upload, file }: PreparedGif,
 ): Promise<MediaEventContent | undefined> {
-    const contentMessages = ContentMessages.sharedInstance();
-    // A chat created meanwhile has its own upload bar
-    const prepared = roomId === upload.roomId ? upload : undefined;
-    if (!prepared) contentMessages.discardPreparedUpload(upload);
-    return contentMessages.sendContentToRoom(
+    return ContentMessages.sharedInstance().sendContentToRoom(
         file,
         roomId,
         relation,
@@ -114,7 +110,7 @@ function uploadGif(
         undefined,
         undefined,
         GIF_INFO,
-        prepared,
+        upload,
     );
 }
 

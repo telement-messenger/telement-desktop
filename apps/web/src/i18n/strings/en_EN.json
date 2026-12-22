@@ -3427,7 +3427,8 @@
         },
         "upload": {
             "compress_images": "Compress images",
-            "compressed_size": "%(original)s → %(compressed)s"
+            "compressed_size": "%(original)s → %(compressed)s",
+            "compressing": "Compressing…"
         },
         "video_note": {
             "access_denied_browser": "%(brand)s needs your camera and microphone to record video messages. Allow this site to use them in your browser's site settings, then try again.",
