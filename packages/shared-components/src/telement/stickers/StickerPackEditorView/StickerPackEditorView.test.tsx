@@ -7,8 +7,8 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import userEvent from "@testing-library/user-event";
-import { render, screen, within } from "@test-utils";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@test-utils";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 // The layout assertions need the real spacing tokens, Compound's pill radius and Telement's radius tokens
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
@@ -25,7 +25,7 @@ import { ballVideoSticker, emojiImage, emojiStickers, MOOD_STICKERS } from "../s
 import { TestViewModel } from "../../../test/utils/TestViewModel";
 import { drag } from "../../../test/utils/drag";
 import { installCompoundWebLayer } from "../../../test/utils/compoundWebLayer";
-import { textBox, tokenColor } from "../../../test/utils/styles";
+import { contrast, textBox, tokenColor } from "../../../test/utils/styles";
 
 const IDS = MOOD_STICKERS.map((sticker) => sticker.id);
 
@@ -38,7 +38,10 @@ const SNAPSHOT: StickerPackEditorViewSnapshot = {
     maxEmoji: 20,
     recentEmoji: [],
     canAdd: true,
-    note: { text: "7 of 120 stickers. Drop images or animations here, or drag a sticker to move it.", kind: "default" },
+    note: {
+        text: "7 of 120 stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys.",
+        kind: "default",
+    },
     canDelete: true,
     canSave: true,
     busy: false,
@@ -279,6 +282,91 @@ describe("StickerPackEditorView", () => {
         expect(tile("😂")).toHaveFocus();
     });
 
+    it("moves a sticker left or right from its right-click menu, whose order the arrow keys then follow", async () => {
+        const { vm } = renderEditor({ selectedId: IDS[1] });
+        vm.selectSticker.mockImplementation((selectedId) => vm.update({ selectedId }));
+        vm.moveSticker.mockImplementation(() =>
+            vm.update({ stickers: [MOOD_STICKERS[1], MOOD_STICKERS[0], ...MOOD_STICKERS.slice(2)] }),
+        );
+        expect(tile("😀")).toHaveAttribute("aria-keyshortcuts", expect.stringContaining("Alt+ArrowRight"));
+
+        await userEvent.pointer({ keys: "[MouseRight]", target: tile("😀") });
+        const menu = await screen.findByRole("menu", { name: "Sticker options" });
+        // It takes the place of the emoji popover
+        expect(screen.queryByRole("dialog", { name: "The sticker's emoji" })).toBeNull();
+        expect(within(menu).getByRole("menuitem", { name: "Move left" })).toBeDisabled();
+        await userEvent.click(within(menu).getByRole("menuitem", { name: "Move right" }));
+
+        expect(vm.moveSticker).toHaveBeenCalledWith(IDS[0], 1);
+        await waitFor(() => expect(tile("😀")).toHaveFocus());
+        await userEvent.keyboard("{ArrowRight}");
+        expect(tile("🤣")).toHaveFocus();
+    });
+
+    it("keeps the note and the footer at the dialog's bottom, and a tile the keys reach or move clear of them", async () => {
+        const stickers = Array.from({ length: 8 }, (_, batch) =>
+            MOOD_STICKERS.map((sticker) => ({
+                ...sticker,
+                id: `${batch}-${sticker.id}`,
+                label: `${sticker.label} ${batch}`,
+            })),
+        ).flat();
+        const vm = new TestEditorViewModel({ ...SNAPSHOT, stickers });
+        vm.moveSticker.mockImplementation((id, index) => {
+            const moved = vm.getSnapshot().stickers.filter((sticker) => sticker.id !== id);
+            moved.splice(
+                index,
+                0,
+                stickers.find((sticker) => sticker.id === id)!,
+            );
+            vm.update({ stickers: moved });
+        });
+        render(
+            // The app's dialog, which scrolls as a whole inside its padding
+            <div
+                data-testid="dialog"
+                style={{
+                    boxSizing: "border-box",
+                    width: 640,
+                    height: 480,
+                    padding: "16px 24px 24px",
+                    overflowY: "auto",
+                }}
+            >
+                <StickerPackEditorView vm={vm} />
+            </div>,
+        );
+        const dialog = screen.getByTestId("dialog");
+        const note = screen.getByText(/^7 of 120 stickers/);
+        const done = screen.getByRole("button", { name: "Done" });
+        const bottomEdge = dialog.getBoundingClientRect().bottom;
+        const fromBottom = (): number[] => [note, done].map((part) => bottomEdge - part.getBoundingClientRect().bottom);
+
+        const atTop = fromBottom();
+        // The label's line on the 24px edge, its button reaching 12px further
+        expect(atTop[1]).toBe(12);
+        const covered = document.elementFromPoint(dialog.getBoundingClientRect().left + 100, bottomEdge - 4)!;
+        expect(covered.closest("li")).toBeNull();
+
+        const clearOfNote = (label: string): void => {
+            expect(tile(label)).toHaveFocus();
+            expect(tile(label).getBoundingClientRect().bottom).toBeLessThan(note.getBoundingClientRect().top);
+        };
+        tile("😀 0").focus();
+        await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+        clearOfNote("😴 2");
+        await userEvent.keyboard("{Alt>}{ArrowDown}{ArrowDown}{/Alt}");
+        await waitFor(() => clearOfNote("😴 2"));
+
+        dialog.scrollTop = dialog.scrollHeight;
+        // Within the pixel the scroll position is rounded by
+        for (const [index, distance] of fromBottom().entries())
+            expect(Math.abs(distance - atTop[index])).toBeLessThan(1);
+        expect(note.getBoundingClientRect().top - tile("😴 7").getBoundingClientRect().bottom).toBeGreaterThanOrEqual(
+            16,
+        );
+    });
+
     it("moves the focus past a sticker that failed, whose Remove takes it", async () => {
         const failed: StickerPackEditorSticker = {
             id: "new-0",
@@ -358,6 +446,25 @@ describe("StickerPackEditorView", () => {
         await userEvent.keyboard("{Escape}");
         expect(vm.selectSticker).toHaveBeenLastCalledWith(undefined);
     });
+
+    it.each(["cpd-theme-light", "cpd-theme-dark", "cpd-theme-light-hc", "cpd-theme-dark-hc"])(
+        "keeps the popover's search placeholder and count at 4.5:1, and its red trash icon at 3:1, in %s",
+        async (theme) => {
+            document.body.classList.add(theme);
+            onTestFinished(() => document.body.classList.remove(theme));
+            renderEditor({ selectedId: IDS[0] });
+            const popover = await screen.findByRole("dialog", { name: "The sticker's emoji" });
+            const field = (await within(popover).findByRole("textbox")).parentElement!;
+            const trash = within(popover).getByRole("button", { name: "Delete sticker" });
+            const ratio = (element: Element, surface: Element): number =>
+                contrast(getComputedStyle(element).color, getComputedStyle(surface).backgroundColor);
+
+            expect(ratio(field, field)).toBeGreaterThanOrEqual(4.5);
+            expect(ratio(within(popover).getByText("1 of 20 emoji"), popover)).toBeGreaterThanOrEqual(4.5);
+            expect(ratio(trash, trash)).toBeGreaterThanOrEqual(3);
+            expect(getComputedStyle(trash).color).toBe(tokenColor("--tl-color-critical-floating"));
+        },
+    );
 
     it("adds an emoji picked in the popover, and removes one the sticker has", async () => {
         const { vm } = renderEditor({ selectedId: IDS[0] });

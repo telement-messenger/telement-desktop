@@ -3369,7 +3369,7 @@
             "pack_unshared": "%(name)s is no longer shared.",
             "pack_updated": "%(name)s has been updated.",
             "packs": "Sticker packs",
-            "packs_description": "Drag a pack to change its place in the Stickers tab.",
+            "packs_description": "Drag a pack to change its place in the Stickers tab, or use Alt and the arrow keys.",
             "recent": "Recent",
             "recent_clear_failed": "Couldn't clear your recent stickers",
             "recent_cleared": "Recent stickers cleared",

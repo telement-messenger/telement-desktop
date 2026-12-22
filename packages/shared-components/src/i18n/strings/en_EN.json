@@ -311,6 +311,10 @@
         "profile_header": {
             "edit_name": "Edit name"
         },
+        "reorder": {
+            "move_down": "Move down",
+            "move_up": "Move up"
+        },
         "room_list": {
             "a11y": {
                 "draft": "Draft",

@@ -6,7 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type ReactNode } from "react";
-import { fn } from "storybook/test";
+import { fn, userEvent } from "storybook/test";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
@@ -35,7 +35,7 @@ const pack = (id: string, name: string, emoji: string, description: string, own 
 const PACKS: StickerPackListItem[] = [
     pack("moods", "Daily moods", "😊", "24 stickers"),
     pack("critters", "Critters", "🐱", "18 stickers"),
-    pack("reactions", "Reactions", "👍", "16 stickers"),
+    pack("reactions", "Reactions", "👍", "16 stickers · Shared"),
     pack("party", "Party time", "🎉", "10 stickers · From Ana", false),
 ];
 
@@ -87,10 +87,28 @@ type Story = StoryObj<typeof meta>;
 /**
  * Settings › Stickers in the desktop app: Create a pack, Import from your Telegram account, Import a zip from the bot
  * with how to get one, whose name is a link leaving the app, underlined with the external icon, the packs the user made
- * with Delete, and a copy with Remove.
+ * with Delete, one of them shared, and a copy with Remove.
  */
 export const Default: Story = {
     args: { importBot: "StickerZipBot", accountImport: true },
+};
+
+/** A pack's right-click menu, which moves it up or down for people who can't drag it. */
+export const MoveMenu: Story = {
+    parameters: {
+        a11y: {
+            config: {
+                // The open menu hides the list under it from assistive technologies
+                rules: [{ id: "aria-hidden-focus", enabled: false }],
+            },
+        },
+    },
+    play: async ({ canvas }) => {
+        const target = canvas.getByText("Critters");
+        const { left, bottom } = target.getBoundingClientRect();
+        const coords = { clientX: left, clientY: bottom };
+        await userEvent.pointer({ keys: "[MouseRight]", target, coords });
+    },
 };
 
 /** A pack in a room the user isn't in, and the legacy personal pack of older apps. */

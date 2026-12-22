@@ -38,7 +38,8 @@ export interface ReorderItemProps {
     "onDrop": (event: DragEvent<HTMLElement>) => void;
     "onDragEnd": () => void;
     "onKeyDown": (event: KeyboardEvent<HTMLElement>) => void;
-    "aria-keyshortcuts": string;
+    /** Names the item to its `ReorderMenu`. */
+    "data-reorder-id": string;
     /** Set while the item is being dragged. */
     "data-dragging"?: true;
     /** Set while another item is dragged over it, where that item would go. */
@@ -48,16 +49,23 @@ export interface ReorderItemProps {
 /**
  * Lets the user change the order of a list's or a grid's items: by dragging one onto another, which drops it before or
  * after that one by the half the pointer is over, or from the keyboard, with Alt and an arrow key moving the focused
- * item by one place (or by a row in a grid). Each item spreads the props {@link ReorderItemProps} gives it.
+ * item by one place (or by a row in a grid). Each item spreads the props {@link ReorderItemProps} gives it, and what
+ * takes the focus in it says the keys, as `aria-keyshortcuts`. A `ReorderMenu` around the items moves them without
+ * dragging.
  *
  * @example
  * ```tsx
- * const { getItemProps } = useReorder({ ids, onMove: vm.movePack });
- * return ids.map((id) => <li key={id} {...getItemProps(id)}>…</li>);
+ * const { getItemProps, keyShortcuts } = useReorder({ ids, onMove: vm.movePack });
+ * return ids.map((id) => (
+ *     <li key={id} {...getItemProps(id)}>
+ *         <button aria-keyshortcuts={keyShortcuts}>…</button>
+ *     </li>
+ * ));
  * ```
  */
 export function useReorder({ ids, onMove, columns = 1 }: ReorderOptions): {
     getItemProps: (id: string) => ReorderItemProps;
+    keyShortcuts: string;
 } {
     const [draggingId, setDraggingId] = useState<string>();
     const [drop, setDrop] = useState<{ id: string; position: ReorderDropPosition }>();
@@ -69,7 +77,6 @@ export function useReorder({ ids, onMove, columns = 1 }: ReorderOptions): {
 
     const getItemProps = (id: string): ReorderItemProps => {
         const index = ids.indexOf(id);
-        const keys = columns > 1 ? ["Alt+ArrowLeft", "Alt+ArrowRight"] : [];
         return {
             "draggable": true,
             "onDragStart": (event) => {
@@ -119,13 +126,18 @@ export function useReorder({ ids, onMove, columns = 1 }: ReorderOptions): {
                 if (!step) return;
                 event.preventDefault();
                 const to = clamp(index + step, 0, ids.length - 1);
-                if (to !== index) onMove(id, to);
+                if (to === index) return;
+                const item = event.currentTarget;
+                onMove(id, to);
+                // Its new place may be out of view
+                requestAnimationFrame(() => item.scrollIntoView({ block: "nearest" }));
             },
-            "aria-keyshortcuts": ["Alt+ArrowUp", "Alt+ArrowDown", ...keys].join(" "),
+            "data-reorder-id": id,
             ...(draggingId === id ? { "data-dragging": true as const } : {}),
             ...(drop?.id === id ? { "data-drop-position": drop.position } : {}),
         };
     };
 
-    return { getItemProps };
+    const sideways = columns > 1 ? " Alt+ArrowLeft Alt+ArrowRight" : "";
+    return { getItemProps, keyShortcuts: `Alt+ArrowUp Alt+ArrowDown${sideways}` };
 }

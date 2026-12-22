@@ -1466,19 +1466,20 @@ searchWords = (text) =>
 
 ### TL-FND-052 Reorder by dragging and from the keyboard
 
-**What:** Reorderable lists and grids accept dragging, and Alt with an arrow key.
+**What:** Reorderable lists and grids accept dragging, Alt with an arrow key, and a right-click menu.
 
 **Behavior:**
 
 - Used for sticker packs in Settings › Stickers (a list) and stickers in the pack editor (a grid).
 - Dragging an item onto another drops it before or after that one, by which half the pointer is over: the upper or lower half in a list, the start or end half in a grid. The dragged item dims to 40%, and a 2px line in the accent fill marks where it will land.
-- From the keyboard: Alt+Up and Alt+Down move the focused item by one place (in a grid by a row); Alt+Left and Alt+Right move it by one place in grids. Items announce these keys in `aria-keyshortcuts`.
+- From the keyboard: Alt+Up and Alt+Down move the focused item by one place (in a grid by a row); Alt+Left and Alt+Right move it by one place in grids. It stays in view. What takes the focus in an item announces these keys in `aria-keyshortcuts`, and the help text beside the list or grid names them.
+- For people who can't drag, right-clicking an item opens a menu that moves it by one place, "Move up" and "Move down" in a list, "Move left" and "Move right" in a grid, disabled at the ends. An item that can't move has no menu.
 
 **Data and interop:** drag data type `application/x-telement-reorder`, used only inside the app. The sticker features save the order.
 
 **Settings:** None.
 
-**Desktop reference:** [useReorder.ts](../packages/shared-components/src/telement/core/useReorder.ts), [StickerPackListView.module.css](../packages/shared-components/src/telement/stickers/StickerPackListView/StickerPackListView.module.css), [StickerPackEditorView.module.css](../packages/shared-components/src/telement/stickers/StickerPackEditorView/StickerPackEditorView.module.css).
+**Desktop reference:** [useReorder.ts](../packages/shared-components/src/telement/core/useReorder.ts), [ReorderMenu.tsx](../packages/shared-components/src/telement/core/ReorderMenu.tsx), [StickerPackListView.module.css](../packages/shared-components/src/telement/stickers/StickerPackListView/StickerPackListView.module.css), [StickerPackEditorView.module.css](../packages/shared-components/src/telement/stickers/StickerPackEditorView/StickerPackEditorView.module.css).
 
 **On phones:**
 

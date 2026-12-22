@@ -14,7 +14,8 @@ import { _t } from "../../../core/i18n/i18n";
 import { ActionRowView } from "../../settings/ActionRowView";
 import { DialogFooterButton } from "../../core/DialogFooterView";
 import { ExternalLink } from "../../core/ExternalLink";
-import { useReorder } from "../../core/useReorder";
+import { ReorderMenu } from "../../core/ReorderMenu";
+import { type ReorderOptions, useReorder } from "../../core/useReorder";
 import rowStyles from "../../settings/SettingsRow.module.css";
 import styles from "./StickerPackListView.module.css";
 
@@ -174,12 +175,15 @@ function BotImportRow({ bot, onImport }: Readonly<BotImportRowProps>): JSX.Eleme
  * the accent at the top, and optional "Import from your Telegram account" and "Import a zip from @bot" rows under it,
  * then each pack as a 52px row with its 36px icon, its name and a second line, which opens the pack, and a text button
  * at its end (Delete in red, Remove, Edit or Add in the accent). Packs that can move are dragged to another place, or
- * moved with Alt and the up and down arrow keys.
+ * moved with Alt and the up and down arrow keys or from their right-click menu.
  */
 export function StickerPackListView({ vm }: Readonly<StickerPackListViewProps>): JSX.Element {
     const { createLabel, importBot, accountImport, packs, emptyText, busy } = useViewModel(vm);
-    const movable = packs.filter((pack) => pack.movable).map((pack) => pack.id);
-    const { getItemProps } = useReorder({ ids: movable, onMove: vm.movePack });
+    const reorder: ReorderOptions = {
+        ids: packs.filter((pack) => pack.movable).map((pack) => pack.id),
+        onMove: vm.movePack,
+    };
+    const { getItemProps, keyShortcuts } = useReorder(reorder);
 
     return (
         <div className={rowStyles.list} data-settings-row="">
@@ -200,61 +204,69 @@ export function StickerPackListView({ vm }: Readonly<StickerPackListViewProps>):
                 <p className={classNames(rowStyles.row, styles.empty)}>{emptyText}</p>
             )}
             {packs.length > 0 && (
-                <ul className={styles.packs} aria-label={_t("telement|stickers|packs")}>
-                    {packs.map((pack) => {
-                        const icon = pack.iconSrc ? (
-                            <img
-                                className={classNames(styles.icon, { [styles.round]: pack.iconRound })}
-                                src={pack.iconSrc}
-                                alt=""
-                                draggable={false}
-                            />
-                        ) : (
-                            <StickerIcon className={classNames(styles.icon, styles.placeholder)} aria-hidden />
-                        );
-                        const text = (
-                            <span className={rowStyles.text}>
-                                <span className={classNames(rowStyles.label, styles.name)}>{pack.name}</span>
-                                <span className={classNames(rowStyles.description, styles.description)}>
-                                    {pack.description}
-                                </span>
-                            </span>
-                        );
-                        return (
-                            <li
-                                key={pack.id}
-                                className={classNames(rowStyles.row, rowStyles.twoLine, styles.pack, {
-                                    [rowStyles.interactive]: pack.openable,
-                                })}
-                                data-settings-row=""
-                                {...(pack.movable ? getItemProps(pack.id) : {})}
-                            >
-                                {pack.openable ? (
-                                    <button type="button" className={styles.open} onClick={() => vm.openPack(pack.id)}>
-                                        {icon}
-                                        {text}
-                                    </button>
-                                ) : (
-                                    <span className={styles.open}>
-                                        {icon}
-                                        {text}
+                <ReorderMenu title={_t("telement|stickers|pack_options")} {...reorder}>
+                    <ul className={styles.packs} aria-label={_t("telement|stickers|packs")}>
+                        {packs.map((pack) => {
+                            const icon = pack.iconSrc ? (
+                                <img
+                                    className={classNames(styles.icon, { [styles.round]: pack.iconRound })}
+                                    src={pack.iconSrc}
+                                    alt=""
+                                    draggable={false}
+                                />
+                            ) : (
+                                <StickerIcon className={classNames(styles.icon, styles.placeholder)} aria-hidden />
+                            );
+                            const text = (
+                                <span className={rowStyles.text}>
+                                    <span className={classNames(rowStyles.label, styles.name)}>{pack.name}</span>
+                                    <span className={classNames(rowStyles.description, styles.description)}>
+                                        {pack.description}
                                     </span>
-                                )}
-                                {pack.action && (
-                                    <DialogFooterButton
-                                        className={styles.action}
-                                        destructive={pack.action.kind === "delete"}
-                                        disabled={busy}
-                                        aria-label={`${pack.action.label} ${pack.name}`}
-                                        onClick={() => vm.runAction(pack.id)}
-                                    >
-                                        {pack.action.label}
-                                    </DialogFooterButton>
-                                )}
-                            </li>
-                        );
-                    })}
-                </ul>
+                                </span>
+                            );
+                            return (
+                                <li
+                                    key={pack.id}
+                                    className={classNames(rowStyles.row, rowStyles.twoLine, styles.pack, {
+                                        [rowStyles.interactive]: pack.openable,
+                                    })}
+                                    data-settings-row=""
+                                    {...(pack.movable ? getItemProps(pack.id) : {})}
+                                >
+                                    {pack.openable ? (
+                                        <button
+                                            type="button"
+                                            className={styles.open}
+                                            aria-keyshortcuts={pack.movable ? keyShortcuts : undefined}
+                                            onClick={() => vm.openPack(pack.id)}
+                                        >
+                                            {icon}
+                                            {text}
+                                        </button>
+                                    ) : (
+                                        <span className={styles.open}>
+                                            {icon}
+                                            {text}
+                                        </span>
+                                    )}
+                                    {pack.action && (
+                                        <DialogFooterButton
+                                            className={styles.action}
+                                            destructive={pack.action.kind === "delete"}
+                                            disabled={busy}
+                                            aria-label={`${pack.action.label} ${pack.name}`}
+                                            aria-keyshortcuts={pack.movable ? keyShortcuts : undefined}
+                                            onClick={() => vm.runAction(pack.id)}
+                                        >
+                                            {pack.action.label}
+                                        </DialogFooterButton>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </ReorderMenu>
             )}
         </div>
     );

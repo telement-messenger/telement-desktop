@@ -48,9 +48,17 @@ const StickerPackEditorViewWrapperImpl = ({
         deletePack,
         save,
     });
-    // The 640px dialog's content, on its 24px edge
+    // The 640px dialog's content, on its 24px edge, scrolling as the dialog does
     return (
-        <div style={{ width: 592, padding: 24, background: "var(--cpd-color-bg-canvas-default)" }}>
+        <div
+            style={{
+                width: 592,
+                maxHeight: 560,
+                padding: 24,
+                overflowY: "auto",
+                background: "var(--cpd-color-bg-canvas-default)",
+            }}
+        >
             <StickerPackEditorView vm={vm} />
         </div>
     );
@@ -72,7 +80,7 @@ const meta = {
         recentEmoji: ["😂", "👍", "❤️"],
         canAdd: true,
         note: {
-            text: "7 of 120 stickers. Drop images or animations here, or drag a sticker to move it.",
+            text: "7 of 120 stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys.",
             kind: "default",
         },
         canDelete: true,
@@ -98,6 +106,19 @@ type Story = StoryObj<typeof meta>;
 
 /** One of the user's packs, with seven stickers. */
 export const Default: Story = {};
+
+/** A pack of more stickers than fit: the note, Delete pack and Done stay at the bottom while the rest scrolls. */
+export const LargePack: Story = {
+    args: {
+        stickers: Array.from({ length: 6 }, (_, batch) =>
+            MOOD_STICKERS.map((sticker) => ({ ...sticker, id: `${batch}-${sticker.id}` })),
+        ).flat(),
+        note: {
+            text: "42 of 120 stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys.",
+            kind: "default",
+        },
+    },
+};
 
 /** A new pack: no name, icon or stickers yet. */
 export const NewPack: Story = {
@@ -134,6 +155,24 @@ export const IconMenu: Story = {
     },
     play: async ({ canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Change the pack's icon" }));
+    },
+};
+
+/** A sticker's right-click menu, which moves it left or right for people who can't drag it. */
+export const MoveMenu: Story = {
+    parameters: {
+        a11y: {
+            config: {
+                // The open menu hides the editor under it from assistive technologies
+                rules: [{ id: "aria-hidden-focus", enabled: false }],
+            },
+        },
+    },
+    play: async ({ canvas }) => {
+        const target = canvas.getByRole("button", { name: "🤣" });
+        const { left, top, width, height } = target.getBoundingClientRect();
+        const coords = { clientX: left + width / 2, clientY: top + height / 2 };
+        await userEvent.pointer({ keys: "[MouseRight]", target, coords });
     },
 };
 
@@ -191,7 +230,7 @@ export const Imported: Story = {
         canDelete: false,
         canSave: false,
         note: {
-            text: "9 of 120 stickers. Drop images or animations here, or drag a sticker to move it.",
+            text: "9 of 120 stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys.",
             kind: "default",
         },
     },

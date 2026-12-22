@@ -476,7 +476,7 @@ Other clients ignore the source field (TL-DAT-003).
     - an uploading tile shows the sticker at 50% opacity under a 32px progress ring (accent on a gray track); a TGS file shows only the ring until it is converted;
     - a failed tile shows a short reason in red (such as "Unsupported file", with the whole reason as its tooltip) and an × ("Remove"), and is left out of the pack.
 - Files upload as soon as they are added, three at a time (TL-STK-012).
-- Tiles move by dragging (a 2px accent line marks where they land) or with Alt+arrows (TL-FND-052); arrows alone move the focus, up and down by a row. The grid is one Tab stop (TL-FND-048), and deleting a sticker moves the focus to the next one.
+- Tiles move by dragging (a 2px accent line marks where they land), with Alt+arrows, or with Move left and Move right in their right-click menu (TL-FND-052), which takes an open popover's place; arrows alone move the focus, up and down by a row. The grid is one Tab stop (TL-FND-048), and deleting a sticker moves the focus to the next one.
 - Clicking a tile opens a 340px popover 8px after it, or before it where the window has no room: the sticker at 52px, its emoji as chips with an × each ("Remove <emoji>"), "N of 20 emoji" or "Pick up to 20 emoji this sticker stands for", a 36px red trash button ("Delete sticker", at once, without asking, stopping its upload), and the emoji picker (focused, the user's recent emoji first, no quick reactions). Clicking an emoji adds or removes it; at 20 the others are disabled. Escape or a click outside closes the popover; a click on another tile opens that one's.
 - The note under the grid (15px, announced politely), first that applies:
     - red "The pack is too large to save. Remove some stickers." over 60,000 bytes;
@@ -485,8 +485,9 @@ Other clients ignore the source field (TL-DAT-003).
     - "N stickers. The pack is nearly full, with room for only a few more." past 90% of 60,000 bytes;
     - "Add PNG, WebP, GIF, WebM or TGS files, or drop them here." when empty;
     - "Name the pack to save it." when unnamed and nothing uploads;
-    - else "N of 120 stickers. Drop images or animations here, or drag a sticker to move it."
+    - else "N of 120 stickers. Drop images or animations here. Drag a sticker to move it, or use Alt and the arrow keys."
 - Footer: "Done" at the end and, for an existing pack but not an import under review, a red "Delete pack" at the start (TL-STK-005). For a room's pack its question says "This deletes the pack and its N stickers for everyone in this room. Stickers already sent stay in their chats." and the toast "<name> has been deleted.".
+- The note and the footer stay at the dialog's bottom, on its color, while the rest scrolls and fades out over the 16px above them. A tile the keys reach or move scrolls clear of them.
 - Done is disabled until the pack has a name and a sticker, every sticker has an emoji, nothing (icon included) uploads, and the content fits. An emptied pack can't be saved, only deleted.
 - Done writes the pack once, as a three-way merge onto the pack as another device may have left it (TL-DAT-001): what the editor removed goes; emoji it changed win (bringing back a sticker removed elsewhere); new stickers get new shortcodes; its order comes first, stickers added elsewhere after. Only a changed name or icon is written, and an unchanged pack not at all.
 - A mixed pack's emoticon-only images (TL-STK-021) aren't shown, count toward the size, and are kept, numbered after the stickers.

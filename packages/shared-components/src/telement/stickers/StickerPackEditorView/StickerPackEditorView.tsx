@@ -6,6 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, {
+    type AriaAttributes,
     type DragEvent,
     type JSX,
     type KeyboardEvent,
@@ -37,7 +38,8 @@ import {
 } from "../../../core/roving";
 import { DialogFooterButton, DialogFooterView } from "../../core/DialogFooterView";
 import { moveByRow } from "../../core/moveByRow";
-import { useReorder } from "../../core/useReorder";
+import { ReorderMenu } from "../../core/ReorderMenu";
+import { type ReorderItemProps, type ReorderOptions, useReorder } from "../../core/useReorder";
 import { useHoverOrFocus } from "../../core/useHoverOrFocus";
 import { StickerImage, type StickerItem } from "../StickerImage";
 import type { MediaAnimation } from "../../core/MediaAnimation";
@@ -146,7 +148,7 @@ interface EditorTileProps {
     selected: boolean;
     animation: MediaAnimation;
     vm: StickerPackEditorViewModel;
-    reorderProps: ReturnType<ReturnType<typeof useReorder>["getItemProps"]>;
+    reorderProps: ReorderItemProps & Pick<AriaAttributes, "aria-keyshortcuts">;
 }
 
 /**
@@ -250,10 +252,11 @@ function EditorTile({ sticker, selected, animation, vm, reorderProps }: Readonly
  * The sticker pack editor, in a 640px dialog: the pack's 64px icon, whose menu changes it or goes back to the first
  * sticker, beside its name; an optional note in the Stickers tab's notice style; a grid of five stickers a row, after
  * an Add tile, which lights up while files are dragged over the editor, as they may be dropped anywhere on it; a line
- * saying how many stickers the pack has, or how close it is to what a pack can hold; and Delete pack and Done at the
- * bottom. Each tile shows its sticker's first emoji in its corner, or a red mark and border while it has none, and a
- * click opens a popover with the sticker's emoji and the emoji picker. Stickers move by dragging, or with Alt and the
- * arrow keys, and the arrow keys alone move the focus through the grid, which is one Tab stop.
+ * saying how many stickers the pack has, or how close it is to what a pack can hold; and Delete pack and Done, which
+ * stay at the dialog's bottom with that line while the grid scrolls. Each tile shows its sticker's first emoji in its
+ * corner, or a red mark and border while it has none, and a click opens a popover with the sticker's emoji and the emoji
+ * picker. Stickers move by dragging, with Alt and the arrow keys or from their right-click menu, and the arrow keys alone
+ * move the focus through the grid, which is one Tab stop.
  */
 export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProps>): JSX.Element {
     const {
@@ -280,8 +283,12 @@ export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProp
     const [filesOver, setFilesOver] = useState(false);
     const [iconMenuOpen, setIconMenuOpen] = useState(false);
 
-    const ids = stickers.map((sticker) => sticker.id);
-    const { getItemProps } = useReorder({ ids, onMove: vm.moveSticker, columns: COLUMNS });
+    const reorder: ReorderOptions = {
+        ids: stickers.map((sticker) => sticker.id),
+        onMove: vm.moveSticker,
+        columns: COLUMNS,
+    };
+    const { getItemProps, keyShortcuts } = useReorder(reorder);
     const selected = stickers.find((sticker) => sticker.id === selectedId);
 
     // The selected sticker's tile, which its popover opens beside once the tile is on the page
@@ -396,79 +403,87 @@ export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProp
             )}
             <RovingTabIndexProvider handleLeftRight handleHomeEnd onKeyDown={onGridKeyDown}>
                 {({ onKeyDownHandler, onDragEndHandler }) => (
-                    <ul
-                        ref={grid}
-                        className={styles.grid}
-                        aria-label={_t("telement|stickers|title")}
-                        onKeyDown={onKeyDownHandler}
-                        // Once a sticker has moved, by a drag or its keys, the arrow keys follow the new order
-                        onDragEnd={onDragEndHandler}
-                        onKeyUp={onDragEndHandler}
-                    >
-                        <li>
-                            <RovingTabIndexWrapper>
-                                {({ onFocus, isActive, ref }) => (
-                                    <button
-                                        // Not among the grid's stops while off, when it can't take the focus
-                                        ref={canAdd ? ref : undefined}
-                                        type="button"
-                                        className={classNames(styles.tile, styles.add, {
-                                            [styles.filesOver]: filesOver,
-                                        })}
-                                        tabIndex={isActive ? 0 : -1}
-                                        disabled={!canAdd}
-                                        onClick={() => stickerInput.current?.click()}
-                                        onFocus={onFocus}
-                                    >
-                                        <PlusIcon className={styles.addIcon} aria-hidden />
-                                        {_t("telement|stickers|add_stickers")}
-                                    </button>
-                                )}
-                            </RovingTabIndexWrapper>
-                            <input
-                                ref={stickerInput}
-                                type="file"
-                                accept={STICKER_TYPES}
-                                multiple
-                                hidden
-                                onChange={(event) => {
-                                    const files = [...(event.currentTarget.files ?? [])];
-                                    if (files.length > 0) vm.addFiles(files);
-                                    event.currentTarget.value = "";
-                                }}
-                            />
-                        </li>
-                        {stickers.map((sticker) => (
-                            <li key={sticker.id}>
-                                <EditorTile
-                                    sticker={sticker}
-                                    selected={sticker.id === selectedId}
-                                    animation={animation}
-                                    vm={vm}
-                                    reorderProps={getItemProps(sticker.id)}
+                    <ReorderMenu title={_t("telement|stickers|sticker_options")} {...reorder}>
+                        <ul
+                            ref={grid}
+                            className={styles.grid}
+                            aria-label={_t("telement|stickers|title")}
+                            onKeyDown={onKeyDownHandler}
+                            // Once a sticker has moved, by a drag, its keys or its menu, the arrow keys follow the new order
+                            onDragEnd={onDragEndHandler}
+                            onKeyUp={onDragEndHandler}
+                            onFocus={onDragEndHandler}
+                            onContextMenu={closePopover}
+                        >
+                            <li>
+                                <RovingTabIndexWrapper>
+                                    {({ onFocus, isActive, ref }) => (
+                                        <button
+                                            // Not among the grid's stops while off, when it can't take the focus
+                                            ref={canAdd ? ref : undefined}
+                                            type="button"
+                                            className={classNames(styles.tile, styles.add, {
+                                                [styles.filesOver]: filesOver,
+                                            })}
+                                            tabIndex={isActive ? 0 : -1}
+                                            disabled={!canAdd}
+                                            onClick={() => stickerInput.current?.click()}
+                                            onFocus={onFocus}
+                                        >
+                                            <PlusIcon className={styles.addIcon} aria-hidden />
+                                            {_t("telement|stickers|add_stickers")}
+                                        </button>
+                                    )}
+                                </RovingTabIndexWrapper>
+                                <input
+                                    ref={stickerInput}
+                                    type="file"
+                                    accept={STICKER_TYPES}
+                                    multiple
+                                    hidden
+                                    onChange={(event) => {
+                                        const files = [...(event.currentTarget.files ?? [])];
+                                        if (files.length > 0) vm.addFiles(files);
+                                        event.currentTarget.value = "";
+                                    }}
                                 />
                             </li>
-                        ))}
-                    </ul>
+                            {stickers.map((sticker) => (
+                                <li key={sticker.id}>
+                                    <EditorTile
+                                        sticker={sticker}
+                                        selected={sticker.id === selectedId}
+                                        animation={animation}
+                                        vm={vm}
+                                        reorderProps={{
+                                            ...getItemProps(sticker.id),
+                                            "aria-keyshortcuts": keyShortcuts,
+                                        }}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </ReorderMenu>
                 )}
             </RovingTabIndexProvider>
-            <p className={classNames(styles.note, styles[note.kind])} aria-live="polite">
-                {note.text}
-            </p>
-            <DialogFooterView
-                className={styles.footer}
-                start={
-                    canDelete && (
-                        <DialogFooterButton destructive disabled={busy} onClick={vm.deletePack}>
-                            {_t("telement|stickers|delete_pack")}
-                        </DialogFooterButton>
-                    )
-                }
-            >
-                <DialogFooterButton disabled={!canSave || busy} aria-busy={busy || undefined} onClick={vm.save}>
-                    {_t("action|done")}
-                </DialogFooterButton>
-            </DialogFooterView>
+            <div className={styles.bottom}>
+                <p className={classNames(styles.note, styles[note.kind])} aria-live="polite">
+                    {note.text}
+                </p>
+                <DialogFooterView
+                    start={
+                        canDelete && (
+                            <DialogFooterButton destructive disabled={busy} onClick={vm.deletePack}>
+                                {_t("telement|stickers|delete_pack")}
+                            </DialogFooterButton>
+                        )
+                    }
+                >
+                    <DialogFooterButton disabled={!canSave || busy} aria-busy={busy || undefined} onClick={vm.save}>
+                        {_t("action|done")}
+                    </DialogFooterButton>
+                </DialogFooterView>
+            </div>
             {selected && anchor && (
                 <StickerEmojiPopover
                     key={selected.id}

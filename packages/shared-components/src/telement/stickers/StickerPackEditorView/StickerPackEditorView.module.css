@@ -6,8 +6,8 @@ Please see LICENSE files in the repository root for full details.
 */
 
 /*
- * The pack editor fills a dialog's content on its 24px edge. Its parts sit 16px apart, and the footer's line 24px
- * under the note, as in other dialogs.
+ * The pack editor fills a dialog's content on its 24px edge, and scrolls with the dialog. Its parts sit 16px apart, and
+ * the footer's line 24px under the note, as in other dialogs.
  */
 .editor {
     display: flex;
@@ -186,6 +186,13 @@ Please see LICENSE files in the repository root for full details.
     > li {
         display: flex;
         min-inline-size: 0;
+    }
+
+    /* What takes the focus scrolls clear of the note, of two lines at most, and the footer that stay at the bottom */
+    button {
+        scroll-margin-block-end: calc(
+            3 * var(--cpd-font-size-body-md) * var(--cpd-font-line-height-regular) + 3 * var(--cpd-space-6x)
+        );
     }
 }
 
@@ -375,9 +382,20 @@ Please see LICENSE files in the repository root for full details.
     color: var(--cpd-color-text-critical-primary);
 }
 
-/* The footer's line 24px under the note: the dialog's 16px gap and 8px more */
-.footer {
-    margin-block-start: var(--cpd-space-2x);
+/*
+ * The note and the footer, which stay at the bottom of the dialog, over its 24px of padding, while the grid scrolls away
+ * under them. The shadow, in the dialog's color, fades the grid out over the 16px above them.
+ */
+.bottom {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--cpd-space-6x));
+    display: flex;
+    flex-direction: column;
+    gap: var(--cpd-space-6x);
+    margin-block-end: calc(-1 * var(--cpd-space-6x));
+    padding-block-end: var(--cpd-space-6x);
+    background-color: var(--cpd-color-bg-canvas-default);
+    box-shadow: 0 calc(-1 * var(--cpd-space-2x)) var(--cpd-space-2x) var(--cpd-color-bg-canvas-default);
 }
 
 /*
@@ -402,6 +420,8 @@ Please see LICENSE files in the repository root for full details.
     --cpd-color-bg-subtle-primary: var(--tl-color-bg-floating-subtle-primary);
     --tl-color-bg-subtle-pressed: var(--tl-color-bg-floating-subtle-pressed);
     --cpd-color-separator-primary: var(--tl-color-separator-floating);
+    --cpd-color-text-secondary: var(--tl-color-text-secondary-floating);
+    --cpd-color-icon-critical-primary: var(--tl-color-critical-floating);
 }
 
 /* The sticker, as large as the header's two lines with their padding, then the chips and the count */

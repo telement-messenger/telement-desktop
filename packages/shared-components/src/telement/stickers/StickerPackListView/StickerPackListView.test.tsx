@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import React from "react";
 import { composeStories } from "@storybook/react-vite";
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@test-utils";
+import { fireEvent, render, screen, waitFor } from "@test-utils";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 // The layout assertions need the real spacing tokens and Telement's tokens
@@ -264,6 +264,32 @@ describe("StickerPackListView", () => {
         expect(vm.movePack).toHaveBeenCalledWith("pack-0", 2);
     });
 
+    it("moves a pack up or down from its right-click menu, and leaves a pack that can't move the browser's", async () => {
+        const { vm } = renderList({ packs: [...PACKS, { ...PACKS[0], id: "legacy", name: "Old", movable: false }] });
+        const openMenu = async (name: string): Promise<void> => {
+            await userEvent.pointer({ keys: "[MouseRight]", target: screen.getByText(name) });
+            await screen.findByRole("menu", { name: "Pack options" });
+        };
+
+        await openMenu("Critters");
+        await userEvent.click(screen.getByRole("menuitem", { name: "Move up" }));
+        expect(vm.movePack).toHaveBeenLastCalledWith("pack-1", 0);
+        await openMenu("Critters");
+        await userEvent.click(screen.getByRole("menuitem", { name: "Move down" }));
+        expect(vm.movePack).toHaveBeenLastCalledWith("pack-1", 2);
+
+        await openMenu("Daily moods");
+        expect(screen.getByRole("menuitem", { name: "Move up" })).toBeDisabled();
+        await userEvent.keyboard("{Escape}");
+        await openMenu("Reactions");
+        expect(screen.getByRole("menuitem", { name: "Move down" })).toBeDisabled();
+        await userEvent.keyboard("{Escape}");
+
+        await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+        expect(fireEvent.contextMenu(screen.getByText("Old"))).toBe(true);
+        expect(screen.queryByRole("menu")).toBeNull();
+    });
+
     it("moves the focused pack with Alt and the up and down arrow keys, and only packs that can move", async () => {
         const { vm } = renderList({ packs: [...PACKS, { ...PACKS[0], id: "legacy", name: "Old", movable: false }] });
 
@@ -272,6 +298,16 @@ describe("StickerPackListView", () => {
         expect(vm.movePack).toHaveBeenLastCalledWith("pack-1", 0);
         await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
         expect(vm.movePack).toHaveBeenLastCalledWith("pack-1", 2);
+
+        // Screen readers say the keys on what takes the focus
+        for (const name of [/^Critters/, "Delete Critters"]) {
+            expect(screen.getByRole("button", { name })).toHaveAttribute(
+                "aria-keyshortcuts",
+                "Alt+ArrowUp Alt+ArrowDown",
+            );
+        }
+        expect(row("Critters")).not.toHaveAttribute("aria-keyshortcuts");
+        expect(screen.getByRole("button", { name: /^Old/ })).not.toHaveAttribute("aria-keyshortcuts");
 
         expect(row("Old")).not.toHaveAttribute("draggable");
         screen.getByRole("button", { name: /^Old/ }).focus();
