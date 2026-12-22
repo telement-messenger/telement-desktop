@@ -145,8 +145,10 @@ test.describe("Chat wallpapers", () => {
     test(
         "frosts what messages without a bubble write on it: emotes, and the name and the quote above a sticker",
         { tag: "@screenshot" },
-        async ({ page, app, bot }) => {
-            const roomId = await app.client.createRoom({ name: "Names" });
+        async ({ page, app, bot, homeserver }) => {
+            // A third member, as names are hidden in a room of two
+            const carol = await homeserver.registerUser("carol-wallpaper", "password", "Carol");
+            const roomId = await app.client.createRoom({ name: "Names", invite: [carol.userId] });
             await app.client.inviteUser(roomId, bot.credentials!.userId);
             await bot.joinRoom(roomId);
             await page.goto(`/#/room/${roomId}`);
