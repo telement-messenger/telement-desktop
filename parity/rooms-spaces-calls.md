@@ -584,7 +584,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 **Behavior:**
 
-- Element Call is embedded in the app (Desktop: `@element-hq/element-call-embedded` 0.30.1, brand "Element Call"). It is passed none of `posthogUserId`, `posthogApiHost`, `posthogApiKey`, `sentryDsn`, `sentryEnvironment` and `rageshakeSubmitUrl`, on any platform (TL-DAT-019).
+- Element Call is embedded in the app (Desktop: `@element-hq/element-call-embedded`, brand "Element Call"). It is passed none of `posthogUserId`, `posthogApiHost`, `posthogApiKey`, `sentryDsn`, `sentryEnvironment` and `rageshakeSubmitUrl`, on any platform (TL-DAT-019).
 - Element Call still asks for the capability to exchange bug report requests. Telement refuses it without a permission prompt, which would otherwise hold up every call.
 - `io.element.performance_metric` events are not sent into rooms (TL-DAT-015).
 - Widget permission prompt: the "Remember my selection for this widget" switch on its own line, above the shared footer with "Decline all" and "Approve" (TL-FND-037).
@@ -789,7 +789,7 @@ A vote is an `org.matrix.msc3381.poll.response` event:
 **Behavior:**
 
 - Call cards in the timeline: the timeline's card radius (12px in bubbles, 8px in the modern and IRC layouts), 12px padding, a column kept free for the time in bubbles.
-- In bubbles a card is stacked: the call's state on one row (after a failure's warning), then the actions on the next (Call back, or Decline and Accept for a ringing call), the card only as wide as the wider of the two. The caller's avatar and name are hidden, as the bubble row shows them.
+- In bubbles a card is stacked: the call's state on one row (after a failure's warning), then the actions on the next (Call back, or Decline and Accept for a ringing call), the card only as wide as the wider of the two. The card shows the caller's avatar and name, as a call's row has none of its own; in the IRC layout, whose row shows them, the card hides them.
 - Call view: its header buttons are 36px circles around 20px icons ending on the header's edge; its call controls are 36px with 20px icons.
 - Incoming call toast (Element Call ringing), docked in the chat list: TL-LST-016.
 - English: devices are the microphone, the speaker and the camera ("Unable to access camera / microphone", never "webcam"); titles are in sentence case ("Call failed", "User busy", "Too many calls").

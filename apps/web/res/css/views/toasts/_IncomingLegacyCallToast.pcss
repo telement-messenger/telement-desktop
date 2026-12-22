@@ -17,6 +17,9 @@ Please see LICENSE files in the repository root for full details.
         display: flex;
         flex-direction: column;
         margin-left: 8px;
+        /* Telement: no wider than the card, which docked in the room list doesn't grow with it */
+        flex: 1;
+        min-width: 0;
 
         .mx_LegacyCallEvent_caller {
             font-weight: bold;
@@ -48,8 +51,12 @@ Please see LICENSE files in the repository root for full details.
 
         .mx_IncomingLegacyCallToast_buttons {
             margin-top: 8px;
+            /* Telement: across the whole card, under the avatar and the silence button too. Where a narrow room list
+               has no room for both, Accept goes under Decline */
+            margin-inline: -40px -20px;
             display: flex;
             flex-direction: row;
+            flex-wrap: wrap;
             gap: 12px;
 
             .mx_IncomingLegacyCallToast_button {
@@ -63,6 +70,7 @@ Please see LICENSE files in the repository root for full details.
 
     .mx_IncomingLegacyCallToast_iconButton {
         display: flex;
+        flex-shrink: 0;
         height: 20px;
         width: 20px;
 

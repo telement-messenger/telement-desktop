@@ -522,7 +522,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 **Behavior:**
 
 - Docked: on the list's 12px content edge, 12px corners, no shadow, padded 12px × 16px (border included), the description spanning the card. A toast stacked behind is outlined, with the same corners.
-- At the narrowest panel width the action button wraps under the other button. An incoming call toast's Decline and Join share the width equally (each grows from 131px), and Join wraps under Decline when both don't fit.
+- At the narrowest panel width the action button wraps under the other button. An incoming call toast's Decline and Join share the width equally (each grows from 131px), and Join wraps under Decline when both don't fit. So do a legacy call's Decline and Accept, across the whole card with 12px between them.
 - While the search's results cover the list (TL-LST-019), the toasts dock at the top of the results instead, 12px under the search row.
 - Toasts float only beside a module's full-screen view, where the chat list isn't shown.
 - While the chat list panel is collapsed, its toasts are hidden with it, an incoming call's included (read from the code, untested; open question 22).

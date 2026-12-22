@@ -8,13 +8,14 @@ Please see LICENSE files in the repository root for full details.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Button, IconButton } from "@vector-im/compound-web";
+import { Avatar, Button, IconButton } from "@vector-im/compound-web";
 import {
     CheckIcon,
     CloseIcon,
     ErrorSolidIcon,
     ExpandIcon,
     VideoCallSolidIcon,
+    VolumeOnSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import compoundTokens from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-base.css?raw";
 import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-semantic.css?raw";
@@ -27,10 +28,14 @@ import telementTokens from "../../../../../packages/shared-components/src/teleme
 // eslint-disable-next-line no-restricted-imports
 import genericToastStyles from "../../../../../packages/shared-components/src/core/toast/GenericToast.module.css?raw";
 
+import commonStyles from "../../../res/css/_common.pcss?raw";
 import fontSizes from "../../../res/css/_font-sizes.pcss?raw";
 import toastStyles from "../../../res/css/structures/_ToastContainer.pcss?raw";
+import accessibleButtonStyles from "../../../res/css/views/elements/_AccessibleButton.pcss?raw";
 import incomingCallToastStyles from "../../../res/css/views/toasts/_IncomingCallToast.pcss?raw";
+import incomingLegacyCallToastStyles from "../../../res/css/views/toasts/_IncomingLegacyCallToast.pcss?raw";
 import { toBrowserCss } from "../../test/telement/browserCss";
+import { box } from "../../test/telement/dom";
 import { loadInter } from "../../test/telement/fonts";
 
 /** The close button as ToastContainer renders it, without its tooltip. */
@@ -166,10 +171,6 @@ describe("A toast docked in the room list", () => {
     afterEach(() => {
         document.body.innerHTML = "";
     });
-
-    function box(selector: string): DOMRect {
-        return document.querySelector(selector)!.getBoundingClientRect();
-    }
 
     it("lies on the room list's 12px content edge, between the filters and the first room, 12px above its plate", () => {
         renderVerifyToast(true);
@@ -343,5 +344,80 @@ describe("An incoming call toast", () => {
         expect(join.width).toBeCloseTo(decline.width, 1);
         expect(join.width).toBeGreaterThanOrEqual(131);
         expect(join.top).toBe(decline.top);
+    });
+});
+
+/** The incoming legacy call toast as IncomingLegacyCallToast renders it, docked in the room list `width` wide. */
+function renderIncomingLegacyCallToast(width: number, decline: string, accept: string): void {
+    const button = (kind: "danger" | "primary", label: string): string => `
+        <div class="mx_AccessibleButton mx_IncomingLegacyCallToast_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_${kind}" role="button">
+            ${renderToStaticMarkup(createElement(VideoCallSolidIcon))}${label}
+        </div>`;
+    document.body.innerHTML = `
+        <nav class="mx_RoomListPanel cpd-theme-light" style="display: flex; flex-direction: column; width: ${width}px">
+            <div class="mx_ToastContainer" role="alert">
+                <div class="mx_Toast_toast">
+                    <div class="mx_Toast_body mx_IncomingLegacyCallToast">
+                        ${renderToStaticMarkup(createElement(Avatar, { id: "caller", name: "Caller", size: "32px" }))}
+                        <div class="mx_IncomingLegacyCallToast_content">
+                            <span class="mx_LegacyCallEvent_caller">Somebody with quite a long name</span>
+                            <div class="mx_LegacyCallEvent_type">Voice call</div>
+                            <div class="mx_IncomingLegacyCallToast_buttons">
+                                ${button("danger", decline)}${button("primary", accept)}
+                            </div>
+                        </div>
+                        <div class="mx_AccessibleButton mx_IncomingLegacyCallToast_iconButton" role="button">
+                            ${renderToStaticMarkup(createElement(VolumeOnSolidIcon))}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    `;
+}
+
+describe("An incoming legacy call toast", () => {
+    let removeInter: () => void;
+
+    beforeAll(async () => {
+        removeInter = await loadInter();
+        stylesheet = document.createElement("style");
+        stylesheet.textContent = `
+            @layer compound-tokens, compound-web, shared-components, app-web;
+            @layer compound-tokens { ${compoundTokens} ${compoundSemantic} ${compoundLightTheme} ${compoundLightSemantic} }
+            @layer compound-web { ${compoundStyles} }
+            @layer shared-components { ${telementTokens} }
+            @layer app-web {
+                ${toBrowserCss(accessibleButtonStyles, fontSizes)}
+                ${toBrowserCss(toastStyles, fontSizes)}
+                ${toBrowserCss(incomingLegacyCallToastStyles, commonStyles, fontSizes)}
+            }
+        `;
+        document.head.append(stylesheet);
+    });
+
+    afterAll(() => {
+        stylesheet.remove();
+        removeInter();
+    });
+
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    it.each([
+        ["under Decline in the room list at its narrowest", 200, "Decline", "Accept", true],
+        ["beside a longer Decline in the room list at its widest", 370, "Ablehnen", "Akzeptieren", false],
+    ])("keeps Accept %s, inside the card with the silence button", (_, width, decline, accept, stacked) => {
+        renderIncomingLegacyCallToast(width, decline, accept);
+        const card = box(".mx_Toast_toast");
+        const [first, second] = [...document.querySelectorAll(".mx_IncomingLegacyCallToast_button")].map((button) =>
+            button.getBoundingClientRect(),
+        );
+
+        expect(first.left - card.left).toBe(16);
+        expect(card.right - second.right).toBe(16);
+        expect(second.top >= first.bottom).toBe(stacked);
+        expect(card.right - box(".mx_IncomingLegacyCallToast_iconButton").right).toBe(16);
     });
 });

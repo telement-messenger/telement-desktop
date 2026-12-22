@@ -12,6 +12,7 @@ import { IconButton } from "@vector-im/compound-web";
 import styles from "./WidgetPipView.module.css";
 import { useViewModel, type ViewModel } from "../../core/viewmodel";
 import { useI18n } from "../..";
+import { controlIconButtonProps } from "../../telement/core/controlIconButtonProps";
 
 export interface WidgetPipViewActions {
     /**
@@ -89,8 +90,7 @@ export const WidgetPipView: FC<WidgetPipViewProps> = ({ vm, RoomAvatar }) => {
         <div data-testid="widget-pip-container" className={styles.container} onMouseDown={vm.onStartMoving}>
             <div className={styles.header}>
                 <IconButton
-                    className={styles.backButton}
-                    size="var(--tl-control-size)"
+                    {...controlIconButtonProps}
                     data-testid="base-card-back-button"
                     onClick={(ev) => vm.onBackClick(ev)}
                     tooltip={_t("action|back")}

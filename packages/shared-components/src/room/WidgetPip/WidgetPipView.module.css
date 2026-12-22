@@ -28,12 +28,6 @@ Please see LICENSE files in the repository root for full details.
     align-items: center;
 }
 
-/* A 36px control with a 24px icon, like the right panel card's back button. Two classes outweigh Compound's padding
-   also in the unit tests, which load its stylesheet later and outside the app's cascade layers. */
-.header .backButton {
-    padding: calc((var(--tl-control-size) - var(--cpd-space-6x)) / 2);
-}
-
 .avatar {
     flex-shrink: 0;
 }

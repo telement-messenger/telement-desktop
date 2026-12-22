@@ -68,9 +68,16 @@ Please see LICENSE files in the repository root for full details.
             }
         }
 
-        &.mx_LegacyCallViewButtons_button_mic svg {
-            height: 20px;
-            width: 20px;
+        /* Telement: a gray that shows on every fill, light or dark, but not while the device arrow inside is pointed at,
+           which takes its own */
+        &:where(:not(:has(> .mx_LegacyCallViewButtons_dropdownButton:hover))) {
+            &:hover {
+                background-image: linear-gradient(rgb(160 160 160 / 16%), rgb(160 160 160 / 16%));
+            }
+
+            &:active {
+                background-image: linear-gradient(rgb(160 160 160 / 32%), rgb(160 160 160 / 32%));
+            }
         }
 
         /* State buttons */
@@ -82,7 +89,7 @@ Please see LICENSE files in the repository root for full details.
             }
 
             &.mx_LegacyCallViewButtons_button_screensharing {
-                background-color: $accent;
+                background-color: var(--cpd-color-bg-accent-rest);
 
                 svg {
                     color: white; /* Same on both themes */
@@ -111,6 +118,14 @@ Please see LICENSE files in the repository root for full details.
         /* Stateless buttons */
         &.mx_LegacyCallViewButtons_button_hangup {
             background-color: $alert;
+
+            &:hover {
+                background: var(--cpd-color-bg-critical-hovered);
+            }
+
+            &:active {
+                background: var(--cpd-color-red-1100);
+            }
 
             svg {
                 color: white; /* Same on both themes */
