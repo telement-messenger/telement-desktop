@@ -1132,6 +1132,7 @@ Deferred work:
 | 2026-12-22 | The Telegram import no longer asks for custom emoji sets, until Telement can use them.                                                                            | [parity/telegram.md](./parity/telegram.md)                                           |
 | 2026-12-22 | A silenced device never rings for calls, on every app; the call still shows.                                                                                      | [parity/notifications-desktop.md](./parity/notifications-desktop.md)                 |
 | 2026-12-22 | Phones show a general notification for a message they can't fetch or decrypt, and hide a room's media until they know its setting.                                | [parity/notifications-desktop.md](./parity/notifications-desktop.md)                 |
+| 2026-12-22 | A missed call leaves a notification on a silenced phone too, without sound or vibration.                                                                          | [parity/notifications-desktop.md](./parity/notifications-desktop.md)                 |
 | 2026-12-22 | Desktop is to show galleries (MSC4274) from other apps later; several picked files are still sent as one message each.                                            | [Next version](#next-version)                                                        |
 
 ## Upstream merge log
