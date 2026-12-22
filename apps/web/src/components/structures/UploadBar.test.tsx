@@ -54,7 +54,7 @@ describe("UploadBar", () => {
         const { container, getByText, getByRole } = render(<UploadBar room={room} />);
         expect(getByText("Preparing GIF…")).toBeInTheDocument();
         expect(container.querySelector("progress")).toHaveAttribute("value", "0");
-        await userEvent.click(getByRole("button"));
+        await userEvent.click(getByRole("button", { name: "Cancel" }));
 
         expect(cancel).toHaveBeenCalledWith(upload);
     });

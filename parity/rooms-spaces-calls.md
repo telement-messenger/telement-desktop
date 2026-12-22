@@ -203,6 +203,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
     - Any unencrypted room: a 16px "lock off" icon, tooltip "Messages in this room are not end-to-end encrypted".
     - Encrypted group rooms whose members are all verified: a 16px green verified shield, tooltip "Verified"; with an unverified identity: a 16px solid error icon in the warning color, tooltip "Untrusted".
     - Nothing while the encryption state is unknown, nor for an encrypted group room in the normal state.
+- Screen readers read the name and these icons' labels as the description of the header's "Room info" button, which holds them.
 - Status icons that aren't actions are gray (`icon-secondary`), the globe and history icons included.
 - In an encrypted room, the user's own message that is queued, encrypting, sending, failed or cancelled carries no encryption shield, as it is encrypted only when its turn to send comes.
 

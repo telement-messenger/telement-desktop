@@ -102,23 +102,12 @@ export default class UploadBar extends React.PureComponent<IProps, IState> {
             return null;
         }
 
-        // Telement: a file still being made, such as a GIF downloading, says so, with no size or progress yet
+        let uploadText: string;
         const { preparingLabel } = this.state;
         if (preparingLabel) {
-            return (
-                <div className="mx_UploadBar">
-                    <ShareIcon />
-                    <div className="mx_UploadBar_filename">{preparingLabel}</div>
-                    <AccessibleButton onClick={this.onCancelClick} className="mx_UploadBar_cancel">
-                        <CloseIcon />
-                    </AccessibleButton>
-                    <ProgressBar value={0} max={1} />
-                </div>
-            );
-        }
-
-        let uploadText: string;
-        if (this.state.countFiles > 1) {
+            // Telement: a file still being made, such as a GIF downloading, says so, with no size or progress yet
+            uploadText = preparingLabel;
+        } else if (this.state.countFiles > 1) {
             // MUST use var name 'count' for pluralization to kick in
             uploadText = _t("room|upload|uploading_multiple_file", {
                 filename: this.state.currentFile,
@@ -135,9 +124,13 @@ export default class UploadBar extends React.PureComponent<IProps, IState> {
             <div className="mx_UploadBar">
                 <ShareIcon />
                 <div className="mx_UploadBar_filename">
-                    {uploadText} ({uploadSize})
+                    {uploadText} {!preparingLabel && `(${uploadSize})`}
                 </div>
-                <AccessibleButton onClick={this.onCancelClick} className="mx_UploadBar_cancel">
+                <AccessibleButton
+                    onClick={this.onCancelClick}
+                    className="mx_UploadBar_cancel"
+                    title={_t("action|cancel")}
+                >
                     <CloseIcon />
                 </AccessibleButton>
                 <ProgressBar value={this.state.currentLoaded!} max={this.state.currentTotal!} />

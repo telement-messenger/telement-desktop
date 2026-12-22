@@ -14,7 +14,7 @@ import { render, screen, act } from "test-utils-rtl";
 import { PendingEventOrdering, Room, RoomStateEvent, RoomType } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import type { MatrixClient, RoomMember } from "matrix-js-sdk/src/matrix";
-import { stubClient, wrapInMatrixClientContext, mkRoomMember } from "test-utils";
+import { stubClient, wrapInMatrixClientContext, mkRoomMember, TestSDKContext, withContexts } from "test-utils";
 
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
 import DMRoomMap from "../../../utils/DMRoomMap";
@@ -61,7 +61,10 @@ describe("RoomPreviewCard", () => {
     });
 
     const renderPreview = async (): Promise<void> => {
-        render(<RoomPreviewCard room={room} onJoinButtonClicked={() => {}} onRejectButtonClicked={() => {}} />);
+        render(
+            <RoomPreviewCard room={room} onJoinButtonClicked={() => {}} onRejectButtonClicked={() => {}} />,
+            withContexts({ sdkContext: new TestSDKContext() }),
+        );
         await act(() => Promise.resolve()); // Allow effects to settle
     };
 

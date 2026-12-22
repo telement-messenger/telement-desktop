@@ -15,10 +15,12 @@ import { _t } from "../../../languageHandler";
 import { RightPanelPhases } from "../../../stores/right-panel/RightPanelStorePhases";
 import { useAsyncMemo } from "../../../hooks/useAsyncMemo";
 import { useRoomState } from "../../../hooks/useRoomState";
+import { useCurrentPhase } from "../../../hooks/right-panel/useCurrentPhase";
 import { useRoomMemberCount, useMyRoomMembership } from "../../../hooks/useRoomMembers";
 import AccessibleButton from "../elements/AccessibleButton";
 import { isVideoRoom as calcIsVideoRoom } from "../../../utils/video-rooms";
 import { SDKContext } from "../../../contexts/SDKContext.ts";
+import { PEOPLE_PANE } from "../../../telement/right-panel/panes";
 
 interface IProps {
     room: Room;
@@ -39,6 +41,7 @@ const RoomInfoLine: FC<IProps> = ({ room }) => {
     const joinRule = useRoomState(room, (state) => state.getJoinRule());
     const membership = useMyRoomMembership(room);
     const memberCount = useRoomMemberCount(room);
+    const { currentPhase, isOpen } = useCurrentPhase(room.roomId);
 
     const isVideoRoom = calcIsVideoRoom(room);
 
@@ -69,7 +72,12 @@ const RoomInfoLine: FC<IProps> = ({ room }) => {
         const viewMembers = (): void => sdkContext.rightPanelStore.showOrHidePhase(RightPanelPhases.MemberList);
 
         members = (
-            <AccessibleButton kind="link" className="mx_RoomInfoLine_members" onClick={viewMembers}>
+            <AccessibleButton
+                kind="link"
+                className="mx_RoomInfoLine_members"
+                onClick={viewMembers}
+                aria-expanded={isOpen && !!currentPhase && PEOPLE_PANE.includes(currentPhase)}
+            >
                 {_t("common|n_members", { count: memberCount })}
             </AccessibleButton>
         );

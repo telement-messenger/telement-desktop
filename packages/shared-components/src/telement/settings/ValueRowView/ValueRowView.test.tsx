@@ -407,6 +407,10 @@ describe("ValueRowView", () => {
 
             expect(labels()).toEqual([]);
             expect(list().textContent).toBe("No results");
+            expect(pill()).toHaveAttribute(
+                "aria-activedescendant",
+                screen.getByRole("menuitem", { name: "No results" }).id,
+            );
             expect(vm.select).not.toHaveBeenCalled();
         });
 

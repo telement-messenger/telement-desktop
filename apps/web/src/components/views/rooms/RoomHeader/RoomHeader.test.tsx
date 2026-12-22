@@ -227,6 +227,16 @@ describe("RoomHeader", () => {
         expect(screen.queryByRole("button", { name: "Room info" })).not.toBeInTheDocument();
     });
 
+    it("describes its room info button with its icons, such as that the room isn't encrypted (Telement)", async () => {
+        vi.mocked(client.getCrypto()!).isEncryptionEnabledInRoom.mockResolvedValue(false);
+        render(<RoomHeader room={room} />, getWrapper());
+
+        // Browsers take the icons' labels into the description, unlike toHaveAccessibleDescription()
+        const lock = await screen.findByLabelText("Messages in this room are not end-to-end encrypted");
+        const [button] = screen.getAllByRole("button", { name: "Room info" });
+        expect(document.getElementById(button.getAttribute("aria-describedby")!)).toContainElement(lock);
+    });
+
     it("opens the thread panel", async () => {
         const user = userEvent.setup();
         render(<RoomHeader room={room} />, getWrapper());

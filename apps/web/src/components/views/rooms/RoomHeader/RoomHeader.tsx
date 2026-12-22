@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type ComponentProps, type JSX, useCallback, useContext, useState } from "react";
+import React, { type ComponentProps, type JSX, useCallback, useContext, useId, useState } from "react";
 import { Text, Button, IconButton, Menu, MenuItem, Tooltip } from "@vector-im/compound-web";
 import VideoCallIcon from "@vector-im/compound-design-tokens/assets/web/icons/video-call";
 import VoiceCallIcon from "@vector-im/compound-design-tokens/assets/web/icons/voice-call";
@@ -482,6 +482,7 @@ export default function RoomHeader({
     const isRoomEncrypted = useIsEncrypted(sdkContext.client!, room);
     const e2eStatus = useEncryptionStatus(sdkContext.client!, room);
     const askToJoinEnabled = useFeatureEnabled("feature_ask_to_join");
+    const headingId = useId();
     const onAvatarClick = (): void => {
         defaultDispatcher.dispatch({
             action: "open_room_settings",
@@ -507,6 +508,8 @@ export default function RoomHeader({
                 {/* Disable on-click actions until the room is created */}
                 <button
                     aria-label={getRoomInfoTitle(room)}
+                    // Telement: its label hides the icons in it, the only place that shows a room isn't encrypted
+                    aria-describedby={headingId}
                     tabIndex={0}
                     onClick={
                         room instanceof LocalRoom
@@ -518,6 +521,7 @@ export default function RoomHeader({
                 >
                     <Box flex="1" className="mx_RoomHeader_info">
                         <Text
+                            id={headingId}
                             as="div"
                             size="lg"
                             weight="semibold"

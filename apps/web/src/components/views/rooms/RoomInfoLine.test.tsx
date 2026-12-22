@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render } from "test-utils-rtl";
+import { act, render } from "test-utils-rtl";
 import { MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
 import { fireEvent } from "@testing-library/dom";
 import { stubClient, TestSDKContext, withContexts } from "test-utils";
@@ -34,7 +34,10 @@ describe("RoomInfoLine", () => {
             }),
         ]);
 
-        const { asFragment, getByText } = render(<RoomInfoLine room={room} />);
+        const { asFragment, getByText } = render(
+            <RoomInfoLine room={room} />,
+            withContexts({ sdkContext: new TestSDKContext() }),
+        );
         expect(getByText("Public room")).toBeVisible();
         expect(asFragment()).toMatchSnapshot();
     });
@@ -60,7 +63,12 @@ describe("RoomInfoLine", () => {
         vi.spyOn(sdkContext.rightPanelStore, "setCard");
 
         const { findByText } = render(<RoomInfoLine room={room} />, withContexts({ sdkContext }));
-        fireEvent.click(await findByText("50 members"));
+        const members = await findByText("50 members");
+        expect(members).toHaveAttribute("aria-expanded", "false");
+        fireEvent.click(members);
         expect(sdkContext.rightPanelStore.setCard).toHaveBeenCalledWith({ phase: RightPanelPhases.MemberList });
+
+        act(() => sdkContext.rightPanelStore.setCard({ phase: RightPanelPhases.MemberList }, true, room.roomId));
+        expect(members).toHaveAttribute("aria-expanded", "true");
     });
 });

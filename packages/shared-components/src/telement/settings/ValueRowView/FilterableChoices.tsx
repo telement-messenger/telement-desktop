@@ -77,6 +77,7 @@ export function FilterableChoices({ choices, onClose }: Readonly<FilterableChoic
     const listRef = useRef<HTMLDivElement>(null);
     const listId = useId();
     const choiceId = ({ key }: ValueRowChoice): string => `${listId}-${encodeURIComponent(key)}`;
+    const emptyId = `${listId}-empty`;
 
     const changeQuery = (newQuery: string): void => {
         setQuery(newQuery);
@@ -122,8 +123,6 @@ export function FilterableChoices({ choices, onClose }: Readonly<FilterableChoic
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-        if (event.nativeEvent.isComposing) return;
-
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
             moveActive(event.key === "ArrowDown" ? 1 : -1);
@@ -150,7 +149,7 @@ export function FilterableChoices({ choices, onClose }: Readonly<FilterableChoic
                     releaseFocus={() => inputRef.current?.focus()}
                     onKeyDown={onKeyDown}
                     aria-controls={listId}
-                    aria-activedescendant={active && choiceId(active)}
+                    aria-activedescendant={active ? choiceId(active) : emptyId}
                 />
             </div>
             <MenuScrollArea
@@ -162,7 +161,10 @@ export function FilterableChoices({ choices, onClose }: Readonly<FilterableChoic
                 onMouseDown={(event) => event.preventDefault()}
             >
                 {matches.length === 0 && (
-                    <div className={styles.empty}>{_t("telement|settings_search|no_results")}</div>
+                    // An item, as a menu may only hold those, which the pill points at so that screen readers read it
+                    <div id={emptyId} role="menuitem" aria-disabled="true" className={styles.empty}>
+                        {_t("telement|settings_search|no_results")}
+                    </div>
                 )}
                 {matches.map((choice, index) => (
                     <FilterableChoice
