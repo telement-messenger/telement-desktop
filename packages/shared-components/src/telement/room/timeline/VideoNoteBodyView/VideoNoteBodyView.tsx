@@ -29,6 +29,7 @@ import { InlineSpinner } from "@vector-im/compound-web";
 import { _t } from "../../../../core/i18n/i18n";
 import { type ViewModel, useViewModel } from "../../../../core/viewmodel";
 import { clamp } from "../../../../core/utils/numbers";
+import { ProgressDisc } from "../../../media/MediaDownloadProgressView/ProgressDisc";
 import styles from "./VideoNoteBodyView.module.css";
 import { useNoteVisibility } from "./useNoteVisibility";
 
@@ -585,24 +586,14 @@ export function VideoNoteBodyView({ vm, className, host }: Readonly<VideoNoteBod
                         </span>
                     )}
                     {upload && (
-                        <button
-                            type="button"
-                            className={styles.upload}
-                            aria-label={upload.cancelLabel}
-                            onClick={vm.onCancelUpload}
-                        >
-                            <svg className={styles.uploadRing} viewBox="0 0 48 48" aria-hidden="true">
-                                <circle
-                                    cx="24"
-                                    cy="24"
-                                    r="20"
-                                    pathLength={1}
-                                    strokeDasharray="1"
-                                    strokeDashoffset={1 - clamp(upload.progress, 0, 1)}
-                                />
-                            </svg>
-                            <CloseIcon width="20" height="20" aria-hidden="true" />
-                        </button>
+                        <span className={styles.upload}>
+                            <ProgressDisc
+                                label={upload.cancelLabel}
+                                icon={<CloseIcon aria-hidden />}
+                                ring={{ label: _t("telement|media|uploading"), value: upload.progress }}
+                                onClick={vm.onCancelUpload}
+                            />
+                        </span>
                     )}
                     {floatingStyle && floating && (
                         <button

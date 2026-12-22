@@ -342,7 +342,12 @@ describe("VideoNoteBodyView", () => {
             ...readySnapshot,
             upload: { progress: 0.35, cancelLabel: "Cancel sending" },
         });
-        const { container } = render(<VideoNoteBodyView vm={vm} />);
+        // Large text around it doesn't move it
+        const { container } = render(
+            <div style={{ fontSize: "36px", lineHeight: 1.5 }}>
+                <VideoNoteBodyView vm={vm} />
+            </div>,
+        );
         const cancel = screen.getByRole("button", { name: "Cancel sending" });
         const circle = container.querySelector(`.${styles.circle}`)!.getBoundingClientRect();
         const disc = cancel.getBoundingClientRect();
@@ -350,7 +355,7 @@ describe("VideoNoteBodyView", () => {
         expect(disc.width).toBe(48);
         expect(disc.left + 24).toBe(circle.left + circle.width / 2);
         expect(disc.top + 24).toBe(circle.top + circle.height / 2);
-        expect(cancel.querySelector("circle")).toHaveAttribute("stroke-dashoffset", "0.65");
+        expect(screen.getByRole("progressbar", { name: "Uploading" })).toHaveAttribute("aria-valuenow", "35");
         expect(container.querySelector(`.${styles.muted}`)).toBeNull();
 
         fireEvent.click(cancel);

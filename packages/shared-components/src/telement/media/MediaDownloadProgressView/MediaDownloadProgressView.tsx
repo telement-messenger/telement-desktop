@@ -5,16 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, type MouseEvent } from "react";
-import classNames from "classnames";
+import React, { type JSX } from "react";
 import { CloseIcon, DownloadIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { _t } from "../../../core/i18n/i18n";
-import { clamp } from "../../../core/utils/numbers";
 import { type ViewModel } from "../../../core/viewmodel/ViewModel";
 import { useViewModel } from "../../../core/viewmodel/useViewModel";
-import { leaveFocusOnRemoval } from "../../core/leaveFocus";
-import styles from "./MediaDownloadProgressView.module.css";
+import { ProgressDisc } from "./ProgressDisc";
 
 /** What {@link MediaDownloadProgressView} shows. */
 export interface MediaDownloadProgressViewSnapshot {
@@ -49,64 +46,21 @@ export interface MediaDownloadProgressViewProps {
     size?: "large" | "small";
 }
 
-/** The ring's radius in each size: 4px inside a large disc's edge and 3px inside a small one's, on a 2px line. */
-const RADIUS = { large: 20, small: 13 };
-const BOX = { large: 48, small: 32 };
-
 /**
  * Telegram's download ring: while a file downloads, a ring that fills as it arrives, or spins while its size is
  * unknown, around a × that cancels the download. Once cancelled, a download arrow starts it again.
  */
-export function MediaDownloadProgressView({
-    vm,
-    size = "large",
-}: Readonly<MediaDownloadProgressViewProps>): JSX.Element {
+export function MediaDownloadProgressView({ vm, size }: Readonly<MediaDownloadProgressViewProps>): JSX.Element {
     const { state, progress } = useViewModel(vm);
     const downloading = state === "downloading";
-    const radius = RADIUS[size];
-    const box = BOX[size];
-    const circumference = 2 * Math.PI * radius;
-    // An unknown size spins a quarter of the ring
-    const filled = progress === undefined ? 0.25 : clamp(progress, 0, 1);
-
-    // The ring sits in a picture's link or a player's region: its click is its own
-    const onClick = (ev: MouseEvent): void => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (downloading) vm.cancel();
-        else vm.restart();
-    };
 
     return (
-        <span ref={leaveFocusOnRemoval} className={classNames(styles.root, styles[size])}>
-            <button
-                type="button"
-                className={styles.button}
-                aria-label={downloading ? _t("telement|media|cancel_download") : _t("action|download")}
-                onClick={onClick}
-            >
-                {downloading ? <CloseIcon aria-hidden /> : <DownloadIcon aria-hidden />}
-            </button>
-            {downloading && (
-                <svg
-                    className={classNames(styles.ring, { [styles.indeterminate]: progress === undefined })}
-                    viewBox={`0 0 ${box} ${box}`}
-                    role="progressbar"
-                    aria-label={_t("timeline|download_action_downloading")}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={progress === undefined ? undefined : Math.round(filled * 100)}
-                >
-                    <circle
-                        className={styles.arc}
-                        cx={box / 2}
-                        cy={box / 2}
-                        r={radius}
-                        strokeDasharray={circumference}
-                        strokeDashoffset={circumference * (1 - filled)}
-                    />
-                </svg>
-            )}
-        </span>
+        <ProgressDisc
+            size={size}
+            label={downloading ? _t("telement|media|cancel_download") : _t("action|download")}
+            icon={downloading ? <CloseIcon aria-hidden /> : <DownloadIcon aria-hidden />}
+            ring={downloading ? { label: _t("timeline|download_action_downloading"), value: progress } : undefined}
+            onClick={downloading ? vm.cancel : vm.restart}
+        />
     );
 }

@@ -166,33 +166,9 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
-/* Telegram's upload ring: a 48px dark disc with a white ring filling as the note uploads, and a cross that cancels */
 .upload {
     position: absolute;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background-color: rgb(0 0 0 / 50%);
-    color: var(--tl-color-on-media-overlay);
-}
-
-.uploadRing {
-    position: absolute;
-    inset: 0;
-    transform: rotate(-90deg);
-}
-
-.uploadRing circle {
-    fill: none;
-    stroke: var(--tl-color-on-media-overlay);
-    stroke-width: 2.5px;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 0.2s linear;
 }
 
 /* The floating note's stop button, at its top right while hovered or focused. Far enough in that the circle, which

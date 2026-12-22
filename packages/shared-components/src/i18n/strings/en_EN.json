@@ -283,6 +283,7 @@
         "media": {
             "cancel_download": "Cancel download",
             "save_as": "Save as…",
+            "uploading": "Uploading",
             "view_profile": "View profile"
         },
         "message_status": {
