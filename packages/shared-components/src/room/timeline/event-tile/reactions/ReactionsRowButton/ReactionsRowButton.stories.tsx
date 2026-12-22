@@ -129,3 +129,9 @@ export const WithReactorsSelected: Story = {
         isSelected: true,
     },
 };
+
+/** Dark high contrast deepens the fill to near the others', so your own reaction has an edge in the accent too. */
+export const WithReactorsSelectedDarkHighContrast: Story = {
+    globals: { theme: "dark-hc" },
+    args: WithReactorsSelected.args,
+};

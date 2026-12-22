@@ -1244,7 +1244,7 @@ searchWords = (text) =>
 - In dark high contrast the accent fill is under 3:1 on dark cards, so a checked radio is ringed in the accent's border color, poll options in bubbles included; elsewhere the ring is the fill.
 - Unselected theme, layout and image size choices use Compound's darker outline gray, 3:1 or more against the card.
 
-**Data and interop:** tokens `--tl-shadow-switch-knob` (TL-FND-033); `--tl-color-bg-switch-off` (only in high contrast themes; elsewhere the off track falls back to `separator-primary`); `--tl-color-border-radio-checked` (`border-accent-primary` in dark high contrast, `initial` elsewhere).
+**Data and interop:** tokens `--tl-shadow-switch-knob` (TL-FND-033); `--tl-color-bg-switch-off` (only in high contrast themes; elsewhere the off track falls back to `separator-primary`); `--tl-color-border-radio-checked` (`border-accent-primary` in dark high contrast, `initial` elsewhere), which also edges the user's own reaction (TL-TML-013).
 
 **Settings:** None.
 

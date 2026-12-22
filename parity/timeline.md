@@ -388,7 +388,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 - They sit at the bubble's bottom, 8px under the message, starting on its padding; the bubble is as wide as the wider of the two. The time ends their last row (TL-TML-006).
 - Messages without a bubble keep them 8px underneath; under the user's own, they end where the message does.
-- Chips are 24px pills without a border: an accent tint (`bg-badge-accent`) for other people's, the solid accent with white text for the user's own. Hovered: accent 500 (own: accent hovered). Pressed: accent 600 (own: accent pressed). Counts are 13px medium tabular digits.
+- Chips are 24px pills without a border: an accent tint (`bg-badge-accent`) for other people's, the solid accent with white text for the user's own, edged in the accent's border color in dark high contrast, where the two fills are 1.8:1 apart. Hovered: accent 500 (own: accent hovered). Pressed: accent 600 (own: accent pressed). Counts are 13px medium tabular digits.
 - While three or fewer people reacted with an emoji, up to three 16px avatars replace the count, in DMs too, each overlapping the next by 4px with a 1.5px gap cut around it.
 - The tooltip names who reacted and the emoji ("reacted with"; upstream used the shortcode). A custom image reaction shows its shortcode.
 - Clicking a chip adds or removes the user's reaction. To assistive technologies it is a toggle button, pressed while the user's reaction is on it. New ones come from the message menu (TL-TML-020), as bubbles have no add-reaction button. A message with more than nine different reactions shows the first eight and a "Show all" button (upstream).
@@ -603,7 +603,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 - The six are the most used emoji from the emoji history, then Telegram's defaults, `👍️` (U+1F44D U+FE0F), `❤️` (U+2764 U+FE0F), `🔥` (U+1F525), `🥰` (U+1F970), `👏` (U+1F44F), `😁` (U+1F601), without duplicates: all in the emoji picker's form, and compared without U+FE0F (TL-DAT-017).
 - The capsule is a pill 8px above the menu, which is at least as wide. Its 32px round buttons are inset 4px from every edge, with 20px emoji, which grow with the font size up to 24px. The capsule and menu cast one shadow together.
-- The user's own reactions have the accent 300 fill (400 hovered); one they may not remove is dimmed to 50%. The capsule follows reactions made from other sessions while open.
+- The user's own reactions have the accent 300 fill (400 hovered) and a 1px ring in the accent inside the button, as in the emoji picker; one they may not remove is dimmed to 50%. The capsule follows reactions made from other sessions while open.
 - Choosing an emoji adds the reaction and records it in the history, or redacts it when it is already the user's and they may redact it. The menu then closes and focus returns to the timeline's composer.
 - The chevron ("React") opens the full reaction picker in the capsule's place, without Element's own quick reactions bar, and hides the menu meanwhile.
 - Keys: Left and Right move along the capsule in reading order, Down goes to the menu's first item, Up does nothing.

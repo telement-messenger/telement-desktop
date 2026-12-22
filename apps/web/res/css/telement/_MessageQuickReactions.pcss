@@ -70,9 +70,10 @@ Please see LICENSE files in the repository root for full details.
     font-size: min(var(--cpd-font-size-heading-sm), var(--cpd-space-6x));
     line-height: 1;
 
-    /* The user's own reactions, in the fill of their reactions under the message */
+    /* The user's own reactions, ringed in the accent as in the emoji picker */
     &[aria-checked="true"] {
         @mixin forcedColorsOutline;
+        box-shadow: inset 0 0 0 var(--cpd-border-width-1) var(--cpd-color-text-action-accent);
         background-color: var(--tl-accent-300);
 
         &:hover:not(.mx_AccessibleButton_disabled),

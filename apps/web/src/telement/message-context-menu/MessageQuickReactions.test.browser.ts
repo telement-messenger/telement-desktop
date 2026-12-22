@@ -28,7 +28,7 @@ import quickReactionsStyles from "../../../res/css/telement/_MessageQuickReactio
 import lightTheme from "../../../res/themes/light/css/_light.pcss?raw";
 import darkTheme from "../../../res/themes/dark/css/_dark.pcss?raw";
 import { cornerRadii, toBrowserCss } from "../../test/telement/browserCss";
-import { tokenColor } from "../../test/telement/computedStyle";
+import { contrast, tokenColor } from "../../test/telement/computedStyle";
 import { screenColor } from "../../test/telement/paintedPixels";
 
 /** Each theme's class with the theme stylesheets it is built from, in the order its entry point imports them. */
@@ -255,6 +255,17 @@ describe("The message menu's quick reactions", () => {
             // box-shadow's blur radius
             const [color, x, y, blur] = plainMenu.boxShadow.match(/^(rgba?\([^)]*\)) (\S+) (\S+) (\S+)/)!.slice(1);
             expect(box.filter).toBe(`drop-shadow(${color} ${x} ${y} ${parseFloat(blur) / 2}px)`);
+        });
+
+        it("ring the user's own reactions in the accent, 3:1 or more against the pill", () => {
+            const container = render(theme, menuHtml());
+            const pill = part(container, "pill");
+            const [own, other] = pill.children;
+            const accent = tokenColor("--cpd-color-text-action-accent", container);
+
+            expect(getComputedStyle(own).boxShadow).toBe(`${accent} 0px 0px 0px 1px inset`);
+            expect(contrast(accent, getComputedStyle(pill).backgroundColor)).toBeGreaterThanOrEqual(3);
+            expect(getComputedStyle(other).boxShadow).toBe("none");
         });
 
         it("keep the list's shadow off the pill", async () => {
