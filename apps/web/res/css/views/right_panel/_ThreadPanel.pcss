@@ -41,14 +41,6 @@ Please see LICENSE files in the repository root for full details.
         .mx_MessageComposer_sendMessage {
             margin-right: 0;
         }
-
-        /* Make use of the space above the composer buttons too */
-        .mx_Autocomplete {
-            width: calc(100% + 140px);
-        }
-        &.mx_ThreadView_narrow .mx_Autocomplete {
-            width: calc(100% + 108px);
-        }
     }
 
     .mx_RoomView_messagePanel {
@@ -72,7 +64,7 @@ Please see LICENSE files in the repository root for full details.
     }
 
     /* In bubbles, the room's 12px inset (_EventBubbleTile.pcss), without upstream's 6px scrollbar stretch */
-    .mx_ThreadView_timelinePanelWrapper[data-layout="bubble"] {
+    :is(.mx_ThreadView_timelinePanelWrapper, .mx_TimelineCard_timeline)[data-layout="bubble"] {
         .mx_RoomView_messageListWrapper {
             width: auto;
         }
@@ -106,6 +98,11 @@ Please see LICENSE files in the repository root for full details.
     .mx_MessageComposer {
         background-color: $background;
         box-sizing: border-box;
+
+        /* Make use of the space above the composer buttons too: the emoji and send buttons with their gaps */
+        .mx_Autocomplete {
+            width: calc(100% + 2 * var(--tl-control-size) + 2 * var(--cpd-space-1x) + 6px);
+        }
     }
 
     .mx_BaseCard_footer {

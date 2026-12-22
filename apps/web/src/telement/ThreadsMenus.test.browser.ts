@@ -18,8 +18,7 @@ import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/c
 import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base.css?raw";
 import compoundLightSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-semantic.css?raw";
 import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
-// The package's built bundle needs Node's `process`, so the tiles' DOM is written out below and their stylesheet is
-// loaded from source
+// The tiles' DOM is written out below, and their stylesheet is loaded from source
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // The package doesn't export its token stylesheet on its own
@@ -436,6 +435,16 @@ describe("Thread menus", () => {
                 );
             },
         );
+    });
+
+    it("insets the bubbles of the chat beside a call 12px from both of the card's edges, as a thread's are", () => {
+        const scroller = renderListCard("notifications", "overlay", 2, "mx_TimelineCard");
+        scroller.classList.add("mx_TimelineCard_timeline");
+        scroller.dataset.layout = "bubble";
+        const list = scroller.querySelector(".mx_RoomView_MessageList")!;
+
+        expect(getComputedStyle(list).paddingInline).toBe("12px");
+        expect(list.getBoundingClientRect().width).toBe(scroller.clientWidth);
     });
 
     it.each(["mx_ThreadView", "mx_TimelineCard"])("leaves the timeline of the %s card as it was", (cardClass) => {

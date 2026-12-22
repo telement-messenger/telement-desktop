@@ -195,7 +195,7 @@ In a thread the relation is `{"rel_type": "m.thread", "event_id": "$root", "is_f
 **Behavior:**
 
 - Element's triggers are unchanged: `@` people and @room, `#` rooms, `/` commands, `:` emoji.
-- It spans the composer's width, 8px above its top border (above the rich text field's border in that lab), with a 1px border, the menus' 12px corners and the floating shadow, one gray step lighter than the page in dark themes.
+- It spans the text field's width, in a right panel card's composer to the end of the send slot, 8px above the composer's top border (above the rich text field's border in that lab), with a 1px border, the menus' 12px corners and the floating shadow, one gray step lighter than the page in dark themes.
 - Rows are at least 32px, 4px inset from the menu's edge, with an 8px radius, 4px 12px padding and 15px text. The avatar or emoji sits 16px in, the name 10px after it. A user ID or room address ends at the row's end, in 13px secondary text drawn as typed. Command arguments and descriptions are 13px secondary, not italic.
 - Hover takes the secondary hover fill; the row chosen with the arrow keys and a pressed row take the darker pressed fill.
 - Sections are separated like menu groups (1px line, 2px from the rows). Their titles are 13px semibold secondary, padded 8px 12px, without Element's emoji: "Commands", "Emoji", "Room notification".

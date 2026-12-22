@@ -80,7 +80,7 @@ Please see LICENSE files in the repository root for full details.
 /* In bubbles the label starts where the text in a bubble does, as the intro does (see _NewRoomIntro.pcss). The last
    avatar is centered on the message avatars, which end 8px before the bubbles: the row's 49px margin, less the bubble's
    9px outset, the 8px and half their 32px. More avatars stack towards the start. */
-.mx_RoomView_body[data-layout="bubble"] {
+:is(.mx_RoomView_body, .mx_TimelineCard_timeline)[data-layout="bubble"] {
     .mx_WhoIsTypingTile {
         margin-left: 0;
     }

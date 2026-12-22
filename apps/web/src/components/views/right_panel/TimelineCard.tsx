@@ -214,7 +214,7 @@ export default class TimelineCard extends React.Component<IProps, IState> {
                 >
                     <RoomUploadContextProvider>
                         <Measured sensor={this.card} onMeasurement={this.onMeasurement} />
-                        <div className="mx_TimelineCard_timeline">
+                        <div className="mx_TimelineCard_timeline" data-layout={layout}>
                             <FileDropTarget parent={this.card.current} />
                             {jumpToBottom}
                             <EventPresentationContextProvider layout={layout}>

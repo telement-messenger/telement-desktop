@@ -17,7 +17,6 @@ import {
     type MatrixEvent,
 } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
-import classNames from "classnames";
 
 import BaseCard from "../views/right_panel/BaseCard";
 import { RightPanelPhases } from "../../stores/right-panel/RightPanelStorePhases";
@@ -427,9 +426,7 @@ export default class ThreadView extends React.Component<IProps, IState> {
             >
                 <RoomUploadContextProvider threadRelation={this.threadRelation}>
                     <BaseCard
-                        className={classNames("mx_ThreadView mx_ThreadPanel", {
-                            mx_ThreadView_narrow: this.state.narrow,
-                        })}
+                        className="mx_ThreadView mx_ThreadPanel"
                         withoutScrollContainer={true}
                         header={this.renderThreadViewHeader()}
                         ref={this.card}

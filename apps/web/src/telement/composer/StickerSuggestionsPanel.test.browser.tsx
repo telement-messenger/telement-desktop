@@ -32,6 +32,7 @@ import messageComposerStyles from "../../../res/css/views/rooms/_MessageComposer
 import replyPreviewStyles from "../../../res/css/views/rooms/_ReplyPreview.pcss?raw";
 import stickerSuggestionsStyles from "../../../res/css/telement/_StickerSuggestions.pcss?raw";
 import { toBrowserCss } from "../../test/telement/browserCss";
+import { box } from "../../test/telement/dom";
 import { StickerSuggestionsPanel } from "./StickerSuggestionsPanel";
 
 const TIMELINE_HEIGHT = 560;
@@ -74,10 +75,6 @@ function renderRoom(count: number, timelineClass = "mx_RoomView_timeline"): void
             </div>,
         ),
     );
-}
-
-function box(selector: string): DOMRect {
-    return document.querySelector(selector)!.getBoundingClientRect();
 }
 
 describe("StickerSuggestionsPanel", () => {
@@ -127,7 +124,7 @@ describe("StickerSuggestionsPanel", () => {
         expect(getComputedStyle(document.querySelector(".mx_StickerSuggestions")!).zIndex).toBe("1001");
     });
 
-    it.each(["mx_RoomView_timeline", "mx_ThreadView_timelinePanelWrapper"])(
+    it.each(["mx_RoomView_timeline", "mx_ThreadView_timelinePanelWrapper", "mx_TimelineCard_timeline"])(
         "takes half the timeline's height at most and scrolls within it, under %s",
         async (timelineClass) => {
             renderRoom(60, timelineClass);
