@@ -19,6 +19,7 @@ import {
 import { describe, it, expect, beforeEach, afterEach, vi, type Mocked, type MockInstance } from "vitest";
 import { getMockClientWithEventEmitter, mockClientMethodsServer } from "test-utils/client";
 import { mkMessage, stubClient } from "test-utils/test-utils";
+import { mkThread } from "test-utils/threads";
 
 import {
     localNotificationsAreSilenced,
@@ -164,6 +165,26 @@ describe("notifications", () => {
                 await clearRoomNotification(room, client);
             }).rejects.toEqual({ error: 42 });
             expect(room.getUnreadNotificationCount(NotificationCountType.Total)).toBe(0);
+        });
+
+        it("also marks the main timeline as read when the last message is in a thread", async () => {
+            vi.spyOn(client, "supportsThreads").mockReturnValue(true);
+            const { rootEvent, events } = mkThread({
+                room,
+                client,
+                authorId: USER_ID,
+                participantUserIds: ["@alice:example.org"],
+                ts: message.getTs() + 1000,
+            });
+            await room.addLiveEvents([rootEvent], { addToState: true });
+            const reply = events.at(-1)!;
+            expect(room.getLastLiveEvent()).toBe(reply);
+
+            await clearRoomNotification(room, client);
+            expect(sendReadReceiptSpy.mock.calls).toEqual([
+                [rootEvent, ReceiptType.Read],
+                [reply, ReceiptType.Read, true],
+            ]);
         });
 
         describe("when sendReadReceipts setting is disabled", () => {

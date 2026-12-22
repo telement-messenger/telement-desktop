@@ -458,7 +458,7 @@ The left side of Telement: the chat list panel, its rows, badges and unread stat
 
 **Data and interop:**
 
-- Mark as unread writes room account data `m.marked_unread` `{"unread": true}` (MSC2867; also reads `com.famedly.marked_unread`). Mark as read clears it (`{"unread": false}` when it was set), sends an unthreaded read receipt on the last live event (`m.read`, or `m.read.private` when the user turned off sending read receipts, `sendReadReceipts`) and zeroes the room's and its threads' local counts at once.
+- Mark as unread writes room account data `m.marked_unread` `{"unread": true}` (MSC2867; also reads `com.famedly.marked_unread`). Mark as read clears it (`{"unread": false}` when it was set), sends an unthreaded read receipt on the last live event (`m.read`, or `m.read.private` when the user turned off sending read receipts, `sendReadReceipts`), sends another with `thread_id` `main` on the main timeline's last event when that last event is in a thread, as matrix-rust-sdk with threads skips the first one for the chat's count, and zeroes the room's and its threads' local counts at once.
 - Notification levels write push rules in `global`, as Element does. Every level but Mute first deletes the room's mute override:
     - Match default settings: delete the room rule (kind `room`, `rule_id` the room ID).
     - All messages: room rule `{"actions": ["notify", {"set_tweak": "sound", "value": "default"}]}`.

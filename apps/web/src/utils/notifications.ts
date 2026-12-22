@@ -16,8 +16,10 @@ import {
     type IMarkedUnreadEvent,
     type EmptyObject,
     EventType,
+    inMainTimelineForReceipt,
 } from "matrix-js-sdk/src/matrix";
 import { type IndicatorIcon } from "@vector-im/compound-web";
+import { findLast } from "lodash";
 
 import SettingsStore from "../settings/SettingsStore";
 import { NotificationLevel } from "../stores/notifications/NotificationLevel";
@@ -98,7 +100,15 @@ export async function clearRoomNotification(room: Room, client: MatrixClient): P
             const receiptType = SettingsStore.getValue("sendReadReceipts", room.roomId)
                 ? ReceiptType.Read
                 : ReceiptType.ReadPrivate;
-            return await client.sendReadReceipt(lastEvent, receiptType, true);
+            // Telement: matrix-rust-sdk with threads ignores a receipt on a thread's message for the room's unread count
+            const lastMainEvent = inMainTimelineForReceipt(lastEvent)
+                ? undefined
+                : findLast(room.getLiveTimeline().getEvents(), inMainTimelineForReceipt);
+            const [, result] = await Promise.all([
+                lastMainEvent && client.sendReadReceipt(lastMainEvent, receiptType),
+                client.sendReadReceipt(lastEvent, receiptType, true),
+            ]);
+            return result;
         } else {
             return {};
         }

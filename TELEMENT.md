@@ -136,7 +136,8 @@ Telement also carries fixes of its own for some of Element's bugs that have no p
 - the chat beside a call opens at the message it is opened for, each time, and keeps its highlight and the composer's reply (`RoomView.tsx`, `TimelineCard.tsx`, `TimelinePanel.tsx`);
 - a page of search results that failed to load can be asked for again in the desktop app (`Searching.ts`);
 - the dialogs that create and edit a poll have a name (`ScrollableBaseModal.tsx`);
-- a space's list keeps its rooms when an earlier load of it answers after a later one (`SpaceHierarchy.tsx`).
+- a space's list keeps its rooms when an earlier load of it answers after a later one (`SpaceHierarchy.tsx`);
+- marking a chat as read whose last message is in a thread also reads its main timeline for apps on matrix-rust-sdk, such as Element X (`notifications.ts`).
 
 Telement keeps its own version of three fixes Element merged: read receipt placement (#35835), disabled buttons (#35990) and the drawer button (#35993).
 
