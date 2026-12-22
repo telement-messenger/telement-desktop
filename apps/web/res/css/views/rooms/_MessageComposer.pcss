@@ -132,17 +132,6 @@ Please see LICENSE files in the repository root for full details.
         margin-right: auto;
     }
 
-    &.mx_MessageComposer_closeButtonMenu {
-        &::after {
-            background: var(--cpd-color-bg-subtle-primary);
-        }
-
-        &::before {
-            background-color: var(--cpd-color-icon-primary);
-            z-index: 2;
-        }
-    }
-
     svg {
         width: inherit;
         height: inherit;
@@ -158,22 +147,6 @@ Please see LICENSE files in the repository root for full details.
     .mx_MediaBody {
         padding-top: 4px;
         padding-bottom: 4px;
-    }
-
-    .mx_MessageComposer_button {
-        /* Telement: the icon turns from its resting gray to the primary icon color on hover, as in the plain composer */
-        @mixin composerButton var(--tl-radius-control), var(--cpd-color-icon-primary), $panels;
-
-        &.mx_MessageComposer_closeButtonMenu {
-            &::after {
-                background: $accent-300;
-            }
-
-            &::before {
-                background-color: $accent;
-                z-index: 2;
-            }
-        }
     }
 }
 
@@ -206,11 +179,6 @@ Please see LICENSE files in the repository root for full details.
 
 .mx_MessageComposer.mx_MessageComposer--compact {
     margin-right: 0;
-
-    /* The room's inset: the thread's composer, the only compact one, spans its card as the room's spans the room */
-    .mx_MessageComposer_wrapper {
-        padding: 0 var(--cpd-space-2x);
-    }
 
     .mx_MessageComposer_button:last-child {
         margin-right: 0;

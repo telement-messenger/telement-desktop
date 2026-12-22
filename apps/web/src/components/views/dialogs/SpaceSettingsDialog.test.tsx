@@ -47,8 +47,8 @@ describe("<SpaceSettingsDialog />", () => {
         renderDialog();
         const title = screen.getByRole("heading", { level: 1 });
 
-        expect(title).toHaveClass("mx_RoomSettingsDialog_title");
-        expect(title.querySelector(".mx_RoomSettingsDialog_title_strong")).toHaveTextContent("Studio:");
+        expect(title).toHaveClass("mx_UserSettingsDialog_title");
+        expect(title.querySelector(".mx_UserSettingsDialog_title_strong")).toHaveTextContent("Studio:");
         expect(screen.getByRole("dialog")).toHaveAccessibleName("Studio: General");
 
         fireEvent.click(screen.getByRole("tab", { name: /Security & privacy/i }));

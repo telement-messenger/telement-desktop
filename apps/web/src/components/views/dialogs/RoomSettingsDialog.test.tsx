@@ -105,8 +105,8 @@ describe("<RoomSettingsDialog />", () => {
         getComponent();
         const title = screen.getByRole("heading", { level: 1 });
 
-        expect(title).toHaveClass("mx_RoomSettingsDialog_title");
-        expect(title.querySelector(".mx_RoomSettingsDialog_title_strong")).toHaveTextContent(`${room.name}:`);
+        expect(title).toHaveClass("mx_UserSettingsDialog_title");
+        expect(title.querySelector(".mx_UserSettingsDialog_title_strong")).toHaveTextContent(`${room.name}:`);
         expect(screen.getByRole("dialog")).toHaveAccessibleName(`${room.name}: General`);
 
         fireEvent.click(screen.getByRole("tab", { name: "Notifications" }));

@@ -6,7 +6,6 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type JSX } from "react";
-import classNames from "classnames";
 
 import { type ViewModel } from "../../../core/viewmodel/ViewModel";
 import { useViewModel } from "../../../core/viewmodel/useViewModel";
@@ -34,8 +33,6 @@ export type ChatWallpaperViewModel = ViewModel<ChatWallpaperViewSnapshot>;
 export interface ChatWallpaperViewProps {
     /** The view model of the wallpaper. */
     vm: ChatWallpaperViewModel;
-    /** Extra class name for the wallpaper. */
-    className?: string;
 }
 
 /**
@@ -46,14 +43,14 @@ export interface ChatWallpaperViewProps {
  * It carries `data-tl-wallpaper`, with the wallpaper's kind ("gradient" or "pattern"), so that the timeline can draw
  * what is on it to suit. High contrast themes and forced colors draw no wallpaper.
  */
-export function ChatWallpaperView({ vm, className }: Readonly<ChatWallpaperViewProps>): JSX.Element | null {
+export function ChatWallpaperView({ vm }: Readonly<ChatWallpaperViewProps>): JSX.Element | null {
     const { preset, step, patternUrl } = useViewModel(vm);
     const wallpaper = getChatWallpaperPreset(preset);
     if (!wallpaper) return null;
 
     return (
         <WallpaperLayer
-            className={classNames(styles.wallpaper, className)}
+            className={styles.wallpaper}
             preset={wallpaper}
             step={step}
             patternUrl={patternUrl}

@@ -63,8 +63,6 @@ export interface SettingsSearchViewProps {
     vm: SettingsSearchViewModel;
     /** Whether there is room for an icon only, as above tabs that are only icons. */
     compact?: boolean;
-    /** Extra class name for the search's box. */
-    className?: string;
 }
 
 /**
@@ -80,7 +78,7 @@ export interface SettingsSearchViewProps {
  * <SettingsSearchView vm={settingsSearchViewModel} />
  * ```
  */
-export function SettingsSearchView({ vm, compact = false, className }: Readonly<SettingsSearchViewProps>): JSX.Element {
+export function SettingsSearchView({ vm, compact = false }: Readonly<SettingsSearchViewProps>): JSX.Element {
     const { query, results, activeIndex } = useViewModel(vm);
     const [focused, setFocused] = useState(false);
     // Whether the button of a compact search has opened the field
@@ -158,7 +156,7 @@ export function SettingsSearchView({ vm, compact = false, className }: Readonly<
 
     if (compact && !expanded) {
         return (
-            <div className={classNames(styles.compact, className)}>
+            <div className={styles.compact}>
                 <Tooltip label={label} placement="right">
                     <SearchFieldButtonView ref={buttonRef} aria-expanded={false} onClick={() => setExpanded(true)} />
                 </Tooltip>
@@ -167,11 +165,7 @@ export function SettingsSearchView({ vm, compact = false, className }: Readonly<
     }
 
     return (
-        <div
-            className={classNames({ [styles.compact]: compact }, className)}
-            onFocus={() => setFocused(true)}
-            onBlur={onBlur}
-        >
+        <div className={classNames({ [styles.compact]: compact })} onFocus={() => setFocused(true)} onBlur={onBlur}>
             <div className={styles.field}>
                 <SearchFieldView
                     ref={inputRef}

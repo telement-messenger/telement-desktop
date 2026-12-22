@@ -100,7 +100,7 @@ const SpaceSettingsDialog: React.FC<IProps> = ({ matrixClient: cli, space, onFin
     return (
         <BaseDialog
             title={title}
-            titleClass="mx_RoomSettingsDialog_title"
+            titleClass="mx_UserSettingsDialog_title"
             className="mx_SpaceSettingsDialog"
             contentId="mx_SpaceSettingsDialog"
             onFinished={onFinished}

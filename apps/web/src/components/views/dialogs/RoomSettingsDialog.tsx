@@ -242,7 +242,7 @@ class RoomSettingsDialog extends React.Component<IProps, IState> {
                         this.state.room.name,
                         tabs.find((tab) => tab.id === this.state.activeTabId),
                     )}
-                    titleClass="mx_RoomSettingsDialog_title"
+                    titleClass="mx_UserSettingsDialog_title"
                 >
                     <div className="mx_SettingsDialog_content">
                         <TabbedView tabs={tabs} activeTabId={this.state.activeTabId} onChange={this.onTabChange} />

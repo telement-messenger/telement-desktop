@@ -16,9 +16,4 @@ Please see LICENSE files in the repository root for full details.
     background: none;
     color: inherit;
     font: inherit;
-
-    &:focus-visible {
-        outline: 2px solid var(--cpd-color-border-focused);
-        outline-offset: 1px;
-    }
 }

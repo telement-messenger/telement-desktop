@@ -98,8 +98,6 @@ export type ValueRowViewModel = ViewModel<ValueRowViewSnapshot, ValueRowViewActi
 export interface ValueRowViewProps {
     /** The view model of the row. */
     vm: ValueRowViewModel;
-    /** Extra class name for the row. */
-    className?: string;
 }
 
 /**
@@ -112,7 +110,7 @@ export interface ValueRowViewProps {
  * <ValueRowView vm={cameraRowViewModel} />
  * ```
  */
-export function ValueRowView({ vm, className }: Readonly<ValueRowViewProps>): JSX.Element {
+export function ValueRowView({ vm }: Readonly<ValueRowViewProps>): JSX.Element {
     const { label, description, avatar, value, options, selectedKey, disabled, customLabel, customValue } =
         useViewModel(vm);
     const [open, setOpen] = useState(false);
@@ -146,7 +144,7 @@ export function ValueRowView({ vm, className }: Readonly<ValueRowViewProps>): JS
             </span>
         </>
     );
-    const rowClassName = classNames(rowStyles.row, { [rowStyles.twoLine]: !!avatar }, className);
+    const rowClassName = classNames(rowStyles.row, { [rowStyles.twoLine]: !!avatar });
 
     if (editing) {
         return (

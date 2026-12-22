@@ -19,6 +19,6 @@ export function settingsDialogTitle(name: string, activeTab?: Tab<string>): Reac
     return _t(
         "telement|room_settings|dialog_title",
         { roomName: name, tabName: _t(activeTab.label) },
-        { strong: (sub) => <span className="mx_RoomSettingsDialog_title_strong">{sub}</span> },
+        { strong: (sub) => <span className="mx_UserSettingsDialog_title_strong">{sub}</span> },
     );
 }

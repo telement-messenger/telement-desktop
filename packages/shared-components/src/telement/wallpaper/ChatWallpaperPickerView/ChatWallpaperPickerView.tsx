@@ -6,7 +6,6 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type JSX, useId } from "react";
-import classNames from "classnames";
 import BlockIcon from "@vector-im/compound-design-tokens/assets/web/icons/block";
 import CheckIcon from "@vector-im/compound-design-tokens/assets/web/icons/check";
 
@@ -41,8 +40,6 @@ export type ChatWallpaperPickerViewModel = ViewModel<ChatWallpaperPickerViewSnap
 export interface ChatWallpaperPickerViewProps {
     /** The view model of the picker. */
     vm: ChatWallpaperPickerViewModel;
-    /** Extra class name for the picker. */
-    className?: string;
 }
 
 function presetName(preset: ChatWallpaperPresetId): string {
@@ -63,16 +60,12 @@ function presetName(preset: ChatWallpaperPresetId): string {
 }
 
 /** The chat wallpapers to choose from: one radio group of tiles, each previewing its wallpaper in the current theme. */
-export function ChatWallpaperPickerView({ vm, className }: Readonly<ChatWallpaperPickerViewProps>): JSX.Element {
+export function ChatWallpaperPickerView({ vm }: Readonly<ChatWallpaperPickerViewProps>): JSX.Element {
     const { selected, patternUrl } = useViewModel(vm);
     const name = useId();
 
     return (
-        <div
-            className={classNames(styles.picker, className)}
-            role="radiogroup"
-            aria-label={_t("telement|wallpaper|picker_label")}
-        >
+        <div className={styles.picker} role="radiogroup" aria-label={_t("telement|wallpaper|picker_label")}>
             {CHAT_WALLPAPER_PRESET_IDS.map((id) => {
                 const preset = getChatWallpaperPreset(id);
                 const checked = id === selected;

@@ -68,10 +68,6 @@ Please see LICENSE files in the repository root for full details.
     pointer-events: auto;
 }
 
-button.disc {
-    cursor: pointer;
-}
-
 /*
  * The lock capsule, its bottom 135px above the round button's center. It is placed by its top, so that the lock, 6px
  * from every edge it can reach, keeps its place in the capsule while that follows the pointer and closes from below.
@@ -114,13 +110,6 @@ button.disc {
     height: var(--tl-control-size);
     padding: 0;
     border-radius: 50%;
-    cursor: pointer;
-}
-
-button.disc:focus-visible,
-.stop:focus-visible {
-    outline: 2px solid var(--cpd-color-border-focused);
-    outline-offset: var(--cpd-border-width-1);
 }
 
 @media (prefers-reduced-motion: no-preference) {
