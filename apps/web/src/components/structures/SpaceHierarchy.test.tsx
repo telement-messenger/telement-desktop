@@ -10,7 +10,7 @@ Please see LICENSE files in the repository root for full details.
 
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import React from "react";
-import { fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from "test-utils-rtl";
+import { act, fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from "test-utils-rtl";
 import { type HierarchyRoom, JoinRule, MatrixError, type MatrixClient, Room } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import { RoomHierarchy } from "matrix-js-sdk/src/room-hierarchy";
@@ -173,13 +173,13 @@ describe("SpaceHierarchy", () => {
     describe("<SpaceHierarchy />", () => {
         beforeEach(() => {
             // IntersectionObserver isn't available in test environment
-            const mockIntersectionObserver = vi.fn();
-            mockIntersectionObserver.mockReturnValue({
-                observe: () => null,
-                unobserve: () => null,
-                disconnect: () => null,
-            } as ResizeObserver);
-            window.IntersectionObserver = mockIntersectionObserver;
+            window.IntersectionObserver = vi.fn(
+                class {
+                    public observe = vi.fn();
+                    public unobserve = vi.fn();
+                    public disconnect = vi.fn();
+                } as unknown as typeof IntersectionObserver,
+            );
         });
 
         stubClient();
@@ -480,6 +480,58 @@ describe("SpaceHierarchy", () => {
             expect(screen.getByText("No results found")).toBeInTheDocument();
             expect(screen.queryByText("No rooms yet")).not.toBeInTheDocument();
             expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+        });
+
+        describe("when loads overlap", () => {
+            type Page = Awaited<ReturnType<MatrixClient["getRoomHierarchy"]>>;
+            // As from a server, no two answers share an object
+            const page = (nextBatch?: string): Page =>
+                structuredClone({ rooms: roomsOfTheSpace, next_batch: nextBatch });
+
+            it("lists the newest load's rooms when an older one answers last", async () => {
+                const older = Promise.withResolvers<Page>();
+                const newer = Promise.withResolvers<Page>();
+                vi.mocked(client.getRoomHierarchy)
+                    .mockReturnValueOnce(older.promise)
+                    .mockReturnValueOnce(newer.promise);
+                render(getComponent());
+                act(() => dispatcher.dispatch({ action: Action.UpdateSpaceHierarchy }, true));
+                await waitFor(() => expect(client.getRoomHierarchy).toHaveBeenCalledTimes(2));
+
+                await act(async () => newer.resolve(page()));
+                await act(async () => older.resolve(page()));
+                expect(screen.getByText("Knock room")).toBeInTheDocument();
+            });
+
+            it("keeps the newest load's rooms when an older one fails", async () => {
+                const older = Promise.withResolvers<Page>();
+                vi.mocked(client.getRoomHierarchy).mockReturnValueOnce(older.promise).mockResolvedValueOnce(page());
+                render(getComponent());
+                act(() => dispatcher.dispatch({ action: Action.UpdateSpaceHierarchy }, true));
+                await screen.findByText("Knock room");
+
+                await act(async () => older.reject(new Error("timed out")));
+                expect(screen.getByText("Knock room")).toBeInTheDocument();
+                expect(screen.queryByText("Failed to load list of rooms.")).not.toBeInTheDocument();
+            });
+
+            it("loads more of the newest list when the end of it scrolls into view", async () => {
+                vi.mocked(client.getRoomHierarchy).mockResolvedValue(page("more"));
+                render(getComponent());
+                await screen.findByText("Knock room");
+                const [onIntersect] = vi.mocked(window.IntersectionObserver).mock.calls[0];
+                act(() => dispatcher.dispatch({ action: Action.UpdateSpaceHierarchy }, true));
+                await screen.findByText("Knock room");
+
+                vi.mocked(client.getRoomHierarchy).mockResolvedValue({
+                    rooms: [{ ...hierarchyKnockRoom1, room_id: room1.roomId, name: "From the next page" }],
+                });
+                await act(async () =>
+                    onIntersect([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver),
+                );
+                expect(screen.getByText("Knock room")).toBeInTheDocument();
+                expect(screen.getByText("From the next page")).toBeInTheDocument();
+            });
         });
 
         it("keeps the bulk buttons while the list has rooms to select", async () => {

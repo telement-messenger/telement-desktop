@@ -599,16 +599,25 @@ export const useRoomHierarchy = (
     const [rooms, setRooms] = useState<HierarchyRoom[]>([]);
     const [hierarchy, setHierarchy] = useState<RoomHierarchy>();
     const [error, setError] = useState<Error | undefined>();
+    // Telement: loads can overlap, and one that a newer hierarchy replaced must not touch the list
+    const latestHierarchy = useRef<RoomHierarchy>(undefined);
+
+    const load = useCallback(async (hierarchy: RoomHierarchy, pageSize?: number): Promise<void> => {
+        try {
+            await hierarchy.load(pageSize);
+        } catch (e) {
+            if (hierarchy === latestHierarchy.current) setError(e as Error);
+        }
+        if (hierarchy === latestHierarchy.current) setRooms(listedRooms(hierarchy));
+    }, []);
 
     const resetHierarchy = useCallback(() => {
         setError(undefined);
         const hierarchy = new RoomHierarchy(space, INITIAL_PAGE_SIZE);
-        hierarchy.load().then(() => {
-            if (space !== hierarchy.root) return; // discard stale results
-            setRooms(listedRooms(hierarchy));
-        }, setError);
+        latestHierarchy.current = hierarchy;
+        void load(hierarchy);
         setHierarchy(hierarchy);
-    }, [space]);
+    }, [space, load]);
     useEffect(resetHierarchy, [resetHierarchy]);
 
     useDispatcher(defaultDispatcher, (payload) => {
@@ -620,11 +629,12 @@ export const useRoomHierarchy = (
 
     const loadMore = useCallback(
         async (pageSize?: number): Promise<void> => {
+            // Telement: the list's observer keeps the first `loadMore`, whose own hierarchy may have been replaced
+            const hierarchy = latestHierarchy.current;
             if (!hierarchy || hierarchy.loading || !hierarchy.canLoadMore || hierarchy.noSupport || error) return;
-            await hierarchy.load(pageSize).catch(setError);
-            setRooms(listedRooms(hierarchy));
+            await load(hierarchy, pageSize);
         },
-        [error, hierarchy],
+        [error, load],
     );
 
     // Only return the hierarchy if it is for the space requested
