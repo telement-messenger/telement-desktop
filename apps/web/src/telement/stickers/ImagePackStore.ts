@@ -20,7 +20,7 @@ import {
 
 import SettingsStore from "../../settings/SettingsStore";
 import { calculateRoomVia } from "../../utils/permalinks/Permalinks";
-import { isRecord, mxcUrl, stringList } from "../json";
+import { isRecord, mxcUrl } from "../json";
 import {
     BRIDGED_STICKER_FIELD,
     type ImagePackContent,
@@ -102,7 +102,6 @@ export interface ImagePack {
     name?: string;
     /** The pack's icon, else its room's avatar, else its first sticker (a video sticker's still). */
     avatarUrl?: string;
-    attribution?: string;
     /** For the user's copy of a pack from elsewhere, the pack it was copied from. */
     copiedFrom?: ParsedImagePack["copiedFrom"];
     /** For a shared pack, its latest snapshot and the servers to join its room through. */
@@ -116,8 +115,8 @@ export interface ImagePack {
 }
 
 /**
- * A pack enabled in every room, and the pack itself if Telement can read it. It can't when the user isn't in its room,
- * as room state can't be read from outside, or when the pack was deleted.
+ * A pack enabled in every room, and the pack itself unless the user isn't in its room, as room state can't be read from
+ * outside.
  */
 export interface EnabledPack extends EnabledPackRef {
     pack?: ImagePack;
@@ -129,9 +128,6 @@ export interface EnabledPack extends EnabledPackRef {
 export interface StickerPackReference {
     roomId: string;
     stateKey: string;
-    shortcode?: string;
-    /** Servers to join the pack's room through. */
-    via: string[];
     /** The pack's snapshot, which Telement shows the pack from without joining its room. */
     snapshot?: string;
 }
@@ -141,7 +137,7 @@ export interface StickerPackReference {
  */
 export type StickerPackLookup =
     /** A pack Telement can read, with the sticker in it. */
-    | { kind: "pack"; pack: ImagePack; sticker: PackImage }
+    | { kind: "pack"; pack: ImagePack }
     /** The pack the sticker names, in a room the user isn't in. MSC4459 names only public or knockable rooms. */
     | ({ kind: "unreadable" } & StickerPackReference)
     /** A link to the pack elsewhere, such as Telegram's for a sticker bridged from there. */
@@ -205,16 +201,10 @@ function readPackReference(content: IContent, url: string): StickerPackReference
         const references = content[field];
         const reference = isRecord(references) ? references[url] : undefined;
         if (!isRecord(reference)) continue;
-        const { room_id: roomId, state_key: stateKey, shortcode, via, [PACK_SNAPSHOT_FIELD]: snapshot } = reference;
+        const { room_id: roomId, state_key: stateKey, [PACK_SNAPSHOT_FIELD]: snapshot } = reference;
         if (typeof roomId !== "string" || typeof stateKey !== "string") continue;
         const snapshotUrl = mxcUrl(snapshot);
-        return {
-            roomId,
-            stateKey,
-            shortcode: typeof shortcode === "string" ? shortcode : undefined,
-            via: stringList(via),
-            ...(snapshotUrl && { snapshot: snapshotUrl }),
-        };
+        return { roomId, stateKey, ...(snapshotUrl && { snapshot: snapshotUrl }) };
     }
     return null;
 }
@@ -353,13 +343,14 @@ export class ImagePackStore extends TypedEventEmitter<ImagePackStoreEvent, Image
     }
 
     /**
-     * Every pack enabled in every room, in order, including those Telement can't read.
+     * Every pack enabled in every room, in order, including those in rooms the user isn't in, but not deleted ones.
      */
     public getEnabledPacks(): EnabledPack[] {
         return enabledPackRefs(readEnabledRooms(this.client))
-            .map((ref) => {
+            .flatMap((ref) => {
                 const room = this.readableRoom(ref.roomId);
-                return { ...ref, pack: room ? this.roomPack(room, ref.stateKey, ImagePackSource.Enabled) : undefined };
+                const pack = room && this.roomPack(room, ref.stateKey, ImagePackSource.Enabled);
+                return room && !pack ? [] : [{ ...ref, pack }];
             })
             .sort(compareEnabledPacks);
     }
@@ -435,17 +426,16 @@ export class ImagePackStore extends TypedEventEmitter<ImagePackStoreEvent, Image
         const url = typeof content.url === "string" ? content.url : undefined;
         if (!url) return { kind: "none" };
 
+        const hasSticker = (pack: ImagePack): boolean => pack.stickers.some((image) => image.url === url);
         const reference = readPackReference(content, url);
         if (reference) {
             if (!this.readableRoom(reference.roomId)) return { kind: "unreadable", ...reference };
             const pack = this.getPack(reference.roomId, reference.stateKey);
-            const sticker = pack?.stickers.find((image) => image.url === url);
-            if (pack && sticker) return { kind: "pack", pack, sticker };
+            if (pack && hasSticker(pack)) return { kind: "pack", pack };
         }
 
         for (const pack of this.searchablePacks(roomId)) {
-            const sticker = pack.stickers.find((image) => image.url === url);
-            if (sticker) return { kind: "pack", pack, sticker };
+            if (hasSticker(pack)) return { kind: "pack", pack };
         }
 
         const link = readPackLink(content);
@@ -566,7 +556,6 @@ export class ImagePackStore extends TypedEventEmitter<ImagePackStoreEvent, Image
             ...where,
             name: parsed.displayName,
             avatarUrl: parsed.avatarUrl ?? (stickers[0] && stickerImageUrl(stickers[0])),
-            attribution: parsed.attribution,
             copiedFrom: parsed.copiedFrom,
             snapshot: parsed.snapshot,
             stickers,

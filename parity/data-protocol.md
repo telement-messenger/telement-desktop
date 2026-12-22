@@ -94,7 +94,7 @@ Conventions: "both names" means a type's stable and unstable names, written with
     - Enable adds `{}`, keeping an entry the pack already had. Creating a pack in the user's pack room, copying one, importing one and updating an import enable it; a room's own packs (TL-STK-015) are never enabled.
     - Disable deletes the pack's entry, and the room's key once it has no pack left (`"rooms": {}` can remain). A pack not enabled writes nothing.
     - Reorder writes MSC4377's `com.enovale.msc4377.order` as the pack's index, zero-padded to the number of digits of the count of packs: 3 packs give `"0"`, `"1"`, `"2"`; 12 give `"00"` to `"11"`. Only entries whose order changes are rewritten; nothing is written when none does.
-    - Desktop doesn't queue these writes as TL-DAT-011 does. Run them one at a time per account, so each starts from the last one's synced result.
+    - Writes are queued as TL-DAT-011's are, both names as one write, so each starts from the last one's synced result.
 - Order shown in the Stickers tab and Settings › Stickers: packs with an order first, by code-unit comparison of the order string, readable or not; then readable packs by name (locale compare), then by room and state key; then packs Telement can't read (rooms the user isn't in), by room and state key. Packs with the same order fall back to the same rule.
 - Sharing a pack moves its entry, order included, to the new room (TL-STK-016). Removing a pack another client enabled disables it (TL-STK-005).
 

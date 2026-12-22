@@ -112,7 +112,7 @@ Related entries: the drawer and its tabs (TL-CMP-007, TL-CMP-008, TL-CMP-009), s
 - Each pack shows once, by room ID and state key. A pack the user has a copy of shows only as that copy (TL-STK-005).
 - Packs without stickers aren't offered. An image is a sticker when its own `usage` (only unstable copies have one), else the pack's `usage`, is missing, empty or includes `sticker` (emoticons: TL-STK-021).
 - A pack without `pack.display_name` takes its room's name; one without `pack.avatar_url` takes its room's avatar, else its first sticker's image (for a video sticker, its still, or no icon).
-- Reading one pack (TL-DAT-001): of its stable and unstable copies the newer by `origin_server_ts` counts, the stable one on a tie. Content without an `images` object, or a redacted event, is a deleted pack. Images whose `url` isn't `mxc://` are skipped; malformed shortcodes are kept. Images sort by `fi.mau.msc4389.order` (missing is 0), then by shortcode. Emoji are read as TL-DAT-006 says.
+- Reading one pack (TL-DAT-001): of its stable and unstable copies the newer by `origin_server_ts` counts, the stable one on a tie. Content without an `images` object, or a redacted event, is a deleted pack, which isn't listed even while it is enabled. Images whose `url` isn't `mxc://` are skipped; malformed shortcodes are kept. Images sort by `fi.mau.msc4389.order` (missing is 0), then by shortcode. Emoji are read as TL-DAT-006 says.
 - Packs in rooms the user isn't joined to are unreadable: an enabled one shows only in Settings › Stickers, with "This pack is in a room you're not in.", named after its room, else "Unavailable pack", until the user rejoins.
 - The user's own packs are those in image pack rooms (MSC4476, room type `m.image_pack` or `com.beeper.image_pack`) that the user created and is joined to, oldest room first, shared packs' rooms included.
 - Everything updates live, also when spaces, memberships, or the names and avatars of rooms holding packs change.
@@ -158,7 +158,7 @@ Related entries: the drawer and its tabs (TL-CMP-007, TL-CMP-008, TL-CMP-009), s
 - Created with the first pack the user makes, adds, moves or imports, never at login. Simultaneous requests share one creation, and writes wait for the room to arrive in sync.
 - Every app reuses the same room: create one only once a full sync shows none.
 - Created by the request below: invite only, not in the directory, its name and topic always in English, with MSC4476's unstable room type (a room's type can't change later) and power levels that let only its creator send anything. No encryption setting (the server's default), no creator level (room version 12 doesn't list creators), no avatar and no invites.
-- Found again as the oldest (by `m.room.create` time) image pack room the user created and is joined to that isn't a shared pack room (TL-STK-016). If two devices each made one, new packs go to the oldest, and the packs in both are the user's own.
+- Found again as the oldest (by `m.room.create` time) invite-only image pack room the user created and is joined to that isn't a shared pack room (TL-STK-016). If two devices each made one, new packs go to the oldest, and the packs in both are the user's own.
 - Packs created in it are enabled for every room (TL-DAT-002).
 - Telement hides the room (TL-LST-023); other clients list it as a chat. Leaving it loses the packs, as an invite-only room can't be joined again.
 
@@ -697,8 +697,8 @@ Other clients ignore the source field (TL-DAT-003).
     - moves its entry, MSC4377 order included, in both enabled lists to the new room;
     - points the recent and favorite stickers from it at the new room;
     - deletes the old copy (`{}` under both names).
-- The sheet stays open on the pack in its new room and says "<name> is shared. Copy its link from the … menu." Failure: "Couldn't share the pack".
-- Stop sharing, without asking, makes the room invite-only and rewrites the pack without its snapshot: "<name> is no longer shared." ("Couldn't stop sharing the pack"). Sharing again reuses the room (join rule back to public, new snapshot).
+- The sheet stays open on the pack in its new room and says "<name> is shared. Copy its link from the … menu." Failure: "Couldn't share the pack"; when the pack couldn't be written in its new room, that room is made invite-only and left, and the pack stays where it was.
+- Stop sharing, without asking, makes the room invite-only and rewrites the pack without its snapshot: "<name> is no longer shared." ("Couldn't stop sharing the pack"). Sharing again reuses the room: a new snapshot, then the join rule back to public, so a failure leaves it unshared.
 - Deleting a shared pack also makes its room invite-only and leaves it.
 - A snapshot of the pack is uploaded, unencrypted and without a file name, on sharing and on every change while shared.
 - Someone else's shared pack is shown and copied from the snapshot that a sticker's MSC4459 reference or a link names (through the user's own server), without joining its room, which would show its members who added the pack. The snapshot must be at most 128 KiB (the download stops there), of version 1, and of the pack named (room ID and, when known, state key); each is fetched once per session. An older snapshot shows the pack as it was then. If the user is in the pack's room, the room's pack shows instead.

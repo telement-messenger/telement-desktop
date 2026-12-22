@@ -117,8 +117,8 @@ export function stickerEntry(image: PackImage, pack: Pick<ImagePack, "roomId" | 
  */
 export function stickerEntryFromContent(content: unknown): StickerEntry | null {
     const entry = readEntry(content);
-    // Only an import says where a favorite is from, not whoever sent the sticker
-    return entry && omit(entry, "origin");
+    // Only the user's own lists say where a sticker is from, not whoever sent it
+    return entry && omit(entry, "origin", "source");
 }
 
 /**

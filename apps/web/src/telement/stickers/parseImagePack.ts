@@ -50,7 +50,6 @@ export interface ParsedImagePack {
     avatarUrl?: string;
     /** Empty means every usage. */
     usage: ImagePackUsage[];
-    attribution?: string;
     /** For a copy of a pack from elsewhere, the pack it was copied from, with a shared pack's servers and snapshot. */
     copiedFrom?: { roomId: string; stateKey: string; via?: string[]; snapshot?: string };
     /** For a shared pack, its latest snapshot and the servers to join its room through. */
@@ -139,7 +138,6 @@ export function parseImagePackContent(content: unknown): ParsedImagePack | null 
         displayName: stringOrUndefined(meta.display_name),
         avatarUrl: mxcUrl(meta.avatar_url),
         usage: stringList(meta.usage),
-        attribution: stringOrUndefined(meta.attribution),
         copiedFrom: readCopiedFrom(meta),
         snapshot: readSnapshot(meta),
         images,

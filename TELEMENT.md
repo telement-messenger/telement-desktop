@@ -533,7 +533,7 @@ Element's only stickers came from the integration manager's sticker widget, whic
 - **Writing packs:**
     - Every write goes under both names, the stable copy first and the unstable one retried once. In other rooms both need `state_default` (Moderator) unless the power levels name them; a copy the user may not change is skipped.
     - Edits start from the newest copy, read right before writing, and number every image in order (MSC4389). The editor's changes are merged by shortcode into the pack as it is by then: the editor wins on what it changed, and stickers another device added meanwhile stay.
-    - Enabling, disabling and reordering write the merged list under both account data names, read right before writing, keeping the other fields of each entry and list. A room with no enabled pack left leaves the list.
+    - Enabling, disabling and reordering write the merged list under both account data names, read right before writing and once the write before has synced back, keeping the other fields of each entry and list. A room with no enabled pack left leaves the list.
 - **The pack room:**
     - Created with the first pack the user makes or adds, never at login. It has the MSC4476 type from the start, as a room's type can't change later, is private and invite-only, forbids guests, shows history from joining, and lets nobody but its creator send anything.
     - Its encryption is left to the server: packs are state events, unencrypted either way, and pack images are uploaded unencrypted so they show in every room. The creator's own power level is left to the server too, as room version 12 doesn't let creators be listed.

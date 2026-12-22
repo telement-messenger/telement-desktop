@@ -83,7 +83,9 @@ describe("sendSticker", () => {
     it("puts the sticker first among the recent ones", async () => {
         await sendSticker(room, sticker);
 
-        expect(test.accountData.get(RECENT_STICKERS_EVENT_TYPE)?.getContent()).toEqual({ stickers: [sticker] });
+        await vi.waitFor(() =>
+            expect(test.accountData.get(RECENT_STICKERS_EVENT_TYPE)?.getContent()).toEqual({ stickers: [sticker] }),
+        );
     });
 
     it("sends the shortcode when the sticker has no text", () => {

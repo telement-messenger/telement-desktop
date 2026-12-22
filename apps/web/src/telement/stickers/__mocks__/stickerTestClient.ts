@@ -185,10 +185,11 @@ export function setAccountData({ client, accountData }: StickerTestClient, type:
 }
 
 /**
- * Makes the client keep the account data written to it, as the server sends it back (see {@link setAccountData}).
+ * Makes the client keep the account data written to it once it syncs back, a moment later (see {@link setAccountData}).
  */
 export function persistAccountData(test: StickerTestClient): void {
     vi.mocked(test.client.setAccountData).mockImplementation(async (type, content) => {
+        await new Promise((resolve) => setTimeout(resolve));
         setAccountData(test, type, content);
         return {};
     });

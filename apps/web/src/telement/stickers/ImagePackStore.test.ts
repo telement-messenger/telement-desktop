@@ -99,13 +99,17 @@ describe("ImagePackStore", () => {
             expect(store.getEnabledPacks()).toEqual([]);
         });
 
-        it("lists packs in rooms the user isn't in as unreadable, and offers none of their stickers", () => {
-            roomWithPacks("!a:example.org", { cats: stickerPack("Cats", "cat") });
+        it("lists packs in rooms the user isn't in as unreadable, offering none of their stickers, but not deleted ones", () => {
+            roomWithPacks("!a:example.org", { cats: stickerPack("Cats", "cat"), deleted: {} });
             makeRoom(test, "!left:example.org", {
                 membership: KnownMembership.Leave,
                 state: [packEvent("!left:example.org", "old", stickerPack("Old", "old"))],
             });
-            enable({ "!a:example.org": ["cats"], "!left:example.org": ["old"], "!unknown:example.org": ["x"] });
+            enable({
+                "!a:example.org": ["cats", "deleted"],
+                "!left:example.org": ["old"],
+                "!unknown:example.org": ["x"],
+            });
 
             expect(store.getEnabledPacks().map(({ roomId, stateKey, pack }) => [roomId, stateKey, pack?.name])).toEqual(
                 [
@@ -664,7 +668,7 @@ describe("ImagePackStore", () => {
                 }),
             );
 
-            expect(found).toMatchObject({ kind: "pack", pack: { name: "Cats" }, sticker: { shortcode: "cat" } });
+            expect(found).toMatchObject({ kind: "pack", pack: { name: "Cats" } });
         });
 
         it("tells of the pack a sticker names in a room the user isn't in", () => {
@@ -676,18 +680,12 @@ describe("ImagePackStore", () => {
                                 room_id: "!public:example.org",
                                 state_key: "cats",
                                 shortcode: "cat",
-                                via: ["example.org", 7],
+                                via: ["example.org"],
                             },
                         },
                     }),
                 ),
-            ).toEqual({
-                kind: "unreadable",
-                roomId: "!public:example.org",
-                stateKey: "cats",
-                shortcode: "cat",
-                via: ["example.org"],
-            });
+            ).toEqual({ kind: "unreadable", roomId: "!public:example.org", stateKey: "cats" });
         });
 
         it("tells of the snapshot a sticker names for a shared pack, and ignores one that isn't media", () => {

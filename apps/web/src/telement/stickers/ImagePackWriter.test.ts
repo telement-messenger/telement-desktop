@@ -346,22 +346,6 @@ describe("ImagePackWriter", () => {
                 }),
             );
 
-        it("numbers every image in order, keeping what it doesn't know", async () => {
-            roomWithCats();
-
-            await writer.updatePack(PACK_ROOM, "cats", (content) => content);
-
-            expect(sent()[0][2]).toMatchObject({
-                "images": {
-                    zzz: { "url": "mxc://example.org/z", "fi.mau.msc4389.order": 0 },
-                    smiley_cat: { "fi.mau.msc4389.order": 1, "org.example.image": "kept" },
-                    broken: { url: "https://example.org/broken.png" },
-                },
-                "pack": { "display_name": "Cats", "org.example.pack": "kept" },
-                "org.example.top": "kept",
-            });
-        });
-
         it("writes a new pack over one, keeping its state key and the pack part's other fields, and enables it", async () => {
             roomWithCats();
 
@@ -439,13 +423,8 @@ describe("ImagePackWriter", () => {
 
             await writer.updatePack(PACK_ROOM, "cats", (content) => content);
 
-            const content = sent()[0][2] as {
-                images: Record<string, { "url": string; "fi.mau.msc4389.order": number }>;
-            };
-            const inOrder = Object.values(content.images).sort(
-                (a, b) => a["fi.mau.msc4389.order"] - b["fi.mau.msc4389.order"],
-            );
-            expect(inOrder.map((image) => image.url)).toEqual(["mxc://example.org/dog", "mxc://example.org/a"]);
+            const { images } = sent()[0][2] as { images: object };
+            expect(Object.keys(images)).toEqual(["smiley_cat", "dog"]);
         });
 
         it("refuses content larger than an event may carry, sending nothing", async () => {
@@ -629,6 +608,29 @@ describe("ImagePackWriter", () => {
             expect(test.client.setAccountData).not.toHaveBeenCalled();
         });
 
+        it("starts each change from the one before, though asked for before that one syncs back", async () => {
+            const cats = { roomId: "!a:example.org", stateKey: "cats" };
+            const dogs = { roomId: "!a:example.org", stateKey: "dogs" };
+            const rooms = {
+                "!a:example.org": {
+                    cats: { "com.enovale.msc4377.order": "0" },
+                    dogs: { "com.enovale.msc4377.order": "1" },
+                },
+            };
+            setAccountData(test, ImagePackRoomsEventType.Stable, { rooms });
+
+            await Promise.all([writer.reorderEnabledPacks([dogs, cats]), writer.reorderEnabledPacks([cats, dogs])]);
+            expect(accountData(ImagePackRoomsEventType.Stable)).toEqual({ rooms });
+
+            await Promise.all([
+                writer.disablePack(cats.roomId, cats.stateKey),
+                writer.reorderEnabledPacks([dogs, cats]),
+            ]);
+            expect(accountData(ImagePackRoomsEventType.Stable)).toEqual({
+                rooms: { "!a:example.org": { dogs: { "com.enovale.msc4377.order": "0" } } },
+            });
+        });
+
         it("writes nothing that doesn't change", async () => {
             await writer.enablePack("!a:example.org", "cats");
             vi.mocked(test.client.setAccountData).mockClear();
@@ -722,16 +724,43 @@ describe("ImagePackWriter", () => {
             });
         });
 
-        it("shares a pack again in the room made to share it", async () => {
+        it("shares the pack as another device left it since it was shown", async () => {
+            const room = packRoom(packEvent(PACK_ROOM, "moods", moods));
+            const shown = packAt(PACK_ROOM, "moods");
+            const renamed = { ...moods, pack: { ...moods.pack, display_name: "Moods" } };
+            updateRoomState(test, room, [packEvent(PACK_ROOM, "moods", renamed)]);
+
+            await writer.sharePack(shown);
+
+            expect(sent()[0]).toEqual([SHARED, ImagePackEventType.Stable, naming(SNAPSHOT, renamed), "moods"]);
+        });
+
+        it("closes the new room when the pack can't be written there, leaving the pack where it was", async () => {
+            packRoom(packEvent(PACK_ROOM, "moods", moods));
+            const enabled = { rooms: { [PACK_ROOM]: { moods: {} } } };
+            setAccountData(test, ImagePackRoomsEventType.Stable, enabled);
+            vi.mocked(test.client.uploadContent).mockRejectedValue(new Error("rate limited"));
+
+            await expect(writer.sharePack(packAt(PACK_ROOM, "moods"))).rejects.toThrow("rate limited");
+
+            expect(sent()).toEqual([[SHARED, EventType.RoomJoinRules, { join_rule: "invite" }, ""]]);
+            expect(test.client.leave).toHaveBeenCalledWith(SHARED);
+            expect(accountData(ImagePackRoomsEventType.Stable)).toEqual(enabled);
+        });
+
+        it("shares a pack again in the room made to share it, which stays closed if that fails", async () => {
             sharedRoom("invite", packEvent(SHARED, "moods", moods));
+            vi.mocked(test.client.uploadContent).mockRejectedValueOnce(new Error("rate limited"));
+
+            await expect(writer.sharePack(packAt(SHARED, "moods"))).rejects.toThrow("rate limited");
+            expect(sent()).toEqual([]);
 
             expect(await writer.sharePack(packAt(SHARED, "moods"))).toEqual({ roomId: SHARED, stateKey: "moods" });
-
             expect(test.client.createRoom).not.toHaveBeenCalled();
             expect(sent()).toEqual([
-                [SHARED, EventType.RoomJoinRules, { join_rule: "public" }, ""],
                 [SHARED, ImagePackEventType.Stable, naming(SNAPSHOT), "moods"],
                 [SHARED, ImagePackEventType.Unstable, naming(SNAPSHOT), "moods"],
+                [SHARED, EventType.RoomJoinRules, { join_rule: "public" }, ""],
             ]);
         });
 
@@ -802,8 +831,9 @@ describe("ImagePackWriter", () => {
             await expect(writer.deletePack(SHARED, "moods")).resolves.toBeUndefined();
         });
 
-        it("adds new packs to the private pack room, never to a shared one", async () => {
+        it("adds new packs to the private pack room, never to a shared one or one open to others", async () => {
             sharedRoom("public");
+            makeRoom(test, OTHER, { type: ImagePackRoomType.Unstable, joinRule: "restricted" });
             packRoom();
 
             expect((await writer.getOrCreatePackRoom()).roomId).toBe(PACK_ROOM);

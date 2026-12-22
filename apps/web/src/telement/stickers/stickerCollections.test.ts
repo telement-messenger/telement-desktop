@@ -268,10 +268,10 @@ describe("stickerEntry", () => {
 });
 
 describe("stickerEntryFromContent", () => {
-    it("keeps a sent sticker's image, text and info, and nothing that isn't a sticker", () => {
-        expect(
-            stickerEntryFromContent({ url: "mxc://example.org/cat", body: "😺", info: { w: 256 }, msgtype: "x" }),
-        ).toEqual({ url: "mxc://example.org/cat", body: "😺", info: { w: 256 } });
+    it("keeps a sent sticker's image, text and info, not where its sender says it is from, and nothing that isn't a sticker", () => {
+        const sticker = { url: "mxc://example.org/cat", body: "😺", info: { w: 256 } };
+        const source = { room_id: "!public:example.org", state_key: "cats", shortcode: "cat" };
+        expect(stickerEntryFromContent({ ...sticker, msgtype: "x", origin: "telegram:1", source })).toEqual(sticker);
         expect(stickerEntryFromContent({ body: "😺" })).toBeNull();
     });
 });

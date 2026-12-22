@@ -50,7 +50,6 @@ describe("parseImagePackContent", () => {
             displayName: "Cats",
             avatarUrl: "mxc://example.org/def",
             usage: ["sticker"],
-            attribution: "drawn by @alice:example.org",
             images: [
                 {
                     shortcode: "cat_wave",
@@ -68,7 +67,7 @@ describe("parseImagePackContent", () => {
     it("reads a pack without a `pack` part as one for every usage, with nothing to name it", () => {
         const pack = parseImagePackContent({ images: { cat: { url: "mxc://example.org/cat" } } })!;
 
-        expect(pack).toMatchObject({ displayName: undefined, avatarUrl: undefined, usage: [], attribution: undefined });
+        expect(pack).toMatchObject({ displayName: undefined, avatarUrl: undefined, usage: [] });
         expect(pack.images[0].info).toEqual({});
         expect(isStickerImage(pack.images[0], pack)).toBe(true);
     });

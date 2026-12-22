@@ -26,6 +26,7 @@ import { getEmojiFromUnicode } from "@matrix-org/emojibase-bindings";
 
 import { DefaultTagID } from "../../stores/room-list-v3/skip-list/tag";
 import { calculateRoomVia } from "../../utils/permalinks/Permalinks";
+import { queueAccountDataWrite } from "../accountData/accountDataList";
 import {
     IMAGE_ORDER_FIELD,
     type ImagePackContent,
@@ -41,7 +42,7 @@ import {
 } from "./imagePackEvents";
 import { type EnabledRooms, readEnabledRooms } from "./enabledPacks";
 import { findOwnPackRooms, ImagePackRoomType, isReferenceablePackRoom, isSharedPackRoom } from "./imagePackRoom";
-import { currentPackEvent, isValidShortcode, parseImagePackContent, parseImagePackEvent } from "./parseImagePack";
+import { currentPackEvent, isValidShortcode, parseImagePackEvent } from "./parseImagePack";
 import { normalizeEmoji, withStickerEmoji } from "./stickerEmoji";
 import { type ImagePack, ImagePackSource } from "./ImagePackStore";
 import { uploadPackSnapshot } from "./packSnapshot";
@@ -210,30 +211,6 @@ export function stickerShortcode(emoji: string[], taken: ReadonlySet<string>): s
 }
 
 /**
- * The content with every image numbered in its current order (MSC4389), as clients editing a pack should do. Entries
- * Telement can't read stay as they are.
- */
-function numberImages(content: ImagePackContent): ImagePackContent {
-    const images: Record<string, ImagePackImage> = { ...content.images };
-    parseImagePackContent(content)?.images.forEach((image, order) => {
-        images[image.shortcode] = { ...image.content, [IMAGE_ORDER_FIELD]: order };
-    });
-    return { ...content, images };
-}
-
-function withNewStickers(content: ImagePackContent, stickers: NewSticker[]): ImagePackContent {
-    const images: Record<string, ImagePackImage> = { ...content.images };
-    const taken = new Set(Object.keys(images));
-    const last = Math.max(-1, ...(parseImagePackContent(content)?.images.map((image) => image.order) ?? []));
-    stickers.forEach(({ url, info, emoji }, index) => {
-        const shortcode = stickerShortcode(emoji, taken);
-        taken.add(shortcode);
-        images[shortcode] = { ...withStickerEmoji({ url, info }, emoji), [IMAGE_ORDER_FIELD]: last + 1 + index };
-    });
-    return { ...content, images };
-}
-
-/**
  * The content of a new pack, as {@link ImagePackWriter.createPack} writes it: its stickers in order, each named after
  * its first emoji (see {@link stickerShortcode}).
  */
@@ -244,7 +221,14 @@ export function newPackContent({ name, avatarUrl, stickers = [], meta }: NewPack
         ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
         usage: ["sticker"],
     };
-    return withNewStickers({ images: {}, pack }, stickers);
+    const images: Record<string, ImagePackImage> = {};
+    const taken = new Set<string>();
+    stickers.forEach(({ url, info, emoji }, order) => {
+        const shortcode = stickerShortcode(emoji, taken);
+        taken.add(shortcode);
+        images[shortcode] = { ...withStickerEmoji({ url, info }, emoji), [IMAGE_ORDER_FIELD]: order };
+    });
+    return { images, pack };
 }
 
 function waitForRoom(client: MatrixClient, roomId: string): Promise<Room> {
@@ -286,10 +270,12 @@ export class ImagePackWriter {
 
     /**
      * The user's private pack room, created with the first pack they make or add; calls at the same time share one
-     * creation.
+     * creation. One made in another app or changed there may be open to others, so only an invite-only room counts.
      */
     public async getOrCreatePackRoom(): Promise<Room> {
-        const existing = findOwnPackRooms(this.client).find((room) => !isSharedPackRoom(room));
+        const existing = findOwnPackRooms(this.client).find(
+            (room) => !isSharedPackRoom(room) && room.getJoinRule() === JoinRule.Invite,
+        );
         if (existing) return existing;
         this.creatingRoom ??= this.createPackRoom().finally(() => {
             this.creatingRoom = undefined;
@@ -360,19 +346,27 @@ export class ImagePackWriter {
         const { roomId, stateKey } = pack;
         if (roomId === undefined || stateKey === undefined) throw new Error("Only a pack in a room can be shared");
         if (isSharedPackRoom(this.client.getRoom(roomId))) {
-            await this.client.sendStateEvent(roomId, EventType.RoomJoinRules, { join_rule: JoinRule.Public }, "");
+            // Public last, so that a failure leaves it unshared
             await this.updatePack(roomId, stateKey, (content) => content, { shared: true });
+            await this.client.sendStateEvent(roomId, EventType.RoomJoinRules, { join_rule: JoinRule.Public }, "");
             return { roomId, stateKey };
         }
 
         const room = await this.createSharedPackRoom(pack);
         const to = { roomId: room.roomId, stateKey };
-        await this.writePack(to.roomId, stateKey, structuredClone(pack.content), { shared: true });
-        await this.writeEnabledRooms((rooms) => {
-            const entry = rooms[roomId]?.[stateKey];
-            if (!entry) return false;
-            rooms[to.roomId] = { ...rooms[to.roomId], [stateKey]: entry };
-        });
+        try {
+            const content = this.currentContent(roomId, stateKey) ?? pack.content;
+            await this.writePack(to.roomId, stateKey, content, { shared: true });
+            await this.writeEnabledRooms((rooms) => {
+                const entry = rooms[roomId]?.[stateKey];
+                if (!entry) return false;
+                rooms[to.roomId] = { ...rooms[to.roomId], [stateKey]: entry };
+            });
+        } catch (e) {
+            // The pack is still where it was
+            await this.closeSharedPackRoom(room.roomId);
+            throw e;
+        }
         await moveStickerSources(this.client, { roomId, stateKey }, to);
         await this.deletePack(roomId, stateKey);
         return to;
@@ -391,15 +385,15 @@ export class ImagePackWriter {
     }
 
     /**
-     * Closes the room a deleted pack was shared from, which holds nothing else: no one else may join it, and the user
-     * leaves it. A failure leaves an empty room, so it is only logged.
+     * Closes the room of a shared pack that was deleted or couldn't be moved into it: no one else may join it, and the
+     * user leaves it. A failure leaves a room nothing uses, so it is only logged.
      */
     private async closeSharedPackRoom(roomId: string): Promise<void> {
         try {
             await this.client.sendStateEvent(roomId, EventType.RoomJoinRules, { join_rule: JoinRule.Invite }, "");
             await this.client.leave(roomId);
         } catch (e) {
-            logger.warn("Failed to close the room of a deleted shared sticker pack", e);
+            logger.warn("Failed to close a shared sticker pack's room", e);
         }
     }
 
@@ -476,10 +470,13 @@ export class ImagePackWriter {
         }
         // Only the stickers, without the per-image usage only unstable copies had, as Telement's own packs are
         const images: Record<string, ImagePackImage> = Object.fromEntries(
-            pack.stickers.map((image) => [image.shortcode, { ...omit(image.content, "usage"), url: image.url }]),
+            pack.stickers.map((image, order) => [
+                image.shortcode,
+                { ...omit(image.content, "usage"), url: image.url, [IMAGE_ORDER_FIELD]: order },
+            ]),
         );
         const stateKey = packStateKey(name);
-        await this.writePack(room.roomId, stateKey, numberImages({ images, pack: meta }));
+        await this.writePack(room.roomId, stateKey, { images, pack: meta });
         await this.enablePack(room.roomId, stateKey);
         return { roomId: room.roomId, stateKey };
     }
@@ -528,8 +525,7 @@ export class ImagePackWriter {
     }
 
     /**
-     * Changes a pack from its newest content, read right before writing, and numbers its images in order. The edit
-     * gets a copy it may change.
+     * Changes a pack from its newest content, read right before writing. The edit gets a copy it may change.
      */
     public async updatePack(
         roomId: string,
@@ -537,10 +533,14 @@ export class ImagePackWriter {
         edit: (content: ImagePackContent) => ImagePackContent,
         options?: PackWriteOptions,
     ): Promise<PackWriteResult> {
+        const current = this.currentContent(roomId, stateKey) ?? { images: {} };
+        return this.writePack(roomId, stateKey, edit(structuredClone(current)), options);
+    }
+
+    private currentContent(roomId: string, stateKey: string): ImagePackContent | undefined {
         const room = this.client.getRoom(roomId);
         const event = room && currentPackEvent(room, stateKey);
-        const current = (event && parseImagePackEvent(event)?.content) ?? { images: {} };
-        return this.writePack(roomId, stateKey, numberImages(edit(structuredClone(current))), options);
+        return event ? parseImagePackEvent(event)?.content : undefined;
     }
 
     /**
@@ -610,18 +610,21 @@ export class ImagePackWriter {
     }
 
     /**
-     * Changes the merged list of enabled packs and writes it under both names, each keeping its other keys. A name
-     * whose list already matches isn't written, and nothing is when the change returns false.
+     * Changes the merged list of enabled packs and writes it under both names, each keeping its other keys, once the
+     * changes before have synced back. A name whose list already matches isn't written, and nothing is when the change
+     * returns false.
      */
-    private async writeEnabledRooms(change: (rooms: EnabledRooms) => false | void): Promise<void> {
-        const rooms = readEnabledRooms(this.client);
-        if (change(rooms) === false) return;
-        await Promise.all(
-            [ImagePackRoomsEventType.Stable, ImagePackRoomsEventType.Unstable].map(async (type) => {
-                const content = this.client.getAccountData(type)?.getContent() ?? {};
-                if (isEqual(content.rooms, rooms)) return;
-                await this.client.setAccountData(type, { ...content, rooms });
-            }),
-        );
+    private writeEnabledRooms(change: (rooms: EnabledRooms) => false | void): Promise<void> {
+        return queueAccountDataWrite(this.client, ImagePackRoomsEventType.Stable, async () => {
+            const rooms = readEnabledRooms(this.client);
+            if (change(rooms) === false) return;
+            await Promise.all(
+                [ImagePackRoomsEventType.Stable, ImagePackRoomsEventType.Unstable].map(async (type) => {
+                    const content = this.client.getAccountData(type)?.getContent() ?? {};
+                    if (isEqual(content.rooms, rooms)) return;
+                    await this.client.setAccountData(type, { ...content, rooms });
+                }),
+            );
+        });
     }
 }

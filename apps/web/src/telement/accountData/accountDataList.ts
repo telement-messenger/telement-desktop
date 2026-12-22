@@ -50,9 +50,26 @@ export function readAccountDataList<T>(
 const lastWrites = new WeakMap<MatrixClient, Map<keyof AccountDataEvents, Promise<void>>>();
 
 /**
- * Writes such a list from the newest synced one, keeping the other keys of its account data. It waits for the writes
- * of it before to sync back, as setAccountData resolves only then: a change made to the list as it was before would
- * undo them, such as two GIFs saved in a row leaving only the second.
+ * Runs a write of a type of account data once the writes of it before have synced back, as setAccountData resolves
+ * only then: a change made to the data as it was before would undo them, such as two GIFs saved in a row leaving only
+ * the second.
+ */
+export function queueAccountDataWrite(
+    client: MatrixClient,
+    type: keyof AccountDataEvents,
+    write: () => Promise<void>,
+): Promise<void> {
+    let writes = lastWrites.get(client);
+    if (!writes) lastWrites.set(client, (writes = new Map()));
+    // The write before tells its own caller that it failed
+    const queued = (writes.get(type) ?? Promise.resolve()).catch(() => {}).then(write);
+    writes.set(type, queued);
+    return queued;
+}
+
+/**
+ * Writes such a list from the newest synced one, keeping the other keys of its account data, in turn (see
+ * {@link queueAccountDataWrite}).
  */
 export function writeAccountDataList<K extends keyof AccountDataEvents, T>(
     client: MatrixClient,
@@ -61,17 +78,10 @@ export function writeAccountDataList<K extends keyof AccountDataEvents, T>(
     readItem: (value: unknown) => T | null,
     change: (items: T[]) => T[],
 ): Promise<void> {
-    let writes = lastWrites.get(client);
-    if (!writes) lastWrites.set(client, (writes = new Map()));
-    const write = (writes.get(type) ?? Promise.resolve())
-        // The write before tells its own caller that it failed
-        .catch(() => {})
-        .then(async () => {
-            const content = client.getAccountData(type)?.getContent() ?? {};
-            const items = change(readAccountDataList(client, type, key, readItem));
-            // The key is the caller's, so the content's declared type can't name it
-            await client.setAccountData(type, { ...content, [key]: items } as AccountDataEvents[K]);
-        });
-    writes.set(type, write);
-    return write;
+    return queueAccountDataWrite(client, type, async () => {
+        const content = client.getAccountData(type)?.getContent() ?? {};
+        const items = change(readAccountDataList(client, type, key, readItem));
+        // The key is the caller's, so the content's declared type can't name it
+        await client.setAccountData(type, { ...content, [key]: items } as AccountDataEvents[K]);
+    });
 }
