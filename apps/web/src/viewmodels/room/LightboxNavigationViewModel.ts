@@ -26,6 +26,7 @@ import { _t } from "../../languageHandler";
 import { MediaEventHelper } from "../../utils/MediaEventHelper";
 import { isMimeTypeAllowed } from "../../utils/blobs";
 import { shouldImageFallbackToFileBody } from "../../utils/media/imageEvents";
+import { getMediaVisibility } from "../../utils/media/mediaVisibility";
 
 /**
  * How many pages of history to fetch, at most, per "Previous" or "Next" when looking for an older or
@@ -295,11 +296,16 @@ export class LightboxNavigationViewModel
         return this.timelines().at(-1);
     }
 
-    /** The images of {@link timelines}, oldest first. */
+    /**
+     * The images of {@link timelines}, oldest first.
+     * Telement: without those the user's media preview setting hides, except the one shown.
+     */
     private readImages(): MatrixEvent[] {
+        const current = this.snapshot.current.currentEvent.getId();
         return this.timelines()
             .flatMap((timeline) => timeline.getEvents())
-            .filter(isImageEvent);
+            .filter(isImageEvent)
+            .filter((event) => event.getId() === current || getMediaVisibility(event, this.props.client));
     }
 
     /**

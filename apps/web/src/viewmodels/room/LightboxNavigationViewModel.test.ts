@@ -19,6 +19,7 @@ import {
 } from "matrix-js-sdk/src/matrix";
 import { getMockClientWithEventEmitter } from "test-utils";
 
+import { setMediaVisibility } from "../../utils/media/mediaVisibility";
 import { LightboxNavigationViewModel } from "./LightboxNavigationViewModel";
 
 const { urlsByEvent, helperInstances } = vi.hoisted(() => ({
@@ -61,6 +62,7 @@ function mkMessageEvent(
     return {
         getId: () => id,
         getRoomId: () => roomId,
+        getSender: () => "@alice:server",
         isRedacted: () => false,
         getType: () => "m.room.message",
         getContent: () => content,
@@ -87,7 +89,10 @@ function mkTimelineSet(liveTimeline?: EventTimeline): EventTimelineSet {
 }
 
 function mkRoom(timelineSet: EventTimelineSet): Room {
-    return { getUnfilteredTimelineSet: () => timelineSet } as unknown as Room;
+    return {
+        getUnfilteredTimelineSet: () => timelineSet,
+        currentState: { getJoinRule: () => "invite" },
+    } as unknown as Room;
 }
 
 /** Set up a room whose main timeline holds the given (mutable) events. */
@@ -117,6 +122,7 @@ async function loaded(vm: LightboxNavigationViewModel): Promise<void> {
 describe("LightboxNavigationViewModel", () => {
     beforeEach(() => {
         mockClient = getMockClientWithEventEmitter({
+            getUserId: vi.fn().mockReturnValue("@me:server"),
             getRoom: vi.fn(),
             getEventTimeline: vi.fn(),
             paginateEventTimeline: vi.fn(),
@@ -382,6 +388,27 @@ describe("LightboxNavigationViewModel", () => {
         expect(vm.getSnapshot()).toMatchObject({ currentEvent: img2, canGoToNext: false });
         await vm.goToPrevious();
         expect(vm.getSnapshot().currentEvent).toBe(img1);
+    });
+
+    // Telement
+    it("steps over images the user's media preview setting hides, but not away from the one it opened on", async () => {
+        const ev1 = mkImageEvent("$img1", "first");
+        const hidden = mkImageEvent("$hidden", "hidden");
+        const ev3 = mkImageEvent("$img3", "third");
+        mockRoomTimeline([ev1, hidden, ev3]);
+        await setMediaVisibility(hidden, false);
+
+        const vm = createViewModel(ev1);
+        await loaded(vm);
+        await vm.goToNext();
+        expect(vm.getSnapshot()).toMatchObject({ currentEvent: ev3, canGoToNext: false });
+        await vm.goToPrevious();
+        expect(vm.getSnapshot().currentEvent).toBe(ev1);
+
+        const fromHidden = createViewModel(hidden);
+        await loaded(fromHidden);
+        await fromHidden.goToNext();
+        expect(fromHidden.getSnapshot().currentEvent).toBe(ev3);
     });
 
     it("shows an unencrypted SVG through its http URL", async () => {

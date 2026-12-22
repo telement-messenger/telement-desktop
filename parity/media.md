@@ -275,7 +275,7 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - Room choice: room settings › Notifications, after Sounds, as the same group with `Same as account (<the account's choice>)`, such as `Same as account (In private rooms)`, `Always hide` and `Always show`; gone from the room's General tab. The first is selected while the room has no valid choice of its own, and choosing it removes the room's. The Notifications tab's own radio group has no section heading any more.
 - Message menu: `Hide` (eye with a slash) on a picture or video message whose media shows, stored for that message on this device.
 - Placeholder: fills the media's box in gray (`bg-subtle-secondary`), with a 13px medium label in the accent's step for gray (TL-FND-023) and its icon 8px before it. Hover and keyboard focus switch the fill to the page color and the label to the page's accent. The focus ring is drawn inside.
-- Telement's features obey it: the player skips hidden round video messages (TL-MED-023); a hidden one neither loops nor plays, and one hidden while it plays stops; its reply quote is a plain circle (TL-MED-019); the user's own note shows while it uploads; a sticker opens its pack only once its media may show.
+- Telement's features obey it: the picture viewer's previous and next skip hidden pictures; the player skips hidden round video messages (TL-MED-023); a hidden one neither loops nor plays, and one hidden while it plays stops; its reply quote is a plain circle (TL-MED-019); the user's own note shows while it uploads; a sticker opens its pack only once its media may show.
 
 **Data and interop:**
 

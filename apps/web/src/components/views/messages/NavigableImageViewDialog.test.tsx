@@ -19,7 +19,7 @@ import {
     type MatrixEvent,
     type Room,
 } from "matrix-js-sdk/src/matrix";
-import { getMockClientWithEventEmitter } from "test-utils";
+import { getMockClientWithEventEmitter, mockClientMethodsUser } from "test-utils";
 
 import NavigableImageViewDialog from "./NavigableImageViewDialog";
 import type ImageView from "../elements/ImageView";
@@ -59,6 +59,7 @@ function mkImageEvent(id: string, roomId: string, body: string): MatrixEvent {
     return {
         getId: () => id,
         getRoomId: () => roomId,
+        getSender: () => "@alice:server",
         isRedacted: () => false,
         getType: () => "m.room.message",
         getContent: () => ({ msgtype: "m.image", body }),
@@ -74,6 +75,7 @@ describe("NavigableImageViewDialog", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockClient = getMockClientWithEventEmitter({
+            ...mockClientMethodsUser(),
             getRoom: vi.fn(),
             getEventTimeline: vi.fn(),
             paginateEventTimeline: vi.fn(),
@@ -88,7 +90,11 @@ describe("NavigableImageViewDialog", () => {
             getNeighbouringTimeline: () => null,
         } as unknown as EventTimeline;
         const timelineSet = { getLiveTimeline: () => timeline } as unknown as EventTimelineSet;
-        mockClient.getRoom.mockReturnValue({ getUnfilteredTimelineSet: () => timelineSet } as unknown as Room);
+        mockClient.getRoom.mockReturnValue({
+            getUnfilteredTimelineSet: () => timelineSet,
+            getAccountData: () => undefined,
+            currentState: { getJoinRule: () => "invite" },
+        } as unknown as Room);
         mockClient.getEventTimeline.mockResolvedValue(timeline);
     }
 

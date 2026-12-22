@@ -50,11 +50,14 @@ export default class MediaPreviewConfigController extends MatrixClientBackedCont
         super();
     }
 
-    /** Telement: the config in the account data of the account or of a room: the stable one, else the unstable. */
+    /**
+     * Telement: the config in the account data of the account or of a room: the stable one, else the unstable. An empty
+     * one counts as absent, as `{}` is how account data is deleted.
+     */
     private static getContent(source: MatrixClient | Room | null | undefined): MediaPreviewConfig {
         for (const type of MEDIA_PREVIEW_ACCOUNT_DATA_TYPES) {
-            const event = source?.getAccountData(type);
-            if (event) return event.getContent<MediaPreviewConfig>();
+            const content = source?.getAccountData(type)?.getContent<MediaPreviewConfig>();
+            if (content && Object.keys(content).length > 0) return content;
         }
         return {};
     }

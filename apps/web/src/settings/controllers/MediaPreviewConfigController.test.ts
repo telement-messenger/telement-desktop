@@ -197,6 +197,25 @@ describe("MediaPreviewConfigController", () => {
         ]);
     });
 
+    it.each([
+        ["the account's", null],
+        ["a room's", ROOM_ID],
+    ])("reads %s unstable config when the stable one is empty", (_name, roomId) => {
+        const source = {
+            getAccountData: vi.fn((type: string) => {
+                const media_previews = type === MEDIA_PREVIEW_ACCOUNT_DATA_TYPE ? MediaPreviewValue.Off : undefined;
+                return new MatrixEvent({ type, content: media_previews ? { media_previews } : {} });
+            }),
+        };
+        MatrixClientBackedController.matrixClient = getMockClientWithEventEmitter({
+            ...mockClientMethodsServer(),
+            ...(roomId ? { getAccountData: vi.fn(), getRoom: vi.fn().mockReturnValue(source) } : source),
+        });
+
+        const value = new MediaPreviewConfigController().getValueOverride(SettingLevel.ACCOUNT, roomId);
+        expect(value.media_previews).toBe(MediaPreviewValue.Off);
+    });
+
     it("lets a room with a stable config follow the account again", async () => {
         const configs: Record<string, MediaPreviewValue> = {
             [MEDIA_PREVIEW_STABLE_ACCOUNT_DATA_TYPE]: MediaPreviewValue.Off,
