@@ -15,6 +15,7 @@ import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css
 import telementTokens from "../../../../packages/shared-components/src/telement/tokens.css?raw";
 import commonStyles from "../../res/css/_common.pcss?raw";
 import fontSizes from "../../res/css/_font-sizes.pcss?raw";
+import threadPanelStyles from "../../res/css/views/right_panel/_ThreadPanel.pcss?raw";
 import autocompleteStyles from "../../res/css/views/rooms/_Autocomplete.pcss?raw";
 import messageComposerStyles from "../../res/css/views/rooms/_MessageComposer.pcss?raw";
 import sendMessageComposerStyles from "../../res/css/views/rooms/_SendMessageComposer.pcss?raw";
@@ -23,7 +24,7 @@ import sendWysiwygComposerStyles from "../../res/css/views/rooms/wysiwyg_compose
 import wysiwygEditorStyles from "../../res/css/views/rooms/wysiwyg_composer/components/_Editor.pcss?raw";
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import { toBrowserCss } from "../test/telement/browserCss";
-import { textBox, tokenColor } from "../test/telement/computedStyle";
+import { compositeColor, contrast, outlineRing, sendCdp, textBox, tokenColor } from "../test/telement/computedStyle";
 
 /** The autocomplete with a user and a room group, as Autocomplete and its providers render it. */
 const AUTOCOMPLETE = `
@@ -79,6 +80,30 @@ function renderComposer(): void {
     `;
 }
 
+/** The plain text composer of a right panel card, with its emoji and send buttons, in the card's timeline an edited message. */
+function renderCardComposer(): void {
+    const field = `
+        <div class="mx_BasicMessageComposer">
+            <div class="mx_BasicMessageComposer_AutoCompleteWrapper">${AUTOCOMPLETE}</div>
+            <div class="mx_BasicMessageComposer_input" contenteditable="true">@</div>
+        </div>
+    `;
+    const button = `<div class="mx_AccessibleButton mx_MessageComposer_button"></div>`;
+    document.body.innerHTML = `
+        <div class="mx_ThreadPanel cpd-theme-light" style="padding-top: 400px; inline-size: 380px">
+            <div class="mx_EditMessageComposer" style="position: relative">${field}</div>
+            <div class="mx_MessageComposer mx_MessageComposer--compact">
+                <div class="mx_MessageComposer_wrapper">
+                    <div class="mx_MessageComposer_row">
+                        <div class="mx_SendMessageComposer">${field}</div>
+                        <div class="mx_MessageComposer_actions">${button}${button}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
 /** The rich text composer, as SendWysiwygComposer and WysiwygComposer render it. */
 function renderRichTextComposer(): void {
     document.body.innerHTML = `
@@ -122,6 +147,7 @@ describe("The composer's autocomplete", () => {
                 basicMessageComposerStyles,
                 sendWysiwygComposerStyles,
                 wysiwygEditorStyles,
+                threadPanelStyles,
             ]
                 .map((styles) => toBrowserCss(styles, commonStyles, fontSizes, lightTheme))
                 .join("\n")}
@@ -154,6 +180,15 @@ describe("The composer's autocomplete", () => {
         renderRichTextComposer();
 
         expect(rectOf("#field").top - rectOf("#mx_Autocomplete").bottom).toBe(8);
+    });
+
+    it("reaches the end of the send button in a right panel card, and the end of the field of an edited message there", () => {
+        renderCardComposer();
+
+        expect(rectOf(".mx_MessageComposer .mx_Autocomplete").right).toBe(
+            rectOf(".mx_MessageComposer_button:last-child").right,
+        );
+        expect(rectOf(".mx_EditMessageComposer .mx_Autocomplete").width).toBe(rectOf(".mx_EditMessageComposer").width);
     });
 
     it("lists completions in 32px rows inset 4px, the avatar 16px in and the name 10px after it", () => {
@@ -207,5 +242,28 @@ describe("The composer's autocomplete", () => {
         expect(getComputedStyle(alice).backgroundColor).toBe(
             tokenColor("--cpd-color-bg-action-secondary-pressed", alice),
         );
+    });
+
+    it("keeps the chosen row's user ID at 4.5:1 on its fill", () => {
+        renderComposer();
+        const description = document.querySelector("#alice .mx_Autocomplete_Completion_description")!;
+        const surface = compositeColor(
+            getComputedStyle(document.getElementById("mx_Autocomplete")!).backgroundColor,
+            getComputedStyle(document.getElementById("alice")!).backgroundColor,
+        );
+
+        expect(contrast(getComputedStyle(description).color, surface)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("outlines the chosen row in forced colors, which drop its fill", async () => {
+        renderComposer();
+
+        await sendCdp("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
+        try {
+            expect(outlineRing(getComputedStyle(document.getElementById("alice")!))).toBe("solid 2px -2px");
+            expect(getComputedStyle(document.getElementById("bob")!).outlineStyle).toBe("none");
+        } finally {
+            await sendCdp("Emulation.setEmulatedMedia", { features: [] });
+        }
     });
 });

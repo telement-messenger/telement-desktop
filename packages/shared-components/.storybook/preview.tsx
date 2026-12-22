@@ -122,9 +122,9 @@ const ThemeSwitcher: React.FC<{
 }> = ({ theme }) => {
     useLayoutEffect(() => {
         document.body.classList.remove(...allThemesClasses);
-        if (theme !== "system") {
-            document.body.classList.add(`cpd-theme-${theme}`);
-        }
+        // Telement: resolved as in the app, since only a theme class has Telement's dark tokens
+        const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.body.classList.add(`cpd-theme-${theme === "system" ? system : theme}`);
         return () => document.body.classList.remove(...allThemesClasses);
     }, [theme]);
 

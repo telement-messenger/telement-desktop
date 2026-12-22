@@ -87,6 +87,13 @@ Please see LICENSE files in the repository root for full details.
     cursor: not-allowed;
 }
 
+/* Forced colors drop the label's color, all that shows a button at rest */
+@media (forced-colors: active) {
+    .button:not(:focus-visible) {
+        outline: 1px solid transparent;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .button {
         transition: none;

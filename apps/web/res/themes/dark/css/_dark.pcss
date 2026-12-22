@@ -18,31 +18,6 @@ $system: var(--cpd-color-bg-subtle-secondary);
 
 /* ******************** */
 
-/**
- * Creating a `semantic` color scale. This will not be needed with the new
- * visual language, but necessary during the transition period
- * This abstract the `green` away from where accent shades are used
- * Take: `background: rgba($accent, 0.1);`
- * would be transformed to: `background: $accent-300;`
- *
- * To use under very rare circumstances, always prefer the semantics defined
- * in https://compound.element.io/?path=/docs /tokens-semantic-colors--docs
- */
-$accent-100: var(--tl-accent-100);
-$accent-200: var(--tl-accent-200);
-$accent-300: var(--tl-accent-300);
-$accent-400: var(--tl-accent-400);
-$accent-500: var(--tl-accent-500);
-$accent-600: var(--tl-accent-600);
-$accent-700: var(--tl-accent-700);
-$accent-800: var(--tl-accent-800);
-$accent-900: var(--tl-accent-900);
-$accent-1000: var(--tl-accent-1000);
-$accent-1100: var(--tl-accent-1100);
-$accent-1200: var(--tl-accent-1200);
-$accent-1300: var(--tl-accent-1300);
-$accent-1400: var(--tl-accent-1400);
-
 /* Reused Figma non-compound colors */
 /* ******************** */
 $inverted-bg-color: var(--cpd-color-bg-action-primary-rest);
@@ -239,7 +214,6 @@ $composer-shadow-color: rgb(0, 0, 0, 0.28);
 $breadcrumb-placeholder-bg-color: #272c35;
 $resend-button-divider-color: var(--cpd-color-gray-700);
 $inlinecode-border-color: $quinary-content;
-$inlinecode-background-color: $system;
 $codeblock-background-color: #2a3039;
 $scrollbar-thumb-color: rgb(255, 255, 255, 0.2);
 $selected-color: $room-highlight-color;

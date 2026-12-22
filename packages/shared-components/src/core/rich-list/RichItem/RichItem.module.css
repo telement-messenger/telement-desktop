@@ -35,6 +35,7 @@
 
 .richItem:focus {
     background-color: var(--cpd-color-bg-action-secondary-pressed);
+    --cpd-color-text-secondary: var(--tl-color-text-secondary-on-pressed);
 }
 
 .avatar {

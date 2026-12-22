@@ -175,6 +175,11 @@
 
 .bodyShowHighlight .itemWrapper [tabindex="0"] .item {
     background-color: var(--cpd-color-bg-subtle-primary);
+
+    @media (forced-colors: active) {
+        outline: var(--cpd-border-width-2) solid Highlight;
+        outline-offset: calc(-1 * var(--cpd-border-width-2));
+    }
 }
 
 .item {

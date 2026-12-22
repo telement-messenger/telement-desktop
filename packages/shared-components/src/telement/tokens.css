@@ -138,6 +138,7 @@ Please see LICENSE files in the repository root for full details.
     --cpd-color-gradient-action-stop4: var(--tl-accent-500);
 }
 
+/* For the mobile guide (vector/mobile_guide), the one page without a theme class, which follows the system */
 @media (prefers-color-scheme: dark) {
     :root {
         --tl-accent-100: #001c33;
@@ -233,19 +234,6 @@ Please see LICENSE files in the repository root for full details.
     --tl-color-bg-selection-pressed: #3b6994;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --cpd-color-bg-accent-rest: var(--tl-accent-800);
-        --cpd-color-bg-accent-hovered: var(--tl-accent-900);
-        --cpd-color-bg-accent-pressed: var(--tl-accent-1000);
-        --cpd-color-border-focused: var(--tl-accent-900);
-
-        --tl-color-bg-selection: #3d6a97;
-        --tl-color-bg-selection-hovered: #46739f;
-        --tl-color-bg-selection-pressed: #4f7ca7;
-    }
-}
-
 /*
  * Accent text and links on a gray fill: other people's bubbles, notices, hidden media, link previews, inline code, the
  * settings pane, and the hover and pressed fills of rows and text buttons. The light accent is 3.7:1 on the #f0f2f5
@@ -263,12 +251,6 @@ Please see LICENSE files in the repository root for full details.
 .cpd-theme-light-hc.cpd-theme-light-hc,
 .cpd-theme-dark-hc.cpd-theme-dark-hc {
     --tl-color-text-accent-on-gray: var(--tl-accent-900);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --tl-color-text-accent-on-gray: var(--tl-accent-900);
-    }
 }
 
 /*
@@ -326,16 +308,6 @@ Please see LICENSE files in the repository root for full details.
     --tl-color-on-bubble-own-secondary: #effaff;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --tl-color-bg-bubble-own: var(--tl-color-bg-selection);
-        --tl-color-bg-bubble-own-highlighted: #5079a1;
-        --tl-color-bg-bubble-own-subtle: rgb(255 255 255 / 10%);
-        --tl-color-bg-bubble-own-subtle-hovered: rgb(255 255 255 / 16%);
-        --tl-color-bg-bubble-own-text-selection: #355a80;
-    }
-}
-
 /* The band of a message being acted on: an accent tint, so it stands apart from other people's gray bubbles. */
 :root,
 [class*="cpd-theme-"] {
@@ -345,12 +317,6 @@ Please see LICENSE files in the repository root for full details.
 .cpd-theme-dark.cpd-theme-dark,
 .cpd-theme-dark-hc.cpd-theme-dark-hc {
     --tl-color-bg-message-selected: color-mix(in srgb, var(--tl-accent-300) 60%, var(--tl-accent-400));
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --tl-color-bg-message-selected: color-mix(in srgb, var(--tl-accent-300) 60%, var(--tl-accent-400));
-    }
 }
 
 /* Play buttons and file icons: accent fills with white glyphs; own bubbles repoint these (EventTileView.module.css). */
@@ -414,24 +380,6 @@ Please see LICENSE files in the repository root for full details.
     --tl-shadow-floating-filter: drop-shadow(0 4px 8px rgb(0 0 0 / 50%));
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --tl-color-bg-floating: var(--cpd-color-bg-canvas-default-level-1);
-        --tl-color-bg-floating-hovered: var(--cpd-color-gray-400);
-        --tl-color-bg-floating-pressed: var(--cpd-color-gray-500);
-        --tl-color-bg-floating-subtle-secondary: var(--cpd-color-gray-400);
-        --tl-color-bg-floating-subtle-primary: var(--cpd-color-gray-500);
-        --tl-color-bg-floating-subtle-pressed: var(--cpd-color-gray-600);
-        --tl-color-bg-menu-critical-hovered: color-mix(in srgb, var(--cpd-color-red-900) 12%, transparent);
-        --tl-color-bg-menu-critical-pressed: color-mix(in srgb, var(--cpd-color-red-900) 24%, transparent);
-        --tl-color-bg-floating-disabled: var(--cpd-color-gray-400);
-        --tl-color-bg-floating-frame: var(--cpd-color-alpha-gray-600);
-        --tl-color-separator-floating: var(--cpd-color-gray-500);
-        --tl-shadow-floating: 0 4px 16px rgb(0 0 0 / 50%);
-        --tl-shadow-floating-filter: drop-shadow(0 4px 8px rgb(0 0 0 / 50%));
-    }
-}
-
 /*
  * Settings dialogs, grouped as Telegram's settings are: a tab's content sits on a gray pane, and each group of rows on
  * a card in the dialog's own color, so that what a card holds (fields, hover and pressed fills, separators) keeps the
@@ -459,13 +407,7 @@ Please see LICENSE files in the repository root for full details.
     --tl-color-border-settings-card: var(--cpd-color-border-interactive-secondary);
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --tl-color-bg-settings-pane: var(--cpd-color-theme-bg);
-    }
-}
-
-/* Secondary text on a settings row's hover and pressed fills, kept at 4.5:1. */
+/* Secondary text on a row's hover and pressed fills, kept at 4.5:1. */
 :root,
 [class*="cpd-theme-"] {
     --tl-color-text-secondary-on-hovered: var(--cpd-color-gray-900);
@@ -479,13 +421,6 @@ Please see LICENSE files in the repository root for full details.
 .cpd-theme-dark.cpd-theme-dark,
 .cpd-theme-dark-hc.cpd-theme-dark-hc {
     --tl-color-text-secondary-on-pressed: var(--cpd-color-gray-1100);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --tl-color-text-secondary-on-hovered: var(--cpd-color-gray-1000);
-        --tl-color-text-secondary-on-pressed: var(--cpd-color-gray-1100);
-    }
 }
 
 /*
@@ -531,12 +466,6 @@ Please see LICENSE files in the repository root for full details.
     --tl-color-bg-wallpaper-pill: color-mix(in srgb, var(--cpd-color-bg-canvas-default) 55%, transparent);
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --tl-color-bg-wallpaper-pill: color-mix(in srgb, var(--cpd-color-bg-canvas-default) 55%, transparent);
-    }
-}
-
 @media (prefers-reduced-transparency: reduce) {
     :root,
     [class*="cpd-theme-"] {
@@ -549,8 +478,19 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
-@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
-    :root {
-        --tl-color-bg-wallpaper-pill: var(--cpd-color-bg-canvas-default-level-1);
+/*
+ * Forced colors drop fills but leave an SVG the color it is given, so what is white on an accent, selected or own
+ * bubble's fill (a checkbox's check, the selected space's icon) takes the system's text color there, or it would vanish
+ * into a light page. It is a mix because forced colors keep a plain system color as a fill too, and own bubbles fill
+ * their buttons with these tokens: the label on such a fill would vanish into it.
+ */
+@media (forced-colors: active) {
+    :root,
+    [class*="cpd-theme-"][class*="cpd-theme-"] {
+        --tl-color-on-accent: color-mix(in srgb, CanvasText, CanvasText);
+        --tl-color-on-selection: var(--tl-color-on-accent);
+        --tl-color-on-bubble-own: var(--tl-color-on-accent);
+        --tl-color-on-bubble-own-secondary: var(--tl-color-on-accent);
+        --cpd-color-icon-on-solid-primary: var(--tl-color-on-accent);
     }
 }

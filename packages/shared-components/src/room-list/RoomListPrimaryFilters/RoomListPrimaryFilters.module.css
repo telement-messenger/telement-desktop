@@ -64,6 +64,18 @@
     background: var(--cpd-color-bg-action-primary-pressed);
 }
 
+/* Forced colors would draw the selected filter like the others, so there it takes the system's selection colors */
+@media (forced-colors: active) {
+    .list > [aria-selected="true"] {
+        forced-color-adjust: none;
+
+        --cpd-color-bg-action-primary-rest: Highlight;
+        --cpd-color-bg-action-primary-hovered: Highlight;
+        --cpd-color-bg-action-primary-pressed: Highlight;
+        --cpd-color-text-on-solid-primary: HighlightText;
+    }
+}
+
 /*
  * The chevron is outlined like the chips beside it, with their hover border; Compound's icon button gives it their hover
  * fill. The container's class outranks Compound's border reset where its stylesheet comes later, as in unit tests.

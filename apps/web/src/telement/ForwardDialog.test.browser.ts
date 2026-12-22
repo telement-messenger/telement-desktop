@@ -21,8 +21,7 @@ import compoundLightHcSemantic from "@vector-im/compound-design-tokens/assets/we
 import compoundDarkHcTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-dark-hc-base.css?raw";
 import compoundDarkHcSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-dark-hc-semantic.css?raw";
 
-// The package's built bundle needs Node's `process`, so the preview's message is written out below and its stylesheet
-// is loaded from source, with its local class names
+// The preview's message is written out below, and its stylesheet is loaded from source, with its local class names
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // The package doesn't export its token stylesheet on its own
@@ -468,6 +467,21 @@ describe("The Forward dialog", () => {
             expect(focused).toBe(tokenColor("--tl-color-bg-floating-hovered", get(`.${theme}`)));
             expect(focused).not.toBe(surface);
             expect(selected).not.toBe(focused);
+        });
+
+        it("keeps the selected row's second line at 4.5:1 on the pressed fill", () => {
+            renderDialog(theme);
+            get("[data-testid=search]").focus();
+            const selected = get(".mx_ForwardList_entry_active");
+            selected.querySelector(".mx_ForwardList_entry_detail")!.textContent = "Example";
+            const surface = compositeColor(fill(get("[data-testid=body]")), fill(selected));
+
+            expect(
+                contrast(
+                    getComputedStyle(get(".mx_ForwardList_entry_active .mx_ForwardList_entry_detail")).color,
+                    surface,
+                ),
+            ).toBeGreaterThanOrEqual(4.5);
         });
 
         it("fills the hovered plane's circle a step over its row, selected or holding the keyboard's focus, with the plane 3:1 on it", async () => {

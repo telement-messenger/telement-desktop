@@ -53,6 +53,9 @@ Please see LICENSE files in the repository root for full details.
 }
 
 .mx_ToggleSwitch_ball {
+    /* The fill runs under the border, which shows the knob in forced colors, as Compound's */
+    box-sizing: border-box;
+    border: 1px solid transparent;
     position: relative;
     width: $font-20px;
     height: $font-20px;

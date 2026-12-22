@@ -106,8 +106,17 @@
 
 .mx_Autocomplete_Completion.selected,
 .mx_Autocomplete_Completion:active {
+    --cpd-color-text-secondary: var(--tl-color-text-secondary-on-pressed);
+
     background: var(--cpd-color-bg-action-secondary-pressed);
     outline: none;
+}
+
+@media (forced-colors: active) {
+    .mx_Autocomplete_Completion.selected {
+        outline: var(--cpd-border-width-2) solid Highlight;
+        outline-offset: calc(-1 * var(--cpd-border-width-2));
+    }
 }
 
 /* A group's title, as in the room directory's server picker, its text where the rows' content starts */

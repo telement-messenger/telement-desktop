@@ -11,9 +11,12 @@ Please see LICENSE files in the repository root for full details.
  * upgrade renames them.
  */
 
-/* Text buttons drop the underline; Compound's Link keeps it */
-[class^="_button_"][data-kind="tertiary"] {
-    text-decoration: none;
+/* Text buttons drop the underline, except in forced colors, which give them the color of plain text; Compound's Link
+   keeps it */
+@media (forced-colors: none) {
+    [class^="_button_"][data-kind="tertiary"] {
+        text-decoration: none;
+    }
 }
 
 /* Half a line plus the vertical padding: a pill on one line, a rounded rectangle once the label wraps */

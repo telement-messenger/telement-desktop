@@ -110,13 +110,3 @@ Please see LICENSE files in the repository root for full details.
 :root[data-storybook-root-css="app-web"] body.cpd-theme-dark-hc .storyEventTile {
     --event-tile-state-highlight-background: #25271f;
 }
-
-/* When the Storybook theme is System, ThemeSwitcher leaves the body unclassed
-   and Compound follows prefers-color-scheme. */
-@media (prefers-color-scheme: dark) {
-    :root[data-storybook-root-css="app-web"]
-        body:not(.cpd-theme-light):not(.cpd-theme-light-hc):not(.cpd-theme-dark):not(.cpd-theme-dark-hc)
-        .storyEventTile {
-        --event-tile-state-highlight-background: #25271f;
-    }
-}

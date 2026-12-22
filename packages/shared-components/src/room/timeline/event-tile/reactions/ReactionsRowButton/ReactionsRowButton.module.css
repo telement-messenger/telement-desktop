@@ -30,6 +30,13 @@
     border-color: var(--tl-accent-800);
 }
 
+/* Forced colors drop the fill, so there a second line marks your own reaction */
+@media (forced-colors: active) {
+    .reactionsRowButtonSelected:not(:focus-visible) {
+        outline: 1px solid transparent;
+    }
+}
+
 .reactionsRowButtonDisabled {
     cursor: not-allowed;
 }

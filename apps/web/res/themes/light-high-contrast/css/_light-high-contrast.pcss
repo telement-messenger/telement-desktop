@@ -28,37 +28,6 @@ $voice-record-stop-border-color: $quinary-content;
 $voice-record-icon-color: $tertiary-content;
 $roomtopic-color: $secondary-content;
 
-/**
- * Creating a `semantic` color scale. This will not be needed with the new
- * visual language, but necessary during the transition period
- * This abstract the `green` away from where accent shades are used
- * Take: `background: rgba($accent, 0.1);`
- * would be transformed to: `background: $accent-300;`
- *
- * To use under very rare circumstances, always prefer the semantics defined
- * in https://compound.element.io/?path=/docs/tokens-semantic-colors--docs
- */
-$accent-100: var(--tl-accent-100);
-$accent-200: var(--tl-accent-200);
-$accent-300: var(--tl-accent-300);
-$accent-400: var(--tl-accent-400);
-$accent-500: var(--tl-accent-500);
-$accent-600: var(--tl-accent-600);
-$accent-700: var(--tl-accent-700);
-$accent-800: var(--tl-accent-800);
-$accent-900: var(--tl-accent-900);
-$accent-1000: var(--tl-accent-1000);
-$accent-1100: var(--tl-accent-1100);
-$accent-1200: var(--tl-accent-1200);
-$accent-1300: var(--tl-accent-1300);
-$accent-1400: var(--tl-accent-1400);
-
-/* Draw an outline on buttons with focus */
-.mx_AccessibleButton:focus {
-    outline: 2px solid $accent;
-    outline-offset: 2px;
-}
-
 .mx_BasicMessageComposer .mx_BasicMessageComposer_inputEmpty > :first-child::before {
     color: $secondary-content;
     opacity: 1 !important;
@@ -131,7 +100,6 @@ $accent-1400: var(--tl-accent-1400);
     #mx_SpotlightDialog_content {
         .mx_SpotlightDialog_recentlyViewed {
             .mx_SpotlightDialog_option {
-                &:hover,
                 &[aria-selected="true"] {
                     color: $primary-content !important;
 
@@ -146,7 +114,6 @@ $accent-1400: var(--tl-accent-1400);
         .mx_SpotlightDialog_otherSearches,
         .mx_SpotlightDialog_hiddenResults {
             .mx_SpotlightDialog_option {
-                &:hover,
                 &[aria-selected="true"] {
                     background-color: $quinary-content !important;
                     color: $primary-content !important;

@@ -197,6 +197,13 @@ Please see LICENSE files in the repository root for full details.
         color: var(--cpd-color-text-action-accent);
     }
 
+    /* Forced colors give a text button the color of plain text */
+    @media (forced-colors: active) {
+        &:is(.mx_AccessibleButton_kind_secondary, .mx_AccessibleButton_kind_link) {
+            text-decoration: underline;
+        }
+    }
+
     &.mx_AccessibleButton_kind_danger_inline {
         color: var(--cpd-color-text-critical-primary);
     }

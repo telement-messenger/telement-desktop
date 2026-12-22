@@ -690,7 +690,7 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 - One secondary text color (`text-secondary`) for meta, previews, captions, timestamps and placeholders; one divider (`separator-primary`); one hover fill; one pressed fill, also used for keyboard selection in lists; one media overlay (TL-MED-008).
 - Rows, menu items and tabs hover at about 1.12:1 and press at about 1.3:1 against the page. Icon buttons and chips are a step deeper (`bg-subtle-primary` hovered, gray-500 pressed).
 - Unread counters and mentions look like the chat list's everywhere, the jump to bottom count included: accent counter, gray when muted, accent @. Red is left for messages that failed to send and for destructive actions.
-- Secondary text on a settings row's hover or pressed fill darkens to stay 4.5:1 or more in every theme.
+- Secondary text on a settings row's hover or pressed fill, and on the row chosen in the autocomplete, Forward, Start chat and lists of people, darkens to stay 4.5:1 or more in every theme.
 
 **Data and interop:**
 
@@ -1210,7 +1210,7 @@ searchWords = (text) =>
 - Pill buttons are 36px tall with 20px side padding (16px before an icon), in place of Compound's default 48px too.
 - Filled primary buttons are `bg-action-primary-rest` (TL-FND-022) with `text-on-solid-primary`; destructive ones are `bg-critical-primary`.
 - Disabled buttons don't fade: disabled text (`text-disabled`); an outline button keeps its gray outline (`border-interactive-secondary`) on `bg-subtle-secondary`; a filled one, red included, turns `bg-subtle-primary`.
-- Standalone text and link buttons have no underline and are semibold. Inline links keep their underline, regular or in the weight of the sentence around them, in the accent.
+- Standalone text and link buttons are semibold and, except in forced colors (TL-FND-056), have no underline. Inline links keep their underline, regular or in the weight of the sentence around them, in the accent.
 - Every link that leaves the app is underlined and followed by Compound's pop-out icon: 11px at the default font size, 4px after the last word and kept on that word's line. It opens a new tab.
 - Link preview titles use the text color.
 
@@ -1576,7 +1576,7 @@ searchWords = (text) =>
 - High contrast shows for the light high contrast theme and whenever the system asks for more contrast, so dark high contrast appears only through the system preference, as upstream.
 - An account that chose one of Element's custom themes, or legacy-light or legacy-dark, gets the light theme (TL-SET-016).
 - High contrast themes differ beyond Compound's own colors: accent anchors moved as far as Compound moves its blue (TL-FND-021), deeper fills in dark high contrast (TL-FND-022), outlined settings cards, the off switch track and the checked radio's ring (TL-FND-043), deeper own bubbles (TL-TML-004) and no chat wallpaper (TL-TML-031).
-- Forced colors (Windows' contrast themes): controls are outlined, the focus ring stays (TL-FND-047), and there is no chat wallpaper.
+- Forced colors (Windows' contrast themes) drop every fill, so controls and dialog buttons are outlined, standalone text buttons are underlined, the user's own reactions have a second outline, the selected filter chip takes the system's selection colors, and icons that are white on an accent, selected or own bubble's fill take the system's text color. The focus ring stays (TL-FND-047), and there is no chat wallpaper.
 - The picture, video and document viewers always use the dark theme, and its high contrast variant when the app shows a high contrast theme.
 - Each switch is instant (TL-FND-046) and recolors the browser's chrome through the page's `theme-color`.
 

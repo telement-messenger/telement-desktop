@@ -87,6 +87,8 @@ Please see LICENSE files in the repository root for full details.
         /* Telement: the selected row, which Enter sends to and the pointer and arrow keys move */
         .mx_SearchBox:focus-within + .mx_ForwardList_content .mx_ForwardList_entry_active,
         .mx_ForwardList_content:hover .mx_ForwardList_entry_active {
+            --cpd-color-text-secondary: var(--tl-color-text-secondary-on-pressed);
+
             background-color: var(--cpd-color-bg-action-secondary-pressed);
         }
 
