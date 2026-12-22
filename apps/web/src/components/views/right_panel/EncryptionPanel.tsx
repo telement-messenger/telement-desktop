@@ -130,11 +130,15 @@ const EncryptionPanel: React.FC<IProps> = (props: IProps) => {
         setRequest(verificationRequest_);
         setPhase(verificationRequest_.phase);
         // Notify the RightPanelStore about this
+        const card = {
+            phase: RightPanelPhases.EncryptionPanel,
+            state: { member, verificationRequest: verificationRequest_ },
+        };
         if (sdkContext.rightPanelStore.currentCard.phase != RightPanelPhases.EncryptionPanel) {
-            sdkContext.rightPanelStore.pushCard({
-                phase: RightPanelPhases.EncryptionPanel,
-                state: { member, verificationRequest: verificationRequest_ },
-            });
+            sdkContext.rightPanelStore.pushCard(card);
+        } else {
+            // Telement: Escape in the panel cancels the request of its card
+            sdkContext.rightPanelStore.setCard(card);
         }
         if (!sdkContext.rightPanelStore.isOpen) sdkContext.rightPanelStore.togglePanel(null);
     }, [sdkContext.client, sdkContext.rightPanelStore, member]);

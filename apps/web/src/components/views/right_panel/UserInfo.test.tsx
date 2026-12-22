@@ -39,6 +39,7 @@ import Modal from "../../../Modal";
 import ErrorDialog from "../dialogs/ErrorDialog";
 import { shouldShowComponent } from "../../../customisations/helpers/UIComponents";
 import { UIComponent } from "../../../settings/UIFeature";
+import * as createRoom from "../../../createRoom";
 
 vi.mock("../../../utils/direct-messages", async () => ({
     ...(await vi.importActual("../../../utils/direct-messages")),
@@ -265,6 +266,19 @@ describe("<UserInfo />", () => {
             });
 
             expect(spy).not.toHaveBeenCalled();
+        });
+
+        it("gives the panel's card the request it starts, which Escape cancels", async () => {
+            vi.spyOn(createRoom, "ensureDMExists").mockResolvedValue(defaultRoomId);
+            mockCrypto.requestVerificationDM = vi.fn().mockResolvedValue(verificationRequest);
+            const card = { phase: RightPanelPhases.EncryptionPanel, state: { member: defaultUser } };
+            vi.spyOn(sdkContext.rightPanelStore, "currentCard", "get").mockReturnValue(card);
+            const setCard = vi.spyOn(sdkContext.rightPanelStore, "setCard").mockReturnValue(undefined);
+            renderComponent({ phase: RightPanelPhases.EncryptionPanel });
+
+            await userEvent.click(screen.getByRole("button", { name: "Start Verification" }));
+
+            expect(setCard).toHaveBeenCalledWith({ ...card, state: { member: defaultUser, verificationRequest } });
         });
 
         it("cancels a pending verification with a button, as the panel has no close button", async () => {
