@@ -560,7 +560,7 @@ Element's only stickers came from the integration manager's sticker widget, whic
     - Clicking a sticker opens its pack's preview once the media preview setting lets it show. Its message menu has View pack and the favorites item after the reply items.
     - Animated and video stickers loop while visible, in chats and the picker. With "Loop animated stickers" off they show their first frame and play while hovered (or focused in the picker); with reduced motion they stay on their first frame, hovered or not.
 - **The pack editor** is one dialog for every Create a pack and Edit pack:
-    - Beside the pack's name is its icon, whose menu has Change icon and Use first sticker, which drops a custom icon so the pack shows its first sticker. The grid's Add tile also takes dropped files.
+    - Beside the pack's name is its icon, whose menu has Change icon and Use first sticker, which drops a custom icon so the pack shows its first sticker. Files dropped anywhere on the editor are added too.
     - Each tile shows its sticker's first emoji in its corner; a click opens a popover to change its emoji or delete it.
     - Files upload as soon as they are added, and Done writes the pack once. Done is disabled until every sticker has an emoji, with a note saying so and each sticker without one marked, as suggestions and search find stickers by their emoji. A pack is deleted rather than emptied, so Done also needs a name and a sticker.
     - Closing with unsaved changes first asks "Discard your changes?".

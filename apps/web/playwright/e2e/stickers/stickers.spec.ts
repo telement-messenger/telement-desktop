@@ -55,7 +55,7 @@ async function createOneStickerPack(page: Page, app: ElementAppPage): Promise<vo
     const chooser = page.waitForEvent("filechooser");
     await editor.getByRole("button", { name: "Add" }).click();
     await (await chooser).setFiles([getSampleFilePath("element.png")]);
-    await expect(editor.getByRole("progressbar")).toHaveCount(0, { timeout: 30_000 });
+    await expect(editor.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 30_000 });
     await giveEmoji(page, editor.getByRole("button", { name: "Sticker", exact: true }), "smile", "😄");
     await editor.getByRole("button", { name: "Done" }).click();
     await expect(page.getByText("Test moods has been added to your stickers.")).toBeVisible();
@@ -84,7 +84,7 @@ test.describe("Stickers", () => {
             const chooser = page.waitForEvent("filechooser");
             await editor.getByRole("button", { name: "Add" }).click();
             await (await chooser).setFiles([getSampleFilePath("element.png"), getSampleFilePath("riot.png")]);
-            await expect(editor.getByRole("progressbar")).toHaveCount(0, { timeout: 30_000 });
+            await expect(editor.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 30_000 });
             await expect(editor.getByText("Give every sticker an emoji to save the pack.")).toBeVisible();
             await expect(editor.getByRole("button", { name: "Done" })).toBeDisabled();
             await giveEmoji(page, editor.getByRole("button", { name: "Sticker", exact: true }).first(), "smile", "😄");
@@ -183,7 +183,7 @@ test.describe("Stickers", () => {
         await expect(editor.getByRole("textbox", { name: "Name" })).toHaveValue(BOT_SET);
         await expect(editor.getByRole("note")).toHaveCount(0);
         await expect(editor.getByRole("button", { name: "Delete pack" })).toHaveCount(0);
-        await expect(editor.getByRole("progressbar")).toHaveCount(0, { timeout: 60_000 });
+        await expect(editor.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 60_000 });
         for (const emoji of ["😀", "🐱", "👍"]) {
             await expect(editor.getByRole("button", { name: emoji, exact: true })).toBeVisible();
         }

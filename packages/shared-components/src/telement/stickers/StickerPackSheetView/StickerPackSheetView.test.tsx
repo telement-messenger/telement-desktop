@@ -9,7 +9,6 @@ import React from "react";
 import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { userEvent as keyboard } from "vitest/browser";
 // The layout assertions need the real spacing tokens, Compound's pill radius and Telement's radius tokens
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "../../tokens.css";
@@ -92,20 +91,23 @@ describe("StickerPackSheetView", () => {
         expect([close.top - box.top, close.left - box.left, close.width]).toEqual([8, 8, 36]);
         const pill = screen.getByRole("button", { name: "Add 7 stickers" }).getBoundingClientRect();
         expect([box.bottom - pill.bottom, pill.left - box.left]).toEqual([16, 16]);
-        // Stickers scroll away under the buttons through a fade
+        // Stickers scroll away under the buttons through a fade, which leaves the last row clear once scrolled to the end
         const footer = screen.getByRole("button", { name: "Add 7 stickers" }).parentElement!;
-        expect(getComputedStyle(footer, "::before").content).not.toBe("none");
+        const fade = getComputedStyle(footer, "::before");
+        expect(fade.content).not.toBe("none");
+        expect(fade.height).toBe(getComputedStyle(footer.previousElementSibling!).paddingBottom);
     });
 
-    it("rings its pill focused from the keyboard 1px outside it, as the app's other focus rings", async () => {
-        renderSheet();
-        const pill = screen.getByRole("button", { name: "Add 7 stickers" });
+    it("fits its five columns beside a scrollbar that takes up space, without scrolling sideways", () => {
+        render(
+            // The sheet less an 11px scrollbar
+            <div style={{ inlineSize: 341 }}>
+                <StickerPackSheetView vm={new TestSheetViewModel(SNAPSHOT)} />
+            </div>,
+        );
 
-        for (let i = 0; i < 12 && document.activeElement !== pill; i++) await keyboard.tab();
-
-        expect(pill.matches(":focus-visible")).toBe(true);
-        const style = getComputedStyle(pill);
-        expect([style.outlineStyle, style.outlineWidth, style.outlineOffset]).toEqual(["solid", "2px", "1px"]);
+        const grid = screen.getByRole("button", { name: "🎉" }).parentElement!;
+        expect([grid.clientWidth, grid.scrollWidth]).toEqual([341, 341]);
     });
 
     it("sends the sticker clicked, unless it can't send from here", async () => {
@@ -117,6 +119,20 @@ describe("StickerPackSheetView", () => {
         renderSheet({ canSend: false });
         expect(screen.queryByRole("button", { name: "🎈" })).toBeNull();
         expect(screen.getByRole("img", { name: "🎈" })).toBeVisible();
+    });
+
+    it("takes its stickers as one Tab stop, whose arrow keys move the focus, a row at a time up and down", async () => {
+        renderSheet();
+
+        screen.getByRole("button", { name: "Close" }).focus();
+        await userEvent.tab();
+        expect(screen.getByRole("button", { name: "🎉" })).toHaveFocus();
+        await userEvent.keyboard("{ArrowRight}{ArrowDown}");
+        expect(screen.getByRole("button", { name: "🪩" })).toHaveFocus();
+        await userEvent.keyboard("{ArrowUp}");
+        expect(screen.getByRole("button", { name: "🎊" })).toHaveFocus();
+        await userEvent.tab();
+        expect(screen.getByRole("button", { name: "Add 7 stickers" })).toHaveFocus();
     });
 
     it("removes an added pack with red text, and keeps the button off while it works", async () => {
@@ -138,6 +154,12 @@ describe("StickerPackSheetView", () => {
         await userEvent.click(screen.getByRole("button", { name: "Pack options" }));
         await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Delete pack" }));
         expect(vm.deletePack).toHaveBeenCalled();
+
+        // Both are off while the pack is being changed, such as shared
+        vm.update({ busy: true });
+        expect(screen.getByRole("button", { name: "Edit pack" })).toBeDisabled();
+        await userEvent.click(screen.getByRole("button", { name: "Pack options" }));
+        expect(screen.queryByRole("menu")).toBeNull();
     });
 
     it("offers to share a pack the user made, before deleting it", async () => {
@@ -271,9 +293,8 @@ describe("StickerPackSheetView", () => {
             note: undefined,
         });
 
-        expect(screen.getByRole("link", { name: "Open the pack" })).toHaveAttribute(
-            "href",
-            "https://t.me/addstickers/frogs",
-        );
+        const link = screen.getByRole("link", { name: "Open the pack" });
+        expect(link).toHaveAttribute("href", "https://t.me/addstickers/frogs");
+        expect(getComputedStyle(link).textDecorationLine).toBe("underline");
     });
 });

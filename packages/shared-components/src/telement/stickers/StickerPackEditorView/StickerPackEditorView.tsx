@@ -16,7 +16,7 @@ import React, {
     useState,
 } from "react";
 import classNames from "classnames";
-import { Menu, MenuItem, Tooltip } from "@vector-im/compound-web";
+import { IconButton, Menu, MenuItem, Tooltip } from "@vector-im/compound-web";
 import {
     CloseIcon,
     EditIcon,
@@ -29,7 +29,14 @@ import {
 
 import { type ViewModel, useViewModel } from "../../../core/viewmodel";
 import { _t } from "../../../core/i18n/i18n";
+import {
+    type IState as RovingState,
+    RovingTabIndexProvider,
+    RovingTabIndexWrapper,
+    useRovingTabIndex,
+} from "../../../core/roving";
 import { DialogFooterButton, DialogFooterView } from "../../core/DialogFooterView";
+import { moveByRow } from "../../core/moveByRow";
 import { useReorder } from "../../core/useReorder";
 import { useHoverOrFocus } from "../../core/useHoverOrFocus";
 import { StickerImage, type StickerItem } from "../StickerImage";
@@ -140,43 +147,36 @@ interface EditorTileProps {
     animation: MediaAnimation;
     vm: StickerPackEditorViewModel;
     reorderProps: ReturnType<ReturnType<typeof useReorder>["getItemProps"]>;
-    onArrowKey: (event: KeyboardEvent<HTMLElement>) => void;
-    /** The element saying that a sticker needs an emoji, which describes a tile marked for it. */
-    needsEmojiId: string;
 }
 
 /**
  * A sticker's tile: the sticker with its first emoji in the corner, or a red mark there and a red border while it has
  * none, which opens its emoji popover.
  */
-function EditorTile({
-    sticker,
-    selected,
-    animation,
-    vm,
-    reorderProps,
-    onArrowKey,
-    needsEmojiId,
-}: Readonly<EditorTileProps>): JSX.Element {
+function EditorTile({ sticker, selected, animation, vm, reorderProps }: Readonly<EditorTileProps>): JSX.Element {
     const [active, hoverOrFocusHandlers] = useHoverOrFocus();
-    const errorDescriptionId = useId();
+    const [onFocus, isTabStop, ref] = useRovingTabIndex<HTMLButtonElement>();
+    const descriptionId = useId();
     if (sticker.status === "failed") {
         // Remove is the tile's only control, so it carries the whole reason for keyboard and screen reader users
         const failedTile = (
             <div className={classNames(styles.tile, styles.failed)} data-sticker-tile={sticker.id}>
                 <ErrorSolidIcon className={styles.failedIcon} aria-hidden />
                 <span className={styles.failedText}>{sticker.error}</span>
-                <button
-                    type="button"
+                <IconButton
+                    ref={ref}
+                    size="24px"
                     className={styles.failedRemove}
+                    tabIndex={isTabStop ? 0 : -1}
                     aria-label={_t("action|remove")}
-                    aria-describedby={sticker.errorDescription ? errorDescriptionId : undefined}
+                    aria-describedby={sticker.errorDescription ? descriptionId : undefined}
                     onClick={() => vm.removeSticker(sticker.id)}
+                    onFocus={onFocus}
                 >
                     <CloseIcon aria-hidden />
-                </button>
+                </IconButton>
                 {sticker.errorDescription && (
-                    <span id={errorDescriptionId} hidden>
+                    <span id={descriptionId} hidden>
                         {sticker.errorDescription}
                     </span>
                 )}
@@ -189,27 +189,37 @@ function EditorTile({
         );
     }
     const uploading = sticker.status === "uploading";
+    let description: string | undefined;
+    if (uploading) description = _t("telement|stickers|uploading");
+    else if (sticker.needsEmoji) description = _t("telement|stickers|sticker_needs_emoji");
     return (
         <button
+            ref={ref}
             type="button"
             className={classNames(styles.tile, {
                 [styles.needsEmoji]: sticker.needsEmoji,
                 [styles.selected]: selected,
             })}
             data-sticker-tile={sticker.id}
+            tabIndex={isTabStop ? 0 : -1}
             aria-label={sticker.label}
-            aria-describedby={sticker.needsEmoji ? needsEmojiId : undefined}
+            aria-describedby={description ? descriptionId : undefined}
             aria-haspopup="dialog"
             aria-expanded={selected}
             aria-busy={uploading || undefined}
             onClick={() => vm.selectSticker(selected ? undefined : sticker.id)}
             {...hoverOrFocusHandlers}
-            {...reorderProps}
-            onKeyDown={(event) => {
-                reorderProps.onKeyDown(event);
-                if (!event.defaultPrevented) onArrowKey(event);
+            onFocus={() => {
+                hoverOrFocusHandlers.onFocus();
+                onFocus();
             }}
+            {...reorderProps}
         >
+            {description && (
+                <span id={descriptionId} hidden>
+                    {description}
+                </span>
+            )}
             {/* An animation shows once it is converted */}
             {sticker.src && (
                 <StickerImage sticker={sticker} animation={animation} active={active} className={styles.tileImage} />
@@ -217,11 +227,7 @@ function EditorTile({
             {uploading && (
                 <span
                     className={styles.progress}
-                    role="progressbar"
-                    aria-label={_t("telement|stickers|uploading")}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round((sticker.progress ?? 0) * 100)}
+                    aria-hidden
                     style={{ "--progress": sticker.progress ?? 0 } as React.CSSProperties}
                 />
             )}
@@ -243,10 +249,11 @@ function EditorTile({
 /**
  * The sticker pack editor, in a 640px dialog: the pack's 64px icon, whose menu changes it or goes back to the first
  * sticker, beside its name; an optional note in the Stickers tab's notice style; a grid of five stickers a row, after
- * an Add tile that, like the whole grid, also takes images dropped on it; a line saying how many stickers the pack has,
- * or how close it is to what a pack can hold; and Delete pack and Done at the bottom. Each tile shows its sticker's
- * first emoji in its corner, or a red mark and border while it has none, and a click opens a popover with the
- * sticker's emoji and the emoji picker. Stickers move by dragging, or with Alt and the arrow keys.
+ * an Add tile, which lights up while files are dragged over the editor, as they may be dropped anywhere on it; a line
+ * saying how many stickers the pack has, or how close it is to what a pack can hold; and Delete pack and Done at the
+ * bottom. Each tile shows its sticker's first emoji in its corner, or a red mark and border while it has none, and a
+ * click opens a popover with the sticker's emoji and the emoji picker. Stickers move by dragging, or with Alt and the
+ * arrow keys, and the arrow keys alone move the focus through the grid, which is one Tab stop.
  */
 export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProps>): JSX.Element {
     const {
@@ -267,7 +274,6 @@ export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProp
         animation,
     } = useViewModel(vm);
     const nameId = useId();
-    const needsEmojiId = useId();
     const iconInput = useRef<HTMLInputElement>(null);
     const stickerInput = useRef<HTMLInputElement>(null);
     const grid = useRef<HTMLUListElement>(null);
@@ -287,23 +293,12 @@ export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProp
         setAnchor(tile ?? null);
     }, [selectedId, stickers]);
 
-    // Arrow keys move the focus between tiles, a row at a time up and down; the Add tile comes first
-    const onArrowKey = (event: KeyboardEvent<HTMLElement>): void => {
-        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[event.key];
-        if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
-        const tiles = [...(grid.current?.querySelectorAll<HTMLElement>("[data-editor-cell]") ?? [])];
-        const index = tiles.findIndex((tile) => tile.contains(event.currentTarget));
-        const next = tiles[index + step];
-        if (index < 0 || !next) return;
-        event.preventDefault();
-        (next.querySelector<HTMLElement>("button") ?? next).focus();
-    };
-
     const onDragOver = (event: DragEvent<HTMLElement>): void => {
-        if (!hasFiles(event) || !canAdd) return;
+        if (!hasFiles(event)) return;
+        // Also when the pack is full, else the browser would open the files dropped
         event.preventDefault();
-        event.dataTransfer.dropEffect = "copy";
-        setFilesOver(true);
+        event.dataTransfer.dropEffect = canAdd ? "copy" : "none";
+        setFilesOver(canAdd);
     };
     const onDragLeave = (event: DragEvent<HTMLElement>): void => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFilesOver(false);
@@ -317,8 +312,9 @@ export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProp
 
     const closePopover = useCallback(() => vm.selectSticker(undefined), [vm]);
 
-    // Escape on a tile closes its popover first, as in the popover, rather than the dialog
-    const onGridKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    const onGridKeyDown = (event: KeyboardEvent, state: RovingState): void => {
+        moveByRow(event, state, COLUMNS);
+        // Escape on a tile closes its popover first, as in the popover, rather than the dialog
         if (event.key !== "Escape" || selectedId === undefined) return;
         event.preventDefault();
         event.stopPropagation();
@@ -326,7 +322,7 @@ export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProp
     };
 
     return (
-        <div className={styles.editor}>
+        <div className={styles.editor} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
             <div className={styles.header}>
                 <Menu
                     open={iconMenuOpen}
@@ -398,59 +394,67 @@ export function StickerPackEditorView({ vm }: Readonly<StickerPackEditorViewProp
                     {notice}
                 </p>
             )}
-            <ul
-                ref={grid}
-                className={styles.grid}
-                aria-label={_t("telement|stickers|title")}
-                onKeyDown={onGridKeyDown}
-                onDragOver={onDragOver}
-                onDragLeave={onDragLeave}
-                onDrop={onDrop}
-            >
-                <li data-editor-cell="">
-                    <button
-                        type="button"
-                        className={classNames(styles.tile, styles.add, { [styles.filesOver]: filesOver })}
-                        disabled={!canAdd}
-                        onClick={() => stickerInput.current?.click()}
-                        onKeyDown={onArrowKey}
+            <RovingTabIndexProvider handleLeftRight handleHomeEnd onKeyDown={onGridKeyDown}>
+                {({ onKeyDownHandler, onDragEndHandler }) => (
+                    <ul
+                        ref={grid}
+                        className={styles.grid}
+                        aria-label={_t("telement|stickers|title")}
+                        onKeyDown={onKeyDownHandler}
+                        // Once a sticker has moved, by a drag or its keys, the arrow keys follow the new order
+                        onDragEnd={onDragEndHandler}
+                        onKeyUp={onDragEndHandler}
                     >
-                        <PlusIcon className={styles.addIcon} aria-hidden />
-                        {_t("telement|stickers|add_stickers")}
-                    </button>
-                    <input
-                        ref={stickerInput}
-                        type="file"
-                        accept={STICKER_TYPES}
-                        multiple
-                        hidden
-                        onChange={(event) => {
-                            const files = [...(event.currentTarget.files ?? [])];
-                            if (files.length > 0) vm.addFiles(files);
-                            event.currentTarget.value = "";
-                        }}
-                    />
-                </li>
-                {stickers.map((sticker) => (
-                    <li key={sticker.id} data-editor-cell="">
-                        <EditorTile
-                            sticker={sticker}
-                            selected={sticker.id === selectedId}
-                            animation={animation}
-                            vm={vm}
-                            reorderProps={getItemProps(sticker.id)}
-                            onArrowKey={onArrowKey}
-                            needsEmojiId={needsEmojiId}
-                        />
-                    </li>
-                ))}
-            </ul>
+                        <li>
+                            <RovingTabIndexWrapper>
+                                {({ onFocus, isActive, ref }) => (
+                                    <button
+                                        // Not among the grid's stops while off, when it can't take the focus
+                                        ref={canAdd ? ref : undefined}
+                                        type="button"
+                                        className={classNames(styles.tile, styles.add, {
+                                            [styles.filesOver]: filesOver,
+                                        })}
+                                        tabIndex={isActive ? 0 : -1}
+                                        disabled={!canAdd}
+                                        onClick={() => stickerInput.current?.click()}
+                                        onFocus={onFocus}
+                                    >
+                                        <PlusIcon className={styles.addIcon} aria-hidden />
+                                        {_t("telement|stickers|add_stickers")}
+                                    </button>
+                                )}
+                            </RovingTabIndexWrapper>
+                            <input
+                                ref={stickerInput}
+                                type="file"
+                                accept={STICKER_TYPES}
+                                multiple
+                                hidden
+                                onChange={(event) => {
+                                    const files = [...(event.currentTarget.files ?? [])];
+                                    if (files.length > 0) vm.addFiles(files);
+                                    event.currentTarget.value = "";
+                                }}
+                            />
+                        </li>
+                        {stickers.map((sticker) => (
+                            <li key={sticker.id}>
+                                <EditorTile
+                                    sticker={sticker}
+                                    selected={sticker.id === selectedId}
+                                    animation={animation}
+                                    vm={vm}
+                                    reorderProps={getItemProps(sticker.id)}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </RovingTabIndexProvider>
             <p className={classNames(styles.note, styles[note.kind])} aria-live="polite">
                 {note.text}
             </p>
-            <span id={needsEmojiId} hidden>
-                {_t("telement|stickers|sticker_needs_emoji")}
-            </span>
             <DialogFooterView
                 className={styles.footer}
                 start={

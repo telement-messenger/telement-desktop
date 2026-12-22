@@ -7,6 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { IconButton } from "@vector-im/compound-web";
 import { CloseIcon, DeleteIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { _t } from "../../../core/i18n/i18n";
@@ -128,14 +129,14 @@ export function StickerEmojiPopover({
                             {sticker.emoji.map((emoji) => (
                                 <li key={emoji} className={styles.chip}>
                                     <span className={styles.chipEmoji}>{emoji}</span>
-                                    <button
-                                        type="button"
+                                    <IconButton
+                                        size="var(--cpd-space-7x)"
                                         className={styles.chipRemove}
                                         aria-label={_t("telement|stickers|remove_emoji", { emoji })}
                                         onClick={() => onRemoveEmoji(emoji)}
                                     >
                                         <CloseIcon aria-hidden />
-                                    </button>
+                                    </IconButton>
                                 </li>
                             ))}
                         </ul>

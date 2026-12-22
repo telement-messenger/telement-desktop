@@ -335,13 +335,13 @@ Other clients ignore the source field (TL-DAT-003).
 - Geometry: 352px wide (at most the window), at most min(600px, 85vh) tall, corners 26px at the top and 34px at the bottom.
 - Header (8px padding, a separator under it): a 36px × ("Close") at the start, the title centered (17px semibold, at most 2 lines), and a 36px "…" menu ("Pack options") at the end when it has items.
 - Body: five 64px columns of 60px stickers, 8px/16px/12px padding; no sticker count. While a shared pack's snapshot loads: the title "Sticker pack" and a spinner ("Loading…"), at least 200px tall.
-- Footer, under a 24px fade where the stickers scroll away, by status (TL-STK-005):
+- Footer, under a 12px fade where the stickers scroll away, by status (TL-STK-005):
     - Available: an accent pill "Add N stickers" ("Add 1 sticker"), with a 13px note above it: "Saved to your own packs. Later changes in <room> won't reach your copy." or, for a pack seen from its snapshot, "Saved to your own packs. Later changes to the pack won't reach your copy.";
     - Copy, Added or Enabled: a red text button "Remove N stickers";
     - Legacy: an accent pill "Move to Telement's packs";
     - Created: an accent text button "Edit pack", which opens the editor instead.
 - The "…" menu of a pack the user made: "Share pack" (not yet shared), or "Copy link" and "Stop sharing" (shared), and a red "Delete pack" (asks first, TL-STK-005). Anyone's shared pack with a snapshot offers "Copy link" (toast "Link copied").
-- Add, Remove and Move show a toast and close the sheet; Share and Stop sharing keep it open (TL-STK-016). The main button is disabled meanwhile.
+- Add, Remove and Move show a toast and close the sheet; Share and Stop sharing keep it open (TL-STK-016). The main button, Edit pack and the "…" menu are disabled meanwhile.
 - Clicking a sticker sends it to the chat and thread the sheet was opened from, with its composer's reply, and closes the sheet. From a pack link, stickers go to the chat being viewed, if any. From Settings or Room settings, and to a chat the user may not write in, they can't be sent.
 - A sticker whose pack can't be shown appears alone: title "Sticker", the sticker at 160px, its first emoji (28px) under it, "Add to favorites" or "Remove from favorites" as a text button at the bottom, and the reason in secondary text:
     - "This pack is in a room you're not in." (and no snapshot loaded);
@@ -349,7 +349,7 @@ Other clients ignore the source field (TL-DAT-003).
     - "This pack isn't shared. Ask <sender> to share it." (someone else's sticker), else "This pack isn't shared.".
 - A pack link whose snapshot can't be loaded shows only "This pack couldn't be loaded." under the title "Sticker pack".
 - The sheet follows the pack as it changes; a pack deleted meanwhile stays until the sheet closes. A question asked over the sheet hides it until answered.
-- Accessibility: sendable stickers are buttons, others images, named as in the Stickers tab.
+- Accessibility: sendable stickers are buttons, others images, named as in the Stickers tab. The buttons are one Tab stop (TL-FND-048), moved through with the arrow keys, Home and End, up and down by a row.
 
 **Data and interop:** Reads the pack (TL-STK-003) or the snapshot (TL-DAT-004) that the sticker or link names (TL-STK-009).
 
@@ -471,12 +471,12 @@ Other clients ignore the source field (TL-DAT-003).
     - a floating-label "Name" field, at most 64 characters.
 - An optional notice above the grid, such as how many stickers an import left out.
 - The grid, five square tiles a row, 8px apart, 12px corners:
-    - an Add tile first (dashed border, accent plus and "Add"): picks PNG, WebP, GIF, WebM and TGS files, several at once, or dropped anywhere on the grid (the tile lights up). Disabled at 120 stickers, and files beyond are ignored;
+    - an Add tile first (dashed border, accent plus and "Add"): picks PNG, WebP, GIF, WebM and TGS files, several at once, or dropped anywhere on the editor (the tile lights up). Disabled at 120 stickers, and files beyond are ignored;
     - the stickers at 70% of the tile, with their first emoji in a 24px badge at the corner, or a red mark and a red border while a sticker has none;
     - an uploading tile shows the sticker at 50% opacity under a 32px progress ring (accent on a gray track); a TGS file shows only the ring until it is converted;
     - a failed tile shows a short reason in red (such as "Unsupported file", with the whole reason as its tooltip) and an × ("Remove"), and is left out of the pack.
 - Files upload as soon as they are added, three at a time (TL-STK-012).
-- Tiles move by dragging (a 2px accent line marks where they land) or with Alt+arrows (TL-FND-052); arrows alone move the focus, up and down by a row.
+- Tiles move by dragging (a 2px accent line marks where they land) or with Alt+arrows (TL-FND-052); arrows alone move the focus, up and down by a row. The grid is one Tab stop (TL-FND-048), and deleting a sticker moves the focus to the next one.
 - Clicking a tile opens a 340px popover 8px after it, or before it where the window has no room: the sticker at 52px, its emoji as chips with an × each ("Remove <emoji>"), "N of 20 emoji" or "Pick up to 20 emoji this sticker stands for", a 36px red trash button ("Delete sticker", at once, without asking, stopping its upload), and the emoji picker (focused, the user's recent emoji first, no quick reactions). Clicking an emoji adds or removes it; at 20 the others are disabled. Escape or a click outside closes the popover; a click on another tile opens that one's.
 - The note under the grid (15px, announced politely), first that applies:
     - red "The pack is too large to save. Remove some stickers." over 60,000 bytes;
@@ -494,8 +494,8 @@ Other clients ignore the source field (TL-DAT-003).
     - a new pack of the user's: "<name> has been added to your stickers."; an import written over an older one: "<name> has been updated."; an edit, or a room's new pack: none;
     - an edit or update that wrote only one copy: "Saved, but some apps won't see the change: you may change only one of the pack's two copies.";
     - failures: "The pack is too large to save. Remove some stickers.", "You can't change this room's packs" or "Couldn't save the pack".
-- Closing with changes asks "Discard your changes?", "Your changes to this pack haven't been saved." with a red "Discard". A question asked over the editor hides it until answered, its changes kept and its uploads going on.
-- Accessibility: a tile is a button named by its emoji, or described as "Needs an emoji"; the ring is a progress bar named "Uploading".
+- Closing with changes, an icon still uploading among them, asks "Discard your changes?", "Your changes to this pack haven't been saved." with a red "Discard". A question asked over the editor hides it until answered, its changes kept and its uploads going on.
+- Accessibility: a tile is a button named by its emoji, described as "Uploading" while it uploads or "Needs an emoji" without one; the ring itself is hidden from screen readers.
 
 **Data and interop:** Writes the pack state event under both names (TL-DAT-001), with each sticker's emoji in `info.dev.hloth.telement.emoji` (TL-DAT-006), its first emoji as its `body`, and its order in `fi.mau.msc4389.order`. A new pack gets `usage: ["sticker"]`, a state key from its name plus six random characters, and shortcodes from each sticker's first emoji (`smiley_cat`, `smiley_cat_2`).
 

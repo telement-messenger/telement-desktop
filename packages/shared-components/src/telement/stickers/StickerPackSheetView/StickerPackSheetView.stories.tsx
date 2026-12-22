@@ -104,19 +104,6 @@ export const LegacyPack: Story = {
     args: { title: "From other apps", action: { kind: "move", label: "Move to Telement's packs" }, note: undefined },
 };
 
-/** A pack the user made and shared: its menu copies its link or stops sharing it. */
-export const SharedOwnPack: Story = {
-    args: {
-        title: "Daily moods",
-        action: undefined,
-        note: undefined,
-        canEdit: true,
-        canDelete: true,
-        canCopyLink: true,
-        canStopSharing: true,
-    },
-};
-
 /** Someone's shared pack, shown from its snapshot without joining its room. */
 export const SharedPack: Story = {
     args: {

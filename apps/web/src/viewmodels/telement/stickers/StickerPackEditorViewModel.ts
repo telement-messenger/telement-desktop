@@ -225,9 +225,7 @@ export class StickerPackEditorViewModel
         this.refresh();
 
         this.disposables.track(
-            watchAnimationMode("Stickers.loopAnimated", () =>
-                this.snapshot.merge({ animation: animationMode("Stickers.loopAnimated") }),
-            ),
+            watchAnimationMode("Stickers.loopAnimated", (animation) => this.snapshot.merge({ animation })),
         );
         this.disposables.track(() => {
             this.waitingUploads.length = 0;
@@ -283,6 +281,7 @@ export class StickerPackEditorViewModel
     }
 
     private hasChanges(): boolean {
+        if (this.getSnapshot().iconBusy) return true;
         if (this.name.trim() !== this.before.name || this.avatarUrl !== this.before.avatarUrl) return true;
         const kept = this.stickers.filter((sticker) => sticker.status !== "failed");
         if (kept.length !== this.originalOrder.length) return true;
@@ -381,7 +380,7 @@ export class StickerPackEditorViewModel
         this.snapshot.merge({ iconBusy: true });
         this.refresh();
         try {
-            const icon = await preparePackIcon(file);
+            const icon = await preparePackIcon(file, abortController.signal);
             abortController.signal.throwIfAborted();
             const { content_uri: url } = await this.props.client.uploadContent(icon, {
                 type: icon.type,

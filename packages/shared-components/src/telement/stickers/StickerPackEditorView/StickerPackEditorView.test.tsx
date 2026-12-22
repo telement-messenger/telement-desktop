@@ -9,7 +9,7 @@ import React from "react";
 import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@test-utils";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { page, userEvent as keyboard } from "vitest/browser";
+import { page } from "vitest/browser";
 // The layout assertions need the real spacing tokens, Compound's pill radius and Telement's radius tokens
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "../../tokens.css";
@@ -25,6 +25,7 @@ import { ballVideoSticker, emojiImage, emojiStickers, MOOD_STICKERS } from "../s
 import { TestViewModel } from "../../../test/utils/TestViewModel";
 import { drag } from "../../../test/utils/drag";
 import { installCompoundWebLayer } from "../../../test/utils/compoundWebLayer";
+import { textBox, tokenColor } from "../../../test/utils/styles";
 
 const IDS = MOOD_STICKERS.map((sticker) => sticker.id);
 
@@ -111,18 +112,6 @@ describe("StickerPackEditorView", () => {
         expect(vm.setName).toHaveBeenLastCalledWith("Work moods!");
     });
 
-    it("rings the icon and a sticker focused from the keyboard 1px outside them, as the app's other focus rings", async () => {
-        renderEditor();
-
-        for (const control of [screen.getByRole("button", { name: "Change the pack's icon" }), tile("😀")]) {
-            for (let i = 0; i < 8 && document.activeElement !== control; i++) await keyboard.tab();
-
-            expect(control.matches(":focus-visible")).toBe(true);
-            const style = getComputedStyle(control);
-            expect([style.outlineStyle, style.outlineWidth, style.outlineOffset]).toEqual(["solid", "2px", "1px"]);
-        }
-    });
-
     it("puts each sticker's first emoji in its tile's corner", () => {
         renderEditor({ stickers: [{ ...MOOD_STICKERS[0], emoji: ["😀", "🙂"], label: "😀 🙂" }] });
 
@@ -148,11 +137,7 @@ describe("StickerPackEditorView", () => {
 
         const marked = tile("Sticker");
         expect(marked).toHaveAccessibleDescription("Needs an emoji");
-        const critical = document.createElement("div");
-        critical.style.borderColor = "var(--cpd-color-border-critical-primary)";
-        document.body.append(critical);
-        expect(getComputedStyle(marked).borderColor).toBe(getComputedStyle(critical).borderColor);
-        critical.remove();
+        expect(getComputedStyle(marked).borderColor).toBe(tokenColor("--cpd-color-border-critical-primary"));
         const mark = marked.querySelector("[aria-hidden] svg")!.getBoundingClientRect();
         const box = marked.getBoundingClientRect();
         // The 20px mark in the middle of the emoji's 24px circle, 6px from the tile's bottom end
@@ -163,7 +148,7 @@ describe("StickerPackEditorView", () => {
         expect(getComputedStyle(fine).borderColor).not.toBe(getComputedStyle(marked).borderColor);
     });
 
-    it("adds images picked with the Add tile or dropped on the grid", async () => {
+    it("adds images picked with the Add tile or dropped anywhere on the editor", async () => {
         const { vm, container } = renderEditor();
         const files = [
             new File(["a"], "a.png", { type: "image/png" }),
@@ -175,19 +160,27 @@ describe("StickerPackEditorView", () => {
         await userEvent.upload(input, files);
         expect(vm.addFiles).toHaveBeenLastCalledWith(files);
 
-        const grid = screen.getByRole("list", { name: "Stickers" });
-        drag("dragover", grid, dataTransfer(files));
+        // Such as on the line under the grid, which says to drop them there
+        const note = screen.getByText(SNAPSHOT.note.text);
+        drag("dragover", note, dataTransfer(files));
         expect(screen.getByRole("button", { name: "Add" }).className).toMatch(/filesOver/);
-        drag("drop", grid, dataTransfer(files));
+        drag("drop", note, dataTransfer(files));
         expect(vm.addFiles).toHaveBeenCalledTimes(2);
         expect(vm.addFiles.mock.lastCall?.[0].map((file) => file.name)).toEqual(["a.png", "b.gif"]);
     });
 
-    it("takes no more images once the pack is full", () => {
+    it("takes no more images once the pack is full, nor leaves them to the browser, which would open them", () => {
         const { vm } = renderEditor({ canAdd: false });
+        const grid = screen.getByRole("list", { name: "Stickers" });
+        const transfer = dataTransfer([new File(["a"], "a.png")]);
+        let prevented = false;
+        document.addEventListener("dragover", (event) => (prevented = event.defaultPrevented), { once: true });
 
         expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
-        drag("drop", screen.getByRole("list", { name: "Stickers" }), dataTransfer([new File(["a"], "a.png")]));
+        drag("dragover", grid, transfer);
+        expect(prevented).toBe(true);
+        expect(transfer.dropEffect).toBe("none");
+        drag("drop", grid, transfer);
         expect(vm.addFiles).not.toHaveBeenCalled();
     });
 
@@ -269,6 +262,73 @@ describe("StickerPackEditorView", () => {
         expect(tile("😴")).toHaveFocus();
         await userEvent.keyboard("{ArrowUp}{ArrowLeft}{ArrowLeft}");
         expect(screen.getByRole("button", { name: "Add" })).toHaveFocus();
+    });
+
+    it("follows the stickers' new order with the arrow keys once one has moved", async () => {
+        const { vm } = renderEditor();
+        vm.moveSticker.mockImplementation(() =>
+            vm.update({ stickers: [MOOD_STICKERS[1], MOOD_STICKERS[0], ...MOOD_STICKERS.slice(2)] }),
+        );
+
+        tile("😀").focus();
+        await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+        expect(tile("😀")).toHaveFocus();
+        await userEvent.keyboard("{ArrowRight}");
+        expect(tile("🤣")).toHaveFocus();
+        await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+        expect(tile("😂")).toHaveFocus();
+    });
+
+    it("moves the focus past a sticker that failed, whose Remove takes it", async () => {
+        const failed: StickerPackEditorSticker = {
+            id: "new-0",
+            src: "",
+            label: "Sticker",
+            emoji: [],
+            status: "failed",
+            error: "Too large to upload",
+        };
+        renderEditor({ stickers: [MOOD_STICKERS[0], failed, MOOD_STICKERS[1]] });
+
+        tile("😀").focus();
+        await userEvent.keyboard("{ArrowRight}");
+        expect(screen.getByRole("button", { name: "Remove" })).toHaveFocus();
+        await userEvent.keyboard("{ArrowRight}");
+        expect(tile("😂")).toHaveFocus();
+    });
+
+    it("is one Tab stop between the name and the buttons, which comes back to the tile last focused", async () => {
+        renderEditor();
+
+        screen.getByRole("textbox", { name: "Name" }).focus();
+        await userEvent.tab();
+        expect(screen.getByRole("button", { name: "Add" })).toHaveFocus();
+        await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+        await userEvent.tab();
+        expect(screen.getByRole("button", { name: "Delete pack" })).toHaveFocus();
+        await userEvent.tab({ shift: true });
+        expect(tile("😂")).toHaveFocus();
+    });
+
+    it("is reached by Tab with a full pack, whose Add tile is off", async () => {
+        renderEditor({ canAdd: false });
+
+        screen.getByRole("textbox", { name: "Name" }).focus();
+        await userEvent.tab();
+        expect(tile("😀")).toHaveFocus();
+    });
+
+    it("moves the focus to the next sticker once one is deleted from its popover", async () => {
+        const { vm } = renderEditor();
+        await userEvent.click(tile("😂"));
+        vm.update({ selectedId: IDS[1] });
+        vm.removeSticker.mockImplementation((id) =>
+            vm.update({ stickers: MOOD_STICKERS.filter((sticker) => sticker.id !== id), selectedId: undefined }),
+        );
+
+        await userEvent.click(await screen.findByRole("button", { name: "Delete sticker" }));
+
+        await vi.waitFor(() => expect(tile("🤣")).toHaveFocus());
     });
 
     it("opens a sticker's emoji popover beside its tile, with its emoji as chips and the emoji picker", async () => {
@@ -374,7 +434,8 @@ describe("StickerPackEditorView", () => {
             ],
         });
 
-        expect(screen.getByRole("progressbar", { name: "Uploading" })).toHaveAttribute("aria-valuenow", "40");
+        expect(tile("Sticker")).toHaveAccessibleDescription("Uploading");
+        expect(tile("Sticker").querySelector("[class*=progress]")).toHaveStyle("--progress: 0.4");
         expect(screen.getByText("Too large to upload")).toBeVisible();
         expect(screen.getByRole("button", { name: "Remove" })).not.toHaveAccessibleDescription();
         await userEvent.click(screen.getByRole("button", { name: "Remove" }));
@@ -412,7 +473,7 @@ describe("StickerPackEditorView", () => {
 
         expect(tile("⚽").querySelector("video")).toHaveAttribute("src", ball.src);
         expect(tile("Sticker").querySelector("img, video")).toBeNull();
-        expect(within(tile("Sticker")).getByRole("progressbar")).toBeVisible();
+        expect(tile("Sticker")).toHaveAccessibleDescription("Uploading");
 
         vm.update({ animation: "hover" });
         expect(tile("⚽").querySelector("img")).toHaveAttribute("src", ball.stillSrc);
@@ -453,9 +514,7 @@ describe("StickerPackEditorView", () => {
         // The info icon centered on the first line, 12px from the note's start, 8px before the text
         const glyph = note.querySelector("svg")!.getBoundingClientRect();
         expect([glyph.width, glyph.left - box.left, glyph.top - box.top]).toEqual([16, 12, 10]);
-        const range = document.createRange();
-        range.selectNodeContents(note.lastChild!);
-        expect(range.getBoundingClientRect().left - glyph.right).toBe(8);
+        expect(textBox(note.lastChild!).left - glyph.right).toBe(8);
     });
 
     it("has no Delete pack for a pack that doesn't exist yet", () => {

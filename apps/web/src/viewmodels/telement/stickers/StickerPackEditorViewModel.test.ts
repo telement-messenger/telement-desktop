@@ -776,7 +776,10 @@ describe("StickerPackEditorViewModel", () => {
                 createVm({ draft: { ...draft(), icon: new File(["i"], "icon.webm", { type: "video/webm" }) } });
 
                 expect(vm.getSnapshot()).toMatchObject({ iconBusy: true, iconSrc: "blob:cat.webp" });
-                expect(preparePackIcon).toHaveBeenCalledWith(expect.objectContaining({ name: "icon.webm" }));
+                expect(preparePackIcon).toHaveBeenCalledWith(
+                    expect.objectContaining({ name: "icon.webm" }),
+                    expect.any(AbortSignal),
+                );
             });
 
             it("drops the set's icon once a pick that replaced its upload fails", async () => {
@@ -944,6 +947,15 @@ describe("StickerPackEditorViewModel", () => {
         confirmWith(true);
         vm.close();
         await vi.waitFor(() => expect(onFinished).toHaveBeenCalledWith(false));
+    });
+
+    it("asks before throwing away an icon that still uploads", async () => {
+        holdIconUploads();
+        editMoods();
+        vm.changeIcon(png("icon"));
+        confirmWith(false);
+
+        expect(await vm.confirmClose()).toBe(false);
     });
 
     it("stops uploads, the icon's too, and lets go of the images picked when it closes", async () => {

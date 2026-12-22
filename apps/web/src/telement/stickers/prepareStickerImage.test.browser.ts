@@ -24,7 +24,7 @@ async function ballWebm(): Promise<Blob> {
     return new Blob([await response.arrayBuffer()], { type: "video/webm" });
 }
 
-/** A WebM of `count` gray frames of this size, each lasting `frameMs`, encoded by the browser without alpha. */
+/** A WebM of `count` gray frames of this size, each lasting `frameMs`, encoded by the browser, with themselves as their alpha. */
 async function encodedWebm(width: number, height: number, count: number, frameMs: number): Promise<Blob> {
     const chunks: EncodedVideoChunk[] = [];
     const encoder = new VideoEncoder({ output: (chunk) => chunks.push(chunk), error: (e) => fail(e) });
@@ -45,7 +45,7 @@ async function encodedWebm(width: number, height: number, count: number, frameMs
     const frames: WebmFrame[] = chunks.map((chunk) => {
         const data = new Uint8Array(chunk.byteLength);
         chunk.copyTo(data);
-        return { data, keyFrame: chunk.type === "key", timestamp: chunk.timestamp };
+        return { data, alpha: data, keyFrame: chunk.type === "key", timestamp: chunk.timestamp };
     });
     const webm = writeWebm({ codec: "V_VP9", width, height, frameDuration: frameMs * 1000, frames });
     return new Blob([webm], { type: "video/webm" });
@@ -250,7 +250,8 @@ describe("prepareStickerImage", () => {
 
     it("tells when a WebM video can't be played", async () => {
         // A whole WebM file, whose one frame isn't VP9
-        const frames = [{ data: new Uint8Array(64).fill(0xa5), keyFrame: true, timestamp: 0 }];
+        const data = new Uint8Array(64).fill(0xa5);
+        const frames = [{ data, alpha: data, keyFrame: true, timestamp: 0 }];
         const broken = new Blob([writeWebm({ codec: "V_VP9", width: 64, height: 64, frameDuration: 33_333, frames })]);
 
         await expect(prepareStickerImage(broken)).rejects.toMatchObject({
@@ -291,6 +292,12 @@ describe("preparePackIcon", () => {
         await expect(sizeOf(fromVideo)).resolves.toEqual([128, 75]);
         await expect(sizeOf(fromAnimation)).resolves.toEqual([128, 128]);
         await expect(blobIsAnimated(fromAnimation)).resolves.toBe(false);
+    });
+
+    it("stops converting an animation when asked to", async () => {
+        const closed = new Error("Closed");
+
+        await expect(preparePackIcon(handmadeTgs({ seconds: 1 }), AbortSignal.abort(closed))).rejects.toBe(closed);
     });
 
     it("refuses what isn't a PNG, WebP or GIF image, a WebM video or a TGS animation", async () => {

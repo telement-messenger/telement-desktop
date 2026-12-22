@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, useId, useState } from "react";
 import classNames from "classnames";
-import { Heading, InlineSpinner, Menu, MenuItem } from "@vector-im/compound-web";
+import { Heading, IconButton, InlineSpinner, Menu, MenuItem } from "@vector-im/compound-web";
 import {
     CloseIcon,
     DeleteIcon,
@@ -19,8 +19,12 @@ import {
 
 import { type ViewModel, useViewModel } from "../../../core/viewmodel";
 import { _t } from "../../../core/i18n/i18n";
+import { RovingTabIndexProvider, useRovingTabIndex } from "../../../core/roving";
 import { StickerImage, type StickerItem } from "../StickerImage";
+import { DialogFooterButton } from "../../core/DialogFooterView";
+import { ExternalLink } from "../../core/ExternalLink";
 import type { MediaAnimation } from "../../core/MediaAnimation";
+import { moveByRow } from "../../core/moveByRow";
 import { useHoverOrFocus } from "../../core/useHoverOrFocus";
 import styles from "./StickerPackSheetView.module.css";
 
@@ -70,7 +74,7 @@ export interface StickerPackSheetViewSnapshot {
     loading?: boolean;
     /** Whether clicking a sticker sends it to the chat the sheet was opened from. */
     canSend: boolean;
-    /** Whether the main button's work is under way. */
+    /** Whether the main button's work or a menu item's is under way, which turns off all that changes the pack. */
     busy: boolean;
     animation: MediaAnimation;
 }
@@ -99,6 +103,16 @@ interface StickerPackSheetViewProps {
     titleId?: string;
 }
 
+/** The header's buttons: Compound's icon button, filled at rest, at a control's size with a 20px icon. */
+const headerButtonProps = {
+    kind: "secondary",
+    size: "var(--tl-control-size)",
+    style: { padding: "var(--cpd-space-2x)" },
+} as const;
+
+/** How many stickers a row of the grid holds. */
+const COLUMNS = 5;
+
 interface SheetStickerProps {
     sticker: StickerItem;
     animation: MediaAnimation;
@@ -108,6 +122,7 @@ interface SheetStickerProps {
 /** A sticker of the pack: a button that sends it, or only the image when it can't be sent from here. */
 function SheetSticker({ sticker, animation, onSend }: Readonly<SheetStickerProps>): JSX.Element {
     const [active, hoverOrFocusHandlers] = useHoverOrFocus();
+    const [onFocus, isTabStop, ref] = useRovingTabIndex<HTMLButtonElement>();
     const image = <StickerImage sticker={sticker} animation={animation} active={active} className={styles.image} />;
     if (!onSend) {
         return (
@@ -118,14 +133,44 @@ function SheetSticker({ sticker, animation, onSend }: Readonly<SheetStickerProps
     }
     return (
         <button
+            ref={ref}
             type="button"
             className={classNames(styles.sticker, styles.sendable)}
+            tabIndex={isTabStop ? 0 : -1}
             aria-label={sticker.label}
             onClick={() => onSend(sticker.id)}
             {...hoverOrFocusHandlers}
+            onFocus={() => {
+                hoverOrFocusHandlers.onFocus();
+                onFocus();
+            }}
         >
             {image}
         </button>
+    );
+}
+
+interface SheetStickersProps extends Omit<SheetStickerProps, "sticker"> {
+    stickers: StickerItem[];
+    className: string;
+}
+
+/** The stickers, one Tab stop where they are buttons, whose arrow keys move the focus between them. */
+function SheetStickers({ stickers, className, ...props }: Readonly<SheetStickersProps>): JSX.Element {
+    return (
+        <RovingTabIndexProvider
+            handleLeftRight
+            handleHomeEnd
+            onKeyDown={(event, state) => moveByRow(event, state, COLUMNS)}
+        >
+            {({ onKeyDownHandler }) => (
+                <div className={className} onKeyDown={onKeyDownHandler}>
+                    {stickers.map((sticker) => (
+                        <SheetSticker key={sticker.id} sticker={sticker} {...props} />
+                    ))}
+                </div>
+            )}
+        </RovingTabIndexProvider>
     );
 }
 
@@ -170,9 +215,12 @@ export function StickerPackSheetView({ vm, titleId: givenTitleId }: Readonly<Sti
         body = (
             <div className={styles.single}>
                 {stickers[0] && (
-                    <div className={styles.singleSticker}>
-                        <SheetSticker sticker={stickers[0]} animation={animation} onSend={onSend} />
-                    </div>
+                    <SheetStickers
+                        className={styles.singleSticker}
+                        stickers={[stickers[0]]}
+                        animation={animation}
+                        onSend={onSend}
+                    />
                 )}
                 {single.emoji && (
                     <span className={styles.singleEmoji} aria-hidden>
@@ -181,41 +229,44 @@ export function StickerPackSheetView({ vm, titleId: givenTitleId }: Readonly<Sti
                 )}
                 <p className={styles.explanation}>{single.explanation}</p>
                 {single.link && (
-                    <a className={styles.textButton} href={single.link} target="_blank" rel="noreferrer noopener">
-                        {_t("telement|stickers|open_pack_elsewhere")}
-                    </a>
+                    <p className={styles.explanation}>
+                        <ExternalLink href={single.link}>{_t("telement|stickers|open_pack_elsewhere")}</ExternalLink>
+                    </p>
                 )}
             </div>
         );
         if (single.favorite !== undefined) {
             footer = (
                 <div className={styles.footer}>
-                    <button type="button" className={styles.textButton} onClick={vm.toggleFavorite}>
+                    <DialogFooterButton className={styles.textButton} onClick={vm.toggleFavorite}>
                         {single.favorite
                             ? _t("telement|stickers|remove_from_favorites")
                             : _t("telement|stickers|add_to_favorites")}
-                    </button>
+                    </DialogFooterButton>
                 </div>
             );
         }
     } else {
-        body = (
-            <div className={styles.grid}>
-                {stickers.map((sticker) => (
-                    <SheetSticker key={sticker.id} sticker={sticker} animation={animation} onSend={onSend} />
-                ))}
-            </div>
-        );
+        body = <SheetStickers className={styles.grid} stickers={stickers} animation={animation} onSend={onSend} />;
         if (action || canEdit) {
             footer = (
                 <div className={styles.footer}>
                     {note && <p className={styles.note}>{note}</p>}
-                    {action && (
+                    {action?.kind === "remove" && (
+                        <DialogFooterButton
+                            destructive
+                            className={styles.textButton}
+                            onClick={vm.runAction}
+                            disabled={busy}
+                            aria-busy={busy}
+                        >
+                            {action.label}
+                        </DialogFooterButton>
+                    )}
+                    {action && action.kind !== "remove" && (
                         <button
                             type="button"
-                            className={
-                                action.kind === "remove" ? classNames(styles.textButton, styles.critical) : styles.pill
-                            }
+                            className={styles.pill}
                             onClick={vm.runAction}
                             disabled={busy}
                             aria-busy={busy}
@@ -224,9 +275,9 @@ export function StickerPackSheetView({ vm, titleId: givenTitleId }: Readonly<Sti
                         </button>
                     )}
                     {!action && canEdit && (
-                        <button type="button" className={styles.textButton} onClick={vm.editPack}>
+                        <DialogFooterButton className={styles.textButton} onClick={vm.editPack} disabled={busy}>
                             {_t("telement|stickers|edit_pack")}
-                        </button>
+                        </DialogFooterButton>
                     )}
                 </div>
             );
@@ -236,14 +287,9 @@ export function StickerPackSheetView({ vm, titleId: givenTitleId }: Readonly<Sti
     return (
         <div className={styles.sheet}>
             <div className={styles.header}>
-                <button
-                    type="button"
-                    className={styles.headerButton}
-                    aria-label={_t("action|close")}
-                    onClick={vm.close}
-                >
-                    <CloseIcon aria-hidden />
-                </button>
+                <IconButton {...headerButtonProps} aria-label={_t("action|close")} onClick={vm.close}>
+                    <CloseIcon />
+                </IconButton>
                 <Heading as="h2" id={titleId} className={styles.title}>
                     {title}
                 </Heading>
@@ -255,13 +301,14 @@ export function StickerPackSheetView({ vm, titleId: givenTitleId }: Readonly<Sti
                         showTitle={false}
                         align="end"
                         trigger={
-                            <button
-                                type="button"
-                                className={styles.headerButton}
+                            <IconButton
+                                {...headerButtonProps}
+                                className={styles.optionsButton}
                                 aria-label={_t("telement|stickers|pack_options")}
+                                disabled={busy}
                             >
-                                <OverflowHorizontalIcon aria-hidden />
-                            </button>
+                                <OverflowHorizontalIcon />
+                            </IconButton>
                         }
                     >
                         {canShare && (

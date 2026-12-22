@@ -228,15 +228,15 @@ const PACK_ICON_SIDE = 128;
 /**
  * A pack's icon from a PNG, WebP or GIF image, a WebM video or a TGS animation (such as a Telegram set's): its first
  * frame, made no larger than {@link PACK_ICON_SIDE} on its longest side and re-encoded as WebP where the browser can
- * (else PNG), so that the icon stays small and still.
+ * (else PNG), so that the icon stays small and still. `signal` stops converting an animation.
  *
  * @throws StickerImageError if the file isn't such an image or can't be read
  */
-export async function preparePackIcon(input: Blob): Promise<Blob> {
+export async function preparePackIcon(input: Blob, signal?: AbortSignal): Promise<Blob> {
     const typed = await typedFile(input);
     let file = typed.file;
     if (typed.type === WEBM || typed.type === TGS) {
-        const { still } = await prepareStickerImage(file, { upscale: false });
+        const { still } = await prepareStickerImage(file, { upscale: false, signal });
         file = still!.file;
     }
     const image = await decode(file);

@@ -96,6 +96,7 @@ Everything below a chat's timeline: the composer's layout and text field, the re
 - A 2px quote line in the sender's color runs along title and excerpt, 12px from the title and in line with the paperclip's glyph (13px from the bar's start). Forced colors keep it. In right-to-left text it is on the right and the cancel button on the left.
 - Cancel: a 20px × in a round 28px target at the title row's end, labeled "Cancel reply"; gray, primary with the gray fill on hover and focus. Escape in the composer cancels the reply too (TL-CMP-018).
 - The bar is at most half the window's height, then scrolls.
+- Screen readers hear `Reply to <name>` whenever another message is chosen, as TL-CMP-005 does with the focus in the composer.
 
 **Data and interop:** None. The reply itself is `m.relates_to.m.in_reply_to` on the message sent (TL-TML-034). Strings `telement|composer|reply_to` ("Reply to %(name)s"), `telement|composer|cancel_reply`.
 
