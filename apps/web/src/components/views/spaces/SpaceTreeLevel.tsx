@@ -163,7 +163,7 @@ export const SpaceButton = <T extends keyof HTMLElementTagNameMap>({
             aria-label={label}
             title={!isNarrow || menuDisplayed ? undefined : label}
             {...pressProps}
-            onContextMenu={openMenu}
+            onContextMenu={ContextMenuComponent && openMenu}
             ref={ref}
             tabIndex={tabIndex}
             onFocus={onFocus}

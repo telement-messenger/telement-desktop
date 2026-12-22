@@ -137,6 +137,18 @@ describe("SpaceButton", () => {
         });
     });
 
+    it("doesn't count a right-click as opening a menu it doesn't have", () => {
+        const { container } = render(
+            <SpaceButton spaceKey={MetaSpace.Orphans} label="Other rooms" data-testid="space-button" size="32px" />,
+            clientAndSDKContextRenderOptions(cli, SDKContextClass.instance),
+        );
+        const button = getByTestId(container, "space-button");
+
+        fireEvent.contextMenu(button);
+
+        expect(button).not.toHaveClass("mx_SpaceButton_hasMenuOpen");
+    });
+
     describe("opening on press, like Telegram", () => {
         const press = { button: 0, pointerType: "mouse" };
 

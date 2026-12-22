@@ -512,8 +512,7 @@ const THEMES: [string, string[]][] = [
  * menu, so only it has the "…" button, which the collapsed panel keeps hidden.
  *
  * @param selected - The selected space.
- * @param rightClicked - The right-clicked spaces. SpaceButton marks each as having its menu open, even Favourites,
- *     which has no menu to open.
+ * @param menuOpen - Whether Home's options menu is open.
  */
 function renderSpaces(
     theme: string,
@@ -521,15 +520,15 @@ function renderSpaces(
         expanded,
         dir = "ltr",
         selected = "Home",
-        rightClicked = [],
-    }: { expanded: boolean; dir?: string; selected?: string; rightClicked?: string[] },
+        menuOpen = false,
+    }: { expanded: boolean; dir?: string; selected?: string; menuOpen?: boolean },
 ): HTMLElement {
     const icon = (Icon: typeof HomeSolidIcon): string => renderToStaticMarkup(createElement(Icon));
     const spaceButton = (label: string, Icon: typeof HomeSolidIcon, hasMenu: boolean): string => `
         <li class="mx_SpaceItem ${expanded ? "" : "collapsed"}" role="treeitem" aria-selected="${label === selected}">
             <div class="mx_AccessibleButton mx_SpaceButton mx_SpaceButton_withIcon
                 ${label === selected ? "mx_SpaceButton_active" : ""}
-                ${rightClicked.includes(label) ? "mx_SpaceButton_hasMenuOpen" : ""}
+                ${hasMenu && menuOpen ? "mx_SpaceButton_hasMenuOpen" : ""}
                 ${expanded ? "" : "mx_SpaceButton_narrow"}"
                 role="button" aria-label="${label}">
                 <div class="mx_SpaceButton_selectionWrapper">
@@ -541,7 +540,7 @@ function renderSpaces(
                         hasMenu
                             ? `<div class="mx_AccessibleButton mx_SpaceButton_menuButton" role="button"
                                 aria-label="${label} options" aria-haspopup="true"
-                                aria-expanded="${rightClicked.includes(label)}">${icon(OverflowHorizontalIcon)}</div>`
+                                aria-expanded="${menuOpen}">${icon(OverflowHorizontalIcon)}</div>`
                             : ""
                     }
                 </div>
@@ -661,26 +660,17 @@ describe("SpacePanel selection", () => {
         it.each([
             ["collapsed", false],
             ["expanded", true],
-        ])(
-            "fills a space while its options menu is open in the %s panel, but not a right-clicked space without one",
-            (_, expanded) => {
-                const plateColor = (label: string): string => getComputedStyle(selectionPlate(label)).backgroundColor;
-                let container = renderSpaces(theme, { expanded, rightClicked: ["Home", "Favourites"] });
+        ])("fills a space while its options menu is open in the %s panel", (_, expanded) => {
+            const plateColor = (label: string): string => getComputedStyle(selectionPlate(label)).backgroundColor;
+            let container = renderSpaces(theme, { expanded, menuOpen: true });
 
-                expect(plateColor("Home")).toBe(tokenColor("--tl-color-bg-selection-hovered", container));
-                expect(plateColor("Favourites")).toBe("rgba(0, 0, 0, 0)");
+            expect(plateColor("Home")).toBe(tokenColor("--tl-color-bg-selection-hovered", container));
 
-                document.body.innerHTML = "";
-                container = renderSpaces(theme, {
-                    expanded,
-                    selected: "Favourites",
-                    rightClicked: ["Home", "Favourites"],
-                });
+            document.body.innerHTML = "";
+            container = renderSpaces(theme, { expanded, selected: "Favourites", menuOpen: true });
 
-                expect(plateColor("Home")).toBe(tokenColor("--cpd-color-bg-action-tertiary-hovered", container));
-                expect(plateColor("Favourites")).toBe(tokenColor("--tl-color-bg-selection", container));
-            },
-        );
+            expect(plateColor("Home")).toBe(tokenColor("--cpd-color-bg-action-tertiary-hovered", container));
+        });
     });
 });
 

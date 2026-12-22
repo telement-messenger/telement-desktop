@@ -181,11 +181,9 @@ Please see LICENSE files in the repository root for full details.
             }
         }
 
-        /* Hovering a space, or opening its options menu, fills it in the room list's hover gray. Whether the menu is
-           open is read from its "…" button: right-clicking a space that has no menu, such as Other rooms or the "+",
-           also adds mx_SpaceButton_hasMenuOpen, and nothing removes it again. */
+        /* Hovering a space, or opening its options menu, fills it in the room list's hover gray */
         &:hover,
-        &:has(.mx_SpaceButton_menuButton[aria-expanded="true"]) {
+        &.mx_SpaceButton_hasMenuOpen {
             .mx_SpaceButton_selectionWrapper {
                 background-color: var(--cpd-color-bg-action-tertiary-hovered);
             }
@@ -207,7 +205,7 @@ Please see LICENSE files in the repository root for full details.
             }
 
             &:hover,
-            &:has(.mx_SpaceButton_menuButton[aria-expanded="true"]) {
+            &.mx_SpaceButton_hasMenuOpen {
                 .mx_SpaceButton_selectionWrapper {
                     background-color: var(--tl-color-bg-selection-hovered);
                 }
