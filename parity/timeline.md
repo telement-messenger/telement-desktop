@@ -275,6 +275,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 - It opens a menu above the mark, aligned to its end: Resend (restart icon) and Delete (trash icon, red).
 - Resend sends every part that failed again, in order: the message, its edit, its removal. A round video message whose files failed to upload uploads them again first.
 - Delete takes every unsent part (queued, encrypting or failed) out of the queue: the removal, the edit, then the message. Nothing is redacted.
+- Both leave the focus in the composer the message was sent from, the room's or the thread's, as Element's "Delete all" and "Retry all" do.
 - Element's bar under the timeline stays: "Some of your messages have not been sent" with "Delete all" and "Retry all".
 
 **Data and interop:** Resends the same events. Upstream's local echo statuses stay: `queued`, `encrypting`, `sending`, `not_sent`, `cancelled`. Strings `telement|message_status|failed`, `telement|message_status|resend`; Delete is `action|delete`.
@@ -558,7 +559,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **Behavior:**
 
-- Right-clicking anywhere on a message's row opens the menu, pictures and links included. Text fields keep the browser's menu, and a message being edited has none. The row takes focus, gets it back when the menu closes, and shows the selection band (TL-TML-023).
+- Right-clicking anywhere on a message's row opens the menu, pictures and links included. Text fields keep the browser's menu, and a message being edited has none. The row takes focus, gets it back when the menu closes (after Cancel the composer gets it), and shows the selection band (TL-TML-023).
 - Order, each group separated:
     1. the quick reactions capsule (TL-TML-020), in place of Element's "React" item;
     2. "Seen by N" (TL-TML-008);

@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { EventStatus, type MatrixClient, MatrixEvent } from "matrix-js-sdk/src/matrix";
 
 import Resend from "../../Resend";
+import { TimelineRenderingType } from "../../contexts/RoomContext";
+import { Action } from "../../dispatcher/actions";
+import dis from "../../dispatcher/dispatcher";
 import { cancelPending, resendFailed } from "./pendingEvents";
 
 describe("pendingEvents", () => {
@@ -84,6 +87,21 @@ describe("pendingEvents", () => {
             [client, removal],
             [client, message],
         ]);
+    });
+
+    it.each([
+        ["the room's composer after a message in the room", undefined, false, TimelineRenderingType.Room],
+        ["the room's composer after a thread's root", "$message", true, TimelineRenderingType.Room],
+        ["the thread's composer after a reply in a thread", "$root", false, TimelineRenderingType.Thread],
+    ])("focuses %s was cancelled", (_, threadRootId, isThreadRoot, context) => {
+        const dispatch = vi.spyOn(dis, "dispatch").mockReturnValue();
+        const message = messageWith(EventStatus.NOT_SENT, null);
+        vi.spyOn(message, "threadRootId", "get").mockReturnValue(threadRootId);
+        vi.spyOn(message, "isThreadRoot", "get").mockReturnValue(isThreadRoot);
+
+        cancelPending(client, message);
+
+        expect(dispatch).toHaveBeenCalledExactlyOnceWith({ action: Action.FocusSendMessageComposer, context });
     });
 
     it("does nothing once nothing is left to send", () => {

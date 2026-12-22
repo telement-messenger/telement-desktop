@@ -10,7 +10,8 @@ Please see LICENSE files in the repository root for full details.
 
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi, type MockInstance } from "vitest";
 import React, { type ComponentProps } from "react";
-import { fireEvent, render, type RenderResult } from "test-utils-rtl";
+import { fireEvent, render, type RenderResult, screen } from "test-utils-rtl";
+import userEvent from "@testing-library/user-event";
 import { type MatrixEvent, RoomMember } from "matrix-js-sdk/src/matrix";
 import { KnownMembership, type Membership } from "matrix-js-sdk/src/types";
 import {
@@ -340,6 +341,22 @@ describe("EventListSummary", function () {
         const collapse = getByRole("button", { name: "Collapse" });
         expect(collapse.parentElement).toBe(container.querySelector(".mx_GenericEventListSummary"));
         expect(collapse.nextElementSibling).toBe(container.querySelector(".mx_GenericEventListSummary_spacer"));
+    });
+
+    it("keeps the focus on the toggle, which a bubble summary draws elsewhere once expanded", async () => {
+        const events = generateEvents([
+            { userId: "@user_1:some.domain", prevMembership: KnownMembership.Leave, membership: KnownMembership.Join },
+            { userId: "@user_2:some.domain", prevMembership: KnownMembership.Leave, membership: KnownMembership.Join },
+            { userId: "@user_3:some.domain", prevMembership: KnownMembership.Leave, membership: KnownMembership.Join },
+        ]);
+        renderComponent({ events, children: generateTiles(events), threshold: 3 });
+        screen.getByRole("button", { name: "Expand" }).focus();
+
+        await userEvent.keyboard("{Enter}");
+        expect(screen.getByRole("button", { name: "Collapse" })).toHaveFocus();
+
+        await userEvent.keyboard("{Enter}");
+        expect(screen.getByRole("button", { name: "Expand" })).toHaveFocus();
     });
 
     it("truncates long join,leave repetitions", function () {

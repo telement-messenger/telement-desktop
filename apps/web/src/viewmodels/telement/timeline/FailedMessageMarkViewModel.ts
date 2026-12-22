@@ -12,7 +12,7 @@ import {
     type FailedMessageMarkViewSnapshot,
 } from "@element-hq/web-shared-components";
 
-import { cancelPending, resendFailed } from "../../../telement/timeline/pendingEvents";
+import { cancelPending, focusComposerOf, resendFailed } from "../../../telement/timeline/pendingEvents";
 
 /** Props for {@link FailedMessageMarkViewModel}. */
 export interface FailedMessageMarkViewModelProps {
@@ -46,6 +46,7 @@ export class FailedMessageMarkViewModel
 
     public resend = (): void => {
         resendFailed(this.props.client, this.props.mxEvent);
+        focusComposerOf(this.props.mxEvent);
     };
 
     public delete = (): void => {

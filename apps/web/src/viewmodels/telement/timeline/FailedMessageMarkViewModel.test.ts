@@ -12,6 +12,8 @@ import { tearDownAfterTest } from "test-utils/teardown";
 import { EventStatus, type MatrixClient, MatrixEvent } from "matrix-js-sdk/src/matrix";
 
 import Resend from "../../../Resend";
+import { Action } from "../../../dispatcher/actions";
+import dis from "../../../dispatcher/dispatcher";
 import { FailedMessageMarkViewModel } from "./FailedMessageMarkViewModel";
 
 describe("FailedMessageMarkViewModel", () => {
@@ -50,6 +52,22 @@ describe("FailedMessageMarkViewModel", () => {
 
         expect(resend).toHaveBeenCalledWith(client, mxEvent);
         expect(removeFromQueue).toHaveBeenCalledWith(client, mxEvent);
+    });
+
+    it("leaves the focus in the composer, as its menu goes with the mark", () => {
+        vi.spyOn(Resend, "resend").mockResolvedValue();
+        vi.spyOn(Resend, "removeFromQueue").mockImplementation(() => {});
+        const dispatch = vi.spyOn(dis, "dispatch").mockReturnValue();
+        const focusComposer = expect.objectContaining({ action: Action.FocusSendMessageComposer });
+        const vm = new FailedMessageMarkViewModel({ mxEvent: message(EventStatus.NOT_SENT), client });
+        tearDownAfterTest(vm);
+
+        vm.resend();
+        expect(dispatch).toHaveBeenLastCalledWith(focusComposer);
+
+        vm.delete();
+        expect(dispatch).toHaveBeenCalledTimes(2);
+        expect(dispatch).toHaveBeenLastCalledWith(focusComposer);
     });
 
     it("acts on the edit that failed rather than on the message it edits", () => {

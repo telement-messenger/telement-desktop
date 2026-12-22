@@ -6,7 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type ReactNode, useEffect } from "react";
+import React, { type ReactNode, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { uniqBy } from "lodash";
 import { type MatrixEvent, type RoomMember } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
@@ -62,12 +63,19 @@ const GenericEventListSummary: React.FC<IProps> = ({
     // Telement: in bubbles a collapsed summary ends its text with the toggle, 8px after it, where an informational
     // row has its time, rather than at the far end of the row
     const toggleFollowsSummary = layout === Layout.Bubble && !expanded;
+    const toggleRef = useRef<HTMLElement>(null);
+    // The toggle in its other place is another element, which has to take the focus over
+    const onToggleClick = (): void => {
+        flushSync(toggleExpanded);
+        toggleRef.current?.focus({ preventScroll: true });
+    };
     const toggle = (
         <AccessibleButton
             kind="link"
             element={toggleFollowsSummary ? "span" : "div"}
             className="mx_GenericEventListSummary_toggle"
-            onClick={toggleExpanded}
+            ref={toggleRef}
+            onClick={onToggleClick}
             aria-expanded={expanded}
         >
             {expanded ? _t("action|collapse") : _t("action|expand")}
