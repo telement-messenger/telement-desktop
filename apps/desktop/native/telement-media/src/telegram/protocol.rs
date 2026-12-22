@@ -50,10 +50,6 @@ pub enum Event {
         via: &'static str,
         #[serde(skip_serializing_if = "Option::is_none")]
         length: Option<i32>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        next_via: Option<&'static str>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        timeout: Option<i32>,
     },
     PasswordNeeded {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -61,7 +57,6 @@ pub enum Event {
     },
     Qr {
         url: String,
-        expires: i64,
     },
     SignedIn {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -146,8 +141,6 @@ pub struct FileInfo {
     pub width: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub height: Option<i32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub duration: Option<f64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub emoji: Vec<String>,
     pub has_thumb: bool,
@@ -161,7 +154,6 @@ impl FileInfo {
             size: document.size,
             width: document.width,
             height: document.height,
-            duration: document.duration,
             emoji,
             has_thumb: document.previewable(),
         }
@@ -187,7 +179,6 @@ pub struct SetInfo {
     pub title: String,
     pub short_name: String,
     pub count: i32,
-    pub masks: bool,
     /// "static" (WEBP), "animated" (TGS), "video" (WEBM) or "mixed", once its stickers are known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<&'static str>,
@@ -205,7 +196,6 @@ impl SetInfo {
             title: summary.title.clone(),
             short_name: summary.short_name.clone(),
             count: summary.count,
-            masks: summary.masks,
             kind: None,
             cover: None,
             stickers: None,
@@ -260,11 +250,8 @@ mod tests {
 
     #[test]
     fn writes_events_with_camel_case_fields() {
-        let event = Event::CodeSent { via: "app", length: Some(5), next_via: Some("sms"), timeout: None };
-        assert_eq!(
-            serde_json::to_string(&event).unwrap(),
-            r#"{"event":"codeSent","via":"app","length":5,"nextVia":"sms"}"#
-        );
+        let event = Event::CodeSent { via: "flashCall", length: None };
+        assert_eq!(serde_json::to_string(&event).unwrap(), r#"{"event":"codeSent","via":"flashCall"}"#);
         assert_eq!(
             serde_json::to_string(&Event::error(&ApiError::FloodWait(30))).unwrap(),
             r#"{"event":"error","code":"floodWait","seconds":30}"#
@@ -282,7 +269,6 @@ mod tests {
             size: 1,
             width: None,
             height: None,
-            duration: None,
             alt: None,
             preview: None,
         };

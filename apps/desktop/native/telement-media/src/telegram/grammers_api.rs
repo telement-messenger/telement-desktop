@@ -4,16 +4,18 @@
 //! The Telegram calls of the import, made with grammers on a session kept in memory only.
 
 use std::cell::RefCell;
+use std::ops::ControlFlow;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use grammers_client::client::PasswordToken;
 use grammers_client::media::Downloadable;
-use grammers_client::sender::{ConnectionParams, SenderPool, SenderPoolHandle};
+use grammers_client::sender::{AutoSleep, ConnectionParams, RetryContext, RetryPolicy, SenderPool, SenderPoolHandle};
 use grammers_client::session::Session as _;
 use grammers_client::session::storages::MemorySession;
 use grammers_client::session::updates::UpdatesLike;
+use grammers_client::tl::Identifiable;
 use grammers_client::{Client, InvocationError, SignInError, tl};
 use tokio::sync::Notify;
 
@@ -24,6 +26,21 @@ use super::stripped::stripped_to_jpeg;
 
 /// Telegram answers a request in the wrong data center with this code and the right one's number.
 const MIGRATE: i32 = 303;
+
+/// Sits out a flood wait inside the call only for a part of a file, which would otherwise start over. Any other goes to
+/// the session, which waits and says so, or tells the user how long to wait.
+struct WaitForFileParts;
+
+impl RetryPolicy for WaitForFileParts {
+    fn should_retry(&self, context: &RetryContext) -> ControlFlow<(), Duration> {
+        match &context.error {
+            InvocationError::Rpc(error) if error.caused_by != Some(tl::functions::upload::GetFile::CONSTRUCTOR_ID) => {
+                ControlFlow::Break(())
+            }
+            _ => AutoSleep::default().should_retry(context),
+        }
+    }
+}
 
 pub struct GrammersApi {
     client: Client,
@@ -42,6 +59,7 @@ impl GrammersApi {
         let session = Arc::new(MemorySession::default());
         let mut params = ConnectionParams {
             device_model: "Telement Desktop".into(),
+            retry_policy: Box::new(WaitForFileParts),
             ..ConnectionParams::default()
         };
         if !app_version.is_empty() {
@@ -131,12 +149,7 @@ impl TelegramApi for GrammersApi {
         };
         let (via, length) = code_via(&sent.r#type);
         *self.login.borrow_mut() = Some((phone.to_owned(), sent.phone_code_hash));
-        Ok(SentCode {
-            via,
-            length,
-            next_via: sent.next_type.as_ref().map(next_via),
-            timeout: sent.timeout,
-        })
+        Ok(SentCode { via, length })
     }
 
     async fn sign_in(&self, code: &str) -> Result<SignedIn, ApiError> {
@@ -188,17 +201,12 @@ impl TelegramApi for GrammersApi {
         loop {
             match answer {
                 Ok(tl::enums::auth::LoginToken::Token(token)) => {
-                    return Ok(QrStep::Token { token: token.token, expires: token.expires.into() });
+                    return Ok(QrStep::Token(token.token));
                 }
                 Ok(tl::enums::auth::LoginToken::MigrateTo(to)) => {
-                    let imported = self
-                        .client
-                        .invoke_in_dc(to.dc_id, &tl::functions::auth::ImportLoginToken { token: to.token })
-                        .await;
-                    if imported.is_ok() || imported.as_ref().is_err_and(|e| e.is("SESSION_PASSWORD_NEEDED")) {
-                        self.move_home(to.dc_id).await?;
-                    }
-                    answer = imported;
+                    // First, so that a logout before the answer goes where the login is
+                    self.move_home(to.dc_id).await?;
+                    answer = self.client.invoke(&tl::functions::auth::ImportLoginToken { token: to.token }).await;
                 }
                 Ok(tl::enums::auth::LoginToken::Success(success)) => {
                     let phone = match &success.authorization {
@@ -357,17 +365,6 @@ fn code_via(kind: &tl::enums::auth::SentCodeType) -> (CodeVia, Option<i32>) {
     }
 }
 
-fn next_via(kind: &tl::enums::auth::CodeType) -> CodeVia {
-    use tl::enums::auth::CodeType as T;
-    match kind {
-        T::Sms => CodeVia::Sms,
-        T::Call => CodeVia::Call,
-        T::FlashCall => CodeVia::FlashCall,
-        T::MissedCall => CodeVia::MissedCall,
-        T::FragmentSms => CodeVia::Fragment,
-    }
-}
-
 /// Telegram lists the stickers of each emoji; this turns it into the emoji of each sticker.
 fn emoji_by_document(packs: Vec<tl::enums::StickerPack>) -> Vec<(i64, Vec<String>)> {
     let mut emoji: Vec<(i64, Vec<String>)> = Vec::new();
@@ -390,7 +387,6 @@ fn set_summary(set: tl::enums::StickerSet) -> SetSummary {
         title: set.title,
         short_name: set.short_name,
         count: set.count,
-        masks: set.masks,
     }
 }
 
@@ -405,7 +401,6 @@ fn document(document: tl::enums::Document) -> Option<Document> {
         size: document.size.max(0) as u64,
         width: None,
         height: None,
-        duration: None,
         alt: None,
         preview: preview_of(document.thumbs.as_deref().unwrap_or_default()),
     };
@@ -418,7 +413,6 @@ fn document(document: tl::enums::Document) -> Option<Document> {
             tl::enums::DocumentAttribute::Video(video) => {
                 found.width = Some(video.w);
                 found.height = Some(video.h);
-                found.duration = Some(video.duration);
             }
             tl::enums::DocumentAttribute::Sticker(sticker) if !sticker.alt.is_empty() => found.alt = Some(sticker.alt),
             _ => {}
@@ -460,7 +454,28 @@ pub fn preview_of(thumbs: &[tl::enums::PhotoSize]) -> Option<Preview> {
 
 #[cfg(test)]
 mod tests {
+    use std::num::NonZeroU32;
+
+    use grammers_client::sender::RpcError;
+
     use super::*;
+
+    #[test]
+    fn waits_in_place_only_for_a_files_part() {
+        let retry = |request: u32| {
+            let error = RpcError { code: 420, name: "FLOOD_WAIT".into(), value: Some(45), caused_by: Some(request) };
+            WaitForFileParts.should_retry(&RetryContext {
+                fail_count: NonZeroU32::MIN,
+                slept_so_far: Duration::ZERO,
+                error: InvocationError::Rpc(error),
+            })
+        };
+        assert_eq!(retry(tl::functions::auth::SignIn::CONSTRUCTOR_ID), ControlFlow::Break(()));
+        assert_eq!(
+            retry(tl::functions::upload::GetFile::CONSTRUCTOR_ID),
+            ControlFlow::Continue(Duration::from_secs(45))
+        );
+    }
 
     #[test]
     #[ignore = "needs TELEMENT_TELEGRAM_API_ID, TELEMENT_TELEGRAM_API_HASH and the network"]
@@ -471,7 +486,7 @@ mod tests {
         tokio::task::LocalSet::new().block_on(&runtime, async {
             let api = GrammersApi::new(id.parse().unwrap(), hash, "test".into(), "en".into());
             let step = api.qr_step().await;
-            assert!(matches!(step, Ok(QrStep::Token { .. })), "{step:?}");
+            assert!(matches!(step, Ok(QrStep::Token(_))), "{step:?}");
         });
     }
 }

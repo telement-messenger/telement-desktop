@@ -8,7 +8,7 @@ use std::future::Future;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -26,6 +26,9 @@ pub trait Events {
 
 /// How long logging out may take before the helper exits anyway.
 const LOG_OUT_TIMEOUT: Duration = Duration::from_secs(10);
+/// How often Telegram is asked for the QR code's token, which it gives again until that ends. It gives the end by its
+/// own clock, which the computer's may not match.
+const QR_POLL: Duration = Duration::from_secs(3);
 /// Progress is told at most this often while files download.
 const PROGRESS_STEP_BYTES: u64 = 256 * 1024;
 /// Files downloaded at once, to overlap their round trips: most are one or two requests each.
@@ -162,17 +165,15 @@ impl<A: TelegramApi + 'static, E: Events + 'static> Session<A, E> {
         }
     }
 
-    /// Logs out, which the helper does whenever it stops: on `logout`, when stdin closes and on a signal.
+    /// Logs out, which the helper does whenever it stops: on `logout`, when stdin closes and on a signal. Also when no
+    /// sign-in was answered, as Telegram may have accepted one that was stopped before its answer came.
     pub async fn log_out(&mut self) {
         self.stop();
         if let Some(task) = self.preview_task.take() {
             task.abort();
         }
         remove_partial(&self.preview_partial);
-        if self.state.borrow().signed_in {
-            let _ = tokio::time::timeout(LOG_OUT_TIMEOUT, self.api.log_out()).await;
-            self.state.borrow_mut().signed_in = false;
-        }
+        let _ = tokio::time::timeout(LOG_OUT_TIMEOUT, self.api.log_out()).await;
         self.events.emit(Event::LoggedOut);
     }
 
@@ -275,12 +276,7 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
 
     async fn send_code(&self, phone: &str) -> Result<(), ApiError> {
         let sent = self.api.send_code(phone.trim()).await?;
-        self.events.emit(Event::CodeSent {
-            via: sent.via.as_str(),
-            length: sent.length,
-            next_via: sent.next_via.map(|via| via.as_str()),
-            timeout: sent.timeout,
-        });
+        self.events.emit(Event::CodeSent { via: sent.via.as_str(), length: sent.length });
         Ok(())
     }
 
@@ -298,13 +294,16 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
     }
 
     async fn qr(&self) -> Result<(), ApiError> {
+        let mut shown = Vec::new();
         loop {
             match self.api.qr_step().await {
-                Ok(QrStep::Token { token, expires }) => {
-                    let url = format!("tg://login?token={}", URL_SAFE_NO_PAD.encode(token));
-                    self.events.emit(Event::Qr { url, expires });
-                    let left = expires - unix_now();
-                    self.api.qr_scanned(Duration::from_secs(left.clamp(1, 60) as u64)).await;
+                Ok(QrStep::Token(token)) => {
+                    if token != shown {
+                        let url = format!("tg://login?token={}", URL_SAFE_NO_PAD.encode(&token));
+                        self.events.emit(Event::Qr { url });
+                        shown = token;
+                    }
+                    self.api.qr_scanned(QR_POLL).await;
                 }
                 Ok(QrStep::Done { phone }) => {
                     self.signed(phone);
@@ -476,16 +475,16 @@ impl<A: TelegramApi, E: Events> Run<'_, A, E> {
     async fn refreshed(&self, id: i64, source: Source) -> Option<Document> {
         match source {
             Source::Gif => {
-                let gifs = self.api.saved_gifs().await.ok()?;
+                let gifs = self.patiently(|| self.api.saved_gifs()).await.ok()?;
                 self.state.borrow_mut().keep_gifs(gifs);
             }
             Source::Favorite => {
-                let favorites = self.api.favorite_stickers().await.ok()?;
+                let favorites = self.patiently(|| self.api.favorite_stickers()).await.ok()?;
                 self.state.borrow_mut().keep_favorites(favorites);
             }
             Source::Set(set) => {
                 let summary = self.state.borrow().details.get(&set).map(|detail| detail.summary.clone())?;
-                let detail = self.api.sticker_set(&summary).await.ok()?;
+                let detail = self.patiently(|| self.api.sticker_set(&summary)).await.ok()?;
                 self.state.borrow_mut().keep_set(detail);
             }
         }
@@ -530,10 +529,6 @@ fn remove_partial(partial: &RefCell<HashSet<PathBuf>>) {
     for path in partial.borrow_mut().drain() {
         let _ = std::fs::remove_file(path);
     }
-}
-
-fn unix_now() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs() as i64)
 }
 
 fn path_string(path: &Path) -> String {
@@ -609,14 +604,13 @@ mod tests {
             size,
             width: Some(320),
             height: Some(240),
-            duration: Some(1.5),
             alt: Some("👍".into()),
             preview: Some(Preview::Download("m".into())),
         }
     }
 
     fn summary(id: i64) -> SetSummary {
-        SetSummary { id, access_hash: 7, title: format!("Set {id}"), short_name: format!("set{id}"), count: 2, masks: false }
+        SetSummary { id, access_hash: 7, title: format!("Set {id}"), short_name: format!("set{id}"), count: 2 }
     }
 
     #[derive(Default)]
@@ -626,7 +620,8 @@ mod tests {
         expire_once: Cell<bool>,
         gifs_listed: Cell<u32>,
         logged_out: Cell<bool>,
-        fail_flood: Cell<bool>,
+        /// The seconds of a flood wait that Telegram answers the next listing of the saved GIFs with.
+        gifs_flood: Cell<Option<u32>>,
         never_scanned: bool,
         /// More saved GIFs after the two every test has.
         extra_gifs: Vec<Document>,
@@ -653,7 +648,7 @@ mod tests {
             if phone != "+15550100" {
                 return Err(ApiError::InvalidPhone);
             }
-            Ok(SentCode { via: CodeVia::App, length: Some(5), next_via: Some(CodeVia::Sms), timeout: None })
+            Ok(SentCode { via: CodeVia::App, length: Some(5) })
         }
 
         async fn sign_in(&self, code: &str) -> Result<SignedIn, ApiError> {
@@ -679,8 +674,8 @@ mod tests {
         }
 
         async fn saved_gifs(&self) -> Result<Vec<Document>, ApiError> {
-            if self.fail_flood.get() {
-                return Err(ApiError::FloodWait(3600));
+            if let Some(seconds) = self.gifs_flood.take() {
+                return Err(ApiError::FloodWait(seconds));
             }
             self.gifs_listed.set(self.gifs_listed.get() + 1);
             let mut gifs = vec![document(1, "video/mp4", 300_000), document(2, "image/gif", 40)];
@@ -818,7 +813,7 @@ mod tests {
             );
             assert_eq!(
                 h.run(Command::Phone { phone: " +15550100 ".into() }).await,
-                vec![Event::CodeSent { via: "app", length: Some(5), next_via: Some("sms"), timeout: None }]
+                vec![Event::CodeSent { via: "app", length: Some(5) }]
             );
             assert_eq!(
                 h.run(Command::Code { code: "11111".into() }).await,
@@ -850,17 +845,22 @@ mod tests {
         local(async {
             let fake = Fake::default();
             *fake.qr.borrow_mut() = vec![
-                Ok(QrStep::Token { token: vec![0xfb, 0xff], expires: unix_now() + 30 }),
+                Ok(QrStep::Token(vec![0xfb, 0xff])),
+                Ok(QrStep::Token(vec![0xfb, 0xff])),
                 Err(ApiError::QrExpired),
-                Ok(QrStep::Token { token: vec![1, 2, 3], expires: unix_now() + 30 }),
+                Ok(QrStep::Token(vec![1, 2, 3])),
                 Ok(QrStep::Done { phone: None }),
             ];
             let mut h = harness(fake);
             let events = h.run(Command::Qr).await;
-            assert_eq!(events.len(), 3);
-            assert!(matches!(&events[0], Event::Qr { url, .. } if url == "tg://login?token=-_8"));
-            assert!(matches!(&events[1], Event::Qr { url, .. } if url == "tg://login?token=AQID"));
-            assert_eq!(events[2], Event::SignedIn { phone: None });
+            assert_eq!(
+                events,
+                vec![
+                    Event::Qr { url: "tg://login?token=-_8".into() },
+                    Event::Qr { url: "tg://login?token=AQID".into() },
+                    Event::SignedIn { phone: None },
+                ]
+            );
         });
     }
 
@@ -898,6 +898,7 @@ mod tests {
             h.sign_in().await;
             h.run(Command::Library).await;
             h.session.api.expire_once.set(true);
+            h.session.api.gifs_flood.set(Some(0));
             let events =
                 h.run(Command::Download { ids: vec!["1".into(), "101".into(), "999".into()] }).await;
             assert_eq!(events[0], Event::FileFailed { id: "999".into(), error: "unknown" });
@@ -971,7 +972,7 @@ mod tests {
         local(async {
             let mut h = harness(Fake::default());
             h.sign_in().await;
-            h.session.api.fail_flood.set(true);
+            h.session.api.gifs_flood.set(Some(3600));
             assert_eq!(
                 h.run(Command::Library).await,
                 vec![Event::Error { code: "floodWait", seconds: Some(3600), detail: None }]
@@ -1114,17 +1115,12 @@ mod tests {
     }
 
     #[test]
-    fn logs_out_only_a_signed_in_account() {
+    fn logs_out_even_when_no_sign_in_was_answered() {
         local(async {
             let mut h = harness(Fake::default());
             h.session.log_out().await;
-            assert!(!h.session.api.logged_out.get());
-            assert_eq!(h.events.take(), vec![Event::LoggedOut]);
-
-            let mut h = harness(Fake::default());
-            h.sign_in().await;
-            h.session.log_out().await;
             assert!(h.session.api.logged_out.get());
+            assert_eq!(h.events.take(), vec![Event::LoggedOut]);
         });
     }
 
@@ -1132,7 +1128,7 @@ mod tests {
     fn refuses_a_second_command_while_one_runs_and_cancels_it() {
         local(async {
             let fake = Fake { never_scanned: true, ..Fake::default() };
-            *fake.qr.borrow_mut() = vec![Ok(QrStep::Token { token: vec![1], expires: unix_now() + 30 })];
+            *fake.qr.borrow_mut() = vec![Ok(QrStep::Token(vec![1]))];
             let mut h = harness(fake);
             h.session.handle(Command::Qr).await;
             tokio::task::yield_now().await;

@@ -14,7 +14,6 @@ pub struct Document {
     pub size: u64,
     pub width: Option<i32>,
     pub height: Option<i32>,
-    pub duration: Option<f64>,
     /// The emoji a sticker stands for, as Telegram gives it on the document.
     pub alt: Option<String>,
     /// The document's small preview, if it has one.
@@ -49,7 +48,6 @@ pub struct SetSummary {
     pub title: String,
     pub short_name: String,
     pub count: i32,
-    pub masks: bool,
 }
 
 /// A sticker set with its stickers and the emoji of each.
@@ -101,8 +99,6 @@ impl CodeVia {
 pub struct SentCode {
     pub via: CodeVia,
     pub length: Option<i32>,
-    pub next_via: Option<CodeVia>,
-    pub timeout: Option<i32>,
 }
 
 /// Where a sign-in step got to.
@@ -116,8 +112,8 @@ pub enum SignedIn {
 /// A step of signing in with a QR code.
 #[derive(Clone, Debug, PartialEq)]
 pub enum QrStep {
-    /// A token to show as `tg://login?token=…` until it expires, at this Unix time.
-    Token { token: Vec<u8>, expires: i64 },
+    /// A token to show as `tg://login?token=…`.
+    Token(Vec<u8>),
     Done { phone: Option<String> },
     PasswordNeeded { hint: Option<String> },
 }
