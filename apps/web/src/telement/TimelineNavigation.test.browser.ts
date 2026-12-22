@@ -12,8 +12,7 @@ import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/c
 import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base.css?raw";
 import compoundLightSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-semantic.css?raw";
 
-// The package's built bundle needs Node's `process`, so the views' DOM is written out below and their stylesheets are
-// loaded from source
+// The views' DOM is written out below, and their stylesheets are loaded from source
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
@@ -30,6 +29,7 @@ import jumpToBottomButtonStyles from "../../res/css/views/rooms/_JumpToBottomBut
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import { moduleCss, toBrowserCss, unglobal } from "../test/telement/browserCss";
 import { colorChannels, compositeColor, contrastOver, tokenColor } from "../test/telement/computedStyle";
+import { box } from "../test/telement/dom";
 import { COMPOUND_TOKENS, THEMES as THEME_SOURCES } from "../test/telement/themes";
 
 /** Each theme by name, as the tests' titles show it, with the theme stylesheets it is built from. */
@@ -543,7 +543,6 @@ describe("Timeline navigation", () => {
                     </div>
                 </main>
             `;
-            const box = (selector: string): DOMRect => document.querySelector(selector)!.getBoundingClientRect();
             return {
                 timeline: box("main"),
                 mentions: box(".UnreadMentionsButtonView_button"),

@@ -18,19 +18,12 @@ import "../../tokens.css";
 
 import * as stories from "./DialogFooterView.stories";
 import { DialogFooterButton, DialogFooterView } from "./DialogFooterView";
-import { compositeColor, contrastOver, tokenColor } from "../../../test/utils/styles";
+import { compositeColor, contrastOver, textBox, tokenColor } from "../../../test/utils/styles";
 
 /** What a color token resolves to inside the story's dialog. */
 const dialogColor = (token: string): string => tokenColor(token, screen.getByTestId("dialog"));
 
 const { Default, Destructive, DisabledAction, AloneOk, WithStart, WithStartButton, Wrapping } = composeStories(stories);
-
-/** The box of a button's label, as drawn. */
-function labelBox(button: HTMLElement): DOMRect {
-    const range = document.createRange();
-    range.selectNodeContents(button);
-    return range.getBoundingClientRect();
-}
 
 describe("DialogFooterView", () => {
     it("puts Cancel before the action, both plain buttons rather than submit buttons", () => {
@@ -88,7 +81,7 @@ describe("DialogFooterView", () => {
         expect([style.fontSize, style.fontWeight]).toEqual(["15px", "600"]);
         expect(style.color).toBe(dialogColor("--cpd-color-text-action-accent"));
         expect(getComputedStyle(cancel).color).toBe(dialogColor("--cpd-color-text-action-accent"));
-        expect(labelBox(leave).right).toBeCloseTo(leave.getBoundingClientRect().right - 12, 0);
+        expect(textBox(leave).right).toBeCloseTo(leave.getBoundingClientRect().right - 12, 0);
         expect(leave.getBoundingClientRect().left - cancel.getBoundingClientRect().right).toBe(8);
     });
 
@@ -139,10 +132,8 @@ describe("DialogFooterView", () => {
             </DialogFooterView>,
         );
         const spinner = screen.getByTestId("spinner");
-        const label = document.createRange();
-        label.selectNodeContents(spinner.nextSibling!);
 
-        expect(label.getBoundingClientRect().left - spinner.getBoundingClientRect().right).toBeCloseTo(8, 0);
+        expect(textBox(spinner.nextSibling!).left - spinner.getBoundingClientRect().right).toBeCloseTo(8, 0);
     });
 
     it("ends the action's label on the dialog's 24px edge, 24px under the content, its box 12px inside the corner", () => {
@@ -152,7 +143,7 @@ describe("DialogFooterView", () => {
         const leave = screen.getByRole("button", { name: "Leave" });
         const box = leave.getBoundingClientRect();
 
-        expect(dialog.right - labelBox(leave).right).toBeCloseTo(24, 0);
+        expect(dialog.right - textBox(leave).right).toBeCloseTo(24, 0);
         // The label is centered in its box, so it sits as far from the bottom edge as from the end
         expect([dialog.right - box.right, dialog.bottom - box.bottom]).toEqual([12, 12]);
         expect(box.top - content.bottom).toBe(12);
@@ -162,7 +153,7 @@ describe("DialogFooterView", () => {
         render(<AloneOk />);
         const dialog = screen.getByTestId("dialog").getBoundingClientRect();
 
-        expect(dialog.right - labelBox(screen.getByRole("button", { name: "OK" })).right).toBeCloseTo(24, 0);
+        expect(dialog.right - textBox(screen.getByRole("button", { name: "OK" })).right).toBeCloseTo(24, 0);
     });
 
     it("puts what goes at the start on the content's start edge, centered on the buttons' line", () => {
@@ -180,7 +171,7 @@ describe("DialogFooterView", () => {
         const dialog = screen.getByTestId("dialog").getBoundingClientRect();
         const remove = screen.getByRole("button", { name: "Remove" });
 
-        expect(labelBox(remove).left - dialog.left).toBeCloseTo(24, 0);
+        expect(textBox(remove).left - dialog.left).toBeCloseTo(24, 0);
         expect(remove.getBoundingClientRect().top).toBe(
             screen.getByRole("button", { name: "Save" }).getBoundingClientRect().top,
         );

@@ -66,6 +66,7 @@ import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import darkTheme from "../../res/themes/dark/css/_dark.pcss?raw";
 import { cornerRadii, toBrowserCss } from "../test/telement/browserCss";
 import { settledStyle, tokenColor } from "../test/telement/computedStyle";
+import { box } from "../test/telement/dom";
 import { loadInter } from "../test/telement/fonts";
 import { COMPOUND_TOKENS } from "../test/telement/themes";
 
@@ -127,7 +128,7 @@ beforeAll(async () => {
     ).join("\n");
     stylesheet = document.createElement("style");
     stylesheet.textContent = `
-        @layer compound-tokens, shared-components, compound-web, app-web;
+        @layer compound-tokens, compound-web, shared-components, app-web;
         @layer compound-tokens {
             ${COMPOUND_TOKENS}
         }
@@ -165,10 +166,6 @@ function render(theme: string, html: string): HTMLElement {
         </div>
     `;
     return document.querySelector<HTMLElement>(".raised")!;
-}
-
-function box(selector: string): DOMRect {
-    return document.querySelector(selector)!.getBoundingClientRect();
 }
 
 /** A range over the text directly in an element. */

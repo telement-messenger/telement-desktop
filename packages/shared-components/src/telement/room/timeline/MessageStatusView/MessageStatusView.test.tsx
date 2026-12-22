@@ -11,6 +11,7 @@ import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.
 
 import { render, screen } from "@test-utils";
 import { MessageStatusView, type MessageStatus } from "./MessageStatusView";
+import { tokenColor } from "../../../../test/utils/styles";
 
 describe("MessageStatusView", () => {
     it.each<[MessageStatus, string]>([
@@ -74,14 +75,7 @@ describe("MessageStatusView", () => {
                 <MessageStatusView status="failed" />
             </span>,
         );
-        const critical = getComputedStyle(document.documentElement)
-            .getPropertyValue("--cpd-color-icon-critical-primary")
-            .trim();
-        const probe = document.createElement("span");
-        probe.style.color = critical;
-        document.body.append(probe);
 
-        expect(getComputedStyle(screen.getByRole("img")).color).toBe(getComputedStyle(probe).color);
-        probe.remove();
+        expect(getComputedStyle(screen.getByRole("img")).color).toBe(tokenColor("--cpd-color-icon-critical-primary"));
     });
 });

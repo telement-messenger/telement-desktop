@@ -38,7 +38,6 @@ import commonStyles from "../../res/css/_common.pcss?raw";
 import fontSizes from "../../res/css/_font-sizes.pcss?raw";
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import compoundOverrides from "../../res/css/telement/_CompoundOverrides.pcss?raw";
-import successDialogStyles from "../../res/css/compound/_SuccessDialog.pcss?raw";
 import filterDropdownStyles from "../../res/css/components/views/elements/_FilterDropdown.pcss?raw";
 import enableLiveShareStyles from "../../res/css/components/views/location/_EnableLiveShare.pcss?raw";
 import filteredDeviceListStyles from "../../res/css/components/views/settings/devices/_FilteredDeviceList.pcss?raw";
@@ -78,6 +77,7 @@ import spaceCreateMenuStyles from "../../res/css/views/spaces/_SpaceCreateMenu.p
 import callViewButtonsStyles from "../../res/css/views/voip/LegacyCallView/_LegacyCallViewButtons.pcss?raw";
 import { cornerRadii, toBrowserCss } from "../test/telement/browserCss";
 import { settledStyle, tokenColor } from "../test/telement/computedStyle";
+import { get } from "../test/telement/dom";
 import { loadInter } from "../test/telement/fonts";
 
 const APP_STYLES = [
@@ -86,7 +86,6 @@ const APP_STYLES = [
     enableLiveShareStyles,
     filteredDeviceListStyles,
     filteredDeviceListHeaderStyles,
-    successDialogStyles,
     compoundOverrides,
     spaceHierarchyStyles,
     spaceRoomViewStyles,
@@ -147,12 +146,6 @@ function render(html: string): void {
 function renderReact(node: ReactNode): void {
     root = createRoot(stage());
     flushSync(() => root!.render(node));
-}
-
-function get(selector: string): HTMLElement {
-    const element = document.querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`nothing matches ${selector}`);
-    return element;
 }
 
 function byText(text: string): HTMLElement {
@@ -411,7 +404,7 @@ describe("App controls", () => {
             expect(cornerRadii(button)).toEqual({ x: 18, y: 18 });
         });
 
-        it("drops the 48px heights left on the location sharing and success dialog buttons", () => {
+        it("drops the 48px heights left on the location sharing buttons", () => {
             renderReact(
                 createElement(
                     "div",
@@ -423,16 +416,9 @@ describe("App controls", () => {
                 <div class="mx_LocationPicker"><div class="mx_LocationPicker_footer"><form>
                     <div class="mx_AccessibleButton mx_LocationPicker_submitButton mx_AccessibleButton_hasKind mx_AccessibleButton_kind_primary" role="button">Share location</div>
                 </form></div></div>
-                <div class="mx_Dialog"><div class="mx_SuccessDialog"><div class="mx_Dialog_buttons"><span class="mx_Dialog_buttons_row">
-                    <button class="mx_LegacyDialogButton mx_Dialog_primary" type="button">Done</button>
-                </span></div></div></div>
             `);
 
-            for (const selector of [
-                ".mx_EnableLiveShare_button",
-                ".mx_LocationPicker_submitButton",
-                ".mx_SuccessDialog .mx_Dialog_primary",
-            ]) {
+            for (const selector of [".mx_EnableLiveShare_button", ".mx_LocationPicker_submitButton"]) {
                 expect(box(get(selector)).height).toBe(36);
                 expect(cornerRadii(get(selector))).toEqual({ x: 18, y: 18 });
             }

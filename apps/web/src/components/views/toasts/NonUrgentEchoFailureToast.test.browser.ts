@@ -12,6 +12,7 @@ import fontSizes from "../../../../res/css/_font-sizes.pcss?raw";
 import nonUrgentToastStyles from "../../../../res/css/structures/_NonUrgentToastContainer.pcss?raw";
 import echoFailureToastStyles from "../../../../res/css/views/toasts/_NonUrgentEchoFailureToast.pcss?raw";
 import { toBrowserCss } from "../../../test/telement/browserCss";
+import { middle } from "../../../test/telement/dom";
 import { loadInter } from "../../../test/telement/fonts";
 
 /**
@@ -40,10 +41,6 @@ function textLines(): DOMRect[] {
         if (lines.every((line) => Math.abs(line.top - rect.top) > 1)) lines.push(rect);
     }
     return lines;
-}
-
-function middle(rect: DOMRect): number {
-    return rect.top + rect.height / 2;
 }
 
 let stylesheet: HTMLStyleElement;

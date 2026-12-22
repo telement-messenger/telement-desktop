@@ -45,15 +45,3 @@ export function renderSettingsPanel(
     `;
     return document.querySelector<HTMLElement>(`.${theme}`)!;
 }
-
-/** The element matching `selector`, failing the test when there is none. */
-export function get(selector: string): HTMLElement {
-    const element = document.querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`nothing matches ${selector}`);
-    return element;
-}
-
-/** The box of the element matching `selector`. */
-export function box(selector: string): DOMRect {
-    return get(selector).getBoundingClientRect();
-}

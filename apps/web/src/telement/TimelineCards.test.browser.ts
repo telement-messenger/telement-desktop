@@ -10,8 +10,7 @@ import compoundBase from "@vector-im/compound-design-tokens/assets/web/css/cpd-c
 import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-semantic.css?raw";
 import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base.css?raw";
 
-// The package's built bundle needs Node's `process`, so the views' DOM is written out below and their stylesheets are
-// loaded from source
+// The views' DOM is written out below and their stylesheets are loaded from source
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports

@@ -15,6 +15,7 @@ import { describe, it, expect } from "vitest";
 
 import * as stories from "./ImageBodyView.stories.tsx";
 import { loadInter } from "../../../../../test/utils/fonts";
+import { textBox } from "../../../../../test/utils/styles";
 
 const { AnimatedPreview } = composeStories(stories);
 
@@ -41,9 +42,7 @@ describe("GIF badge", () => {
 
         const badge = screen.getByText("GIF");
         const box = badge.getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(badge);
-        const text = range.getBoundingClientRect();
+        const text = textBox(badge);
         expect(box.height).toBe(20);
         expect(text.top - box.top).toBe(box.bottom - text.bottom);
     });

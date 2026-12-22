@@ -167,16 +167,6 @@ describe("MarkdownViewerView", () => {
             return [...screen.getByTestId("markdown-content").querySelectorAll("blockquote")];
         };
 
-        /** What `value`, such as a token or a system color, computes to inside `scope`. */
-        const colorOf = (value: string, scope: Element): string => {
-            const probe = document.createElement("div");
-            probe.style.color = value;
-            scope.append(probe);
-            const color = getComputedStyle(probe).color;
-            probe.remove();
-            return color;
-        };
-
         /** How far the quote's first paragraph starts from the quote's start edge. */
         const textInset = (quote: HTMLElement): number => {
             const box = quote.getBoundingClientRect();
@@ -193,7 +183,7 @@ describe("MarkdownViewerView", () => {
             expect(line.width).toBe("0px");
             expect(line.borderInlineStartStyle).toBe("solid");
             expect(line.borderInlineStartWidth).toBe("2px");
-            expect(line.borderInlineStartColor).toBe(colorOf("var(--cpd-color-border-interactive-primary)", quote));
+            expect(line.borderInlineStartColor).toBe(tokenColor("--cpd-color-border-interactive-primary", quote));
             expect([line.top, line.left]).toEqual(["0px", "0px"]);
             expect(parseFloat(line.height)).toBe(quote.getBoundingClientRect().height);
             const pill = getComputedStyle(document.documentElement).getPropertyValue("--tl-radius-control").trim();
@@ -236,7 +226,7 @@ describe("MarkdownViewerView", () => {
                 expect(matchMedia("(forced-colors: active)").matches).toBe(true);
                 const line = getComputedStyle(quote, "::before");
                 expect(line.borderInlineStartWidth).toBe("2px");
-                expect(line.borderInlineStartColor).toBe(colorOf("CanvasText", quote));
+                expect(line.borderInlineStartColor).toBe(tokenColor("CanvasText", quote));
             } finally {
                 await session.send("Emulation.setEmulatedMedia", { features: [] });
             }

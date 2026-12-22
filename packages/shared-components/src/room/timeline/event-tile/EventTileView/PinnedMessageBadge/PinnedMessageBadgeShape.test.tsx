@@ -15,6 +15,7 @@ import { describe, it, expect } from "vitest";
 
 import * as stories from "./PinnedMessageBadge.stories.tsx";
 import * as reactionsRowStories from "../../reactions/ReactionsRow/ReactionsRow.stories.tsx";
+import { textBox } from "../../../../../test/utils/styles";
 
 const { Default } = composeStories(stories);
 const { Default: ReactionsRow } = composeStories(reactionsRowStories);
@@ -51,9 +52,7 @@ describe("Pinned message badge shape", () => {
         expect(box.bottom - icon.bottom).toBe(4);
         expect(icon.left - box.left).toBe(4);
 
-        const range = document.createRange();
-        range.selectNodeContents(badge.lastChild!);
-        expect(box.right - range.getBoundingClientRect().right).toBeCloseTo(12, 1);
+        expect(box.right - textBox(badge.lastChild!).right).toBeCloseTo(12, 1);
     });
 
     it("keeps its label on one line inside the badge when the footer is too narrow for both", () => {

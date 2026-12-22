@@ -5,8 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-// The package's built bundle needs Node's `process`, so the tile is written out below and its stylesheet is loaded
-// from source, with its local class names
+// The tile is written out below and its stylesheet is loaded from source, with its local class names
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // The package doesn't export its token stylesheet on its own

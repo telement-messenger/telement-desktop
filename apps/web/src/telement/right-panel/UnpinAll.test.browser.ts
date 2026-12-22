@@ -41,6 +41,7 @@ import {
     settledStyle,
     tokenColor,
 } from "../../test/telement/computedStyle";
+import { box, get } from "../../test/telement/dom";
 
 const THEMES = ["cpd-theme-light", "cpd-theme-dark", "cpd-theme-light-hc", "cpd-theme-dark-hc"];
 
@@ -70,12 +71,6 @@ function render(theme = "cpd-theme-light", pins = 1, dir = "ltr"): HTMLElement {
     `;
     return get(`.${theme}`);
 }
-
-function get(selector: string): HTMLElement {
-    return document.querySelector<HTMLElement>(selector)!;
-}
-
-const box = (selector: string): DOMRect => get(selector).getBoundingClientRect();
 
 let stylesheet: HTMLStyleElement;
 

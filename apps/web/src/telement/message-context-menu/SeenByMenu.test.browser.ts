@@ -16,8 +16,7 @@ import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css
 import compoundLightSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-semantic.css?raw";
 import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
 
-// The package's built bundle needs Node's `process`, so the menus' DOM is written out below and the icon is taken from
-// source
+// The menus' DOM is written out below and the icon is taken from source
 // eslint-disable-next-line no-restricted-imports
 import { DoubleCheckIcon } from "../../../../../packages/shared-components/src/telement/core/icons/DoubleCheckIcon";
 // The package doesn't export its token stylesheet on its own

@@ -14,8 +14,7 @@ import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/c
 import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base.css?raw";
 import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
 
-// The package's built bundle needs Node's `process`, so ActionBarView's DOM is written out below and its stylesheets
-// are loaded from source, with their local class names
+// ActionBarView's DOM is written out below and its stylesheets are loaded from source, with their local class names
 // eslint-disable-next-line no-restricted-imports
 import flexStyles from "../../../../../../packages/shared-components/src/core/utils/Flex/Flex.module.css?raw";
 // eslint-disable-next-line no-restricted-imports

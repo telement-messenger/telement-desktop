@@ -8,8 +8,8 @@ Please see LICENSE files in the repository root for full details.
 import { createElement, type ComponentType, type SVGAttributes } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// The package's built bundle needs Node's `process`, so the browser tests write the shared empty state's DOM out here
-// and load its stylesheets from source, with their class names as written
+// The browser tests write the shared empty state's DOM out here and load its stylesheets from source, with their class
+// names as written
 // eslint-disable-next-line no-restricted-imports
 import flexStyles from "../../../../../packages/shared-components/src/core/utils/Flex/Flex.module.css?raw";
 // eslint-disable-next-line no-restricted-imports

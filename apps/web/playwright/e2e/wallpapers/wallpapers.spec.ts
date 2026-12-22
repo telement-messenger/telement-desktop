@@ -45,12 +45,6 @@ test.describe("Chat wallpapers", () => {
         botCreateOpts: { displayName: "Bob", autoAcceptInvites: true },
     });
 
-    test.beforeEach(async ({ page }) => {
-        await page.addInitScript(() => {
-            window.localStorage.setItem("mx_lhs_size", "0");
-        });
-    });
-
     test(
         "are off until one is chosen in Settings, and then drawn behind the room and its threads",
         { tag: "@screenshot" },

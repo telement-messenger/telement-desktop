@@ -9,10 +9,9 @@ import React from "react";
 import { composeStories } from "@storybook/react-vite";
 import { fireEvent, render, screen, within } from "@test-utils";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 import "@vector-im/compound-web/dist/style.css";
-import interUrl from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 
 import "../../../../../telement/tokens.css";
 
@@ -24,6 +23,8 @@ import {
     type ActionBarViewSnapshot,
 } from "./ActionBarView.tsx";
 import { MockViewModel } from "../../../../../core/viewmodel/MockViewModel.ts";
+import { loadInter } from "../../../../../test/utils/fonts";
+import { textBox } from "../../../../../test/utils/styles";
 
 const composedStories = composeStories(stories);
 
@@ -389,19 +390,12 @@ describe("ActionBarView", () => {
     });
 
     it("centers the labels of label buttons vertically, to the half pixel", async () => {
-        // Text is measured to the half pixel, so with the app's font rather than whatever the system falls back to
-        const inter = await new FontFace("Inter", `url(${interUrl})`).load();
-        document.fonts.add(inter);
-        onTestFinished(() => {
-            document.fonts.delete(inter);
-        });
+        await loadInter();
         render(<AllLabelActions />);
 
         for (const button of within(screen.getByRole("toolbar")).getAllByRole("button")) {
             const box = button.getBoundingClientRect();
-            const range = document.createRange();
-            range.selectNodeContents(button);
-            const text = range.getBoundingClientRect();
+            const text = textBox(button);
             expect(Math.abs(text.top + text.height / 2 - (box.top + box.height / 2))).toBeLessThanOrEqual(0.25);
         }
     });

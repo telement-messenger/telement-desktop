@@ -49,6 +49,7 @@ import legacyCallHeaderStyles from "../../res/css/views/voip/_LegacyCallViewHead
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import { cornerRadii, toBrowserCss } from "../test/telement/browserCss";
 import { compositeColor, contrastOver, tokenColor } from "../test/telement/computedStyle";
+import { box } from "../test/telement/dom";
 import { loadInter } from "../test/telement/fonts";
 import { paintedMiddles } from "../test/telement/paintedPixels";
 
@@ -68,10 +69,6 @@ function render(node: ReactNode, theme = "cpd-theme-light"): void {
 
 const h = createElement;
 const markup = (node: ReactNode): string => renderToStaticMarkup(node);
-
-function box(selector: string): DOMRect {
-    return document.querySelector(selector)!.getBoundingClientRect();
-}
 
 function button(label: string): HTMLElement {
     return document.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;

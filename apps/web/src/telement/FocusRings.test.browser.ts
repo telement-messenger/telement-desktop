@@ -117,19 +117,6 @@ describe("Focus rings", () => {
         expect((await keyboardFocus(get("#inset"))).outlineOffset).toBe("-2px");
     });
 
-    it("rings a legacy dialog button focused from the keyboard rather than brightening it", async () => {
-        themed(
-            "cpd-theme-light",
-            `<div class="mx_Dialog"><div class="mx_Dialog_buttons">
-                <button type="button" class="mx_LegacyDialogButton mx_Dialog_primary" id="ok">OK</button>
-            </div></div>`,
-        );
-        const style = await keyboardFocus(get("#ok"));
-
-        expect(style.filter).toBe("none");
-        expect(ring(style)).toBe(`solid 2px ${color("--cpd-color-border-focused", get(".mx_Dialog"))} 1px`);
-    });
-
     it("rings a link in a formatted message, which github-markdown-css rings in an undefined color", async () => {
         themed(
             "cpd-theme-light",

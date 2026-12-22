@@ -8,25 +8,21 @@ Please see LICENSE files in the repository root for full details.
 // @vitest-environment happy-dom
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-    ConditionKind,
-    EventType,
-    type IContent,
-    type IMentions,
-    type IPushRule,
-    type IPushRules,
-    MatrixEvent,
-    PushRuleActionName,
-    ReceiptType,
-    Room,
-    RuleId,
-    TweakName,
-} from "matrix-js-sdk/src/matrix";
+import { type IContent, RuleId } from "matrix-js-sdk/src/matrix";
 import { PushProcessor } from "matrix-js-sdk/src/pushprocessor";
-import { mkEvent, mkMembership, stubClient } from "test-utils";
+import { mkMembership, stubClient } from "test-utils";
 
 import { haveRendererForEvent } from "../../events/EventTileFactory";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
+import {
+    aliceId,
+    createUnreadRoom,
+    message,
+    messageWithContent,
+    moderatorId,
+    myDisplayName,
+    roomId,
+} from "../../test/telement/unreadRoom";
 import { countUnreadMessages } from "./countUnreadMessages";
 
 vi.mock("../../events/EventTileFactory", () => ({
@@ -34,118 +30,13 @@ vi.mock("../../events/EventTileFactory", () => ({
 }));
 
 describe("countUnreadMessages", () => {
-    const roomId = "!room:server.org";
-    const aliceId = "@alice:server.org";
-    const moderatorId = "@moderator:server.org";
-    const myDisplayName = "Dana";
     stubClient();
     const client = MatrixClientPeg.safeGet();
     const myId = client.getSafeUserId();
-    let room: Room;
-
-    const pushRule = (ruleId: string, rule: Partial<IPushRule>): IPushRule => ({
-        rule_id: ruleId,
-        default: true,
-        enabled: true,
-        actions: [PushRuleActionName.Notify, { set_tweak: TweakName.Highlight }],
-        ...rule,
-    });
-
-    // The default rules a server sends, a keyword, and the room muted the way Element mutes it
-    const mutedRoomPushRules = (): IPushRules => ({
-        global: {
-            override: [
-                pushRule(RuleId.Master, { enabled: false, conditions: [], actions: [PushRuleActionName.DontNotify] }),
-                pushRule(roomId, {
-                    default: false,
-                    conditions: [{ kind: ConditionKind.EventMatch, key: "room_id", pattern: roomId }],
-                    actions: [PushRuleActionName.DontNotify],
-                }),
-                pushRule(RuleId.IsUserMention, {
-                    conditions: [
-                        {
-                            kind: ConditionKind.EventPropertyContains,
-                            key: "content.m\\.mentions.user_ids",
-                            value: myId,
-                        },
-                    ],
-                }),
-                pushRule(RuleId.ContainsDisplayName, { conditions: [{ kind: ConditionKind.ContainsDisplayName }] }),
-                pushRule(RuleId.IsRoomMention, {
-                    conditions: [
-                        { kind: ConditionKind.EventPropertyIs, key: "content.m\\.mentions.room", value: true },
-                        { kind: ConditionKind.SenderNotificationPermission, key: "room" },
-                    ],
-                }),
-                pushRule(RuleId.AtRoomNotification, {
-                    conditions: [
-                        { kind: ConditionKind.SenderNotificationPermission, key: "room" },
-                        { kind: ConditionKind.EventMatch, key: "content.body", pattern: "@room" },
-                    ],
-                }),
-            ],
-            content: [
-                pushRule(RuleId.ContainsUserName, { pattern: "userId" }),
-                pushRule("pizza", { default: false, pattern: "pizza", actions: [PushRuleActionName.Notify] }),
-            ],
-            room: [],
-            sender: [],
-            underride: [
-                pushRule(RuleId.Message, {
-                    conditions: [{ kind: ConditionKind.EventMatch, key: "type", pattern: EventType.RoomMessage }],
-                    actions: [PushRuleActionName.Notify, { set_tweak: TweakName.Highlight, value: false }],
-                }),
-            ],
-        },
-    });
-
-    const messageWithContent = (sender: string, content: IContent): MatrixEvent =>
-        mkEvent({ event: true, type: EventType.RoomMessage, user: sender, room: roomId, content });
-
-    const message = (sender: string, body = "Hello", mentions?: IMentions): MatrixEvent =>
-        messageWithContent(sender, { body, ...(mentions && { "m.mentions": mentions }) });
-
-    const addMessages = async (...events: MatrixEvent[]): Promise<MatrixEvent[]> => {
-        await room.addLiveEvents(events, { addToState: false });
-        return events;
-    };
-
-    const readUpTo = (event: MatrixEvent): void => {
-        room.addReceipt(
-            new MatrixEvent({
-                type: "m.receipt",
-                room_id: roomId,
-                content: { [event.getId()!]: { [ReceiptType.Read]: { [myId]: { ts: 1 } } } },
-            }),
-        );
-    };
+    let { room, addMessages, readUpTo } = createUnreadRoom(client, { muted: true });
 
     beforeEach(() => {
-        room = new Room(roomId, client, myId);
-        room.currentState.setStateEvents([
-            mkEvent({
-                event: true,
-                type: EventType.RoomCreate,
-                user: moderatorId,
-                room: roomId,
-                skey: "",
-                content: { room_version: "10" },
-            }),
-            mkMembership({ event: true, mship: "join", user: myId, room: roomId, name: myDisplayName }),
-            mkMembership({ event: true, mship: "join", user: aliceId, room: roomId }),
-            mkMembership({ event: true, mship: "join", user: moderatorId, room: roomId }),
-            mkEvent({
-                event: true,
-                type: EventType.RoomPowerLevels,
-                user: moderatorId,
-                room: roomId,
-                skey: "",
-                content: { users: { [moderatorId]: 50 } },
-            }),
-        ]);
-        client.pushRules = mutedRoomPushRules();
-        vi.mocked(client.getRoom).mockReturnValue(room);
-        vi.mocked(client.supportsIntentionalMentions).mockReturnValue(true);
+        ({ room, addMessages, readUpTo } = createUnreadRoom(client, { muted: true }));
         vi.mocked(haveRendererForEvent).mockReturnValue(true);
     });
 

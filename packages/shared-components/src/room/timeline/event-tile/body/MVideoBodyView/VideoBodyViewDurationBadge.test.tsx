@@ -15,6 +15,7 @@ import { describe, it, expect } from "vitest";
 
 import * as stories from "./VideoBodyView.stories.tsx";
 import { loadInter } from "../../../../../test/utils/fonts";
+import { textBox } from "../../../../../test/utils/styles";
 
 const { Ready } = composeStories(stories);
 
@@ -25,9 +26,7 @@ describe("Video duration badge", () => {
 
         const badge = screen.getByText("1:05");
         const box = badge.getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(badge);
-        const text = range.getBoundingClientRect();
+        const text = textBox(badge);
         expect(getComputedStyle(badge).fontSize).toBe("11px");
         expect(box.height).toBe(20);
         expect(text.top - box.top).toBe(box.bottom - text.bottom);

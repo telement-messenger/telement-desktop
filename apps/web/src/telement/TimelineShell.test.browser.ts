@@ -11,6 +11,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Avatar } from "@vector-im/compound-web";
 import { PinSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import {
+    EventPresentationProvider,
+    EventTileView,
+    type EventTileViewRoot,
+    type EventTileViewSlots,
+} from "@element-hq/web-shared-components";
 import compoundBase from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-base.css?raw";
 import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-semantic.css?raw";
 import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base.css?raw";
@@ -20,8 +26,7 @@ import compoundLightHcTheme from "@vector-im/compound-design-tokens/assets/web/c
 import compoundLightHcSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-hc-semantic.css?raw";
 import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
 
-// The package's built bundle needs Node's `process`, so the views' DOM is written out below and their stylesheets are
-// loaded from source
+// The stylesheets are loaded from source, with their local class names, and so is the DOM of the views inside a tile
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // eslint-disable-next-line no-restricted-imports
@@ -74,17 +79,16 @@ import whoIsTypingTileStyles from "../../res/css/views/rooms/_WhoIsTypingTile.pc
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import { cornerRadii, moduleCss, toBrowserCss, unglobal } from "../test/telement/browserCss";
 import { tokenColor } from "../test/telement/computedStyle";
+import { middle } from "../test/telement/dom";
 import { loadInter } from "../test/telement/fonts";
 import { paintedMiddles, resetPixelRatio, setPixelRatio } from "../test/telement/paintedPixels";
-import { LAYOUT_CLASS, type Layout } from "../test/telement/timeline";
+import { type Layout } from "../test/telement/timeline";
 
 function avatar(size: number, name = "Alice"): string {
     return renderToStaticMarkup(
         createElement(Avatar, { id: `@${name.toLowerCase()}:example.org`, name, size: `${size}px`, type: "round" }),
     ).replace('class="', 'class="mx_BaseAvatar ');
 }
-
-const slot = (name: string, content: string): string => `<div class="slot${name}">${content}</div>`;
 
 const text = (body: string): string =>
     `<div class="mx_MTextBody mx_EventTile_content TextualBody_root TextualBody_text"><div class="mx_EventTile_body translate" dir="auto">${body}</div></div>`;
@@ -134,34 +138,17 @@ const RECEIPTS = `
     </div>
 `;
 
-/** Telegram's read checks for your own message, as MessageStatusView renders them in the status slot after the time. */
-function status(): string {
-    const icon = renderToStaticMarkup(
-        createElement(DoubleCheckIcon, {
-            "className": "MessageStatusView_icon",
-            "aria-hidden": true,
-        }),
-    );
-    return slot(
-        "Status",
-        `<span class="MessageStatusView_status MessageStatusView_read" role="img" aria-label="read">${icon}</span>`,
-    );
-}
+/** Telegram's read checks for your own message, as MessageStatusView renders them. */
+const STATUS = `<span class="MessageStatusView_status MessageStatusView_read" role="img" aria-label="read">${renderToStaticMarkup(
+    createElement(DoubleCheckIcon, { "className": "MessageStatusView_icon", "aria-hidden": true }),
+)}</span>`;
 
-/** Telegram's pin of a pinned message, as PinnedMarkView renders it in the pin's slot before the time. */
-const PIN = slot(
-    "Pin",
-    `<span class="PinnedMarkView_mark" role="img" aria-label="Pinned message">${renderToStaticMarkup(
-        createElement(PinSolidIcon, { "className": "PinnedMarkView_icon", "aria-hidden": true }),
-    )}</span>`,
-);
+/** Telegram's pin of a pinned message, as PinnedMarkView renders it. */
+const PIN = `<span class="PinnedMarkView_mark" role="img" aria-label="Pinned message">${renderToStaticMarkup(
+    createElement(PinSolidIcon, { "className": "PinnedMarkView_icon", "aria-hidden": true }),
+)}</span>`;
 
-/** The time's slot, with the pin before the time of a pinned message and the checks after the time of your own. */
-const timeSlot = ({ pinned = false, withStatus = false } = {}): string =>
-    slot(
-        "Timestamp",
-        `${pinned ? PIN : ""}<a class="mx_MessageTimestamp content">12:41</a>${withStatus ? status() : ""}`,
-    );
+const TIME = '<a class="mx_MessageTimestamp content">12:41</a>';
 
 /** The middle of the first check that a status's icon draws, which is the middle of both. */
 const checkMiddle = (tile: Element): number => middle(box(tile.querySelector(".slotStatus svg > path")!));
@@ -211,60 +198,73 @@ const EMOTE_ROW = { states: ["stateEmote", "stateNoBubble"], lineClass: "lineEmo
 const profile = (layout: Layout, name: string): string =>
     `<div class="mx_DisambiguatedProfile DisambiguatedProfile_disambiguatedProfile" data-event-layout="${layout}" role="button"><span class="DisambiguatedProfile_disambiguatedProfile_displayName mx_DisambiguatedProfile_displayName" dir="auto">${name}</span></div>`;
 
-/** A message as EventTileView lays out its slots in the given layout. */
+/** The view's props for the stylesheet's names: "stateInfo" is its state `info`, "lineMedia" its line's `media`. */
+const flags = (names: string[]): Record<string, boolean> =>
+    Object.fromEntries(
+        names.map((name) => [name.replace(/^(?:state|line)(.)/, (_, first: string) => first.toLowerCase()), true]),
+    );
+
+/** EventTileView with the given markup in its slots, its classes named as in its source stylesheet. */
+function tile(
+    layout: Layout,
+    slots: Partial<Record<keyof EventTileViewSlots, string | false>>,
+    {
+        shape = "Room",
+        own = false,
+        states = [],
+        lineClass = "",
+    }: Pick<RowOptions, "own" | "states" | "lineClass"> & { shape?: EventTileViewRoot["shape"] } = {},
+): string {
+    const filled = Object.entries(slots).filter(([, markup]) => markup);
+    const view = createElement(EventTileView, {
+        root: { id: "", shape, state: { isOwnEvent: own, hasReply: !!slots.replyChain, ...flags(states) } },
+        line: flags(lineClass.split(" ")),
+        slots: Object.fromEntries(filled.map(([name]) => [name, `{${name}}`])) as unknown as EventTileViewSlots,
+        classNames: { root: "mx_EventTile", line: "mx_EventTile_line" },
+    });
+    const density = states.includes("densityCompact") ? "compact" : "default";
+    return filled.reduce(
+        (html, [name, markup]) => html.replace(`{${name}}`, () => markup as string),
+        renderToStaticMarkup(createElement(EventPresentationProvider, { value: { layout, density } }, view)).replace(
+            /_([a-z]+)_\w{5}_\d+/gi,
+            "$1",
+        ),
+    );
+}
+
+/** A message in the given layout. */
 function row(layout: Layout, body: string, options: RowOptions = {}): string {
-    const { own = false, first = true, last = true, states = [], lineClass = "", padlock = false } = options;
+    const { own = false, first = true, last = true, states = [] } = options;
     const info = states.includes("stateInfo");
-    const rootClasses = [
-        "root",
-        "mx_EventTile",
-        LAYOUT_CLASS[layout],
-        own && "stateOwnEvent",
-        !first && "stateContinuation",
-        last && "stateLastInSection",
-        options.receipt && "hasReceiptSlot",
-        options.status && "hasStatusSlot",
-        options.pinned && "hasPinSlot",
-        ...states,
-    ].filter(Boolean);
     const name = own ? "Viktor" : "Alice";
-    const timestamp = timeSlot({ pinned: options.pinned, withStatus: options.status });
-    const senderMarkup =
+    const sender =
         options.sender === "profile"
             ? profile(layout, name)
             : `<div class="mx_DisambiguatedProfile"><span>${name}</span></div>`;
-    const sender =
-        ((first && !info) || layout === "irc") && options.sender !== "none" ? slot("Sender", senderMarkup) : "";
-    // In bubbles a message's avatar is on the last row of its sender's run and follows the line, beside the bubble's
-    // bottom; informational and full-width rows keep it before their content
-    const fullWidth = states.some((state) => ["stateBubbleContainer", "stateLeftAlignedBubble"].includes(state));
-    const avatarFollowsLine = layout === "bubble" && !info && !fullWidth;
-    const avatarSlot =
-        (avatarFollowsLine ? last : first) || info || layout === "irc"
-            ? slot("Avatar", avatar(info || layout === "irc" ? 14 : layout === "bubble" ? 32 : 30, name))
-            : "";
-    const lock = padlock ? slot("Padlock", PADLOCK) : "";
-    const footer = options.footer ? slot("Footer", options.footer) : "";
-    const threadInfo = options.threadInfo ? slot("ThreadInfo", options.threadInfo) : "";
-    const receipt = options.receipt ? slot("Receipt", RECEIPTS) : "";
-    const replyChain = options.reply
-        ? slot("ReplyChain", `<div class="mx_ReplyChain_wrapper">${options.reply}</div>`)
-        : "";
-    const bodySlot = `${replyChain}${slot("Body", body)}`;
-    const open = `<li class="${rootClasses.join(" ")}" data-testid="event-tile">`;
-    if (layout === "irc") {
-        return `${open}${timestamp}${lock}${avatarSlot}${sender}<div class="line mx_EventTile_line ${lineClass}">${bodySlot}${footer}${threadInfo}</div>${receipt}</li>`;
-    }
-    // In bubbles a message's reactions end its bubble; a message drawn without one keeps them under it
-    const footerInLine =
-        avatarFollowsLine && !states.includes("stateNoBubble") && !lineClass.includes("lineTimestampOverMedia");
-    // In bubbles an informational row's time follows its text
-    const content = layout === "bubble" && info ? `${lock}${bodySlot}${timestamp}` : `${timestamp}${lock}${bodySlot}`;
-    const line = `<div class="line mx_EventTile_line ${lineClass}">${content}${footerInLine ? footer : ""}</div>`;
-    const after = footerInLine ? "" : footer;
-    return avatarFollowsLine
-        ? `${open}${sender}${line}${avatarSlot}${after}${threadInfo}${receipt}</li>`
-        : `${open}${sender}${avatarSlot}${line}${after}${threadInfo}${receipt}</li>`;
+    // In bubbles a message's avatar is on the last row of its sender's run, elsewhere on the first
+    const hasAvatar = (layout === "bubble" ? last : first) || info || layout === "irc";
+    return tile(
+        layout,
+        {
+            avatar: hasAvatar && avatar(info || layout === "irc" ? 14 : layout === "bubble" ? 32 : 30, name),
+            sender: ((first && !info) || layout === "irc") && options.sender !== "none" && sender,
+            body,
+            timestamp: TIME,
+            status: options.status && STATUS,
+            pin: options.pinned && PIN,
+            padlock: options.padlock && PADLOCK,
+            replyChain: options.reply && `<div class="mx_ReplyChain_wrapper">${options.reply}</div>`,
+            footer: options.footer,
+            threadInfo: options.threadInfo,
+            receipt: options.receipt && RECEIPTS,
+        },
+        {
+            ...options,
+            states: [...states, !first && "stateContinuation", last && "stateLastInSection"].filter(
+                (state) => typeof state === "string",
+            ),
+        },
+    );
 }
 
 const INTRO = `
@@ -300,14 +300,11 @@ const UNENCRYPTED_INTRO = INTRO.replace(
 );
 
 /** A row whose card is its content, as EventTileView lays out "Encryption enabled": no avatar. */
-const NOTICE_ROW = `
-    <li class="root mx_EventTile layoutBubble stateBubbleContainer stateLastInSection" data-testid="event-tile">
-        <div class="line mx_EventTile_line">
-            ${timeSlot()}
-            ${slot("Body", notice("Encryption enabled", "Messages in this room are end-to-end encrypted."))}
-        </div>
-    </li>
-`;
+const NOTICE_ROW = tile(
+    "bubble",
+    { body: notice("Encryption enabled", "Messages in this room are end-to-end encrypted."), timestamp: TIME },
+    { states: ["stateBubbleContainer", "stateLastInSection"] },
+);
 
 /** A date separator as TimelineSeparator lays it out: a pill centered in a row as wide as the timeline's content. */
 const DATE_SEPARATOR = `
@@ -376,7 +373,6 @@ function lineBoxes(element: Element): DOMRect[] {
     return lines;
 }
 
-const middle = (rect: DOMRect): number => (rect.top + rect.bottom) / 2;
 const centerX = (rect: DOMRect): number => (rect.left + rect.right) / 2;
 
 /** Where the message list's content ends: its padding is the timeline's inset. */
@@ -523,7 +519,8 @@ describe("Timeline shell", () => {
             ["your own", true, false],
             ["an edited", false, true],
         ])("makes %s large emoji the message's whole box, where the bubble would be", (_name, own, edited) => {
-            render("bubble", row("bubble", bigEmoji("👍", edited), { own }));
+            // Without the name that heads the first message of another's run
+            render("bubble", row("bubble", bigEmoji("👍", edited), { own, first: false }));
             const line = box(document.querySelector(".line")!);
             const content = box(document.querySelector(".mx_EventTile_content")!);
             const badge = box(document.querySelector(".slotTimestamp")!);
@@ -1015,11 +1012,11 @@ describe("Timeline shell", () => {
             it("sit on the time's badge over a picture, after the time, in its white", () => {
                 render(
                     "bubble",
-                    `<li class="root mx_EventTile layoutBubble stateOwnEvent stateLastInSection hasStatusSlot">
-                        <div class="line mx_EventTile_line lineMedia lineTimestampOverMedia">
-                            ${slot("Body", `<div style="width: 240px; height: 160px"></div>${timeSlot({ withStatus: true })}`)}
-                        </div>
-                    </li>`,
+                    row("bubble", '<div style="width: 240px; height: 160px"></div>', {
+                        own: true,
+                        lineClass: "lineMedia lineTimestampOverMedia",
+                        status: true,
+                    }),
                 );
                 const badge = document.querySelector(".slotTimestamp")!;
                 const checks = box(document.querySelector(".MessageStatusView_status")!);
@@ -1101,11 +1098,10 @@ describe("Timeline shell", () => {
             it("puts the pin on the time's badge over a picture, 8px from its start, in its white", () => {
                 render(
                     "bubble",
-                    `<li class="root mx_EventTile layoutBubble stateLastInSection hasPinSlot">
-                        <div class="line mx_EventTile_line lineMedia lineTimestampOverMedia">
-                            ${slot("Body", `<div style="width: 240px; height: 160px"></div>${timeSlot({ pinned: true })}`)}
-                        </div>
-                    </li>`,
+                    row("bubble", '<div style="width: 240px; height: 160px"></div>', {
+                        lineClass: "lineMedia lineTimestampOverMedia",
+                        pinned: true,
+                    }),
                 );
                 const badge = box(document.querySelector(".slotTimestamp")!);
                 const pin = pinOf(firstTile());
@@ -1231,27 +1227,25 @@ describe("Timeline shell", () => {
             body: string,
             { own = false, info = false, first = true, last = true, pinned = false } = {},
         ): string {
-            const withStatus = own && !info;
-            const classes = ["root", "mx_EventTile", "shapeThread", "layoutBubble"];
-            if (withStatus) classes.push("hasStatusSlot");
-            if (pinned) classes.push("hasPinSlot");
-            if (own) classes.push("stateOwnEvent");
-            if (info) classes.push("stateInfo");
-            if (!first) classes.push("stateContinuation");
-            if (last) classes.push("stateLastInSection");
-            const sender = own || info || !first ? "" : slot("Sender", profile("bubble", "Alice"));
-            // Another person's avatar follows the line of the last message of their run, as in the room; an
-            // informational row keeps its own beside its text
-            const avatarSlot = own && !info ? "" : slot("Avatar", avatar(info ? 14 : 32));
-            return `
-                <li class="${classes.join(" ")}" data-testid="event-tile">
-                    <div class="senderDetails">${info ? avatarSlot : ""}${sender}</div>
-                    <div class="line mx_EventTile_line">
-                        ${slot("Body", body)}${timeSlot({ pinned, withStatus })}
-                    </div>
-                    ${!info && last ? avatarSlot : ""}
-                </li>
-            `;
+            return tile(
+                "bubble",
+                {
+                    // Another person's avatar is on the last message of their run, as in the room
+                    avatar: (info || (!own && last)) && avatar(info ? 14 : 32),
+                    sender: !own && !info && first && profile("bubble", "Alice"),
+                    body,
+                    timestamp: TIME,
+                    status: own && !info && STATUS,
+                    pin: pinned && PIN,
+                },
+                {
+                    shape: "Thread",
+                    own,
+                    states: [info && "stateInfo", !first && "stateContinuation", last && "stateLastInSection"].filter(
+                        (state) => typeof state === "string",
+                    ),
+                },
+            );
         }
 
         /** ThreadView's timeline in a 380px right panel, marked with the layout it shows. */

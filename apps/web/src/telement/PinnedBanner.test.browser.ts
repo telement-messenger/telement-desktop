@@ -17,6 +17,7 @@ import fontSizes from "../../res/css/_font-sizes.pcss?raw";
 import pinnedMessageBannerStyles from "../../res/css/views/rooms/_PinnedMessageBanner.pcss?raw";
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import { toBrowserCss } from "../test/telement/browserCss";
+import { box } from "../test/telement/dom";
 
 /** The pinned message banner under the room header, as PinnedMessageBanner renders it for two pinned messages. */
 function render(dir: "ltr" | "rtl" = "ltr"): void {
@@ -41,8 +42,6 @@ function render(dir: "ltr" | "rtl" = "ltr"): void {
         </div>
     `;
 }
-
-const box = (selector: string): DOMRect => document.querySelector(selector)!.getBoundingClientRect();
 
 let stylesheet: HTMLStyleElement;
 

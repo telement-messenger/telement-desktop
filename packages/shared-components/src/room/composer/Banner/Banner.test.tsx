@@ -13,6 +13,7 @@ import { describe, it, expect } from "vitest";
 import { composeStories } from "@storybook/react-vite";
 
 import * as stories from "./Banner.stories.tsx";
+import { tokenColor } from "../../../test/utils/styles";
 
 const { Default, Info, Success, WithAction, WithAvatarImage, Critical } = composeStories(stories);
 
@@ -45,10 +46,7 @@ describe("AvatarWithDetails", () => {
     it("draws an info banner's border and icon in the accent, the app's only blue", () => {
         const { container } = render(<Info />);
         const banner = container.querySelector<HTMLElement>("[data-type='info']")!;
-        const probe = document.createElement("span");
-        probe.style.color = "var(--tl-accent-900)";
-        banner.append(probe);
-        const accent = getComputedStyle(probe).color;
+        const accent = tokenColor("--tl-accent-900", banner);
 
         expect(getComputedStyle(banner).borderTopColor).toBe(accent);
         expect(getComputedStyle(banner.querySelector("svg")!).color).toBe(accent);

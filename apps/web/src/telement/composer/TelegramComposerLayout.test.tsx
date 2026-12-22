@@ -26,7 +26,6 @@ import { SettingLevel } from "../../settings/SettingLevel";
 import ResizeNotifier from "../../utils/ResizeNotifier";
 import { RoomPermalinkCreator } from "../../utils/permalinks/Permalinks";
 import { RoomUploadContextProvider } from "../../viewmodels/room/RoomUploadViewModel";
-import MediaDeviceHandler, { MediaDeviceKindEnum } from "../../MediaDeviceHandler";
 import { VoiceRecordingStore } from "../../stores/VoiceRecordingStore";
 import { addTextToComposerRTL } from "../../components/views/rooms/__mocks__/composer";
 
@@ -167,19 +166,11 @@ describe("MessageComposer with the Telegram layout", () => {
     });
 
     it("starts Element's voice message recorder when the record button is held", async () => {
-        const getDevices = vi.spyOn(MediaDeviceHandler, "getDevices").mockResolvedValue({
-            [MediaDeviceKindEnum.AudioInput]: [{ deviceId: "default", kind: "audioinput" } as MediaDeviceInfo],
-            [MediaDeviceKindEnum.AudioOutput]: [],
-            [MediaDeviceKindEnum.VideoInput]: [],
-        });
         // Stops at the recorder: there is no microphone to record from in tests
         const startRecording = vi.spyOn(VoiceRecordingStore.instance, "startRecording").mockImplementation(() => {
             throw new Error("No microphone");
         });
-        onTestFinished(() => {
-            getDevices.mockRestore();
-            startRecording.mockRestore();
-        });
+        onTestFinished(() => startRecording.mockRestore());
         const room = mkStubRoom("!room:server", "Room", client);
         renderComposer(room);
 

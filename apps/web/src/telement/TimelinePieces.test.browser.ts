@@ -11,8 +11,7 @@ import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/c
 import compoundLightTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base.css?raw";
 import compoundLightSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-semantic.css?raw";
 
-// The package's built bundle needs Node's `process`, so the views' DOM is written out below and their stylesheets are
-// loaded from source
+// The views' DOM is written out below, and their stylesheets are loaded from source
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // The package doesn't export its token stylesheet on its own
@@ -26,6 +25,7 @@ import pollBodyStyles from "../../res/css/views/messages/_MPollBody.pcss?raw";
 import lightTheme from "../../res/themes/light/css/_light.pcss?raw";
 import { toBrowserCss, unglobal } from "../test/telement/browserCss";
 import { tokenColor } from "../test/telement/computedStyle";
+import { box } from "../test/telement/dom";
 import { loadInter } from "../test/telement/fonts";
 import { baselineOf } from "../test/telement/textMetrics";
 import { LAYOUT_CLASS, type Layout, option } from "../test/telement/timeline";
@@ -67,7 +67,6 @@ function render(
     `;
 }
 
-const box = (selector: string): DOMRect => document.querySelector(selector)!.getBoundingClientRect();
 const boxes = (selector: string): DOMRect[] =>
     [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect());
 const style = (selector: string): CSSStyleDeclaration => getComputedStyle(document.querySelector(selector)!);

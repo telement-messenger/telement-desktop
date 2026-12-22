@@ -6,9 +6,10 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type MatrixClient, MatrixEvent } from "matrix-js-sdk/src/matrix";
+import { type MatrixClient, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 
 import { FAVORITE_STICKERS_EVENT_TYPE, MAX_FAVORITE_STICKERS, type StickerEntry } from "./stickerCollections";
+import { accountDataClient } from "../../test/telement/accountDataClient";
 import { showShortToast } from "../toast/showShortToast";
 import { toggleFavoriteSticker } from "./toggleFavoriteSticker";
 
@@ -19,25 +20,13 @@ const entry = (name: string): StickerEntry => ({ url: `mxc://example.org/${name}
 describe("toggleFavoriteSticker", () => {
     let accountData: Map<string, MatrixEvent>;
     let client: MatrixClient;
+    let setContent: (type: string, content: object) => void;
 
-    const setFavorites = (stickers: StickerEntry[]): void => {
-        accountData.set(
-            FAVORITE_STICKERS_EVENT_TYPE,
-            new MatrixEvent({ type: FAVORITE_STICKERS_EVENT_TYPE, content: { stickers } }),
-        );
-    };
     const favorites = (): StickerEntry[] => accountData.get(FAVORITE_STICKERS_EVENT_TYPE)?.getContent().stickers;
 
     beforeEach(() => {
         vi.mocked(showShortToast).mockClear();
-        accountData = new Map();
-        client = {
-            getAccountData: (type: string) => accountData.get(type),
-            setAccountData: vi.fn(async (type: string, content: object) => {
-                accountData.set(type, new MatrixEvent({ type, content }));
-                return {};
-            }),
-        } as unknown as MatrixClient;
+        ({ client, accountData, setContent } = accountDataClient());
     });
 
     it("adds a sticker to the favorites, then removes it, saying so each time", async () => {
@@ -51,7 +40,9 @@ describe("toggleFavoriteSticker", () => {
     });
 
     it("says when the oldest favorite made room", async () => {
-        setFavorites(Array.from({ length: MAX_FAVORITE_STICKERS }, (_, index) => entry(String(index))));
+        setContent(FAVORITE_STICKERS_EVENT_TYPE, {
+            stickers: Array.from({ length: MAX_FAVORITE_STICKERS }, (_, index) => entry(String(index))),
+        });
 
         await toggleFavoriteSticker(client, entry("cat"));
 

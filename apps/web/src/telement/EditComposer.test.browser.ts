@@ -18,8 +18,7 @@ import compoundLightHcSemantic from "@vector-im/compound-design-tokens/assets/we
 import compoundDarkHcTheme from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-dark-hc-base.css?raw";
 import compoundDarkHcSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-theme-dark-hc-semantic.css?raw";
 
-// The package's built bundle needs Node's `process`, so the tile's DOM is written out below and its stylesheet is
-// loaded from source, with its local class names
+// The tile's DOM is written out below and its stylesheet is loaded from source, with its local class names
 // eslint-disable-next-line no-restricted-imports
 import eventTileViewStyles from "../../../../packages/shared-components/src/room/timeline/event-tile/EventTileView/EventTileView.module.css?raw";
 // The package doesn't export its token stylesheet on its own
