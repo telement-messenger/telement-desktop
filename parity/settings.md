@@ -388,7 +388,7 @@ Device-level settings stay local: `deviceNotificationsEnabled`, `notificationsEn
 
 **Behavior:**
 
-- The row: "Rooms with their own setting" with the number of such rooms and a right chevron at its end, alone on its card. It shows only while account notifications are on and at least one joined room that isn't a space has a level other than the default. It recounts when push rules change and when rooms are joined or left.
+- The row: "Rooms with their own setting" with the number of such rooms and a right chevron at its end, alone on its card. It shows only while account notifications are on and at least one chat has a level other than the default. Chats are the joined rooms the chat list can show: no spaces, sticker pack rooms (TL-LST-023) or old versions of an upgraded room the user has joined. It recounts when push rules change and when rooms are joined or left.
 - It opens a 640px dialog with the same title, listing the rooms by name as person rows (TL-SET-004) with their level as the value. The level menu offers Default (`all_messages`), All messages (`all_messages_loud`), Mentions and keywords (`mentions_only`) and Mute (`mute`), as the room's settings and the room list's Notifications submenu do (TL-LST-014). A change applies at once.
 - A room set back to Default stays in the list until the dialog closes, so the list doesn't move under the pointer.
 - Unlike Telegram's phone apps, there is one list for every kind of chat and no "Add an exception" button: rooms get their level from their own menus.

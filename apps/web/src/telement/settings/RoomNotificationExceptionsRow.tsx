@@ -15,15 +15,16 @@ import { useEventEmitter } from "../../hooks/useEventEmitter";
 import { getRoomNotifsState, RoomNotifState } from "../../RoomNotifs";
 import { _t } from "../../languageHandler";
 import Modal from "../../Modal";
+import { isRoomVisible } from "../../stores/room-list-v3/isRoomVisible";
 import { SettingsSubsection } from "../../components/views/settings/shared/SettingsSubsection";
 import { RoomNotificationExceptionsDialog } from "./RoomNotificationExceptionsDialog";
 
-/** The joined rooms whose notification level isn't the default, by name. */
+/** The chats whose notification level isn't the default, by name. */
 export function getNotificationExceptionRooms(client: MatrixClient): Room[] {
     const collator = new Intl.Collator();
     return client
-        .getRooms()
-        .filter((room) => room.getMyMembership() === KnownMembership.Join && !room.isSpaceRoom())
+        .getVisibleRooms()
+        .filter((room) => room.getMyMembership() === KnownMembership.Join && isRoomVisible(room))
         .filter((room) => {
             const level = getRoomNotifsState(client, room.roomId);
             return level !== null && level !== RoomNotifState.AllMessages;

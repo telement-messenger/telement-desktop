@@ -11,7 +11,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
-import { ClientEvent, EventType, type MatrixClient, MatrixEvent, type Room } from "matrix-js-sdk/src/matrix";
+import { ClientEvent, EventType, type MatrixClient, MatrixEvent, type Room, RoomType } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import { stubClient } from "test-utils";
 
@@ -32,12 +32,13 @@ describe("Room notification exceptions", () => {
     let client: MatrixClient;
     const levels: Record<string, RoomNotifState | null> = {};
 
-    const room = (roomId: string, name: string, membership = KnownMembership.Join, space = false): Room =>
+    const room = (roomId: string, name: string, membership = KnownMembership.Join, type?: string): Room =>
         ({
             roomId,
             name,
             getMyMembership: () => membership,
-            isSpaceRoom: () => space,
+            getType: () => type,
+            isSpaceRoom: () => type === RoomType.Space,
             getMxcAvatarUrl: () => null,
         }) as unknown as Room;
 
@@ -54,15 +55,18 @@ describe("Room notification exceptions", () => {
             "!default:server": RoomNotifState.AllMessages,
             "!left:server": RoomNotifState.Mute,
             "!space:server": RoomNotifState.Mute,
+            "!pack:server": RoomNotifState.Mute,
             "!unknown:server": null,
         });
         vi.mocked(getRoomNotifsState).mockImplementation((_client, roomId) => levels[roomId] ?? null);
-        vi.mocked(client.getRooms).mockReturnValue([
+        // Without rooms that an upgrade replaced
+        vi.mocked(client.getVisibleRooms).mockReturnValue([
             muted,
             room("!default:server", "Default room"),
             mentions,
             room("!left:server", "Left room", KnownMembership.Leave),
-            room("!space:server", "Space", KnownMembership.Join, true),
+            room("!space:server", "Space", KnownMembership.Join, RoomType.Space),
+            room("!pack:server", "Sticker pack", KnownMembership.Join, "m.image_pack"),
             room("!unknown:server", "Unknown"),
             loud,
         ]);
@@ -72,7 +76,7 @@ describe("Room notification exceptions", () => {
         vi.restoreAllMocks();
     });
 
-    it("lists the joined rooms whose level isn't the default, by name", () => {
+    it("lists the chats whose level isn't the default, by name", () => {
         expect(getNotificationExceptionRooms(client).map((r) => r.name)).toEqual([
             "Announcements",
             "Family",
