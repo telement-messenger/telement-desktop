@@ -14,7 +14,7 @@ interface SettingsPanelOptions {
 /**
  * Renders `tab`, a tab's own markup, in the user settings dialog's tab panel, as BaseDialog and TabbedView lay it out,
  * in a container of the theme.
- * @returns The theme's container, where its colors resolve.
+ * @returns The dialog, where the colors of what it holds resolve.
  */
 export function renderSettingsPanel(
     theme: string,
@@ -43,5 +43,5 @@ export function renderSettingsPanel(
             </div>
         </div>
     `;
-    return document.querySelector<HTMLElement>(`.${theme}`)!;
+    return document.querySelector<HTMLElement>(".mx_Dialog")!;
 }

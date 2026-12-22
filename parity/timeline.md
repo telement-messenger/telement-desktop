@@ -11,7 +11,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 - The three layout cards in Settings preview the user's own name and photo from the first render.
 - Only the bubble layout has the chat wallpaper, reactions inside the bubble, reactors' avatars on chips, read checks and "Seen by", the pin before the time, and no add-reaction button.
 - The modern and IRC layouts keep Element's read receipt avatars, "Pinned message" badge among the reactions, outlined reaction chips and add-reaction button, and share everything else here that isn't bubble geometry.
-- "Show compact text and messages" works only in the modern layout. In the others its switch is disabled and its hint shows, "Modern layout must be selected to use this feature.", in secondary text (5.2:1 on the light settings card, 4.65:1 on the dark one; TL-SET-013).
+- "Show compact text and messages" works only in the modern layout. In the others its switch is disabled and its hint shows, "Modern layout must be selected to use this feature.", in secondary text (5.2:1 on the light settings card, 5.7:1 on the dark one; TL-SET-013).
 - The timeline, status area and composer are at most 1200px wide, centered in the room (upstream).
 
 **Data and interop:** None. `layout` is stored on the device (`mx_local_settings`) and never syncs.

@@ -110,8 +110,8 @@ Please see LICENSE files in the repository root for full details.
 }
 
 /* A row that does something takes the row hover and pressed fills, as menu items do. Keyboard focus is Compound's ring
-   inside the fill, with the hover fill, only while the keyboard is in use (what-input in the app). On the fills,
-   secondary text darkens and an accent row's label takes the accent's step for gray (tokens.css) */
+   inside the fill, with the hover fill, only while the keyboard is in use (what-input in the app). On the fills, an
+   accent row's label takes the accent's step for gray, and on the pressed one secondary text darkens (tokens.css) */
 .interactive {
     &:focus-visible {
         outline: none;
@@ -122,7 +122,6 @@ Please see LICENSE files in the repository root for full details.
         outline-offset: calc(-1 * var(--cpd-border-width-2));
         background-color: var(--settings-row-hovered, var(--cpd-color-bg-action-secondary-hovered));
 
-        --cpd-color-text-secondary: var(--tl-color-text-secondary-on-hovered);
         --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
     }
 
@@ -130,7 +129,6 @@ Please see LICENSE files in the repository root for full details.
         &:hover {
             background-color: var(--settings-row-hovered, var(--cpd-color-bg-action-secondary-hovered));
 
-            --cpd-color-text-secondary: var(--tl-color-text-secondary-on-hovered);
             --cpd-color-text-action-accent: var(--tl-color-text-accent-on-gray);
         }
     }

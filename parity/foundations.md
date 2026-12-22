@@ -634,7 +634,7 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 **Behavior:**
 
 - Accent fills: rest 900, hovered 1000, pressed 1100 in light and light high contrast. White on `#2481cc` is 4.1:1, kept by choice (TL-FND-026).
-- Dark themes fill with step 800 (`#0183d3`, white 4.05:1; hovered 900, pressed 1000), as white on `#2ea6ff` would be 2.6:1; text, icons, lines and focus rings keep 900. Dark high contrast fills with 600 (`#015d97`, white 7:1), hovered 700, pressed 800.
+- Dark themes fill with step 800 (`#0183d3`, white 4.05:1), as white on `#2ea6ff` would be 2.6:1. Hovered and pressed they go deeper, 25% and 50% of the way to step 700 in sRGB (`#037ac5`, white 4.6:1, and `#0472b6`, 5.2:1), where a whole step would leave a radio under 3:1 on a dialog; text, icons, lines and focus rings keep 900. Dark high contrast fills with 600 (`#015d97`, white 7:1), hovered 700, pressed 800.
 - The focus color (`border-focused`) is a step deeper than the accent in light and light high contrast (1000, so a focused field's label is 5.2:1 on white) and the accent (900) in dark and dark high contrast.
 - White in every theme on an accent fill: counter digits, the @, checks, radio dots and switch knobs.
 - Primary buttons keep Compound's fill, not the accent: near-black in light themes, near-white with dark text in dark ones (`bg-action-primary-rest`, gray-1400).
@@ -690,14 +690,14 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 - One secondary text color (`text-secondary`) for meta, previews, captions, timestamps and placeholders; one divider (`separator-primary`); one hover fill; one pressed fill, also used for keyboard selection in lists; one media overlay (TL-MED-008).
 - Rows, menu items and tabs hover at about 1.12:1 and press at about 1.3:1 against the page. Icon buttons and chips are a step deeper (`bg-subtle-primary` hovered, gray-500 pressed).
 - Unread counters and mentions look like the chat list's everywhere, the jump to bottom count included: accent counter, gray when muted, accent @. Red is left for messages that failed to send and for destructive actions.
-- Secondary text on a settings row's hover or pressed fill, and on the row chosen in the autocomplete, Forward, Start chat and lists of people, darkens to stay 4.5:1 or more in every theme.
+- Secondary text on a settings row's pressed fill, and on the row chosen in the autocomplete, Forward, Start chat and lists of people, darkens to stay 4.5:1 or more in every theme.
 
 **Data and interop:**
 
 - `--cpd-color-bg-action-secondary-hovered` alpha-gray-300, `--cpd-color-bg-action-secondary-pressed` alpha-gray-400.
 - `--tl-color-bg-subtle-pressed` gray-500 (Compound's icon buttons take it when pressed).
 - `--tl-color-bg-badge-accent-hovered` accent 500, `--tl-color-bg-badge-accent-pressed` accent 600 (reaction chips).
-- `--tl-color-text-secondary-on-hovered` gray-900 (dark gray-1000); `--tl-color-text-secondary-on-pressed` gray-1000 (dark and dark high contrast gray-1100).
+- `--tl-color-text-secondary-floating` gray-900 (dark gray-1000), the secondary text of floating surfaces (TL-FND-025); `--tl-color-text-secondary-on-pressed` gray-1000 (dark and dark high contrast gray-1100).
 - Compound roles Telement relies on (the same in every theme): `text-primary` gray-1400, `text-secondary` gray-900, `icon-secondary` gray-900, `icon-tertiary` gray-800, `separator-primary` gray-400, `bg-subtle-secondary` gray-300, `bg-subtle-primary` gray-400, `border-interactive-primary` gray-800, `border-interactive-secondary` gray-600, `bg-canvas-default` theme-bg; `bg-canvas-default-level-1` is theme-bg in light themes and gray-300 in dark ones.
 - Compound's primitives in compound-design-tokens 11.3.0:
 
@@ -716,7 +716,9 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 | `gray-1400`    | `#1b1d22` | `#ebeef2` | `#1a1c21`           | `#f2f5f7`          |
 | `red-300`      | `#ffefec` | `#470000` | `#ffdfda`           | `#590000`          |
 | `red-400`      | `#ffdfda` | `#590000` | `#ffd1ca`           | `#640000`          |
+| `red-700`      | `#ff8c81` | `#9f0d1e` | `#ff4e49`           | `#c81e28`          |
 | `red-900`      | `#d51928` | `#fd3e3c` | `#99001a`           | `#ff968c`          |
+| `red-1000`     | `#bc0f22` | `#ff665d` | `#8b000c`           | `#ffa79d`          |
 
 - Alpha grays: `alpha-gray-300` light `hsla(216, 89%, 18%, 0.06)`, dark `hsla(280, 41%, 90%, 0.06)`, light high contrast `hsla(213, 90%, 20%, 0.12)`, dark high contrast `hsla(270, 37%, 93%, 0.1)`; `alpha-gray-400` light `hsla(213, 90%, 20%, 0.12)`, dark `hsla(270, 37%, 93%, 0.1)`, light high contrast `hsla(215, 88%, 17%, 0.16)`, dark high contrast `hsla(227, 29%, 91%, 0.13)`; `alpha-gray-600` light `hsla(212, 97%, 12%, 0.26)`, dark `hsla(225, 46%, 95%, 0.2)`, light high contrast `hsla(215, 96%, 10%, 0.35)`, dark high contrast `hsla(213, 85%, 95%, 0.27)`.
 
@@ -740,13 +742,14 @@ Plural entries hold objects (`{ "one": "…", "other": "…" }`) in both fields.
 
 - A floating surface repoints Compound's canvas, subtle, action and separator roles at the floating tokens, so everything inside keeps its usual roles.
 - In dark themes a floating surface shares the color of other people's bubbles, so it also gets a stronger shadow and, for dialogs, a lighter Glass frame.
+- Secondary and red text, and red icons, are 4.5:1 or more on the surface and on hovered items, and in dark themes, which lighten them a step, red ones on pressed items too (4.2:1 in the light theme). What sits on a stronger fill (a key's label, a hovered tab of the composer's drawer) is primary text.
 - Disabled fills, dividers, search selection and radio rings stay distinct on it. The player's speed menu and every Compound menu count as floating.
 
-**Data and interop:** tokens `--tl-color-bg-floating*`, `--tl-color-bg-menu-critical-hovered`, `--tl-color-bg-menu-critical-pressed`, `--tl-color-separator-floating`, `--tl-shadow-floating`, `--tl-shadow-floating-filter`:
+**Data and interop:** tokens `--tl-color-bg-floating*`, `--tl-color-bg-menu-critical-hovered`, `--tl-color-bg-menu-critical-pressed`, `--tl-color-critical-floating`, `--tl-color-separator-floating`, `--tl-shadow-floating`, `--tl-shadow-floating-filter`:
 
-- Light and light high contrast: surface `theme-bg`; hovered alpha-gray-300; pressed alpha-gray-400; subtle secondary gray-300; subtle primary gray-400; subtle pressed gray-500; destructive hovered red-300, pressed red-400; disabled gray-200; frame alpha-gray-400; separator gray-400; shadow `0 4px 24px rgb(0 0 0 / 10%)` (filter `drop-shadow(0 4px 12px rgb(0 0 0 / 10%))`).
-- Dark and dark high contrast: surface `bg-canvas-default-level-1` (gray-300); hovered gray-400; pressed gray-500; subtle secondary gray-400; subtle primary gray-500; subtle pressed gray-600; destructive red-900 at 12% (hovered) and 24% (pressed); disabled gray-400; frame alpha-gray-600; separator gray-500; shadow `0 4px 16px rgb(0 0 0 / 50%)` (filter `drop-shadow(0 4px 8px rgb(0 0 0 / 50%))`).
-- Roles repointed: `bg-canvas-default`, `bg-canvas-disabled`, `bg-action-secondary-rest/-hovered/-pressed`, `bg-action-tertiary-rest/-hovered/-selected`, `bg-subtle-secondary`, `bg-subtle-primary`, `--tl-color-bg-subtle-pressed` and `separator-primary`.
+- Light and light high contrast: surface `theme-bg`; hovered alpha-gray-300; pressed alpha-gray-400; subtle secondary gray-300; subtle primary gray-400; subtle pressed gray-500; destructive hovered red-300, pressed red-400; red text and icons red-900; disabled gray-200; frame alpha-gray-400; separator gray-400; shadow `0 4px 24px rgb(0 0 0 / 10%)` (filter `drop-shadow(0 4px 12px rgb(0 0 0 / 10%))`).
+- Dark and dark high contrast: surface `bg-canvas-default-level-1` (gray-300); hovered gray-400; pressed gray-500; subtle secondary gray-400; subtle primary gray-500; subtle pressed gray-600; destructive red-900 at 12% (hovered) and 20% (pressed); red text and icons red-1000; disabled gray-400; frame alpha-gray-600; separator gray-500; shadow `0 4px 16px rgb(0 0 0 / 50%)` (filter `drop-shadow(0 4px 8px rgb(0 0 0 / 50%))`).
+- Roles repointed: `bg-canvas-default`, `bg-canvas-disabled`, `bg-action-secondary-rest/-hovered/-pressed`, `bg-action-tertiary-rest/-hovered/-selected`, `bg-subtle-secondary`, `bg-subtle-primary`, `--tl-color-bg-subtle-pressed`, `separator-primary`, `text-secondary`, `text-critical-primary` and `icon-critical-primary`.
 
 **Settings:** None.
 

@@ -481,7 +481,7 @@ describe.each(THEMES.map(([theme]) => theme))("Settings rows in %s", (theme) => 
             ]);
             expect(textBox(reset.querySelector(".SettingsRow_label")!).left - card.left).toBe(16);
             expect(getComputedStyle(reset).color).toBe(
-                tokenColor("--cpd-color-text-critical-primary", get(`.${theme}`)),
+                tokenColor("--cpd-color-text-critical-primary", get(".mx_Dialog")),
             );
             expect(resetBox.top).toBe(box("#error").bottom);
         });

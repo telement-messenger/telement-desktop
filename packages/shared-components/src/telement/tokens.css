@@ -208,13 +208,14 @@ Please see LICENSE files in the repository root for full details.
 
 /*
  * White on the dark themes' bright accent is 2.6:1, so their accent fills take the next, deeper step, where white is
- * about 4:1 as in light themes. Text, icons, lines and focus rings keep the accent. Telegram's night theme selects in a
- * muted blue rather than the accent, with white text on it.
+ * about 4:1 as in light themes. Hovered and pressed they go deeper as in light themes, by parts of a step: white is
+ * 4.5:1 or more on them, and a whole step would leave a radio under 3:1 on a dialog. Text, icons, lines and focus rings
+ * keep the accent. Telegram's night theme selects in a muted blue rather than the accent, with white text on it.
  */
 .cpd-theme-dark.cpd-theme-dark {
     --cpd-color-bg-accent-rest: var(--tl-accent-800);
-    --cpd-color-bg-accent-hovered: var(--tl-accent-900);
-    --cpd-color-bg-accent-pressed: var(--tl-accent-1000);
+    --cpd-color-bg-accent-hovered: color-mix(in srgb, var(--tl-accent-800) 75%, var(--tl-accent-700));
+    --cpd-color-bg-accent-pressed: color-mix(in srgb, var(--tl-accent-800) 50%, var(--tl-accent-700));
     --cpd-color-border-focused: var(--tl-accent-900);
 
     --tl-color-bg-selection: #3d6a97;
@@ -306,6 +307,8 @@ Please see LICENSE files in the repository root for full details.
     --tl-color-bg-bubble-own-subtle-hovered: rgb(255 255 255 / 14%);
     --tl-color-bg-bubble-own-text-selection: #1e4266;
     --tl-color-on-bubble-own-secondary: #effaff;
+    /* The failed mark's red, as white on this theme's own light red is 2.1:1 */
+    --tl-color-icon-failed-bubble-own: var(--cpd-color-red-700);
 }
 
 /* The band of a message being acted on: an accent tint, so it stands apart from other people's gray bubbles. */
@@ -343,8 +346,9 @@ Please see LICENSE files in the repository root for full details.
 
 /*
  * Menus, pickers, dropdowns and dialogs. Shadows barely show on near-black, so dark themes raise them a gray step, and
- * their fills and separators one more. These name Compound's grays, not its roles, as a floating surface points those
- * roles at these tokens. drop-shadow()'s blur is half box-shadow's.
+ * their fills and separators one more, and lighten the red of text and icons, which stays 4.5:1 on the red hover and
+ * pressed fills. These name Compound's colors, not its roles, as a floating surface points those roles at these tokens.
+ * drop-shadow()'s blur is half box-shadow's.
  */
 :root,
 [class*="cpd-theme-"] {
@@ -356,6 +360,7 @@ Please see LICENSE files in the repository root for full details.
     --tl-color-bg-floating-subtle-pressed: var(--cpd-color-gray-500);
     --tl-color-bg-menu-critical-hovered: var(--cpd-color-red-300);
     --tl-color-bg-menu-critical-pressed: var(--cpd-color-red-400);
+    --tl-color-critical-floating: var(--cpd-color-red-900);
     --tl-color-bg-floating-disabled: var(--cpd-color-gray-200);
     --tl-color-bg-floating-frame: var(--cpd-color-alpha-gray-400);
     --tl-color-separator-floating: var(--cpd-color-gray-400);
@@ -372,7 +377,8 @@ Please see LICENSE files in the repository root for full details.
     --tl-color-bg-floating-subtle-primary: var(--cpd-color-gray-500);
     --tl-color-bg-floating-subtle-pressed: var(--cpd-color-gray-600);
     --tl-color-bg-menu-critical-hovered: color-mix(in srgb, var(--cpd-color-red-900) 12%, transparent);
-    --tl-color-bg-menu-critical-pressed: color-mix(in srgb, var(--cpd-color-red-900) 24%, transparent);
+    --tl-color-bg-menu-critical-pressed: color-mix(in srgb, var(--cpd-color-red-900) 20%, transparent);
+    --tl-color-critical-floating: var(--cpd-color-red-1000);
     --tl-color-bg-floating-disabled: var(--cpd-color-gray-400);
     --tl-color-bg-floating-frame: var(--cpd-color-alpha-gray-600);
     --tl-color-separator-floating: var(--cpd-color-gray-500);
@@ -407,15 +413,15 @@ Please see LICENSE files in the repository root for full details.
     --tl-color-border-settings-card: var(--cpd-color-border-interactive-secondary);
 }
 
-/* Secondary text on a row's hover and pressed fills, kept at 4.5:1. */
+/* Secondary text on a floating surface and its hover fill, and on a row's pressed fill, kept at 4.5:1. */
 :root,
 [class*="cpd-theme-"] {
-    --tl-color-text-secondary-on-hovered: var(--cpd-color-gray-900);
+    --tl-color-text-secondary-floating: var(--cpd-color-gray-900);
     --tl-color-text-secondary-on-pressed: var(--cpd-color-gray-1000);
 }
 
 .cpd-theme-dark.cpd-theme-dark {
-    --tl-color-text-secondary-on-hovered: var(--cpd-color-gray-1000);
+    --tl-color-text-secondary-floating: var(--cpd-color-gray-1000);
 }
 
 .cpd-theme-dark.cpd-theme-dark,
@@ -439,8 +445,9 @@ Please see LICENSE files in the repository root for full details.
 /*
  * Dark high contrast deepens the accent fill so that white on it is 7:1, which leaves a checked radio's disc under 3:1
  * against the dark surfaces it sits on, such as the settings cards. There, its ring takes the accent's border color, as a
- * selected choice card's ring does (_CompoundOverrides.pcss, _StyledRadioButton.pcss). Elsewhere, including in a
- * theme chip that shows another theme inside it, the ring is the fill.
+ * selected choice card's ring does (_CompoundOverrides.pcss, _StyledRadioButton.pcss), and so does the edge of the
+ * user's own reaction, whose fill is 1.8:1 against the others'. Elsewhere, including in a theme chip that shows another
+ * theme inside it, the ring is the fill.
  */
 :root,
 [class*="cpd-theme-"] {

@@ -16,6 +16,8 @@ import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
 // The package doesn't export its token stylesheet on its own
 // eslint-disable-next-line no-restricted-imports
 import telementTokens from "../../../../packages/shared-components/src/telement/tokens.css?raw";
+// eslint-disable-next-line no-restricted-imports
+import composerDrawerStyles from "../../../../packages/shared-components/src/telement/room/composer/ComposerDrawerView/ComposerDrawerView.module.css?raw";
 import commonStyles from "../../res/css/_common.pcss?raw";
 import fontSizes from "../../res/css/_font-sizes.pcss?raw";
 import autocompleteInputStyles from "../../res/css/structures/_AutocompleteInput.pcss?raw";
@@ -26,14 +28,18 @@ import iconizedContextMenuStyles from "../../res/css/views/context_menus/_Iconiz
 import compoundOverrides from "../../res/css/telement/_CompoundOverrides.pcss?raw";
 import spotlightDialogStyles from "../../res/css/views/dialogs/_SpotlightDialog.pcss?raw";
 import dropdownStyles from "../../res/css/views/elements/_Dropdown.pcss?raw";
+import facePileStyles from "../../res/css/views/elements/_FacePile.pcss?raw";
 import styledRadioButtonStyles from "../../res/css/views/elements/_StyledRadioButton.pcss?raw";
 import toggleSwitchStyles from "../../res/css/views/elements/_ToggleSwitch.pcss?raw";
 import baseCardStyles from "../../res/css/views/right_panel/_BaseCard.pcss?raw";
 import autocompleteStyles from "../../res/css/views/rooms/_Autocomplete.pcss?raw";
 import presenceLabelStyles from "../../res/css/views/rooms/_PresenceLabel.pcss?raw";
 import joinRuleSettingsStyles from "../../res/css/views/settings/_JoinRuleSettings.pcss?raw";
-import { toBrowserCss } from "../test/telement/browserCss";
-import { compositeColor, contrast, luminance, tokenColor } from "../test/telement/computedStyle";
+import keyboardShortcutStyles from "../../res/css/views/settings/_KeyboardShortcut.pcss?raw";
+import notificationSettings2Styles from "../../res/css/views/settings/_NotificationSettings2.pcss?raw";
+import spaceBasicSettingsStyles from "../../res/css/views/spaces/_SpaceBasicSettings.pcss?raw";
+import { moduleCss, toBrowserCss } from "../test/telement/browserCss";
+import { compositeColor, contrast, hoveredFill, luminance, tokenColor } from "../test/telement/computedStyle";
 import { COMPOUND_TOKENS, THEMES } from "../test/telement/themes";
 
 const isDark = (theme: string): boolean => theme.startsWith("cpd-theme-dark");
@@ -61,6 +67,10 @@ const APP_STYLES =
     toggleSwitchStyles +
     baseCardStyles +
     joinRuleSettingsStyles +
+    facePileStyles +
+    keyboardShortcutStyles +
+    notificationSettings2Styles +
+    spaceBasicSettingsStyles +
     compoundOverrides;
 
 /** Compound's own menu class, so that a menu drawn with it has Compound's own rules for Telement's to beat. */
@@ -136,7 +146,7 @@ describe("Telement's chrome colors", () => {
                 ${COMPOUND_TOKENS}
             }
             @layer compound-web { ${compoundStyles} }
-            @layer shared-components { ${telementTokens} }
+            @layer shared-components { ${telementTokens} ${moduleCss(composerDrawerStyles, "ComposerDrawerView")} }
             @layer app-web { ${themed} }
         `;
         document.head.append(stylesheet);
@@ -204,6 +214,22 @@ describe("Telement's chrome colors", () => {
             expect(tokenColor("--cpd-color-text-on-solid-primary", container)).toBe(
                 tokenColor("--cpd-color-bg-canvas-default", container),
             );
+        });
+
+        it("deepens the accent fills when hovered and pressed, keeping white on them and them on a dialog readable", () => {
+            const container = render(theme, `<div class="mx_Dialog"></div>`);
+            const dialog = container.querySelector(".mx_Dialog")!;
+            const fill = (state: string): string => tokenColor(`--cpd-color-bg-accent-${state}`, dialog);
+            // Dark high contrast's fills lighten instead, and white on the pressed one is 3.1:1
+            const states = theme === "cpd-theme-dark-hc" ? ["hovered"] : ["hovered", "pressed"];
+
+            for (const state of states) {
+                expect(contrast("rgb(255, 255, 255)", fill(state))).toBeGreaterThanOrEqual(4.5);
+                expect(contrast(fill(state), getComputedStyle(dialog).backgroundColor)).toBeGreaterThanOrEqual(3);
+            }
+            if (theme === "cpd-theme-dark-hc") return;
+            expect(luminance(fill("hovered"))).toBeLessThan(luminance(fill("rest")));
+            expect(luminance(fill("pressed"))).toBeLessThan(luminance(fill("hovered")));
         });
 
         it("draws the check, dot and knob on Compound's checked controls and the legacy toggle in white", () => {
@@ -298,6 +324,52 @@ describe("Telement's chrome colors", () => {
                     ]),
                 ),
             );
+        });
+
+        it("keeps secondary and red text on them, and on the fills in them, at 4.5:1", () => {
+            const container = render(theme, FLOATING_SURFACES);
+            const texts = {
+                "--cpd-color-text-secondary": ["--cpd-color-bg-action-secondary-hovered"],
+                "--cpd-color-text-critical-primary": [
+                    "--tl-color-bg-menu-critical-hovered",
+                    // The light theme's pressed fill leaves its red at 4.2:1
+                    ...(theme === "cpd-theme-light" ? [] : ["--tl-color-bg-menu-critical-pressed"]),
+                ],
+            };
+            const contrasts: Record<string, number> = {};
+            for (const surface of container.querySelectorAll<HTMLElement>("[data-surface]")) {
+                const { backgroundColor } = getComputedStyle(surface);
+                for (const [text, fills] of Object.entries(texts)) {
+                    for (const fill of ["--cpd-color-bg-canvas-default", ...fills]) {
+                        contrasts[`${text} on ${fill} in the ${surface.dataset.surface}`] = contrast(
+                            tokenColor(text, surface),
+                            compositeColor(backgroundColor, tokenColor(fill, surface)),
+                        );
+                    }
+                }
+                // An item's icon is as red as its label
+                expect(tokenColor("--cpd-color-icon-critical-primary", surface)).toBe(
+                    tokenColor("--cpd-color-text-critical-primary", surface),
+                );
+            }
+
+            expect(Object.keys(contrasts).length).toBeGreaterThanOrEqual(24);
+            expect(Object.entries(contrasts).filter(([, value]) => value < 4.5)).toEqual([]);
+        });
+
+        it("writes a key, and a drawer's tab while pointed at, in the primary text, as their fill is a step stronger", async () => {
+            const container = render(
+                theme,
+                `<div class="mx_ContextualMenu"><button class="ComposerDrawerView_tab">Emoji</button></div>
+                <div class="mx_Dialog mx_KeyboardShortcut"><kbd>K</kbd></div>`,
+            );
+            const tab = container.querySelector<HTMLElement>(".ComposerDrawerView_tab")!;
+            const primary = tokenColor("--cpd-color-text-primary", container);
+
+            expect(getComputedStyle(container.querySelector("kbd")!).color).toBe(primary);
+            expect(getComputedStyle(tab).color).not.toBe(primary);
+            await hoveredFill(tab);
+            expect(getComputedStyle(tab).color).toBe(primary);
         });
 
         it("sets menus, pickers and the autocomplete off what they cover with a shadow, much darker in dark themes", () => {
@@ -504,6 +576,50 @@ describe("Telement's chrome colors", () => {
                 dot: getComputedStyle(ring.firstElementChild!).backgroundColor,
                 outline: getComputedStyle(radio).borderTopColor,
             }).toEqual({ ring: edge, fill, dot: tokenColor("--tl-color-on-accent", container), outline: accent });
+        });
+
+        it("writes the texts Element grays further in the secondary text, and the search dialog's keys in the primary one", () => {
+            const container = render(
+                theme,
+                `<span class="mx_FacePile_summary">2 people you know have already joined</span>
+                <div class="mx_SpotlightDialog_wrapper"><div class="mx_Dialog">
+                    <div id="mx_SpotlightDialog_keyboardPrompt">Use <kbd>↓</kbd> to scroll</div>
+                    <div class="mx_SpotlightDialog"><div id="mx_SpotlightDialog_content">
+                        <kbd class="mx_SpotlightDialog_enterPrompt">↵</kbd>
+                    </div></div>
+                </div></div>`,
+            );
+
+            expect(getComputedStyle(container.querySelector(".mx_FacePile_summary")!).color).toBe(
+                tokenColor("--cpd-color-text-secondary", container),
+            );
+            for (const key of container.querySelectorAll("kbd")) {
+                const { color, backgroundColor } = getComputedStyle(key);
+                expect(color).toBe(tokenColor("--cpd-color-text-primary", container));
+                expect(contrast(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+            }
+        });
+
+        it("keeps the white glyph on a new space's avatar and on a keyword's remove button 3:1 or more", () => {
+            const container = render(
+                theme,
+                `<div class="mx_ContextualMenu"><div class="mx_SpaceBasicSettings">
+                    <div class="mx_SpaceBasicSettings_avatarContainer">
+                        <div class="mx_SpaceBasicSettings_avatar" data-fill><svg></svg></div>
+                    </div>
+                </div></div>
+                <div class="mx_Dialog"><div class="mx_SettingsTab"><div class="mx_NotificationSettings2">
+                    <div class="mx_TagComposer"><div class="mx_TagComposer_tags"><div class="mx_Tag">
+                        <div class="mx_Tag_delete" data-fill><svg></svg></div>
+                    </div></div></div>
+                </div></div></div>`,
+            );
+
+            for (const fill of container.querySelectorAll("[data-fill]")) {
+                const glyph = getComputedStyle(fill.querySelector("svg")!).color;
+                expect(glyph).toBe("rgb(255, 255, 255)");
+                expect(contrast(glyph, getComputedStyle(fill).backgroundColor)).toBeGreaterThanOrEqual(3);
+            }
         });
 
         it("fills the search dialog's selected recent room with the subtle fill, a step further in a dark dialog", () => {
