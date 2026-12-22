@@ -31,6 +31,10 @@
         inline-size: 28px;
 
         color: var(--cpd-color-icon-secondary);
+
+        &.critical {
+            color: var(--cpd-color-icon-critical-primary);
+        }
     }
 
     .toolbar_item[data-presentation="label"] {

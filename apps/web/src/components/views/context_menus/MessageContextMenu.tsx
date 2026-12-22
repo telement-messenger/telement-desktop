@@ -113,7 +113,6 @@ const ReplyInThreadButton: React.FC<IReplyInThreadButton> = ({ mxEvent, closeMen
                 action: Action.ShowThread,
                 rootEvent: mxEvent.getThread()!.rootEvent!,
                 initialEvent: mxEvent,
-                scroll_into_view: true,
                 highlighted: true,
                 push: context.isCard,
             });
@@ -508,7 +507,8 @@ export default class MessageContextMenu extends React.Component<IProps, IState> 
             );
         }
 
-        // Retry and Cancel for the message, its edit or its removal, as Element's message toolbar offers them
+        // Retry and Cancel for the message, its edit or its removal, as Element's message toolbar offers them. A message
+        // that failed to send is gone for good, so for it Cancel is Delete
         const editStatus = mxEvent.replacingEvent()?.status;
         const redactStatus = mxEvent.localRedactionEvent()?.status;
         let resendButton: JSX.Element | undefined;
@@ -522,7 +522,16 @@ export default class MessageContextMenu extends React.Component<IProps, IState> 
             );
         }
         let cancelSendButton: JSX.Element | undefined;
-        if (canCancel(eventStatus) || canCancel(editStatus) || canCancel(redactStatus)) {
+        if (eventStatus === EventStatus.NOT_SENT) {
+            cancelSendButton = (
+                <IconizedContextMenuOption
+                    icon={<DeleteIcon />}
+                    label={_t("action|delete")}
+                    onClick={this.onCancelSendClick}
+                    isDestructive
+                />
+            );
+        } else if (canCancel(eventStatus) || canCancel(editStatus) || canCancel(redactStatus)) {
             cancelSendButton = (
                 <IconizedContextMenuOption
                     icon={<CloseIcon />}

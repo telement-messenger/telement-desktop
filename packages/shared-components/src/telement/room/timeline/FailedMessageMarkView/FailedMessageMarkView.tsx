@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX } from "react";
 import { Menu, MenuItem } from "@vector-im/compound-web";
-import { DeleteIcon, RestartIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { CloseIcon, DeleteIcon, RestartIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { _t } from "../../../../core/i18n/i18n";
 import { type ViewModel } from "../../../../core/viewmodel/ViewModel";
@@ -19,6 +19,8 @@ import styles from "./FailedMessageMarkView.module.css";
 export interface FailedMessageMarkViewSnapshot {
     /** Whether the menu of the mark is open. */
     menuOpen: boolean;
+    /** Whether the message itself failed to send, rather than only an edit of it. */
+    isSendFailed: boolean;
 }
 
 /** What {@link FailedMessageMarkView} can do. */
@@ -27,7 +29,7 @@ export interface FailedMessageMarkViewActions {
     setMenuOpen: (open: boolean) => void;
     /** Sends the message again. */
     resend: () => void;
-    /** Removes the message, which nobody else has received. */
+    /** Drops what failed: the message, which nobody else has received, or only its edit. */
     delete: () => void;
 }
 
@@ -42,10 +44,11 @@ export interface FailedMessageMarkViewProps {
 
 /**
  * The red mark of a message that failed to send, as a button: as in Telegram, it opens a menu offering to send the
- * message again or to delete it. The menu opens above the mark, ending with it.
+ * message again or to delete it, or to cancel the edit when only that failed. The menu opens above the mark, ending
+ * with it.
  */
 export function FailedMessageMarkView({ vm }: Readonly<FailedMessageMarkViewProps>): JSX.Element {
-    const { menuOpen } = useViewModel(vm);
+    const { menuOpen, isSendFailed } = useViewModel(vm);
 
     return (
         <Menu
@@ -68,7 +71,17 @@ export function FailedMessageMarkView({ vm }: Readonly<FailedMessageMarkViewProp
                 onSelect={vm.resend}
                 hideChevron
             />
-            <MenuItem Icon={DeleteIcon} label={_t("action|delete")} onSelect={vm.delete} kind="critical" hideChevron />
+            {isSendFailed ? (
+                <MenuItem
+                    Icon={DeleteIcon}
+                    label={_t("action|delete")}
+                    onSelect={vm.delete}
+                    kind="critical"
+                    hideChevron
+                />
+            ) : (
+                <MenuItem Icon={CloseIcon} label={_t("action|cancel")} onSelect={vm.delete} hideChevron />
+            )}
         </Menu>
     );
 }

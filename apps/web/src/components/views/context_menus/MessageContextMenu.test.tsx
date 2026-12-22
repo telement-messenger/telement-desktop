@@ -707,14 +707,17 @@ describe("MessageContextMenu", () => {
     });
 
     describe("actions of the hover toolbar Element had", () => {
-        it("offers to send a failed message again, or cancel it", () => {
+        it("offers to send a failed message again, or to delete it, in red", () => {
             const mxEvent = new MatrixEvent({ type: EventType.RoomMessage, content: createMessageEventContent("hi") });
             mxEvent.setStatus(EventStatus.NOT_SENT);
             render(<MessageContextMenu mxEvent={mxEvent} onFinished={vi.fn()} rightClick={true} />);
 
             fireEvent.click(screen.getByRole("menuitem", { name: "Retry" }));
             expect(Resend.resend).toHaveBeenCalledWith(MatrixClientPeg.safeGet(), mxEvent);
-            fireEvent.click(screen.getByRole("menuitem", { name: "Cancel" }));
+            expect(screen.queryByRole("menuitem", { name: "Cancel" })).toBeNull();
+            const deleteItem = screen.getByRole("menuitem", { name: "Delete" });
+            expect(deleteItem).toHaveClass("mx_IconizedContextMenu_itemDestructive");
+            fireEvent.click(deleteItem);
             expect(Resend.removeFromQueue).toHaveBeenCalledWith(MatrixClientPeg.safeGet(), mxEvent);
         });
 
@@ -761,7 +764,7 @@ describe("MessageContextMenu", () => {
             },
         );
 
-        it("cancels the removal, the edit and the message that aren't sent yet, the removal first", () => {
+        it("deletes a failed message with its removal and its edit that aren't sent yet, the removal first", () => {
             const { mxEvent, edit, removal } = messageWith(
                 EventStatus.NOT_SENT,
                 EventStatus.NOT_SENT,
@@ -769,7 +772,7 @@ describe("MessageContextMenu", () => {
             );
             render(<MessageContextMenu mxEvent={mxEvent} onFinished={vi.fn()} rightClick={true} />);
 
-            fireEvent.click(screen.getByRole("menuitem", { name: "Cancel" }));
+            fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
 
             expect(vi.mocked(Resend.removeFromQueue).mock.calls).toEqual([
                 [MatrixClientPeg.safeGet(), removal],
@@ -778,14 +781,18 @@ describe("MessageContextMenu", () => {
             ]);
         });
 
-        it("cancels only the queued edit of a message whose removal is sent", () => {
-            const { mxEvent, edit } = messageWith(null, EventStatus.QUEUED, EventStatus.SENT);
-            render(<MessageContextMenu mxEvent={mxEvent} onFinished={vi.fn()} rightClick={true} />);
+        it.each([EventStatus.QUEUED, EventStatus.NOT_SENT])(
+            "cancels only the edit, %s, of a message whose removal is sent",
+            (editStatus) => {
+                const { mxEvent, edit } = messageWith(null, editStatus, EventStatus.SENT);
+                render(<MessageContextMenu mxEvent={mxEvent} onFinished={vi.fn()} rightClick={true} />);
 
-            fireEvent.click(screen.getByRole("menuitem", { name: "Cancel" }));
+                expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
+                fireEvent.click(screen.getByRole("menuitem", { name: "Cancel" }));
 
-            expect(vi.mocked(Resend.removeFromQueue).mock.calls).toEqual([[MatrixClientPeg.safeGet(), edit]]);
-        });
+                expect(vi.mocked(Resend.removeFromQueue).mock.calls).toEqual([[MatrixClientPeg.safeGet(), edit]]);
+            },
+        );
 
         it("offers to cancel a message that is still being sent, but not to send it again", () => {
             const mxEvent = new MatrixEvent({ type: EventType.RoomMessage, content: createMessageEventContent("hi") });
@@ -801,6 +808,7 @@ describe("MessageContextMenu", () => {
 
             expect(screen.queryByRole("menuitem", { name: "Retry" })).toBeNull();
             expect(screen.queryByRole("menuitem", { name: "Cancel" })).toBeNull();
+            expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
         });
 
         it("hides a picture that is shown", () => {

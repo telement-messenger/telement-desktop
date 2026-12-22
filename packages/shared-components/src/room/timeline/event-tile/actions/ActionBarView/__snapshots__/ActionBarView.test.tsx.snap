@@ -203,7 +203,7 @@ exports[`ActionBarView > story snapshots > renders AllIconActions 1`] = `
     </button>
     <button
       aria-label="Delete"
-      class="_button_1nw83_8 ActionBarView-module_toolbar_item _has-icon_1nw83_60 _icon-only_1nw83_53"
+      class="_button_1nw83_8 ActionBarView-module_toolbar_item ActionBarView-module_critical _has-icon_1nw83_60 _icon-only_1nw83_53 _destructive_1nw83_110"
       data-kind="tertiary"
       data-presentation="icon"
       data-size="md"
@@ -462,7 +462,7 @@ exports[`ActionBarView > story snapshots > renders AllLabelActions 1`] = `
     </button>
     <button
       aria-label="Delete"
-      class="_button_1nw83_8 ActionBarView-module_toolbar_item"
+      class="_button_1nw83_8 ActionBarView-module_toolbar_item ActionBarView-module_critical _destructive_1nw83_110"
       data-kind="tertiary"
       data-presentation="label"
       data-size="md"
@@ -847,6 +847,63 @@ exports[`ActionBarView > story snapshots > renders ExpandedReplyChain 1`] = `
       >
         <path
           d="M6 14q-.824 0-1.412-.588A1.93 1.93 0 0 1 4 12q0-.825.588-1.412A1.93 1.93 0 0 1 6 10q.824 0 1.412.588Q8 11.175 8 12t-.588 1.412A1.93 1.93 0 0 1 6 14m6 0q-.825 0-1.412-.588A1.93 1.93 0 0 1 10 12q0-.825.588-1.412A1.93 1.93 0 0 1 12 10q.825 0 1.412.588Q14 11.175 14 12t-.588 1.412A1.93 1.93 0 0 1 12 14m6 0q-.824 0-1.413-.588A1.93 1.93 0 0 1 16 12q0-.825.587-1.412A1.93 1.93 0 0 1 18 10q.824 0 1.413.588Q20 11.175 20 12t-.587 1.412A1.93 1.93 0 0 1 18 14"
+        />
+      </svg>
+    </button>
+  </div>
+</div>
+`;
+
+exports[`ActionBarView > story snapshots > renders FailedEdit 1`] = `
+<div>
+  <div
+    aria-label="Message actions"
+    aria-live="off"
+    class="Flex-module_flex mx_MessageActionBar ActionBarView-module_toolbar"
+    role="toolbar"
+    style="--mx-flex-display: inline-flex; --mx-flex-direction: row; --mx-flex-align: start; --mx-flex-justify: start; --mx-flex-gap: 0; --mx-flex-wrap: nowrap;"
+  >
+    <button
+      aria-label="Retry"
+      class="_button_1nw83_8 ActionBarView-module_toolbar_item _has-icon_1nw83_60 _icon-only_1nw83_53"
+      data-kind="tertiary"
+      data-presentation="icon"
+      data-size="md"
+      role="button"
+      tabindex="0"
+    >
+      <svg
+        aria-hidden="true"
+        fill="currentColor"
+        height="20"
+        viewBox="0 0 24 24"
+        width="20"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M18.93 8A8 8 0 1 1 4 12a1 1 0 1 0-2 0c0 5.523 4.477 10 10 10s10-4.477 10-10a10 10 0 0 0-.832-4A10 10 0 0 0 12 2a9.99 9.99 0 0 0-8 3.999V4a1 1 0 0 0-2 0v4a1 1 0 0 0 1 1h4a1 1 0 0 0 0-2H5.755A7.99 7.99 0 0 1 12 4a8 8 0 0 1 6.93 4"
+        />
+      </svg>
+    </button>
+    <button
+      aria-label="Cancel"
+      class="_button_1nw83_8 ActionBarView-module_toolbar_item _has-icon_1nw83_60 _icon-only_1nw83_53"
+      data-kind="tertiary"
+      data-presentation="icon"
+      data-size="md"
+      role="button"
+      tabindex="-1"
+    >
+      <svg
+        aria-hidden="true"
+        fill="currentColor"
+        height="20"
+        viewBox="0 0 24 24"
+        width="20"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M6.293 6.293a1 1 0 0 1 1.414 0L12 10.586l4.293-4.293a1 1 0 1 1 1.414 1.414L13.414 12l4.293 4.293a1 1 0 0 1-1.414 1.414L12 13.414l-4.293 4.293a1 1 0 0 1-1.414-1.414L10.586 12 6.293 7.707a1 1 0 0 1 0-1.414"
         />
       </svg>
     </button>

@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { type MatrixClient, type MatrixEvent } from "matrix-js-sdk/src/matrix";
+import { EventStatus, type MatrixClient, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import {
     BaseViewModel,
     type FailedMessageMarkViewModel as FailedMessageMarkViewModelInterface,
@@ -24,20 +24,21 @@ export interface FailedMessageMarkViewModelProps {
 
 /**
  * The red mark of a message that failed to send, and its menu: Resend sends again what failed, Delete takes it out
- * of the queue. What failed is the message's removal, its edit or the message itself, and both act on each of them,
- * as the message menu's Retry and Cancel do.
+ * of the queue, named Cancel when only the message's edit failed. What failed is the message's removal, its edit or the
+ * message itself, and both act on each of them, as the message menu's do.
  */
 export class FailedMessageMarkViewModel
     extends BaseViewModel<FailedMessageMarkViewSnapshot, FailedMessageMarkViewModelProps>
     implements FailedMessageMarkViewModelInterface
 {
     public constructor(props: FailedMessageMarkViewModelProps) {
-        super(props, { menuOpen: false });
+        super(props, { menuOpen: false, isSendFailed: props.mxEvent.status === EventStatus.NOT_SENT });
     }
 
     /** Follows the tile to another event. */
     public setEvent(mxEvent: MatrixEvent): void {
         this.props = { ...this.props, mxEvent };
+        this.snapshot.merge({ isSendFailed: mxEvent.status === EventStatus.NOT_SENT });
     }
 
     public setMenuOpen = (menuOpen: boolean): void => {

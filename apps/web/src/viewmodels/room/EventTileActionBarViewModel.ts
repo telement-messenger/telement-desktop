@@ -83,6 +83,7 @@ interface DerivedEventState {
     showThreadForDeletedMessage: boolean;
     isFailed: boolean;
     isPinned: boolean;
+    isSendFailed: boolean;
     isQuoteExpanded: boolean;
     isThreadReplyAllowed: boolean;
 }
@@ -131,6 +132,7 @@ export class EventTileActionBarViewModel
             isDownloadEncrypted: mediaState.isDownloadEncrypted,
             isDownloadLoading: mediaState.isDownloadLoading,
             isPinned: eventState.isPinned,
+            isSendFailed: eventState.isSendFailed,
             isQuoteExpanded: eventState.isQuoteExpanded,
             isThreadReplyAllowed: eventState.isThreadReplyAllowed,
         };
@@ -204,6 +206,7 @@ export class EventTileActionBarViewModel
                 Boolean(mxEvent.getThread()),
             isFailed: [mxEvent.status, editStatus, redactStatus].includes(EventStatus.NOT_SENT),
             isPinned: PinningUtils.isPinned(client, mxEvent),
+            isSendFailed: mxEvent.status === EventStatus.NOT_SENT,
             isQuoteExpanded: props.isQuoteExpanded ?? false,
         };
     }
@@ -483,7 +486,6 @@ export class EventTileActionBarViewModel
                 action: Action.ShowThread,
                 rootEvent: thread.rootEvent,
                 initialEvent: mxEvent,
-                scroll_into_view: true,
                 highlighted: true,
                 push: isCard,
             });

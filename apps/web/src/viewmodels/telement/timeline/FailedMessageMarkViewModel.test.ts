@@ -31,13 +31,13 @@ describe("FailedMessageMarkViewModel", () => {
     it("opens and closes its menu", () => {
         const vm = new FailedMessageMarkViewModel({ mxEvent: message(EventStatus.NOT_SENT), client });
         tearDownAfterTest(vm);
-        expect(vm.getSnapshot()).toEqual({ menuOpen: false });
+        expect(vm.getSnapshot()).toMatchObject({ menuOpen: false });
 
         vm.setMenuOpen(true);
-        expect(vm.getSnapshot()).toEqual({ menuOpen: true });
+        expect(vm.getSnapshot()).toMatchObject({ menuOpen: true });
 
         vm.setMenuOpen(false);
-        expect(vm.getSnapshot()).toEqual({ menuOpen: false });
+        expect(vm.getSnapshot()).toMatchObject({ menuOpen: false });
     });
 
     it("sends a message that failed again, or takes it out of the queue", () => {
@@ -120,6 +120,17 @@ describe("FailedMessageMarkViewModel", () => {
         vm.resend();
 
         expect(resend).toHaveBeenCalledExactlyOnceWith(client, edit);
+    });
+
+    it("says whether the message itself failed, or only its edit, also once the tile shows another", () => {
+        const edited = message(null, "$edited");
+        vi.spyOn(edited, "replacingEvent").mockReturnValue(message(EventStatus.NOT_SENT, "$edit"));
+        const vm = new FailedMessageMarkViewModel({ mxEvent: message(EventStatus.NOT_SENT), client });
+        tearDownAfterTest(vm);
+        expect(vm.getSnapshot().isSendFailed).toBe(true);
+
+        vm.setEvent(edited);
+        expect(vm.getSnapshot().isSendFailed).toBe(false);
     });
 
     it("follows the tile to another message", () => {

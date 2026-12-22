@@ -6,6 +6,7 @@
  */
 
 import React, { type JSX, useLayoutEffect, useRef } from "react";
+import classNames from "classnames";
 import { useMergeRefs } from "react-merge-refs";
 import { Button, Tooltip } from "@vector-im/compound-web";
 
@@ -19,6 +20,8 @@ interface ActionBarButtonProps {
     onActivate?: (anchor: HTMLElement | null) => void;
     icon?: React.ComponentProps<typeof Button>["Icon"];
     disabled?: boolean;
+    /** Telement: draws the action in red, as it deletes something. */
+    critical?: boolean;
     ariaPressed?: boolean;
     ariaExpanded?: boolean;
     tooltipDescription?: string;
@@ -32,6 +35,7 @@ export function ActionBarButton({
     onActivate,
     icon,
     disabled,
+    critical,
     ariaPressed,
     ariaExpanded,
     tooltipDescription,
@@ -67,6 +71,7 @@ export function ActionBarButton({
                 ref={ref}
                 kind="tertiary"
                 size="md"
+                destructive={critical}
                 iconOnly={iconOnly}
                 aria-label={label}
                 aria-pressed={ariaPressed}
@@ -75,7 +80,7 @@ export function ActionBarButton({
                 onClick={handleClick}
                 onContextMenu={handleContextMenu}
                 onFocus={disabled ? undefined : onFocus}
-                className={styles.toolbar_item}
+                className={classNames(styles.toolbar_item, { [styles.critical]: critical })}
                 Icon={iconOnly ? icon : undefined}
             >
                 {iconOnly ? undefined : label}

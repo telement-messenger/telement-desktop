@@ -21,11 +21,12 @@ type FailedMessageMarkViewProps = FailedMessageMarkViewSnapshot & Omit<FailedMes
 
 const FailedMessageMarkViewWrapperImpl = ({
     menuOpen: initiallyOpen,
+    isSendFailed,
     resend,
     delete: remove,
 }: FailedMessageMarkViewProps): JSX.Element => {
     const [menuOpen, setMenuOpen] = useState(initiallyOpen);
-    const snapshot = useMemo(() => ({ menuOpen }), [menuOpen]);
+    const snapshot = useMemo(() => ({ menuOpen, isSendFailed }), [menuOpen, isSendFailed]);
     const actions = useMemo(() => ({ setMenuOpen, resend, delete: remove }), [resend, remove]);
     const vm = useMockedViewModel(snapshot, actions);
 
@@ -45,6 +46,7 @@ const meta = {
     tags: ["autodocs"],
     args: {
         menuOpen: false,
+        isSendFailed: true,
         resend: fn(),
         delete: fn(),
     },
@@ -59,4 +61,10 @@ export const MenuOpen: Story = {
     args: { menuOpen: true },
     // Radix hides the rest of the page while the menu is open
     parameters: { a11y: { config: { rules: [{ id: "aria-hidden-focus", enabled: false }] } } },
+};
+
+/** A sent message whose edit failed. */
+export const FailedEditMenuOpen: Story = {
+    args: { menuOpen: true, isSendFailed: false },
+    parameters: MenuOpen.parameters,
 };

@@ -9,12 +9,12 @@ import React from "react";
 import { composeStories } from "@storybook/react-vite";
 import userEvent from "@testing-library/user-event";
 import { render, screen } from "@test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "@vector-im/compound-design-tokens/assets/web/css/compound-design-tokens.css";
 
 import * as stories from "./FailedMessageMarkView.stories";
 
-const { Default, MenuOpen } = composeStories(stories);
+const { Default, MenuOpen, FailedEditMenuOpen } = composeStories(stories);
 
 describe("FailedMessageMarkView", () => {
     it("is a button named by the failed mark, with nothing drawn around the mark", () => {
@@ -41,15 +41,25 @@ describe("FailedMessageMarkView", () => {
         expect(items[1]).toHaveAttribute("data-kind", "critical");
     });
 
+    it("offers to cancel an edit that failed, as the message stays", () => {
+        render(<FailedEditMenuOpen />);
+
+        const items = screen.getAllByRole("menuitem");
+        expect(items.map((item) => item.textContent)).toEqual(["Resend", "Cancel"]);
+        expect(items[1]).not.toHaveAttribute("data-kind", "critical");
+    });
+
     it.each([
-        ["Resend", "resend"],
-        ["Delete", "delete"],
-    ] as const)("%ss the message from its menu, which closes", async (label, action) => {
-        render(<MenuOpen />);
+        ["Resend", "resend", MenuOpen],
+        ["Delete", "delete", MenuOpen],
+        ["Cancel", "delete", FailedEditMenuOpen],
+    ] as const)("does what %s says from its menu, which closes", async (label, action, Story) => {
+        vi.mocked(Story.args[action]!).mockClear();
+        render(<Story />);
 
         await userEvent.click(screen.getByRole("menuitem", { name: label }));
 
-        expect(MenuOpen.args[action]).toHaveBeenCalledTimes(1);
+        expect(Story.args[action]).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("menu")).toBeNull();
     });
 });

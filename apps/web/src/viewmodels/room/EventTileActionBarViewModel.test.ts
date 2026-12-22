@@ -357,6 +357,21 @@ describe("EventTileActionBarViewModel", () => {
         ]);
     });
 
+    it("says that cancelling deletes the message only once the message itself failed to send", () => {
+        const mxEvent = createMessageEvent();
+        const replacingEvent = createMessageEvent({ event_id: "$replacement" });
+        replacingEvent.setStatus(EventStatus.NOT_SENT);
+        vi.spyOn(mxEvent, "replacingEvent").mockReturnValue(replacingEvent);
+        const vm = createVm({ mxEvent });
+        expect(vm.getSnapshot().isSendFailed).toBe(false);
+
+        mxEvent.setStatus(EventStatus.QUEUED);
+        expect(vm.getSnapshot().isSendFailed).toBe(false);
+
+        mxEvent.setStatus(EventStatus.NOT_SENT);
+        expect(vm.getSnapshot().isSendFailed).toBe(true);
+    });
+
     it("resends a failed event and then its failed edit", () => {
         const mxEvent = createMessageEvent();
         const replacingEvent = createMessageEvent({ event_id: "$replacement" });
@@ -511,7 +526,6 @@ describe("EventTileActionBarViewModel", () => {
             action: Action.ShowThread,
             rootEvent,
             initialEvent: threadReply,
-            scroll_into_view: true,
             highlighted: true,
             push: true,
         });

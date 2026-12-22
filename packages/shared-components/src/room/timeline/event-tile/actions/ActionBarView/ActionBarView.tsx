@@ -8,6 +8,7 @@
 import React, { type JSX, useCallback, useMemo, useRef } from "react";
 import classNames from "classnames";
 import {
+    CloseIcon,
     CollapseIcon,
     DeleteIcon,
     EditIcon,
@@ -51,6 +52,11 @@ export interface ActionBarViewSnapshot {
     isDownloadLoading: boolean;
     /** Whether the message is currently pinned. */
     isPinned: boolean;
+    /**
+     * Telement: whether the message itself failed to send, so that the Cancel action deletes it for good, rather than
+     * drops a send that waits, an edit or a removal.
+     */
+    isSendFailed?: boolean;
     /** Whether the reply chain is currently expanded. */
     isQuoteExpanded: boolean;
     /** Whether starting or replying in a thread is allowed for this event. */
@@ -139,6 +145,7 @@ export function ActionBarView({ vm, className }: Readonly<ActionBarViewProps>): 
         isDownloadEncrypted,
         isDownloadLoading,
         isPinned,
+        isSendFailed,
         isQuoteExpanded,
     } = useViewModel(vm);
 
@@ -189,9 +196,10 @@ export function ActionBarView({ vm, className }: Readonly<ActionBarViewProps>): 
             key={ActionBarAction.Cancel}
             presentation={presentation}
             buttonRef={actionButtonRefSetters[ActionBarAction.Cancel]}
-            label={_t("action|delete")}
+            label={isSendFailed ? _t("action|delete") : _t("action|cancel")}
             onActivate={vm.onCancelClick}
-            icon={DeleteIcon}
+            icon={isSendFailed ? DeleteIcon : CloseIcon}
+            critical={isSendFailed}
         />
     );
 

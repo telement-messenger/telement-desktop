@@ -61,23 +61,35 @@ describe("ActionBarView", () => {
         }
     });
 
-    it("renders retry and delete only when those are the resolved actions", () => {
+    it.each([
+        ["a red delete for a message that failed to send", true, "Delete", "--cpd-color-icon-critical-primary"],
+        ["cancel for an edit that failed", false, "Cancel", "--cpd-color-icon-secondary"],
+    ])("renders only retry and %s when those are the resolved actions", (_case, isSendFailed, name, color) => {
         const vm = new MockViewModel<ActionBarViewSnapshot>({
             actions: [ActionBarAction.Resend, ActionBarAction.Cancel],
             presentation: "icon",
             isDownloadEncrypted: false,
             isDownloadLoading: false,
             isPinned: false,
+            isSendFailed,
             isQuoteExpanded: false,
             isThreadReplyAllowed: true,
         });
 
-        render(<ActionBarView vm={vm} />);
+        render(
+            <>
+                <ActionBarView vm={vm} />
+                <span data-testid="color" style={{ color: `var(${color})` }} />
+            </>,
+        );
 
-        expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /delete/i })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /options/i })).not.toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /reply/i })).not.toBeInTheDocument();
+        expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+            "Retry",
+            name,
+        ]);
+        expect(getComputedStyle(screen.getByRole("button", { name })).color).toBe(
+            getComputedStyle(screen.getByTestId("color")).color,
+        );
     });
 
     it("names the download action Save as…, as the message menu does", () => {

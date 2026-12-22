@@ -272,13 +272,13 @@ The room and thread timelines: messages and what sits in and around them, the me
 **Behavior:**
 
 - The mark (TL-TML-007's `failed` status) is a button without a frame, named "Failed to send". Keyboard focus draws a 2px ring 1px outside it.
-- It opens a menu above the mark, aligned to its end: Resend (restart icon) and Delete (trash icon, red).
+- It opens a menu above the mark, aligned to its end: Resend (restart icon) and Delete (trash icon, red). When only an edit of the message failed, Delete is Cancel (cross icon, not red), as the message stays with its old text.
 - Resend sends every part that failed again, in order: the message, its edit, its removal. A round video message whose files failed to upload uploads them again first.
-- Delete takes every unsent part (queued, encrypting or failed) out of the queue: the removal, the edit, then the message. Nothing is redacted.
-- Both leave the focus in the composer the message was sent from, the room's or the thread's, as Element's "Delete all" and "Retry all" do.
+- Delete and Cancel take every unsent part (queued, encrypting or failed) out of the queue: the removal, the edit, then the message. Nothing is redacted.
+- Each of them leaves the focus in the composer the message was sent from, the room's or the thread's, as Element's "Delete all" and "Retry all" do.
 - Element's bar under the timeline stays: "Some of your messages have not been sent" with "Delete all" and "Retry all".
 
-**Data and interop:** Resends the same events. Upstream's local echo statuses stay: `queued`, `encrypting`, `sending`, `not_sent`, `cancelled`. Strings `telement|message_status|failed`, `telement|message_status|resend`; Delete is `action|delete`.
+**Data and interop:** Resends the same events. Upstream's local echo statuses stay: `queued`, `encrypting`, `sending`, `not_sent`, `cancelled`. Strings `telement|message_status|failed`, `telement|message_status|resend`; Delete is `action|delete`, Cancel `action|cancel`.
 
 **Settings:** None.
 
@@ -559,11 +559,11 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **Behavior:**
 
-- Right-clicking anywhere on a message's row opens the menu, pictures and links included. Text fields keep the browser's menu, and a message being edited has none. The row takes focus, gets it back when the menu closes (after Cancel the composer gets it), and shows the selection band (TL-TML-023).
+- Right-clicking anywhere on a message's row opens the menu, pictures and links included. Text fields keep the browser's menu, and a message being edited has none. The row takes focus, gets it back when the menu closes (after Cancel or Delete the composer gets it), and shows the selection band (TL-TML-023).
 - Order, each group separated:
     1. the quick reactions capsule (TL-TML-020), in place of Element's "React" item;
     2. "Seen by N" (TL-TML-008);
-    3. Retry and Cancel, for a message, edit or removal that failed or waits to send;
+    3. Retry, for a message, edit or removal that failed; then a red Delete for a message that failed to send, or Cancel for a message that waits to send and for an edit or removal that failed or waits;
     4. "Save GIF" or "Remove from GIFs" (GIFs), Copy (selected text) or "Copy text", Quote, "Copy image", "Save as…" (TL-MED-006), "Copy link" (the link under the pointer);
     5. Reply, "Reply in thread", Edit, Pin or Unpin;
     6. for stickers, "View pack" and "Add to favorites" or "Remove from favorites";
@@ -638,7 +638,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **Behavior:**
 
-- Element's floating toolbar shows only for keyboard focus inside the message (macOS keyboards have no context menu key), never on hover or on previews such as the Forward dialog's. Its download button saves through "Save as…".
+- Element's floating toolbar shows only for keyboard focus inside the message (macOS keyboards have no context menu key), never on hover or on previews such as the Forward dialog's. Its download button saves through "Save as…", and it names Delete and Cancel as the message menu does (TL-TML-019).
 - A thread in the thread list has its own right-click menu, "View in room" and "Copy link to thread", and shows its toolbar only for keyboard focus.
 - The edit history dialog has no menu and keeps the toolbar on hover.
 - The empty Threads and Pinned messages cards tell people to right-click a message (TL-ROM-004, TL-ROM-007).

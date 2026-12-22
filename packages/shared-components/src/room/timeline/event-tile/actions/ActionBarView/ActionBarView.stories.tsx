@@ -89,6 +89,7 @@ const meta = {
         isDownloadEncrypted: false,
         isDownloadLoading: false,
         isPinned: false,
+        isSendFailed: true,
         isQuoteExpanded: false,
         isThreadReplyAllowed: true,
     },
@@ -146,6 +147,20 @@ export const DecryptingAttachment: Story = {
         docs: {
             description: {
                 story: "Encrypted attachment state. Uses the same loading UI as download, but with the decrypting label.",
+            },
+        },
+    },
+};
+
+export const FailedEdit: Story = {
+    args: {
+        actions: [ActionBarAction.Resend, ActionBarAction.Cancel],
+        isSendFailed: false,
+    },
+    parameters: {
+        docs: {
+            description: {
+                story: "A sent message whose edit failed: cancelling drops the edit, where a message that failed is deleted.",
             },
         },
     },
