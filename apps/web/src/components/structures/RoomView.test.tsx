@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 
 // @vitest-environment happy-dom
 
-import { vi, describe, it, expect, beforeEach, afterEach, type Mock, type MockedObject } from "vitest";
+import { vi, describe, it, expect, beforeEach, afterEach, onTestFinished, type Mock, type MockedObject } from "vitest";
 import React, { createRef, useImperativeHandle, type RefObject } from "react";
 import {
     EventTimeline,
@@ -83,6 +83,8 @@ import { TimelineRenderingType } from "../../contexts/RoomContext";
 import { IS_MAC } from "../../Keyboard";
 import { WALK_REPLY_TARGET } from "../../telement/room/replyWalk";
 import { SWITCH_RECORD_MODE } from "../../telement/composer/switchRecordMode";
+import { MessagePlayer } from "../../telement/player/MessagePlayer";
+import { type PlayerTrack } from "../../telement/player/PlayerTrack";
 import { ModuleApi } from "../../modules/Api";
 import MatrixClientBackedController from "../../settings/controllers/MatrixClientBackedController.ts";
 import { type ComposerInsertPayload, ComposerType } from "../../dispatcher/payloads/ComposerInsertPayload.ts";
@@ -379,6 +381,14 @@ describe("RoomView", () => {
     }
     const internals = (instance: RoomView): RoomViewInternals => instance as unknown as RoomViewInternals;
 
+    /** The stub room can't load a message by its ID, and the error dialog would take the focus. */
+    const mockLoadErrorDialog = (): void => {
+        const createDialog = vi
+            .spyOn(Modal, "createDialog")
+            .mockReturnValue({ finished: new Promise(() => {}), close: vi.fn() });
+        onTestFinished(() => createDialog.mockRestore());
+    };
+
     describe("jumping back (Telement)", () => {
         afterEach(() => {
             vi.mocked(defaultDispatcher.dispatch).mockRestore?.();
@@ -430,6 +440,18 @@ describe("RoomView", () => {
 
             fireEvent.click(button());
             expect(internals(instance).messagePanel.jumpToLiveTimeline).toHaveBeenCalled();
+        });
+
+        it("focuses the composer after going to the bottom from a highlighted message", async () => {
+            const { instance } = await mountScrolledUp();
+            const fire = vi.spyOn(defaultDispatcher, "fire");
+            mockLoadErrorDialog();
+            act(() => instance.setState({ initialEventId: "$pinned", isInitialEventHighlighted: true }));
+
+            fireEvent.click(screen.getByRole("button", { name: "Scroll to most recent messages" }));
+
+            expect(fire).toHaveBeenCalledWith(Action.FocusSendMessageComposer);
+            fire.mockRestore();
         });
 
         it("returns from a pinned message to where the timeline was read", async () => {
@@ -937,6 +959,41 @@ describe("RoomView", () => {
 
             expect(stores.rightPanelStore.isOpen).toEqual(true);
             expect(stores.rightPanelStore.currentCard.phase).toEqual(RightPanelPhases.Timeline);
+        });
+    });
+
+    describe("player (Telement)", () => {
+        beforeEach(() => {
+            vi.spyOn(MessagePlayer.instance, "track", "get").mockReturnValue({
+                event: mkMessage({ room: room.roomId, user: "@bob:example.org", event: true }),
+                kind: "voice",
+                playing: true,
+                positionSeconds: 1,
+                durationSeconds: 5,
+            } as PlayerTrack);
+            room.getMyMembership = vi.fn().mockReturnValue(KnownMembership.Join);
+        });
+
+        afterEach(() => {
+            vi.spyOn(MessagePlayer.instance, "track", "get").mockRestore();
+        });
+
+        it("shows on a space's home", async () => {
+            room.isSpaceRoom = vi.fn().mockReturnValue(true);
+            const { container } = await renderRoomView();
+
+            expect(container.querySelector(".mx_SpaceRoomView")).toBeInTheDocument();
+            expect(screen.getByRole("region", { name: "Player" })).toBeInTheDocument();
+        });
+
+        it("shows above a maximised widget", async () => {
+            const maximisedSpy = vi.spyOn(stores.widgetLayoutStore, "hasMaximisedWidget").mockReturnValue(true);
+            const { container } = await renderRoomView();
+
+            expect(container.querySelector(".mx_MainSplit_maximisedWidget")).toBeInTheDocument();
+            // A round video message playing without its timeline floats under the element with this class
+            expect(screen.getByRole("region", { name: "Player" })).toHaveClass("mx_RoomView_wrapper_player");
+            maximisedSpy.mockRestore();
         });
     });
 
@@ -1478,12 +1535,44 @@ describe("RoomView", () => {
             it("keeps the search bar for a result opened from the list, to step on from it", async () => {
                 const { instance } = await searchRoom();
                 vi.spyOn(stores.roomViewStore, "getInitialEventId").mockReturnValue("$older");
+                mockLoadErrorDialog();
+                document.querySelector<HTMLElement>(".mx_RoomView_searchResultsPanel a")!.focus();
 
                 await act(() => internals(instance).onRoomViewStoreUpdate());
 
                 expect(instance.state.search?.hit).toBe(1);
                 expect(instance.state.timelineRenderingType).toBe(TimelineRenderingType.Room);
                 expect(screen.getByText("2 of 2")).toBeInTheDocument();
+
+                // The result's link had the focus and is gone with the list, so the field takes it
+                const field = screen.getByRole("searchbox", { name: "Search messages…" });
+                expect(field).toHaveFocus();
+                await userEvent.keyboard("{Escape}");
+                await waitFor(() => expect(field).not.toBeInTheDocument());
+            });
+
+            it("says why older results didn't load, and steps on once they do", async () => {
+                const { instance } = await searchRoom();
+                await userEvent.click(screen.getByRole("button", { name: "Older result" }));
+                await userEvent.click(screen.getByRole("button", { name: "Older result" }));
+                // The count is unknown after the list has failed to load more, too
+                const results = { ...instance.state.search!.results!, count: 3, next_batch: "next" };
+                act(() => instance.setState({ search: { ...instance.state.search!, count: undefined, results } }));
+                cli.backPaginateRoomEventsSearch = vi
+                    .fn()
+                    .mockRejectedValueOnce(new Error("Server unreachable"))
+                    .mockResolvedValueOnce({
+                        ...results,
+                        results: [...results.results, searchResult("$oldest", 500)],
+                    });
+
+                await userEvent.click(screen.getByRole("button", { name: "Older result" }));
+                expect(screen.getByText("Server unreachable")).toBeInTheDocument();
+                expect(screen.getByText("2 of 2")).toBeInTheDocument();
+
+                await userEvent.click(screen.getByRole("button", { name: "Older result" }));
+                expect(screen.getByRole("status")).toHaveTextContent("3 results found for “pizza”");
+                expect(screen.getByText("3 of 3")).toBeInTheDocument();
             });
         });
 
@@ -1637,12 +1726,18 @@ describe("RoomView", () => {
                 expect(setCard).not.toHaveBeenCalled();
             });
 
-            it("doesn't open in a room that can't be read", async () => {
-                room.getMyMembership = vi.fn().mockReturnValue(KnownMembership.Leave);
+            it.each([
+                ["a room that can't be read", KnownMembership.Leave, false],
+                ["a space's home", KnownMembership.Join, true],
+            ])("searches the chats on Ctrl+F in %s, which has no search bar", async (_name, membership, isSpace) => {
+                room.getMyMembership = vi.fn().mockReturnValue(membership);
+                room.isSpaceRoom = vi.fn().mockReturnValue(isSpace);
                 const instance = await getRoomViewInstance();
+                const fire = vi.spyOn(defaultDispatcher, "fire");
                 act(() => defaultDispatcher.dispatch({ action: Action.FocusMessageSearch }, true));
 
                 expect(instance.state.searchOpen).toBeFalsy();
+                expect(fire).toHaveBeenCalledWith(Action.FocusChatListSearch);
             });
 
             it("closes on Escape in its field, and searches for nothing typed just before", async () => {

@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { IconButton, Link } from "@vector-im/compound-web";
+import { IconButton } from "@vector-im/compound-web";
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import compoundBase from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-base.css?raw";
 import compoundSemantic from "@vector-im/compound-design-tokens/assets/web/css/cpd-common-semantic.css?raw";
@@ -21,6 +21,7 @@ import compoundStyles from "@vector-im/compound-web/dist/style.css?raw";
 import telementTokens from "../../../../../../packages/shared-components/src/telement/tokens.css?raw";
 import fontSizes from "../../../../res/css/_font-sizes.pcss?raw";
 import compoundOverrides from "../../../../res/css/telement/_CompoundOverrides.pcss?raw";
+import accessibleButtonStyles from "../../../../res/css/views/elements/_AccessibleButton.pcss?raw";
 import roomSearchAuxPanelStyles from "../../../../res/css/views/rooms/_RoomSearchAuxPanel.pcss?raw";
 import lightTheme from "../../../../res/themes/light/css/_light.pcss?raw";
 import { toBrowserCss } from "../../../test/telement/browserCss";
@@ -29,7 +30,7 @@ import { tokenColor } from "../../../test/telement/computedStyle";
 /**
  * The bar RoomSearchAuxPanel puts over the timeline: the search field, a 36px pill, and the close button, and with a
  * search what it found, and while a result shows in the timeline the place of the result, the arrows that step through
- * them and the link that shows the list again.
+ * them and the button that shows the list again.
  */
 function renderPanel({
     searching = true,
@@ -59,9 +60,9 @@ function renderPanel({
     const details = searching
         ? `<div class="mx_RoomSearchAuxPanel_details">
                <div class="mx_RoomSearchAuxPanel_summary_text">
-                   <span>5 results found for “<strong>lunch</strong>”</span>
+                   <span role="status"><span>5 results found for “<strong>lunch</strong>”</span></span>
                </div>
-               ${html(createElement(Link, { kind: "primary", className: "mx_RoomSearchAuxPanel_showResults" }, "Show results"))}
+               <div class="mx_AccessibleButton mx_RoomSearchAuxPanel_showResults mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link" role="button" tabindex="0">Show results</div>
            </div>`
         : "";
     document.body.innerHTML = `
@@ -101,6 +102,7 @@ describe("RoomSearchAuxPanel styles", () => {
             @layer app-web {
                 body { margin: 0; }
                 ${toBrowserCss(compoundOverrides, lightTheme)}
+                ${toBrowserCss(accessibleButtonStyles, lightTheme, fontSizes)}
                 ${toBrowserCss(roomSearchAuxPanelStyles, lightTheme, fontSizes)}
             }
         `;

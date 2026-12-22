@@ -91,8 +91,9 @@ test.describe("Player", () => {
         },
     );
 
-    test("changes the speed from its menu and closes", async ({ page, app, bot }) => {
+    test("plays on above a space's home, changes the speed from its menu and closes", async ({ page, app, bot }) => {
         const roomId = await app.client.createRoom({ name: "Hike" });
+        await app.client.createSpace({ name: "Outdoors" });
         await app.client.inviteUser(roomId, bot.credentials!.userId);
         await bot.joinRoom(roomId);
         const firstId = await sendVoiceMessage(bot, roomId, 30);
@@ -100,6 +101,14 @@ test.describe("Player", () => {
         const first = page.getByTestId("timeline").locator(`.mx_EventTile[data-event-id="${firstId}"]`);
         const player = getPlayer(page);
         await startPlayer(first);
+
+        await app.viewSpaceHomeByName("Outdoors");
+        const spaceHome = page.locator(".mx_SpaceRoomView");
+        await expect(spaceHome).toBeVisible();
+        await expect(player.getByRole("button", { name: "Pause" })).toBeVisible();
+        const [pane, home] = await Promise.all([player.boundingBox(), spaceHome.boundingBox()]);
+        expect(pane!.y + pane!.height).toBeLessThanOrEqual(home!.y);
+        await app.viewRoomById(roomId);
 
         await player.getByRole("button", { name: "Playback speed: 1x" }).click();
         const slider = page.getByRole("dialog", { name: "Playback speed" }).getByRole("slider");

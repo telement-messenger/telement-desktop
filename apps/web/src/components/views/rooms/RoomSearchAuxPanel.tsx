@@ -10,13 +10,14 @@ import React, { type JSX, type KeyboardEvent, useEffect, useRef, useState } from
 import ChevronUpIcon from "@vector-im/compound-design-tokens/assets/web/icons/chevron-up";
 import ChevronDownIcon from "@vector-im/compound-design-tokens/assets/web/icons/chevron-down";
 import CloseIcon from "@vector-im/compound-design-tokens/assets/web/icons/close";
-import { IconButton, Link } from "@vector-im/compound-web";
+import { IconButton } from "@vector-im/compound-web";
 import { controlIconButtonProps, SearchFieldView } from "@element-hq/web-shared-components";
 
 import { _t } from "../../../languageHandler";
 import SearchWarning, { WarningKind } from "../elements/SearchWarning";
 import { type SearchInfo } from "../../../Searching";
 import InlineSpinner from "../elements/InlineSpinner";
+import AccessibleButton from "../elements/AccessibleButton";
 import { type SearchStep, searchHitEvents } from "../../../telement/room/searchHits";
 import { Key } from "../../../Keyboard";
 import { useDispatcher } from "../../../hooks/useDispatcher";
@@ -72,8 +73,13 @@ const RoomSearchAuxPanel: React.FC<Props> = ({
         }
     });
 
+    // Opening a result and going back to the list remove what was pressed, and the focus with it
+    useEffect(() => {
+        if (document.activeElement === document.body) inputRef.current?.focus({ preventScroll: true });
+    }, [hit]);
+
     const onKeyDown = (event: KeyboardEvent): void => {
-        if (event.key !== Key.ESCAPE || event.nativeEvent.isComposing) return;
+        if (event.key !== Key.ESCAPE) return;
         event.preventDefault();
         event.stopPropagation();
         onCancelClick();
@@ -84,17 +90,19 @@ const RoomSearchAuxPanel: React.FC<Props> = ({
         details = (
             <div className="mx_RoomSearchAuxPanel_details">
                 <div className="mx_RoomSearchAuxPanel_summary_text">
-                    {searchInfo.count !== undefined ? (
-                        _t(
-                            "room|search|summary",
-                            { count: searchInfo.count },
-                            { query: () => <strong>{searchInfo.term}</strong> },
-                        )
-                    ) : searchInfo.error !== undefined ? (
-                        searchInfo.error.message
-                    ) : (
-                        <InlineSpinner />
-                    )}
+                    <span role="status">
+                        {searchInfo.error !== undefined ? (
+                            searchInfo.error.message
+                        ) : searchInfo.count !== undefined ? (
+                            _t(
+                                "room|search|summary",
+                                { count: searchInfo.count },
+                                { query: () => <strong>{searchInfo.term}</strong> },
+                            )
+                        ) : (
+                            <InlineSpinner />
+                        )}
+                    </span>
                     <SearchWarning
                         kind={WarningKind.Search}
                         isRoomEncrypted={isRoomEncrypted}
@@ -103,9 +111,9 @@ const RoomSearchAuxPanel: React.FC<Props> = ({
                     />
                 </div>
                 {hit !== undefined && onShowResults && (
-                    <Link className="mx_RoomSearchAuxPanel_showResults" onClick={onShowResults} kind="primary">
+                    <AccessibleButton kind="link" className="mx_RoomSearchAuxPanel_showResults" onClick={onShowResults}>
                         {_t("telement|search|show_results")}
-                    </Link>
+                    </AccessibleButton>
                 )}
             </div>
         );
@@ -129,7 +137,7 @@ const RoomSearchAuxPanel: React.FC<Props> = ({
                     autoFocus
                 />
                 {stepping && (
-                    <div className="mx_RoomSearchAuxPanel_steps">
+                    <div className="mx_RoomSearchAuxPanel_steps" aria-live="polite">
                         {hit !== undefined && (
                             <span className="mx_RoomSearchAuxPanel_position">
                                 {_t("telement|search|result_position", {

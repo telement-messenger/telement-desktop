@@ -829,12 +829,12 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **Behavior:**
 
-- The room header's "Search messages" button opens and closes the bar. Ctrl+F (Cmd+F on macOS) always opens and focuses it, in a browser too. Room info has no search field.
+- The room header's "Search messages" button opens and closes the bar. Ctrl+F (Cmd+F on macOS) always opens and focuses it, in a browser too; on a space's home, an invite or a room that can't be read it focuses the chat list's search instead. Room info has no search field.
 - Typing searches this room only, 300ms after the last key, without Element's switch to all rooms. The chat list's search covers all chats (TL-LST-020).
-- Results show as a list in the timeline's place. Opening one shows it in the timeline, highlighted, with the term marked, and records the reading position (TL-TML-024). "Older result" and "Newer result" (up and down chevrons) step through the results, loading more as needed, with "N of M" beside them; "Show results" returns to the list.
+- Results show as a list in the timeline's place. Opening one shows it in the timeline, highlighted, with the term marked, and records the reading position (TL-TML-024). "Older result" and "Newer result" (up and down chevrons) step through the results, loading more as needed, with "N of M" beside them; "Show results" returns to the list. Opening a result from the list, or going back to it, puts the focus in the search field.
 - The bar's × ("Close search") and Escape close it and return focus to the composer. The field's own clear button only empties it, and an empty field shows the timeline again.
 - A matched word is filled with the accent and written in white, with 4px corners, in results and in the timeline.
-- The bar says "N results found for “term”", or shows a spinner while searching or the error if the search failed.
+- The bar says "N results found for “term”", or shows a spinner while searching or the error if the search, or loading more results for "Older result", failed. Screen readers announce it, and "N of M" with each step.
 - The results line up with the timeline's edges and end with "No more results", centered 13px secondary text, or with nothing when there are none.
 
 **Data and interop:** Server search (`POST /_matrix/client/v3/search`, `room_events` filtered to the room), and the app's local index for encrypted rooms (Seshat on Desktop; none in a browser), as upstream. Strings `telement|search|*` (`search_messages`, `older_result`, `newer_result`, `result_position`, `show_results`, `close_search`), upstream's `room|search|summary`.
@@ -843,7 +843,7 @@ The room and thread timelines: messages and what sits in and around them, the me
 
 **Desktop reference:**
 
-- Code: [RoomSearchAuxPanel.tsx](../apps/web/src/components/views/rooms/RoomSearchAuxPanel.tsx), [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`onSearchChange`, `closeSearch`), [RoomSearchView.tsx](../apps/web/src/components/structures/RoomSearchView.tsx), [searchHits.ts](../apps/web/src/telement/room/searchHits.ts), [Searching.ts](../apps/web/src/Searching.ts)
+- Code: [RoomSearchAuxPanel.tsx](../apps/web/src/components/views/rooms/RoomSearchAuxPanel.tsx), [RoomView.tsx](../apps/web/src/components/structures/RoomView.tsx) (`onSearchChange`, `onCancelSearchClick`), [RoomSearchView.tsx](../apps/web/src/components/structures/RoomSearchView.tsx), [searchHits.ts](../apps/web/src/telement/room/searchHits.ts), [Searching.ts](../apps/web/src/Searching.ts)
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) > Search in a room; [Next version](../TELEMENT.md#next-version)
 - Tests: [RoomSearchAuxPanel.test.tsx](../apps/web/src/components/views/rooms/RoomSearchAuxPanel.test.tsx), [searchHits.test.ts](../apps/web/src/telement/room/searchHits.test.ts), [RoomView.test.tsx](../apps/web/src/components/structures/RoomView.test.tsx), [SearchHighlight.test.browser.ts](../apps/web/src/telement/SearchHighlight.test.browser.ts)
 

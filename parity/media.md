@@ -710,7 +710,7 @@ In encrypted rooms `file` (an `EncryptedFile`) replaces `url`, and `info.thumbna
 **Behavior:**
 
 - Tracks: a voice message (content key `org.matrix.msc3245.voice`, or the legacy `org.matrix.msc2516.voice`) becomes the track as soon as it plays, from any view; a round video message only while it plays with sound. Audio files and silent loops never do.
-- Placement: in a room, under the room header and above the pinned message banner; on other screens, at the top of the main area. It closes when Close is pressed, when the last message ends with nothing after it, and on logout.
+- Placement: in a room, under the room header and above the pinned message banner, the maximized widget or the call; on other screens, a space's home included, at the top of the main area. It closes when Close is pressed, when the last message ends with nothing after it, and on logout.
 - Look: 64px tall including a 1px gray (`gray-400`) bottom border, 12px side padding, 8px gaps, the canvas color and the pinned banner's shadow (`0 8px 24px -8px rgb(27 29 34 / 10%)`). A region named `Player`.
 - From start to end:
     - `Previous message`, Play or Pause, `Next message`: 36px buttons with 24px icons, Previous and Next disabled when there is no voice or video message that way.

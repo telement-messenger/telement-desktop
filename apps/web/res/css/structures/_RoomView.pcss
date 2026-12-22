@@ -26,8 +26,9 @@ Please see LICENSE files in the repository root for full details.
     contain: strict;
 }
 
-/* Telement: the player at the top of a screen other than a room's, whose content the wrapper centers */
-.mx_RoomView_wrapper_player {
+/* Telement: the player at the top of a screen other than a room's, whose content the wrapper centers. A space's home
+   fills the wrapper and has the right panel's header at its top, so the player takes its own place above it. */
+.mx_RoomView_wrapper > .mx_RoomView_wrapper_player:not(:has(+ .mx_SpaceRoomView)) {
     position: absolute;
     inset-block-start: 0;
     inset-inline: 0;

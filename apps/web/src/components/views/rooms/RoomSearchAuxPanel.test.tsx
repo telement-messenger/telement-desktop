@@ -203,13 +203,19 @@ describe("RoomSearchAuxPanel", () => {
             expect(screen.getByText("2 of 5")).toBeInTheDocument();
         });
 
-        it("offers the list again as a text button while a result shows", () => {
+        it("offers the list again with a button while a result shows", async () => {
             const { onShowResults } = renderBar({ results: results(2), count: 2, hit: 0 });
-
-            expect(screen.getByText("Show results")).toHaveClass("mx_RoomSearchAuxPanel_showResults");
-            screen.getByText("Show results").click();
+            screen.getByRole("button", { name: "Show results" }).focus();
+            await userEvent.keyboard("{Enter}");
 
             expect(onShowResults).toHaveBeenCalled();
+        });
+
+        it("announces what the search found and the place of the result shown", () => {
+            renderBar({ results: results(3), count: 3, hit: 1 });
+
+            expect(screen.getByRole("status")).toHaveTextContent("3 results found for “pizza”");
+            expect(screen.getByText("2 of 3").closest("[aria-live]")).toHaveAttribute("aria-live", "polite");
         });
 
         it("ends with the close button, after the arrows and outside the field, whose clear button only empties it", () => {

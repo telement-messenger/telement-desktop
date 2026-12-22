@@ -1308,7 +1308,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                     payload.event?.getRoomId() === this.state.roomId &&
                     payload.context === TimelineRenderingType.Search
                 ) {
-                    void this.closeSearch();
+                    void this.onCancelSearchClick();
                     // we don't need to re-dispatch as RoomViewStore knows to persist with context=Search also
                 }
                 break;
@@ -1382,7 +1382,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                     composerInsertPayload.timelineRenderingType === TimelineRenderingType.Search
                 ) {
                     // we don't have the composer rendered in this state, so bring it back first
-                    await this.closeSearch();
+                    await this.onCancelSearchClick();
                     timelineRenderingType = TimelineRenderingType.Room;
                 }
 
@@ -1443,9 +1443,15 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             case Action.FocusMessageSearch:
                 if ((payload as FocusMessageSearchPayload).initialText) {
                     this.onSearch(payload.initialText);
-                } else if (this.state.room?.getMyMembership() === KnownMembership.Join || this.state.canPeek) {
+                } else if (
+                    (this.state.room?.getMyMembership() === KnownMembership.Join || this.state.canPeek) &&
+                    (!this.state.room?.isSpaceRoom() || this.props.forceTimeline)
+                ) {
                     // Telement: the search bar, whose field takes the focus, rather than the field in room info
                     this.setState({ searchOpen: true });
+                } else {
+                    // Telement: a space's home, or a room that can't be read, has no messages to search
+                    defaultDispatcher.fire(Action.FocusChatListSearch);
                 }
                 break;
         }
@@ -1918,15 +1924,25 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         const index = search.hit === undefined ? 0 : search.hit + (step === "older" ? 1 : -1);
         let results = search.results;
         if (index >= searchHitEvents(results).length && results.next_batch) {
-            results = await searchPagination(this.context.client, results);
+            let error: Error | undefined;
+            try {
+                results = await searchPagination(this.context.client, results);
+            } catch (e) {
+                logger.error("Failed to load more search results", e);
+                error = e as Error;
+            }
             if (this.unmounted || this.state.search?.searchId !== search.searchId) return;
+            if (error) {
+                this.setState({ search: { ...this.state.search, error } });
+                return;
+            }
         }
         const event = searchHitEvents(results)[index];
         if (!event) return;
 
         this.setState({
             timelineRenderingType: TimelineRenderingType.Room,
-            search: { ...this.state.search!, results, hit: index },
+            search: { ...this.state.search!, results, count: results.count, hit: index, error: undefined },
         });
         defaultDispatcher.dispatch<ViewRoomPayload>({
             action: Action.ViewRoom,
@@ -2079,10 +2095,13 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
     }, 300);
 
     private onCancelSearchClick = (): Promise<void> => {
+        // Telement: a pending debounced search would reopen the search bar
+        this.onSearchChange.cancel();
         return new Promise<void>((resolve) => {
             this.setState(
                 {
                     timelineRenderingType: TimelineRenderingType.Room,
+                    searchOpen: false,
                     search: undefined,
                 },
                 resolve,
@@ -2090,22 +2109,15 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         });
     };
 
-    // Telement: closes the search bar and drops a pending debounced search, which would reopen it
-    private closeSearch = (): Promise<void> => {
-        this.onSearchChange.cancel();
-        this.setState({ searchOpen: false });
-        return this.onCancelSearchClick();
-    };
-
     // Telement: closes the search bar, which held the focus, and goes back to writing
     private leaveSearch = async (): Promise<void> => {
-        await this.closeSearch();
+        await this.onCancelSearchClick();
         defaultDispatcher.fire(Action.FocusSendMessageComposer);
     };
 
     // Telement: the room header's search button, which opens and closes the search bar
     private onToggleSearch = (): void => {
-        if (this.isSearchOpen) void this.closeSearch();
+        if (this.isSearchOpen) void this.onCancelSearchClick();
         else this.setState({ searchOpen: true });
     };
 
@@ -2126,8 +2138,9 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         } else {
             // Otherwise we have to jump manually
             this.activeTimelinePanel?.jumpToLiveTimeline();
-            defaultDispatcher.fire(Action.FocusSendMessageComposer);
         }
+        // Telement: after a highlighted message too, as the button that had the focus goes away
+        defaultDispatcher.fire(Action.FocusSendMessageComposer);
     };
 
     // Telement: remembers where a jump of this room's timeline came from, which jump to bottom returns to. Opening a
@@ -2657,18 +2670,22 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
 
         if (this.state.room?.isSpaceRoom() && !this.props.forceTimeline) {
             return (
-                <SpaceRoomView
-                    space={this.state.room}
-                    justCreatedOpts={this.props.justCreatedOpts}
-                    resizeNotifier={this.context.resizeNotifier}
-                    permalinkCreator={this.permalinkCreator}
-                    onJoinButtonClicked={this.onJoinButtonClicked}
-                    onRejectButtonClicked={
-                        this.props.threepidInvite
-                            ? this.onRejectThreepidInviteButtonClicked
-                            : this.onDeclineButtonClicked
-                    }
-                />
+                <>
+                    {/* Telement: what the player plays, as at the top of screens other than rooms */}
+                    <MessagePlayerPane className="mx_RoomView_wrapper_player" />
+                    <SpaceRoomView
+                        space={this.state.room}
+                        justCreatedOpts={this.props.justCreatedOpts}
+                        resizeNotifier={this.context.resizeNotifier}
+                        permalinkCreator={this.permalinkCreator}
+                        onJoinButtonClicked={this.onJoinButtonClicked}
+                        onRejectButtonClicked={
+                            this.props.threepidInvite
+                                ? this.onRejectThreepidInviteButtonClicked
+                                : this.onDeclineButtonClicked
+                        }
+                    />
+                </>
             );
         }
 
@@ -2886,6 +2903,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                 mainSplitContentClassName = "mx_MainSplit_maximisedWidget";
                 mainSplitBody = (
                     <>
+                        <MessagePlayerPane className="mx_RoomView_wrapper_player" />
                         <AppsDrawer
                             room={this.state.room}
                             userId={this.context.client.getSafeUserId()}
@@ -2900,6 +2918,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                 mainSplitContentClassName = "mx_MainSplit_call";
                 mainSplitBody = (
                     <>
+                        <MessagePlayerPane className="mx_RoomView_wrapper_player" />
                         <CallView
                             room={this.state.room}
                             resizing={this.state.resizing}
