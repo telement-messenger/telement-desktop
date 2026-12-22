@@ -8,14 +8,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, createRef, type ReactNode, type TransitionEventHandler } from "react";
 import classNames from "classnames";
-import {
-    type Room,
-    type MatrixClient,
-    RoomStateEvent,
-    type MatrixEvent,
-    EventType,
-    Direction,
-} from "matrix-js-sdk/src/matrix";
+import { type Room, type MatrixClient, RoomStateEvent, type MatrixEvent, EventType } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 import { ReadMarker, TimelineSeparator, type EventTileRenderingMode } from "@element-hq/web-shared-components";
 
@@ -54,7 +47,7 @@ import { _t } from "../../languageHandler";
 import { getLateEventInfo } from "./grouper/LateEventGrouper";
 import { findLastSuccessfulWeSent } from "../../viewmodels/room/timeline/event-tile/EventTileReceiptState";
 import { getReadReceiptsByShownEvent, getReadReceiptsForEvent, type ShownReadReceipt } from "../../utils/read-receipts";
-import { getSeenByOwnEvents } from "../../telement/timeline/seenBy";
+import { getReceiptsAfter, getSeenByOwnEvents } from "../../telement/timeline/seenBy";
 import { DateSeparatorWrapper } from "./DateSeparatorWrapper";
 
 const CONTINUATION_MAX_INTERVAL = 5 * 60 * 1000; // 5 minutes
@@ -671,11 +664,17 @@ export default class MessagePanel extends React.Component<IProps, IState> {
         }
         this.seenByEvent = new Map();
         if (this.props.showReadReceipts && this.props.layout === Layout.Bubble) {
+            const { room } = this.props;
+            const { threadId } = this.context;
             const shownEvents = events.filter(({ shouldShow }) => shouldShow).map(({ event }) => event);
             this.seenByEvent = getSeenByOwnEvents(
                 shownEvents.map((event) => ({ eventId: event.getId()!, isOwn: event.getSender() === userId })),
                 this.readReceiptsByEvent,
-                this.getReadReceiptsAfter(lastShownEvent),
+                getReceiptsAfter(
+                    threadId ? room?.getThread(threadId)?.timelineSet : room?.getUnfilteredTimelineSet(),
+                    lastShownEvent?.getId(),
+                    (event) => this.getReadReceiptsForEvent(event),
+                ),
             );
         }
 
@@ -786,7 +785,7 @@ export default class MessagePanel extends React.Component<IProps, IState> {
             const nextEv = nextEventWithTile;
             const willWantSeparator = this.wantsSeparator(mxEv, nextEv);
             lastInSection =
-                willWantSeparator === SeparatorKind.Date ||
+                willWantSeparator !== SeparatorKind.None ||
                 mxEv.getSender() !== nextEv.getSender() ||
                 getEventDisplayInfo(cli, nextEv, this.showHiddenEvents, undefined, nextEvent?.customRenderInfo)
                     .isInfoMessage ||
@@ -890,37 +889,6 @@ export default class MessagePanel extends React.Component<IProps, IState> {
         }
 
         return getReadReceiptsForEvent(event, receiptDestination, room, MatrixClientPeg.safeGet(), myUserId);
-    }
-
-    /**
-     * Telement: the read receipts on the messages after the newest one shown, which the room has loaded but the
-     * timeline doesn't show, as when a room opens at its first unread message or after you scroll back. Their readers
-     * have read every message shown, which the read checks of your own messages in bubbles count.
-     */
-    private getReadReceiptsAfter(newestShownEvent: MatrixEvent | undefined): IReadReceiptProps[] {
-        const eventId = newestShownEvent?.getId();
-        const { room } = this.props;
-        if (!eventId || !room) return [];
-        const timelineSet = this.context.threadId
-            ? room.getThread(this.context.threadId)?.timelineSet
-            : room.getUnfilteredTimelineSet();
-
-        let timeline = timelineSet?.getTimelineForEvent(eventId) ?? null;
-        let events = timeline?.getEvents() ?? [];
-        // The newest message shown is usually the last one loaded, so look for it from the end
-        let index = events.length;
-        while (index > 0 && events[index - 1].getId() !== eventId) index--;
-
-        const receipts: IReadReceiptProps[] = [];
-        while (timeline) {
-            for (; index < events.length; index++) {
-                receipts.push(...(this.getReadReceiptsForEvent(events[index]) ?? []));
-            }
-            timeline = timeline.getNeighbouringTimeline(Direction.Forward);
-            events = timeline?.getEvents() ?? [];
-            index = 0;
-        }
-        return receipts;
     }
 
     // Get an object that maps from event ID to a list of read receipts that

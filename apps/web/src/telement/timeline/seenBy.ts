@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
+import { Direction, type EventTimelineSet, type MatrixEvent } from "matrix-js-sdk/src/matrix";
+
 /** A read receipt as the timeline shows it: who read, and when. */
 interface ReceiptLike {
     /** The reader's user ID. */
@@ -63,4 +65,34 @@ export function getSeenByOwnEvents<T extends ReceiptLike>(
     }
 
     return seenBy;
+}
+
+/**
+ * The read receipts on the messages after the newest one shown, which the room has loaded but the timeline doesn't
+ * show, as when a room opens at its first unread message or after you scroll back.
+ *
+ * @param timelineSet - the room's or the thread's timelines
+ * @param eventId - the event ID of the newest message shown
+ * @param getReceipts - the receipts on a message, other than the user's own
+ */
+export function getReceiptsAfter<T>(
+    timelineSet: EventTimelineSet | undefined,
+    eventId: string | undefined,
+    getReceipts: (event: MatrixEvent) => readonly T[] | null,
+): T[] {
+    if (!eventId) return [];
+    let timeline = timelineSet?.getTimelineForEvent(eventId) ?? null;
+    let events = timeline?.getEvents() ?? [];
+    // The newest message shown is usually the last one loaded, so look for it from the end
+    let index = events.length;
+    while (index > 0 && events[index - 1].getId() !== eventId) index--;
+
+    const receipts: T[] = [];
+    while (timeline) {
+        for (; index < events.length; index++) receipts.push(...(getReceipts(events[index]) ?? []));
+        timeline = timeline.getNeighbouringTimeline(Direction.Forward);
+        events = timeline?.getEvents() ?? [];
+        index = 0;
+    }
+    return receipts;
 }

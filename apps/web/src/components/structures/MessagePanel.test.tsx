@@ -1093,6 +1093,21 @@ describe("MessagePanel", function () {
             expect(within(unread).queryByRole("status")).not.toBeInTheDocument();
         });
 
+        it("ends a run at the separator before messages that arrived late, leaving its avatar beside it", () => {
+            const message = (ts: number): MatrixEvent =>
+                TestUtilsMatrix.mkMessage({ event: true, room: room.roomId, user: "@other:user", ts });
+            const [first, last, late] = [message(2000), message(2001), message(2002)];
+            late.setUnsigned({ "io.element.late_event": { received_ts: 3000, group_id: "group" } });
+            const { container } = render(
+                getComponent({ events: [first, last, late], layout: Layout.Bubble }),
+                clientAndSDKContextRenderOptions(client, sdkContext),
+            );
+
+            const tiles = [...container.getElementsByClassName("mx_EventTile")];
+            const hasAvatar = tiles.map((tile) => !!tile.querySelector(".mx_BaseAvatar"));
+            expect(hasAvatar).toEqual([false, true, true]);
+        });
+
         it("shows one check when read receipts are turned off", () => {
             const [read] = renderReadConversation(false);
 
