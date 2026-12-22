@@ -12,6 +12,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 import React, { type JSX, useCallback, useContext, useRef, useState } from "react";
 import {
     GroupIcon,
+    InfoIcon,
     PlusIcon,
     RoomIcon,
     UserAddIcon,
@@ -75,7 +76,8 @@ import SpacePillButton from "./SpacePillButton.tsx";
 import { useRoomName } from "../../hooks/useRoomName.ts";
 import MultiInviter from "../../utils/MultiInviter.ts";
 import { SDKContext } from "../../contexts/SDKContext.ts";
-import { PEOPLE_PANE, RIGHT_PANEL_ID } from "../../telement/right-panel/panes";
+import { PEOPLE_PANE, RIGHT_PANEL_ID, ROOM_INFO_PANE, type RightPanelPane } from "../../telement/right-panel/panes";
+import { getRoomInfoTitle } from "../../telement/right-panel/getRoomInfoTitle";
 
 interface IProps {
     space: Room;
@@ -214,12 +216,16 @@ const SpaceLanding: React.FC<{ space: Room }> = ({ space }) => {
     const userId = sdkContext.client!.getSafeUserId();
     const name = useRoomName(space);
 
-    // Telement: the members' pane, its pages (a member's profile) included
-    const storeIsShowingSpaceMembers = useCallback(() => {
-        const phase = sdkContext.rightPanelStore.currentCardForRoom(space.roomId)?.phase;
-        return sdkContext.rightPanelStore.isOpenForRoom(space.roomId) && !!phase && PEOPLE_PANE.includes(phase);
-    }, [space.roomId, sdkContext.rightPanelStore]);
-    const isShowingMembers = useEventEmitterState(sdkContext.rightPanelStore, UPDATE_EVENT, storeIsShowingSpaceMembers);
+    // Telement: a pane is open on its pages too, such as a member's profile
+    const getOpenPhase = useCallback(
+        () =>
+            sdkContext.rightPanelStore.isOpenForRoom(space.roomId)
+                ? sdkContext.rightPanelStore.currentCardForRoom(space.roomId)?.phase
+                : undefined,
+        [space.roomId, sdkContext.rightPanelStore],
+    );
+    const openPhase = useEventEmitterState(sdkContext.rightPanelStore, UPDATE_EVENT, getOpenPhase);
+    const isShowing = (pane: RightPanelPane): boolean => !!openPhase && pane.includes(openPhase);
 
     let inviteButton;
     if (shouldShowSpaceInvite(space) && shouldShowComponent(UIComponent.InviteUsers)) {
@@ -261,6 +267,20 @@ const SpaceLanding: React.FC<{ space: Room }> = ({ space }) => {
         );
     }
 
+    // Telement: opens and closes the pane that the space's menus open, as the room header's Room info does
+    const infoButton = (
+        <AccessibleButton
+            className="mx_SpaceRoomView_landing_spaceInfoButton"
+            onClick={() => sdkContext.rightPanelStore.showOrHidePhase(RightPanelPhases.RoomSummary)}
+            title={getRoomInfoTitle(space)}
+            placement="bottom"
+            aria-expanded={isShowing(ROOM_INFO_PANE)}
+            aria-controls={RIGHT_PANEL_ID}
+        >
+            <InfoIcon />
+        </AccessibleButton>
+    );
+
     const onMembersClick = (): void => {
         sdkContext.rightPanelStore.showOrHidePhase(RightPanelPhases.MemberList);
     };
@@ -281,10 +301,11 @@ const SpaceLanding: React.FC<{ space: Room }> = ({ space }) => {
                         onlyKnownUsers={false}
                         numShown={7}
                         onClick={onMembersClick}
-                        aria-expanded={isShowingMembers}
+                        aria-expanded={isShowing(PEOPLE_PANE)}
                         aria-controls={RIGHT_PANEL_ID}
                     />
                     {inviteButton}
+                    {infoButton}
                     {settingsButton}
                 </div>
             </div>

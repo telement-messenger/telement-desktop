@@ -161,7 +161,7 @@ describe("<RoomSummaryCard />", () => {
         expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     });
 
-    it("is titled Space info for a space", () => {
+    it("is titled Space info for a space, without what is about messages, pinning or encryption", () => {
         room.currentState.setStateEvents([
             new MatrixEvent({
                 type: EventType.RoomCreate,
@@ -175,6 +175,23 @@ describe("<RoomSummaryCard />", () => {
 
         expect(screen.getByRole("heading", { name: "Space info" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Room info" })).not.toBeInTheDocument();
+        expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+            "Invite",
+            "Copy link",
+            "Settings",
+            "Report room",
+            "Leave room",
+        ]);
+        expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+        expect(screen.queryByText("Not encrypted")).toBeNull();
+    });
+
+    it.each([null, true])("shows no encryption badge for a space whose encryption is %s", (isRoomEncrypted) => {
+        vi.spyOn(room, "isSpaceRoom").mockReturnValue(true);
+        vi.mocked(useRoomSummaryCardViewModel).mockReturnValue({ ...vmDefaultValues, isRoomEncrypted });
+        getComponent();
+
+        expect(screen.queryByText("Encrypted")).toBeNull();
     });
 
     describe("keyboard", () => {

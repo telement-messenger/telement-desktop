@@ -306,11 +306,13 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 ### TL-ROM-009 Space info
 
-**What:** "Space info" in a space's menus shows the space's own room info (topic, settings, Report room) beside the space's home, from any room.
+**What:** "Space info" in a space's menus and on its home shows the space's own room info (topic, settings, Report room) beside the space's home, from any room.
 
 **Behavior:**
 
 - "Space info" (info icon) sits right under "Space home" in the space panel's context menu and the chat list header's space menu. It opens the space's home with Room info for the space beside it, replacing the space's People pane or keeping Room info open.
+- The space's home has a Space info button (24px info icon, 36px) between Invite and Settings, which opens and closes the pane, reads whether it is open and shows an accent icon while it is. Escape in the pane returns the focus to it.
+- The pane shows the space's avatar, name, address, badges and topic, then Invite; Copy link and Settings; Report room and Leave room. It has none of Room info's items about messages (Pinned messages, Files, Extensions, Polls, Export chat), no Pin to top, as spaces aren't in the chat list, and no encryption badge.
 - For a space, the pane and its header buttons are titled "Space info" instead of "Room info". Settings opens the space's own settings (TL-SET-025) and shows only to someone who may change them. Leave room asks which of the space's rooms to leave with it (TL-ROM-017).
 - The chat list header's space menu: Space home, Space info, Invite, Preferences, Space settings. The space's name is its accessible name, not a title row.
 - The space panel's context menu: Space home, Space info, Invite, Explore rooms (or "Manage & explore rooms"), Preferences, developer tools when enabled, Settings, Leave space; then, under a separator, a group titled "Add" (a 32px row in 13px semibold secondary text) with Room, Video room (where video rooms are on) and Space.
@@ -321,9 +323,9 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 
 **Desktop reference:**
 
-- [showSpaceInfo.ts](../apps/web/src/telement/spaces/showSpaceInfo.ts), [SpaceContextMenu.tsx](../apps/web/src/components/views/context_menus/SpaceContextMenu.tsx), [SpaceMenuView.tsx](../packages/shared-components/src/room-list/RoomListHeaderView/menu/SpaceMenuView.tsx), [getRoomInfoTitle.ts](../apps/web/src/telement/right-panel/getRoomInfoTitle.ts)
+- [showSpaceInfo.ts](../apps/web/src/telement/spaces/showSpaceInfo.ts), [SpaceContextMenu.tsx](../apps/web/src/components/views/context_menus/SpaceContextMenu.tsx), [SpaceMenuView.tsx](../packages/shared-components/src/room-list/RoomListHeaderView/menu/SpaceMenuView.tsx), [getRoomInfoTitle.ts](../apps/web/src/telement/right-panel/getRoomInfoTitle.ts), [SpaceRoomView.tsx](../apps/web/src/components/structures/SpaceRoomView.tsx) (the button), [RoomSummaryCardView.tsx](../apps/web/src/components/views/right_panel/RoomSummaryCardView.tsx) (the pane)
 - TELEMENT.md [Behavior changes](../TELEMENT.md#behavior-changes) (Side panes).
-- Tests: [SpaceContextMenu.test.tsx](../apps/web/src/components/views/context_menus/SpaceContextMenu.test.tsx), [SpaceMenuView.test.tsx](../packages/shared-components/src/room-list/RoomListHeaderView/menu/SpaceMenuView.test.tsx).
+- Tests: [SpaceContextMenu.test.tsx](../apps/web/src/components/views/context_menus/SpaceContextMenu.test.tsx), [SpaceMenuView.test.tsx](../packages/shared-components/src/room-list/RoomListHeaderView/menu/SpaceMenuView.test.tsx), [SpaceRoomView.test.tsx](../apps/web/src/components/structures/SpaceRoomView.test.tsx), [RoomSummaryCardView.test.tsx](../apps/web/src/components/views/right_panel/RoomSummaryCardView.test.tsx).
 
 **On phones:**
 

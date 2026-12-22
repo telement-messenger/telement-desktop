@@ -25,13 +25,20 @@ import commonStyles from "../../res/css/_common.pcss?raw";
 import fontSizes from "../../res/css/_font-sizes.pcss?raw";
 import emojiButtonStyles from "../../res/css/views/rooms/_EmojiButton.pcss?raw";
 import messageComposerStyles from "../../res/css/views/rooms/_MessageComposer.pcss?raw";
+import spaceRoomViewStyles from "../../res/css/structures/_SpaceRoomView.pcss?raw";
 import roomHeaderStyles from "../../res/css/views/rooms/_RoomHeader.pcss?raw";
 import telegramComposerStyles from "../../res/css/telement/_TelegramComposer.pcss?raw";
 import { toBrowserCss } from "../test/telement/browserCss";
 import { contrastOver, settledStyle, tokenColor } from "../test/telement/computedStyle";
 import { COMPOUND_TOKENS, THEMES } from "../test/telement/themes";
 
-const APP_STYLES = [roomHeaderStyles, messageComposerStyles, emojiButtonStyles, telegramComposerStyles].join("\n");
+const APP_STYLES = [
+    roomHeaderStyles,
+    messageComposerStyles,
+    emojiButtonStyles,
+    telegramComposerStyles,
+    spaceRoomViewStyles,
+].join("\n");
 
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 const h = createElement;
@@ -91,7 +98,7 @@ function glyphColor(button: Element): string {
 /**
  * The room header's controls whose panel, call or menu is open: room info with its card open, the video call button
  * with its menu of call types open, and the face pile with the member list open. Then the composer's paperclip and
- * emoji buttons with their menu and drawer open.
+ * emoji buttons with their menu and drawer open, and the Space info button on a space's home with its pane open.
  */
 function openControls(): string {
     const facePile = `
@@ -136,6 +143,12 @@ function openControls(): string {
                     aria-label="Emoji">${markup(h(ReactionIcon))}</div>
             </div>
         </div>
+        <div class="mx_SpaceRoomView"><div class="mx_SpaceRoomView_landing">
+            <div class="mx_SpaceRoomView_landing_infoBar"><div class="mx_SpaceRoomView_landing_infoBar_interactive">
+                <div class="mx_AccessibleButton mx_SpaceRoomView_landing_spaceInfoButton" role="button"
+                    aria-label="Space info" aria-expanded="true">${markup(h(InfoIcon))}</div>
+            </div></div>
+        </div></div>
     `;
 }
 
@@ -146,7 +159,7 @@ describe.each(THEMES.map(([theme]) => theme))("Controls whose panel, call, menu 
         const header = document.querySelector<HTMLElement>(".mx_RoomHeader")!;
         const pile = byLabel("3 members");
 
-        for (const label of ["Room info", "Video call", "Attachment", "Emoji"]) {
+        for (const label of ["Room info", "Video call", "Attachment", "Emoji", "Space info"]) {
             expect([label, settledStyle(byLabel(label)).backgroundColor, glyphColor(byLabel(label))]).toEqual([
                 label,
                 TRANSPARENT,
@@ -164,7 +177,7 @@ describe.each(THEMES.map(([theme]) => theme))("Controls whose panel, call, menu 
         const accent = tokenColor("--cpd-color-icon-accent-primary", container);
         const hover = tokenColor("--cpd-color-bg-subtle-primary", container);
 
-        for (const label of ["Room info", "Video call", "Attachment", "Emoji"]) {
+        for (const label of ["Room info", "Video call", "Attachment", "Emoji", "Space info"]) {
             await userEvent.hover(byLabel(label));
             expect([label, settledStyle(byLabel(label)).backgroundColor, glyphColor(byLabel(label))]).toEqual([
                 label,

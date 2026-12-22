@@ -119,6 +119,9 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
     // XXX: this name should be part of the view model
     const name = useRoomName(room);
     const isEncryptionKnown = !!vm.isRoomEncrypted && vm.e2eStatus !== undefined;
+    // Telement: a space has no messages to pin, search for files, export or encrypt, and isn't in the chat list
+    const isSpace = room.isSpaceRoom();
+    const hasChat = !vm.isVideoRoom && !isSpace;
 
     const roomInfo = (
         <header className="mx_RoomSummaryCard_container">
@@ -158,7 +161,7 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
                 )}
 
                 {/* Telement: hidden in place until the state is known, so no badge turns into another */}
-                {vm.isRoomEncrypted !== false && vm.e2eStatus !== E2EStatus.Warning && (
+                {!isSpace && vm.isRoomEncrypted !== false && vm.e2eStatus !== E2EStatus.Warning && (
                     <Badge
                         kind="green"
                         className={classNames({ mx_RoomSummaryCard_badge_unknown: !isEncryptionKnown })}
@@ -168,7 +171,7 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
                     </Badge>
                 )}
 
-                {vm.isRoomEncrypted === false && (
+                {!isSpace && vm.isRoomEncrypted === false && (
                     <Badge kind="blue">
                         <LockOffIcon width="1rem" height="1rem" color="var(--cpd-color-icon-info-primary)" />
                         {_t("common|unencrypted")}
@@ -197,12 +200,14 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
 
             {/* Telement: one Tab stop, which the arrow keys move through, as a menu is */}
             <RovingMenuBar>
-                <RovingToggleMenuItem
-                    Icon={PinIcon}
-                    label={_t("telement|right_panel|pin_to_top")}
-                    checked={vm.isFavorite}
-                    onSelect={vm.onFavoriteToggleClick}
-                />
+                {!isSpace && (
+                    <RovingToggleMenuItem
+                        Icon={PinIcon}
+                        label={_t("telement|right_panel|pin_to_top")}
+                        checked={vm.isFavorite}
+                        onSelect={vm.onFavoriteToggleClick}
+                    />
+                )}
                 <RovingMenuItem
                     Icon={UserAddIcon}
                     label={_t("action|invite")}
@@ -210,7 +215,7 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
                     onSelect={vm.onInviteToRoomClick}
                 />
 
-                {(vm.showPeople || !vm.isVideoRoom) && <Separator />}
+                {(vm.showPeople || hasChat) && <Separator />}
 
                 {/* Telement: People and Threads open from the room header, which lacks People only in a DM */}
                 {vm.showPeople && (
@@ -220,7 +225,7 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
                         onSelect={vm.onRoomMembersClick}
                     />
                 )}
-                {!vm.isVideoRoom && (
+                {hasChat && (
                     <>
                         <RovingMenuItem
                             Icon={PinIcon}
@@ -248,7 +253,7 @@ const RoomSummaryCardView: React.FC<IProps> = ({ room, permalinkCreator }) => {
 
                 <RovingMenuItem Icon={LinkIcon} label={_t("action|copy_link")} onSelect={vm.onShareRoomClick} />
 
-                {!vm.isVideoRoom && (
+                {hasChat && (
                     <>
                         <RovingMenuItem
                             Icon={PollsIcon}

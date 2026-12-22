@@ -21,6 +21,7 @@ import RightPanelStore from "../../stores/right-panel/RightPanelStore.ts";
 import DMRoomMap from "../../utils/DMRoomMap.ts";
 import { type IOpts } from "../../createRoom.ts";
 import { SDKContextClass } from "../../contexts/SDKContextClass.ts";
+import { findPaneButton } from "../../telement/right-panel/panes.ts";
 
 describe("SpaceRoomView", () => {
     let cli: MockedObject<MatrixClient>;
@@ -117,6 +118,24 @@ describe("SpaceRoomView", () => {
             fireEvent.click(container.querySelector(".mx_FacePile")!);
 
             expect(spy).toHaveBeenCalledWith({ phase: RightPanelPhases.MemberList });
+        });
+
+        it("opens and closes Space info with its button, which says whether it is open", async () => {
+            const store = RightPanelStore.instance;
+            const showOrHide = vi.spyOn(store, "showOrHidePhase").mockReturnValue();
+            await renderSpaceRoomView();
+            const button = screen.getByRole("button", { name: "Space info", expanded: false });
+
+            fireEvent.click(button);
+            expect(showOrHide).toHaveBeenCalledExactlyOnceWith(RightPanelPhases.RoomSummary);
+
+            act(() => store.setCard({ phase: RightPanelPhases.RoomSummary }, true, space.roomId));
+            expect(button).toHaveAttribute("aria-expanded", "true");
+            // Escape in the pane gives the focus back to it
+            expect(findPaneButton()).toBe(button);
+
+            act(() => store.setCard({ phase: RightPanelPhases.MemberList }, true, space.roomId));
+            expect(button).toHaveAttribute("aria-expanded", "false");
         });
 
         it("shows SpaceLandingAddButton context menu when Add button is clicked", async () => {
