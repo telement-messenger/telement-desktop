@@ -561,7 +561,7 @@ exports[`KeyboardUserSettingsTab > renders list of keyboard shortcuts 1`] = `
                 <li
                   class="mx_KeyboardShortcut_shortcutRow"
                 >
-                  Search (must be enabled)
+                  Search messages
                   <div
                     class="mx_KeyboardShortcut"
                   >

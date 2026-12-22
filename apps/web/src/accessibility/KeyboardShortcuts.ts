@@ -500,7 +500,7 @@ export const KEYBOARD_SHORTCUTS: IKeyboardShortcuts = {
             ctrlOrCmdKey: true,
             key: Key.F,
         },
-        displayName: _td("keyboard|search"),
+        displayName: _td("telement|search|search_messages"),
     },
     [KeyBindingAction.SearchAllChats]: {
         default: {

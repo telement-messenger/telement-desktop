@@ -586,7 +586,7 @@ test.describe("Room list", () => {
 
             await app.viewRoomById(roomId);
             await app.settings.openRoomSettings("Notifications");
-            await page.getByText("@mentions and replies only").click();
+            await page.getByText("Mentions and keywords").click();
             await app.settings.closeDialog();
 
             await app.settings.openUserSettings("Notifications");

@@ -331,6 +331,14 @@
         "upstream": "Export Chat",
         "telement": "Export chat"
     },
+    "integration_manager|use_im": {
+        "upstream": "Use an integration manager to manage bots, widgets, and sticker packs.",
+        "telement": "Use an integration manager to manage bots and widgets."
+    },
+    "integration_manager|use_im_default": {
+        "upstream": "Use an integration manager <b>(%(serverName)s)</b> to manage bots, widgets, and sticker packs.",
+        "telement": "Use an integration manager <b>(%(serverName)s)</b> to manage bots and widgets."
+    },
     "invite|recents_section": {
         "upstream": "Recent Conversations",
         "telement": "Recent conversations"
@@ -414,6 +422,10 @@
     "location_sharing|share_type_pin": {
         "upstream": "Drop a Pin",
         "telement": "Drop a pin"
+    },
+    "notifications|mentions_and_keywords": {
+        "upstream": "@mentions and replies only",
+        "telement": "Mentions and keywords"
     },
     "onboarding|create_room": {
         "upstream": "Create a Group Chat",
@@ -791,7 +803,7 @@
     },
     "settings|voip|voice_input_description": {
         "upstream": "The audio input configured here is used for voice messages and legacy calls.",
-        "telement": "The microphone chosen here is used for voice messages and legacy calls."
+        "telement": "The microphone chosen here is used for voice messages, video messages and legacy calls."
     },
     "setting|help_about|dialog_title": {
         "upstream": "<strong>Settings:</strong> Help & About",
@@ -862,6 +874,10 @@
     "status|set_status|focus_time": {
         "upstream": "Focus Time",
         "telement": "Focus time"
+    },
+    "terms|integration_manager": {
+        "upstream": "Use bots, bridges, widgets and sticker packs",
+        "telement": "Use bots, bridges and widgets"
     },
     "terms|tac_title": {
         "upstream": "Terms and Conditions",
@@ -980,6 +996,10 @@
     "voip|transfer_failed": {
         "upstream": "Transfer Failed",
         "telement": "Transfer failed"
+    },
+    "voip|unable_to_access_audio_input_description": {
+        "upstream": "We were unable to access your microphone. Please check your browser settings and try again.",
+        "telement": "We were unable to access your microphone. Check that your system or browser allows it, then try again."
     },
     "voip|unable_to_access_media": {
         "upstream": "Unable to access webcam / microphone",

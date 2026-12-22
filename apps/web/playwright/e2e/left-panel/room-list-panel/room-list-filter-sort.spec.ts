@@ -255,7 +255,7 @@ test.describe("Room list filters and sort", () => {
                     // Let's configure unread dm room so that we only get notification for mentions and keywords
                     await app.viewRoomById(unReadDmId);
                     await app.settings.openRoomSettings("Notifications");
-                    await page.getByText("@mentions and replies").click();
+                    await page.getByText("Mentions and keywords").click();
                     await app.settings.closeDialog();
 
                     // Let's open a room other than unread room or unread dm
@@ -287,7 +287,7 @@ test.describe("Room list filters and sort", () => {
                 // The unread DM room only notifies for mentions and keywords
                 await app.viewRoomById(unReadDmId);
                 await app.settings.openRoomSettings("Notifications");
-                await page.getByText("@mentions and replies").click();
+                await page.getByText("Mentions and keywords").click();
                 await app.settings.closeDialog();
 
                 // (The unread non-DM room still notifies for all activity)

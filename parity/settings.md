@@ -649,7 +649,7 @@ The pattern is Telegram Web A's `pattern.svg` under GPL-3.0-or-later with a noti
 **Behavior:**
 
 - Groups in order:
-    - Microphone: the "Device" value row, "Automatically adjust the microphone volume", "Noise suppression", "Echo cancellation"; help "The microphone chosen here is used for voice messages and legacy calls."
+    - Microphone: the "Device" value row, "Automatically adjust the microphone volume", "Noise suppression", "Echo cancellation"; help "The microphone chosen here is used for voice messages, video messages and legacy calls."
     - Speaker: the "Device" value row; help "The speaker chosen here is used for legacy calls."
     - Camera: the "Device" value row and "Mirror local video feed"; help "The camera chosen here is used for video messages and legacy calls."
     - Calls: "Enable legacy voice/video calls" (only when Element Call is on), then "Allow peer-to-peer for 1:1 calls" and, when it is there, the fallback call assist server option, both indented.
