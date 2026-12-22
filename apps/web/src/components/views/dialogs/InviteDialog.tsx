@@ -32,6 +32,8 @@ import { SearchResultAvatar } from "../avatars/SearchResultAvatar";
 import AccessibleButton, { type ButtonEvent } from "../elements/AccessibleButton";
 import { selectText } from "../../../utils/strings";
 import Field from "../elements/Field";
+import StyledCheckbox from "../elements/StyledCheckbox";
+import ExternalLink from "../elements/ExternalLink";
 import TabbedView, { Tab, TabLocation } from "../../structures/TabbedView";
 import Dialpad from "../voip/DialPad";
 import QuestionDialog from "./QuestionDialog";
@@ -1182,11 +1184,7 @@ export default class InviteDialog extends React.PureComponent<Props, IInviteDial
                     {},
                     {
                         userId: () => {
-                            return (
-                                <a href={makeUserPermalink(userId)} rel="noreferrer noopener" target="_blank">
-                                    {userId}
-                                </a>
-                            );
+                            return <ExternalLink href={makeUserPermalink(userId)}>{userId}</ExternalLink>;
                         },
                     },
                 );
@@ -1196,11 +1194,7 @@ export default class InviteDialog extends React.PureComponent<Props, IInviteDial
                     {},
                     {
                         userId: () => {
-                            return (
-                                <a href={makeUserPermalink(userId)} rel="noreferrer noopener" target="_blank">
-                                    {userId}
-                                </a>
-                            );
+                            return <ExternalLink href={makeUserPermalink(userId)}>{userId}</ExternalLink>;
                         },
                     },
                 );
@@ -1231,21 +1225,8 @@ export default class InviteDialog extends React.PureComponent<Props, IInviteDial
                 helpTextUntranslated,
                 {},
                 {
-                    userId: () => (
-                        <a
-                            className="mx_InviteDialog_helpText_userId"
-                            href={makeUserPermalink(userId)}
-                            rel="noreferrer noopener"
-                            target="_blank"
-                        >
-                            {userId}
-                        </a>
-                    ),
-                    a: (sub) => (
-                        <a href={makeRoomPermalink(cli, roomId)} rel="noreferrer noopener" target="_blank">
-                            {sub}
-                        </a>
-                    ),
+                    userId: () => <ExternalLink href={makeUserPermalink(userId)}>{userId}</ExternalLink>,
+                    a: (sub) => <ExternalLink href={makeRoomPermalink(cli, roomId)}>{sub}</ExternalLink>,
                 },
             );
 
@@ -1410,10 +1391,9 @@ export default class InviteDialog extends React.PureComponent<Props, IInviteDial
 
         const consultConnectSection = (
             <div className="mx_InviteDialog_transferConsultConnect">
-                <label>
-                    <input type="checkbox" checked={this.state.consultFirst} onChange={this.onConsultFirstChange} />
+                <StyledCheckbox checked={this.state.consultFirst} onChange={this.onConsultFirstChange}>
                     {_t("voip|transfer_consult_first_label")}
-                </label>
+                </StyledCheckbox>
                 <AccessibleButton
                     kind="secondary"
                     onClick={this.onCancel}

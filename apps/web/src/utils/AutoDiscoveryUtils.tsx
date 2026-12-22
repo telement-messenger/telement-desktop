@@ -21,6 +21,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 import { _t, _td, UserFriendlyError } from "../languageHandler";
 import SdkConfig from "../SdkConfig";
 import { type ValidatedServerConfig } from "./ValidatedServerConfig";
+import ExternalLink from "../components/views/elements/ExternalLink";
 
 const LIVELINESS_DISCOVERY_ERRORS: AutoDiscoveryError[] = [
     AutoDiscovery.ERROR_INVALID_HOMESERVER,
@@ -113,13 +114,9 @@ export default class AutoDiscoveryUtils {
                 {
                     a: (sub) => {
                         return (
-                            <a
-                                href="https://github.com/vector-im/element-web/blob/master/docs/config.md"
-                                target="_blank"
-                                rel="noreferrer noopener"
-                            >
+                            <ExternalLink href="https://github.com/vector-im/element-web/blob/master/docs/config.md">
                                 {sub}
-                            </a>
+                            </ExternalLink>
                         );
                     },
                 },

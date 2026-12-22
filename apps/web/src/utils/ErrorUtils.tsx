@@ -55,11 +55,7 @@ export function messageForResourceLimitError(
 
     const linkSub = (sub: string): ReactNode => {
         if (adminContact) {
-            return (
-                <a href={adminContact} target="_blank" rel="noreferrer noopener">
-                    {sub}
-                </a>
-            );
+            return <ExternalLink href={adminContact}>{sub}</ExternalLink>;
         } else {
             return sub;
         }
@@ -158,13 +154,9 @@ export function messageForConnectionError(
                         {
                             a: (sub) => {
                                 return (
-                                    <a
-                                        target="_blank"
-                                        rel="noreferrer noopener"
-                                        href="https://www.google.com/search?&q=enable%20unsafe%20scripts"
-                                    >
+                                    <ExternalLink href="https://www.google.com/search?&q=enable%20unsafe%20scripts">
                                         {sub}
-                                    </a>
+                                    </ExternalLink>
                                 );
                             },
                         },

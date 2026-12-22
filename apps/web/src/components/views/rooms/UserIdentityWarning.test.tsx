@@ -122,7 +122,8 @@ function getWarningByText(text: string): Element {
         return (
             !!element &&
             element.classList.contains("mx_UserIdentityWarning_main") &&
-            element.textContent === text + " Learn more"
+            // The word joiner keeps the link's external icon on its last line
+            element.textContent === text + " Learn more\u2060"
         );
     });
 }

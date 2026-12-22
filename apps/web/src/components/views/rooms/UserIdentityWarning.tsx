@@ -17,6 +17,7 @@ import {
     type ViolationPrompt,
 } from "../../viewmodels/rooms/UserIdentityWarningViewModel";
 import { type ButtonEvent } from "../elements/AccessibleButton.tsx";
+import ExternalLink from "../elements/ExternalLink";
 
 interface UserIdentityWarningProps {
     /**
@@ -134,11 +135,7 @@ function memberAvatar(member: RoomMember): React.ReactNode {
 }
 
 function substituteATag(sub: string): React.ReactNode {
-    return (
-        <a href="https://element.io/help#encryption18" target="_blank" rel="noreferrer noopener">
-            {sub}
-        </a>
-    );
+    return <ExternalLink href="https://element.io/help#encryption18">{sub}</ExternalLink>;
 }
 
 function substituteBTag(sub: string): React.ReactNode {

@@ -17,6 +17,7 @@ import dis from "../../../dispatcher/dispatcher";
 import { Action } from "../../../dispatcher/actions";
 import { UserTab } from "../dialogs/UserTab";
 import AccessibleButton, { type ButtonEvent } from "./AccessibleButton";
+import ExternalLink from "./ExternalLink";
 
 export enum WarningKind {
     Files,
@@ -193,11 +194,7 @@ export default function SearchWarning({ isRoomEncrypted, kind, showLogo = true, 
                     "seshat|warning_kind_files_app",
                     {},
                     {
-                        a: (sub) => (
-                            <a href={buildUrl} target="_blank" rel="noreferrer noopener">
-                                {sub}
-                            </a>
-                        ),
+                        a: (sub) => <ExternalLink href={buildUrl}>{sub}</ExternalLink>,
                     },
                 );
                 break;
@@ -206,11 +203,7 @@ export default function SearchWarning({ isRoomEncrypted, kind, showLogo = true, 
                     "seshat|warning_kind_search_app",
                     {},
                     {
-                        a: (sub) => (
-                            <a href={buildUrl} target="_blank" rel="noreferrer noopener">
-                                {sub}
-                            </a>
-                        ),
+                        a: (sub) => <ExternalLink href={buildUrl}>{sub}</ExternalLink>,
                     },
                 );
                 break;

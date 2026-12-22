@@ -8,7 +8,6 @@ Please see LICENSE files in the repository root for full details.
 import React from "react";
 import ErrorIcon from "@vector-im/compound-design-tokens/assets/web/icons/error";
 import { DialogFooterButton } from "@element-hq/web-shared-components";
-import { PopOutIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { _t } from "../../../languageHandler";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
@@ -17,6 +16,7 @@ import { EncryptionCardButtons } from "../settings/encryption/EncryptionCardButt
 import { type OpenToTabPayload } from "../../../dispatcher/payloads/OpenToTabPayload";
 import { Action } from "../../../dispatcher/actions";
 import { UserTab } from "./UserTab";
+import ExternalLink from "../elements/ExternalLink";
 import SdkConfig from "../../../SdkConfig";
 
 interface Props {
@@ -63,9 +63,7 @@ export default class ConfirmKeyStorageOffDialog extends React.Component<Props> {
                     a: (sub) => (
                         <>
                             <br />
-                            <a href={SdkConfig.get("help_key_storage_url")} target="_blank" rel="noreferrer noopener">
-                                {sub} <PopOutIcon />
-                            </a>
+                            <ExternalLink href={SdkConfig.get("help_key_storage_url")}>{sub}</ExternalLink>
                         </>
                     ),
                 })}
