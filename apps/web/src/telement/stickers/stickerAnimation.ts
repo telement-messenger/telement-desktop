@@ -23,7 +23,8 @@ export function isAnimatedSticker(info: ImageInfo): boolean {
  * converted, which plays in a video element rather than an image.
  */
 export function isVideoSticker(info?: ImageInfo): boolean {
-    return info?.mimetype?.startsWith("video/") ?? false;
+    // A pack's info comes from other clients, so its type may be anything
+    return typeof info?.mimetype === "string" && info.mimetype.startsWith("video/");
 }
 
 /** Whether an event is a sticker whose file is a video (see {@link isVideoSticker}). */

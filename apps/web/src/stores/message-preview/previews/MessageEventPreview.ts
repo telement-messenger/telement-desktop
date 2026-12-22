@@ -25,7 +25,7 @@ export class MessageEventPreview implements Preview {
             eventContent = event.getContent()["m.new_content"];
         }
 
-        if (!eventContent?.["body"]) return null; // invalid for our purposes
+        if (typeof eventContent?.["body"] !== "string") return null; // invalid for our purposes
 
         // The body of a decryption failure is an English placeholder set by the js-sdk
         let body = event.isDecryptionFailure()
@@ -35,7 +35,10 @@ export class MessageEventPreview implements Preview {
         // A msgtype is actually required in the spec but the app is a bit softer on this requirement
         const msgtype = eventContent["msgtype"] ?? MsgType.Text;
 
-        const hasHtml = eventContent.format === "org.matrix.custom.html" && eventContent.formatted_body;
+        const hasHtml =
+            eventContent.format === "org.matrix.custom.html" &&
+            typeof eventContent.formatted_body === "string" &&
+            eventContent.formatted_body;
         if (hasHtml) {
             body = eventContent.formatted_body;
         }

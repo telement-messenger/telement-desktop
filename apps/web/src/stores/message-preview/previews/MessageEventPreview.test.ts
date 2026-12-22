@@ -49,6 +49,16 @@ describe("MessageEventPreview", () => {
             expect(preview.getTextFor(event)).toBeNull();
         });
 
+        it("when called with an event with a body or HTML of the wrong type should not throw", () => {
+            const getTextFor = (content: object): string | null =>
+                preview.getTextFor(mkEvent({ event: true, content, user: userId, type: "m.room.message" }));
+
+            expect(getTextFor({ body: 5 })).toBeNull();
+            expect(getTextFor({ body: "hello", format: "org.matrix.custom.html", formatted_body: 5 })).toBe(
+                `${userId}: hello`,
+            );
+        });
+
         it("when called with an event with body should return »user: body«", () => {
             const event = mkEvent({
                 event: true,

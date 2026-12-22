@@ -22,6 +22,7 @@ describe("video stickers", () => {
         expect(isVideoSticker({ mimetype: "image/webp", is_animated: true })).toBe(false);
         expect(isVideoSticker({})).toBe(false);
         expect(isVideoSticker(undefined)).toBe(false);
+        expect(isVideoSticker({ mimetype: 5 as unknown as string })).toBe(false);
         expect(isAnimatedSticker({ mimetype: "video/webm", is_animated: true })).toBe(true);
         expect(isAnimatedSticker({ mimetype: "video/webm" })).toBe(true);
         expect(isAnimatedSticker({ mimetype: "video/webm", is_animated: false })).toBe(true);
