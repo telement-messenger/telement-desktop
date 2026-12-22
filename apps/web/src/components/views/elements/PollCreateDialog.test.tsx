@@ -57,6 +57,7 @@ describe("PollCreateDialog", () => {
                 <PollCreateDialog room={createRoom()} onFinished={vi.fn()} />
             </MatrixClientContext.Provider>,
         );
+        expect(dialog.getByRole("dialog", { name: "Create poll" })).toBeInTheDocument();
         expect(dialog.asFragment()).toMatchSnapshot();
     });
 

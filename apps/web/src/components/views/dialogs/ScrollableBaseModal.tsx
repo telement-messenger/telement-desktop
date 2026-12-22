@@ -90,7 +90,8 @@ export default abstract class ScrollableBaseModal<
                     className="mx_CompoundDialog mx_ScrollableBaseDialog"
                 >
                     <div className="mx_CompoundDialog_header">
-                        <h1>{this.state.title}</h1>
+                        {/* Telement: the id that names the dialog, which Element left out */}
+                        <h1 id="mx_CompoundDialog_title">{this.state.title}</h1>
                     </div>
                     <AccessibleButton
                         onClick={this.onCancel}

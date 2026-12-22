@@ -18,7 +18,9 @@ exports[`PollCreateDialog > renders a blank poll 1`] = `
     <div
       class="mx_CompoundDialog_header"
     >
-      <h1>
+      <h1
+        id="mx_CompoundDialog_title"
+      >
         Create poll
       </h1>
     </div>
@@ -246,7 +248,9 @@ exports[`PollCreateDialog > renders a question and some options 1`] = `
     <div
       class="mx_CompoundDialog_header"
     >
-      <h1>
+      <h1
+        id="mx_CompoundDialog_title"
+      >
         Create poll
       </h1>
     </div>
@@ -511,7 +515,9 @@ exports[`PollCreateDialog > renders info from a previous event 1`] = `
     <div
       class="mx_CompoundDialog_header"
     >
-      <h1>
+      <h1
+        id="mx_CompoundDialog_title"
+      >
         Edit poll
       </h1>
     </div>
