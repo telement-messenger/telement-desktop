@@ -63,8 +63,7 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
     //      (called to build prod, nightly and develop.element.io)
     // arg.mode is set to "development" by pnpm start
     //      (called by developers, runs the continuous reload script)
-    // process.env.CI_PACKAGE is set when pnpm build is called from scripts/ci_package.sh
-    //      (called to build nightly and develop.element.io)
+    // process.env.CI_PACKAGE leaves out minification, for a quicker build to test
     const nodeEnv = argv.mode;
     const devMode = nodeEnv !== "production";
     const enableMinification = !devMode && !process.env.CI_PACKAGE;
