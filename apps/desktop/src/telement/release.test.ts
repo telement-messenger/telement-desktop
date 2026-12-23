@@ -187,6 +187,14 @@ esac
             expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(0))).not.toThrow();
         });
 
+        it("passes over a run that was canceled for a second one", () => {
+            stubGh(
+                '[{"databaseId":7,"event":"push","conclusion":"cancelled"},{"databaseId":42,"event":"push","conclusion":""}]',
+                "the checksums",
+            );
+            expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(0))).not.toThrow();
+        });
+
         it("refuses files that GitHub built differently", () => {
             stubGh('[{"databaseId":42,"event":"push"}]', "other checksums");
             expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(0))).toThrow(

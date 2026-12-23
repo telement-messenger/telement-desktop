@@ -13,8 +13,10 @@ on:
 permissions:
     contents: read
 
+# GitHub can start two runs for one push, and the second would wait for hours behind the first
 concurrency:
     group: reproduce-${{ github.ref_name }}
+    cancel-in-progress: true
 
 defaults:
     run:

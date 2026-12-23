@@ -195,10 +195,13 @@ export function checkGitHubBuild(dir: string, commit: string, verifyMacScript = 
     const gh = (...args: string[]): string => execFileSync("gh", args, { encoding: "utf8" });
     const repo = ["--repo", MIRROR];
     const filter = ["--workflow", MIRROR_WORKFLOW, "--commit", commit];
-    const runs: { databaseId: number; event: string }[] = JSON.parse(
-        gh("run", "list", ...repo, ...filter, "--json", "databaseId,event"),
+    const runs: { databaseId: number; event: string; conclusion: string }[] = JSON.parse(
+        gh("run", "list", ...repo, ...filter, "--json", "databaseId,event,conclusion"),
     );
-    const run = runs.find(({ event }) => event === "push" || event === "workflow_dispatch");
+    // GitHub can start two runs for one push, of which the workflow cancels the first
+    const run = runs.find(
+        ({ event, conclusion }) => (event === "push" || event === "workflow_dispatch") && conclusion !== "cancelled",
+    );
     if (!run) throw new Error(`GitHub hasn't built ${commit}: is its tag in ${MIRROR}?`);
 
     const download = fs.mkdtempSync(path.join(os.tmpdir(), "telement-github-"));

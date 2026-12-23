@@ -91,8 +91,12 @@ describe("reproducible releases", () => {
                 "curl",
                 `case "$*" in *" ${api}?"*) echo '${JSON.stringify({ workflow_runs: tasks })}' ;; *) exit 1 ;; esac\n`,
             );
-            const lookup = `run list --repo telement-messenger/telement-desktop --workflow reproduce.yml --commit ${commit} --json event,url --jq `;
-            const runs = ["pull_request", "push"].map((event) => ({ event, url: `https://github/runs/${event}` }));
+            const lookup = `run list --repo telement-messenger/telement-desktop --workflow reproduce.yml --commit ${commit} --json conclusion,event,url --jq `;
+            const runs = [
+                { event: "pull_request", conclusion: "success", url: "https://github/runs/4" },
+                { event: "push", conclusion: "cancelled", url: "https://github/runs/3" },
+                { event: "push", conclusion: "", url: "https://github/runs/2" },
+            ];
             stub(
                 "gh",
                 `case "$*" in "${lookup}"*) echo '${JSON.stringify(runs)}' | jq -r "\${12}" ;; *) exit 1 ;; esac\n`,
@@ -116,7 +120,7 @@ describe("reproducible releases", () => {
             expect(notes).toMatch(new RegExp(`^built ${commit} with Electron \\d+\\.\\d+\\.\\d+$`, "m"));
             expect(notes.trim().split("\n").at(-1)).toBe(
                 "> Builds were independently [reproduced](https://git.hloth.dev/telement/telement-desktop/src/tag/HEAD/BUILDING.md#reproducible-releases)" +
-                    " by: [Hetzner](https://forgejo/runs/6/jobs/1), [DigitalOcean](https://forgejo/runs/6/jobs/0), [GitHub Actions](https://github/runs/push)" +
+                    " by: [Hetzner](https://forgejo/runs/6/jobs/1), [DigitalOcean](https://forgejo/runs/6/jobs/0), [GitHub Actions](https://github/runs/2)" +
                     " ([provenance attestation](https://github.com/telement-messenger/telement-desktop/attestations)).",
             );
         });

@@ -14,7 +14,7 @@ mirror=telement-messenger/telement-desktop
 providers=$(curl -fsS "https://git.hloth.dev/api/v1/repos/$repository/actions/tasks?limit=50" |
     jq -r --arg commit "$commit" 'first(.workflow_runs[] | select(.workflow_id == "release.yml" and .name == "compare" and .status == "success" and .head_sha == $commit) | .url) // empty')
 [ -n "$providers" ] || { echo "No finished run of Forgejo's release workflow for $commit" >&2; exit 1; }
-github=$(gh run list --repo "$mirror" --workflow reproduce.yml --commit "$commit" --json event,url --jq 'first(.[] | select(.event == "push" or .event == "workflow_dispatch") | .url) // empty')
+github=$(gh run list --repo "$mirror" --workflow reproduce.yml --commit "$commit" --json conclusion,event,url --jq 'first(.[] | select((.event == "push" or .event == "workflow_dispatch") and .conclusion != "cancelled") | .url) // empty')
 [ -n "$github" ] || { echo "No run of GitHub's reproduce workflow for $commit" >&2; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
