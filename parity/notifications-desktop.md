@@ -242,14 +242,17 @@ How Telement tells the user about new messages outside the open chat (notificati
 **Behavior:**
 
 - The key: a password-protected minisign key for Telement only, kept offline on the Mac that makes releases (default `~/.minisign/telement.key`), backed up beside the PGP key's backup, never in CI. Installed apps trust only their built-in public key, so a new key must ship in a release signed with the old one.
-- Release files: `telement-v<version>-macos-arm64.dmg`, `-macos-arm64.zip`, `-macos-x86_64.zip`, `-windows-x86_64-setup.exe` (plus its `.blockmap` when there is one), `-windows-x86_64.zip`, `-linux-x86_64.deb` and `-linux-x86_64.tar.gz`.
+- Release files: `telement-v<version>-macos-arm64.dmg`, `-macos-arm64.zip`, `-macos-x86_64.zip`, `-windows-x86_64-setup.exe` and its `.blockmap`, `-windows-x86_64.zip`, `-linux-x86_64.deb`, `-linux-x86_64.tar.gz` and `-web.tar.gz`.
+- The files for Linux, Windows and the web are built from the signed tag in one pinned container (`reproducible/build.sh`), the same byte for byte on any machine. `.forgejo/workflows/release.yml` builds them at two providers and offers them for signing only when both are the same. The Mac app is built and signed on the Mac.
 - `node apps/desktop/telement/release.ts <directory> [--notes <file>] [--minisign-key <file>]`:
     - refuses when the web and desktop `package.json` versions differ, or the version lacks the release number;
-    - names every missing file before it writes or signs anything;
+    - names every missing file, and every file for Linux, Windows or the web that isn't the container's (`SHA256SUMS`), before it writes or signs anything;
+    - refuses files that GitHub built differently from the tag's commit (its `SHA256SUMS`, downloaded with `gh`);
     - writes the legacy feeds (TL-NTF-005);
     - signs all files (password asked once) and checks each against `telement/release/minisign.pub`;
     - prints what to attach (files, then signatures, then feeds last) and the `curl` that uploads the deb by hand.
-- The release text carries the notes, a line `---`, then PGP-signed checksums.
+- The release text carries the notes, a line `---`, then PGP-signed checksums and `built <commit> with Electron <version>`, which `release-notes.sh` writes; under them a line that links to the runs that reproduced the release and to GitHub's attestation.
+- `.github/workflows/reproduce.yml` runs on the GitHub mirror from each pushed release tag. It checks the tag's signature and builds the files at once, offers their checksums for the signing, then waits for the published release and attests the files only if the PGP-signed notes list the same checksums and commit and the published files match them. It runs only from the tag, as the attestation names the commit of the run. No result files are kept in git.
 - Publishing a release runs `.forgejo/workflows/apt.yml` (also runnable by hand for a tag) on a single-use runner. It builds nothing:
     - refuses a tag not matching `^telement-v[0-9]+\.[0-9]+\.[0-9]+-[1-9][0-9]*$`, and stops if any token or secret is reachable from the job's environment;
     - takes the PGP-signed block from the release text (refusing drafts and prereleases) and checks it against `.forgejo/release-signing-key.asc` for the signer 036F7D224297D873A4FCE9DA299E9A450132A28C;
@@ -263,9 +266,9 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 **Desktop reference:**
 
-- Code: [release.ts](../apps/desktop/telement/release.ts), [apt.yml](../.forgejo/workflows/apt.yml), [release-checksums.py](../.forgejo/scripts/release-checksums.py), [release-signing-key.asc](../.forgejo/release-signing-key.asc).
+- Code: [release.ts](../apps/desktop/telement/release.ts), [release-notes.sh](../apps/desktop/telement/release-notes.sh), [reproducible/build.sh](../apps/desktop/telement/reproducible/build.sh), [release.yml](../.forgejo/workflows/release.yml), [reproduce.yml](../.github/workflows/reproduce.yml), [apt.yml](../.forgejo/workflows/apt.yml), [release-checksums.py](../.forgejo/scripts/release-checksums.py), [release-signing-key.asc](../.forgejo/release-signing-key.asc).
 - TELEMENT.md: [Updates](../TELEMENT.md#updates) ("Releasing", "The signing key"), [Building](../TELEMENT.md#building) ("Signing", "Notarization"), [CI](../TELEMENT.md#ci).
-- Tests: [release.test.ts](../apps/desktop/src/telement/release.test.ts).
+- Tests: [release.test.ts](../apps/desktop/src/telement/release.test.ts), [reproducible.test.ts](../apps/desktop/src/telement/reproducible.test.ts).
 
 **On phones:** Each store's own signing applies. Those keys stay offline too, and out of CI unless that is decided separately. An app file offered outside the stores can go in the same release, its checksum in the signed list.
 
@@ -284,8 +287,8 @@ How Telement tells the user about new messages outside the open chat (notificati
 - Stylesheets and scripts are built in ASCII, because nothing states the encoding of a file inside the `.asar`.
 - Packing stops without the third-party notices or the media helper build.
 - macOS: DMG (LZFSE, `ULFO`) and zip, signed with the first "Developer ID Application" identity (`CSC_NAME` picks one, `CSC_IDENTITY_AUTO_DISCOVERY=false` builds unsigned) and notarized when `APPLE_KEYCHAIN_PROFILE` and `APPLE_TEAM_ID` are set. A single-architecture app keeps only its own Seshat build. Camera and microphone prompts: "Telement uses the camera for video messages and calls." and "Telement uses the microphone for voice and video messages and calls.".
-- Windows: built unsigned on a Mac (`--win nsis zip --x64 -c.npmRebuild=false`) with electron-builder's NSIS 3.12 toolset (`1.2.1`). `vcruntime140.dll`, from Microsoft's Visual C++ Redistributable (both pinned by SHA-256), ships next to `seshat-win32-x64`; without it a clean Windows has no search in encrypted rooms. Apps built for another platform than the building system's lack `pkcs11js`, so they can't sign the user's identity with a smart card.
-- Linux: deb and tar.gz built in upstream's Debian container (`INDOCKER_VARIANT_PATH`). The deb:
+- Windows: unsigned, built in the release container (TL-NTF-007) or by hand on a Mac (`--win nsis zip --x64 -c.npmRebuild=false`), with electron-builder's NSIS 3.12 toolset (`1.2.1`). `vcruntime140.dll`, from Microsoft's Visual C++ Redistributable (both pinned by SHA-256), ships next to `seshat-win32-x64`; without it a clean Windows has no search in encrypted rooms. Apps built for another platform than the building system's lack `pkcs11js`, so they can't sign the user's identity with a smart card.
+- Linux: deb and tar.gz, built in the release container (TL-NTF-007) or by hand in upstream's Debian container (`INDOCKER_VARIANT_PATH`). The deb:
     - depends on `libasound2t64 | libasound2` (otherwise apt picks OSS's emulation on Ubuntu 24.04 and the app doesn't start) and recommends nothing;
     - has the synopsis "Telegram-style Matrix client based on Element" and a longer description under it;
     - is versioned 1.12.37 with Debian revision 1 for release 1.12.37-1, so apt sorts it after 1.12.37;
@@ -541,7 +544,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 **Behavior:**
 
 - Status: decided ([open question 8](porting-guide.md#open-questions)). Pushes go through Telement's own gateway at `telement.hloth.dev`, which encrypts what it forwards with Web Push message encryption (RFC 8291, `aes128gcm`), to keys in the form MSC4174 (Web Push pusher kind) uses, so the same keys can later serve pushers the homeserver encrypts itself. MSC3013 (Encrypted Push) was rejected on 2026-04-20. The pusher fields and the payload are one contract between the phone apps and the gateway; change them only through this entry.
-- The gateway is `telement-push`, a small Go service in its own repository on git.hloth.dev, run in a container behind `telement.hloth.dev`, whose reverse proxy forwards only `/_matrix/push/`. It is temporary: it stays until homeservers and matrix-rust-sdk support MSC4174's homeserver-encrypted pushers (Tuwunel and continuwuity already do, Synapse doesn't). Pincerbell was rejected (one person, early stage, no encryption or padding of FCM and APNs payloads), and so was Sygnal (no encryption or padding, and it logs IDs). UnifiedPush comes first, then FCM, then APNs. The owner holds the Firebase project, the VAPID key pair and later the APNs key, never in git.
+- The gateway is `telement-push`, a small Go service (MIT) in its own repository on git.hloth.dev, run as a systemd service behind `telement.hloth.dev`, whose reverse proxy forwards only `/_matrix/push/`. It is temporary: it stays until homeservers and matrix-rust-sdk support MSC4174's homeserver-encrypted pushers (Tuwunel and continuwuity already do, Synapse doesn't). Pincerbell was rejected (one person, early stage, no encryption or padding of FCM and APNs payloads), and so was Sygnal (no encryption or padding, and it logs IDs). UnifiedPush comes first, then FCM, then APNs. The owner holds the Firebase project, the VAPID key pair and later the APNs key, never in git.
 - Each signed-in device registers an HTTP pusher, and removes it at sign-out:
     - `kind` `http`; `app_id` Telement's own, one per platform, never Element's: `dev.hloth.telement.android` on Android, for every build type; on iOS for example `dev.hloth.telement.ios.prod`;
     - `pushkey`: the FCM installation ID (FID) on Android with Google services, the UnifiedPush endpoint (an `https://` URL), or the APNs device token on iOS;

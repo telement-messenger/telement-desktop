@@ -1,0 +1,108 @@
+name: release
+
+# Builds a pushed tag's files for Linux, Windows and the web at two providers and offers them for download only when both
+# builds are the same. The maintainer adds the Mac app, signs everything and publishes the release by hand.
+on:
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: pushed tag to build, such as telement-v1.12.38-3
+                type: string
+                required: true
+
+concurrency:
+    group: telement-release-${{ forgejo.event.inputs.tag }}
+    cancel-in-progress: false
+
+env:
+    RELEASE_TAG: ${{ forgejo.event.inputs.tag }}
+    WORKSPACE: /opt/telement-release
+
+jobs:
+    build:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { provider: hetzner, size: 8c16g }
+                    - { provider: digitalocean, size: 4c8g }
+        runs-on: ["debian", "${{ matrix.size }}", "${{ matrix.provider }}"]
+        timeout-minutes: 110
+        defaults:
+            run:
+                shell: >-
+                    /usr/bin/env
+                    -u GITHUB_TOKEN -u FORGEJO_TOKEN
+                    -u ACTIONS_RUNTIME_TOKEN
+                    -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL
+                    -u ACTIONS_CACHE_URL -u ACTIONS_RUNTIME_URL -u ACTIONS_RESULTS_URL
+                    bash --noprofile --norc -e -o pipefail {0}
+        steps:
+            - name: Verify CI environment
+              run: |
+                  leaked=$(env | grep -iE '(TOKEN|SECRET|PASSWORD|CREDENTIAL|KEY)=.' || true)
+                  [ -z "$leaked" ] || { echo "FATAL: privileged credential reachable by build code:"; echo "$leaked" | sed 's/=.*/=<redacted>/'; exit 1; }
+
+            - name: Install system packages
+              run: |
+                  export DEBIAN_FRONTEND=noninteractive
+                  apt-get update -y
+                  apt-get install -y ca-certificates git nodejs podman
+
+            - name: Check out the tag
+              run: |
+                  : "${WORKSPACE:?}" "${RELEASE_TAG:?}"
+                  [[ "$RELEASE_TAG" =~ ^telement-v[0-9]+\.[0-9]+\.[0-9]+-[1-9][0-9]*$ ]] || { echo "FATAL: $RELEASE_TAG isn't a release tag"; exit 1; }
+                  rm -rf "$WORKSPACE"
+                  mkdir -p "$WORKSPACE"
+                  cd "$WORKSPACE"
+                  git init -q .
+                  git remote add origin "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY.git"
+                  git fetch -q --depth 1 origin "refs/tags/$RELEASE_TAG"
+                  git checkout -q FETCH_HEAD
+                  version=$(sed -n 's/^    "version": "\(.*\)",$/\1/p' apps/desktop/package.json)
+                  [ "telement-v$version" = "$RELEASE_TAG" ] || { echo "FATAL: apps/desktop is at $version, not $RELEASE_TAG"; exit 1; }
+                  echo "building $RELEASE_TAG at $(git rev-parse HEAD)"
+
+            - name: Build
+              run: cd "$WORKSPACE" && CONTAINER=podman apps/desktop/telement/reproducible/build.sh HEAD "$WORKSPACE/out"
+
+            - name: Keep the build for the comparison
+              uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
+              with:
+                  name: ${{ env.RELEASE_TAG }}-${{ matrix.provider }}
+                  path: ${{ env.WORKSPACE }}/out/
+                  retention-days: 7
+                  if-no-files-found: error
+
+    compare:
+        needs: build
+        runs-on: ["debian", "4c8g", "hetzner"]
+        timeout-minutes: 30
+        steps:
+            - name: Make sure node is present for the runner's actions
+              run: |
+                  command -v node >/dev/null && exit 0
+                  export DEBIAN_FRONTEND=noninteractive
+                  apt-get -qq update
+                  apt-get -qq install -y nodejs
+
+            - name: Download the builds
+              uses: https://code.forgejo.org/forgejo/download-artifact@d8d0a99033603453ad2255e58720b460a0555e1e # v4
+              with:
+                  path: builds
+
+            - name: Compare the providers' builds
+              run: |
+                  cd "builds/$RELEASE_TAG-hetzner"
+                  sha256sum --check --strict SHA256SUMS
+                  diff -r . "../$RELEASE_TAG-digitalocean" \
+                    || { echo "FATAL: the two providers built different files"; exit 1; }
+
+            - name: Offer the files for download
+              uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
+              with:
+                  name: ${{ env.RELEASE_TAG }}
+                  path: builds/${{ env.RELEASE_TAG }}-hetzner/
+                  retention-days: 7
+                  if-no-files-found: error

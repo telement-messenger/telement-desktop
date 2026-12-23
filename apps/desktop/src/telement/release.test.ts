@@ -12,10 +12,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
     aptUploadCommand,
+    checkContainerFiles,
+    checkGitHubBuild,
     checkReleaseVersion,
     prepareRelease,
     releaseFiles,
@@ -141,6 +143,55 @@ describe("release", () => {
         });
     });
 
+    describe("checkGitHubBuild", () => {
+        const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+        let dir: string;
+
+        beforeEach(() => {
+            dir = fs.mkdtempSync(path.join(os.tmpdir(), "telement-release-"));
+            fs.writeFileSync(path.join(dir, "SHA256SUMS"), "the checksums\n");
+        });
+
+        afterEach(() => {
+            vi.unstubAllEnvs();
+            fs.rmSync(dir, { recursive: true });
+        });
+
+        /** Puts a gh on the path that knows these runs of the commit and has these checksums for run 42. */
+        function stubGh(runs: string, sums: string): void {
+            const script = `#!/bin/sh
+case "$*" in
+"run list --repo telement-messenger/telement-desktop --workflow reproduce.yml --commit ${COMMIT} "*) echo '${runs}' ;;
+"run download 42 --repo telement-messenger/telement-desktop --name SHA256SUMS --dir "*) echo '${sums}' > "$9/SHA256SUMS" ;;
+*) exit 1 ;;
+esac
+`;
+            fs.mkdirSync(path.join(dir, "bin"));
+            fs.writeFileSync(path.join(dir, "bin", "gh"), script, { mode: 0o755 });
+            vi.stubEnv("PATH", `${path.join(dir, "bin")}:${process.env.PATH}`);
+        }
+
+        it("accepts files that GitHub built the same from the release's commit", () => {
+            stubGh('[{"databaseId":42,"event":"push"}]', "the checksums");
+            expect(() => checkGitHubBuild(dir, COMMIT)).not.toThrow();
+        });
+
+        it("refuses files that GitHub built differently", () => {
+            stubGh('[{"databaseId":42,"event":"push"}]', "other checksums");
+            expect(() => checkGitHubBuild(dir, COMMIT)).toThrow(`GitHub built other files from ${COMMIT}`);
+        });
+
+        it("passes over a pull request's run, which can bring its own workflow", () => {
+            stubGh('[{"databaseId":7,"event":"pull_request"}]', "the checksums");
+            expect(() => checkGitHubBuild(dir, COMMIT)).toThrow(`GitHub hasn't built ${COMMIT}`);
+        });
+
+        it("refuses a commit that GitHub hasn't built", () => {
+            stubGh("[]", "");
+            expect(() => checkGitHubBuild(dir, COMMIT)).toThrow(`GitHub hasn't built ${COMMIT}`);
+        });
+    });
+
     describe("prepareRelease", () => {
         let dir: string;
         const files = releaseFiles("1.12.37-1");
@@ -155,11 +206,30 @@ describe("release", () => {
             fs.rmSync(dir, { recursive: true });
         });
 
+        /** Lists the files as sha256sum does, which the release container runs. */
+        function writeSums(names: string[]): void {
+            const sum = (name: string): string =>
+                createHash("sha256")
+                    .update(fs.readFileSync(path.join(dir, name)))
+                    .digest("hex");
+            fs.writeFileSync(path.join(dir, "SHA256SUMS"), names.map((name) => `${sum(name)}  ${name}\n`).join(""));
+        }
+
+        it("refuses a file that the release container didn't build or that changed since", () => {
+            writeSums([files.windowsSetup]);
+            expect(() => checkContainerFiles(dir, [files.windowsSetup])).not.toThrow();
+            fs.appendFileSync(path.join(dir, files.windowsSetup), "changed");
+            expect(() => checkContainerFiles(dir, [files.windowsSetup, files.macZip.arm64])).toThrow(
+                `Not the files that SHA256SUMS lists: ${files.windowsSetup}, ${files.macZip.arm64}`,
+            );
+        });
+
         it("names every file the release lacks before it writes a feed or signs anything", () => {
             expect(() =>
                 prepareRelease(dir, { version: "1.12.37-1", date: DATE }, path.join(dir, "absent.key"), "absent.pub"),
             ).toThrow(
-                `Missing from ${dir}: ${files.macDmg}, ${files.windowsZip}, ${files.deb}, ${files.tarGz}, ${files.web}`,
+                `Missing from ${dir}: ${files.macDmg}, ${files.windowsSetup}.blockmap, ${files.windowsZip}, ` +
+                    `${files.deb}, ${files.tarGz}, ${files.web}, SHA256SUMS`,
             );
             expect(fs.readdirSync(dir).sort()).toEqual([...updateFiles].sort());
         });
@@ -170,6 +240,7 @@ describe("release", () => {
             for (const file of [files.macDmg, blockmap, files.windowsZip, files.deb, files.tarGz, files.web]) {
                 fs.writeFileSync(path.join(dir, file), file);
             }
+            writeSums([files.windowsSetup, blockmap, files.windowsZip, files.deb, files.tarGz, files.web]);
 
             const { assets, signatures, feeds } = prepareRelease(
                 dir,

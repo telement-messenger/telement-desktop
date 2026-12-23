@@ -1,0 +1,120 @@
+name: Reproduce
+
+# Runs on the GitHub mirror for every release tag: checks its signature and builds the release's files for Linux, Windows
+# and the web from it, whose checksums release.ts compares before the maintainer signs the files. Then it waits until the
+# release is published on Forgejo and attests its files, only when they are the ones built here.
+on:
+    push:
+        tags: ["telement-v*"]
+    # From a release's tag, if GitHub missed its push
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: reproduce-${{ github.ref_name }}
+
+defaults:
+    run:
+        shell: bash
+
+env:
+    TAG: ${{ github.ref_name }}
+    SERVER: https://git.hloth.dev
+    REPOSITORY: telement/telement-desktop
+    KEY: 036F7D224297D873A4FCE9DA299E9A450132A28C
+
+jobs:
+    rebuild:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 120
+        outputs:
+            sums: ${{ steps.build.outputs.sums }}
+        steps:
+            - name: Fetch the signed tag
+              run: |
+                  fail() { echo "::error::$1" >&2; exit 1; }
+                  [[ $TAG =~ ^telement-v[0-9]+\.[0-9]+\.[0-9]+-[1-9][0-9]*$ ]] || fail "$TAG is not a release tag"
+                  curl --fail --silent --show-error --proto '=https' "$SERVER/hloth.gpg" | gpg --batch --quiet --import
+                  git init --quiet source
+                  git -C source fetch --quiet --depth 1 "$SERVER/$REPOSITORY.git" "refs/tags/$TAG:refs/tags/$TAG"
+                  signature=$(git -C source verify-tag --raw "refs/tags/$TAG" 2>&1) || true
+                  grep -q "^\[GNUPG:\] GOODSIG " <<< "$signature" && grep -q "^\[GNUPG:\] VALIDSIG $KEY " <<< "$signature" || fail "$TAG is not signed with $KEY"
+                  git -C source cat-file tag "refs/tags/$TAG" | grep -qx "tag $TAG" || fail "the signed tag behind $TAG has another name"
+                  # The attestation names the commit that the run was started from
+                  [ "$GITHUB_REF_TYPE" = tag ] || fail "start this from the release's tag"
+                  [ "$GITHUB_SHA" = "$(git -C source rev-parse "refs/tags/$TAG^{commit}")" ] || fail "$TAG is another commit in this mirror"
+                  git -C source checkout --quiet "$GITHUB_SHA"
+
+            - name: Build the release
+              id: build
+              run: |
+                  sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc # the runner's disk is small
+                  df -h /
+                  source/apps/desktop/telement/reproducible/build.sh HEAD "$PWD/out"
+                  { echo "sums<<END"; cat out/SHA256SUMS; echo END; } >> "$GITHUB_OUTPUT"
+                  { echo '```'; cat out/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Offer the checksums for the signing
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+              with:
+                  name: SHA256SUMS
+                  path: out/SHA256SUMS
+                  if-no-files-found: error
+
+    published:
+        needs: rebuild
+        runs-on: ubuntu-24.04
+        timeout-minutes: 360
+        env:
+            SUMS: ${{ needs.rebuild.outputs.sums }}
+        steps:
+            - name: Wait until the release is published
+              run: |
+                  echo "$SUMS" > sums
+                  deadline=$((SECONDS + 5 * 3600 + 1800)) # GitHub ends a job after six hours without a word
+                  until curl --fail --silent --proto '=https' "$SERVER/api/v1/repos/$REPOSITORY/releases/tags/$TAG" > release.json &&
+                    jq --exit-status --rawfile sums sums '(.draft | not) and (($sums | split("\n") - [""] | map(.[66:])) - [.assets[].name] == [])' release.json > /dev/null; do
+                    [ "$SECONDS" -lt "$deadline" ] || { echo "::error::$TAG isn't published yet; once it is, choose \"Re-run failed jobs\""; exit 1; }
+                    sleep 60
+                  done
+
+            - name: Check that the signed release notes list the same files
+              run: |
+                  fail() { echo "::error::$1" >&2; exit 1; }
+                  curl --fail --silent --show-error --proto '=https' "$SERVER/hloth.gpg" | gpg --batch --quiet --import
+                  jq --raw-output .body release.json | tr -d '\r' | sed -n '/^-----BEGIN PGP SIGNED MESSAGE-----$/,/^-----END PGP SIGNATURE-----$/p' > notes.asc
+                  signature=$(gpg --batch --status-fd 1 --output notes.txt --decrypt notes.asc 2> /dev/null) || true
+                  grep -q "^\[GNUPG:\] GOODSIG " <<< "$signature" && grep -q "^\[GNUPG:\] VALIDSIG $KEY " <<< "$signature" || fail "the release notes are not signed with $KEY"
+                  grep -q "^built $GITHUB_SHA " notes.txt || fail "the signed release notes name another commit than $TAG"
+                  while read -r line; do
+                    grep -qxF "$line" notes.txt || fail "the signed release notes don't list ${line:66} as it was built here"
+                  done < sums
+
+            - name: Check that the published files are the same
+              run: |
+                  mkdir published
+                  cd published
+                  while read -r _ file; do
+                    curl --fail --silent --show-error --location --proto '=https' --remote-name "$SERVER/$REPOSITORY/releases/download/$TAG/$file"
+                  done < ../sums
+                  sha256sum --check --strict ../sums
+
+    attest:
+        needs: [rebuild, published]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            id-token: write
+            attestations: write
+        steps:
+            - name: List the files
+              env:
+                  SUMS: ${{ needs.rebuild.outputs.sums }}
+              run: echo "$SUMS" > sums
+
+            - name: Attest them
+              uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+              with:
+                  subject-checksums: sums

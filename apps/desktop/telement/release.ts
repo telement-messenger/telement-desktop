@@ -15,12 +15,13 @@ Please see LICENSE files in the repository root for full details.
  * The directory holds the release's files under their release names (`telement-v<version>-macos-arm64.zip` and so
  * on). The version is the one in package.json, which the release was built with. Each file gets a `.minisig` made
  * with the key (by default `~/.minisign/telement.key`, asked for its password once), checked against
- * `release/minisign.pub`, which the app's updater installs nothing without. `--file-base` is for testing an update
+ * `release/minisign.pub`, which the app's updater installs nothing without. Nothing is signed before GitHub, whose checksums `gh` downloads, has
+ * built the same files from the release's tag. `--file-base` is for testing an update
  * before publishing it: the feeds then point at the files under that URL, and only at those that are there, and
  * nothing is signed.
  */
 
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -161,9 +162,57 @@ export function signFiles(dir: string, files: string[], secretKey: string, publi
     return files.map((file) => `${file}.minisig`);
 }
 
+/** What `reproducible/build.sh` writes next to the files it builds: their SHA-256, the same at every provider. */
+const CONTAINER_SUMS = "SHA256SUMS";
+
+/** The GitHub mirror, whose workflow builds every pushed release tag too and keeps its `SHA256SUMS`. */
+const MIRROR = "telement-messenger/telement-desktop";
+const MIRROR_WORKFLOW = "reproduce.yml";
+
+function sha256(file: string): string {
+    return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+}
+
 /**
- * Writes the feeds of the release in `dir` and signs its files, with the installer's blockmap if electron-builder made
- * one, and returns what to attach. Throws naming every missing file before it writes or signs anything.
+ * Throws unless the release's files for Linux, Windows and the web are the ones that its container built, so that no
+ * file of a local build with the same name is signed.
+ */
+export function checkContainerFiles(dir: string, files: string[]): void {
+    const lines = fs.readFileSync(path.join(dir, CONTAINER_SUMS), "utf8").trim().split("\n");
+    const sums = new Map(lines.map((line) => [line.slice(66), line.slice(0, 64)]));
+    const others = files.filter((file) => sums.get(file) !== sha256(path.join(dir, file)));
+    if (others.length > 0) throw new Error(`Not the files that ${CONTAINER_SUMS} lists: ${others.join(", ")}`);
+}
+
+/**
+ * Throws unless GitHub got the same files in `dir` from this commit, so that a wrong build is found before it is signed.
+ * The commit also fixes the workflow that ran, except in a run for a pull request, which can bring its own.
+ */
+export function checkGitHubBuild(dir: string, commit: string): void {
+    const gh = (...args: string[]): string => execFileSync("gh", args, { encoding: "utf8" });
+    const repo = ["--repo", MIRROR];
+    const filter = ["--workflow", MIRROR_WORKFLOW, "--commit", commit];
+    const runs: { databaseId: number; event: string }[] = JSON.parse(
+        gh("run", "list", ...repo, ...filter, "--json", "databaseId,event"),
+    );
+    const run = runs.find(({ event }) => event === "push" || event === "workflow_dispatch");
+    if (!run) throw new Error(`GitHub hasn't built ${commit}: is its tag in ${MIRROR}?`);
+
+    const download = fs.mkdtempSync(path.join(os.tmpdir(), "telement-github-"));
+    try {
+        gh("run", "download", String(run.databaseId), ...repo, "--name", CONTAINER_SUMS, "--dir", download);
+        const [here, there] = [dir, download].map((folder) =>
+            fs.readFileSync(path.join(folder, CONTAINER_SUMS), "utf8"),
+        );
+        if (here !== there) throw new Error(`GitHub built other files from ${commit}:\n${there}`);
+    } finally {
+        fs.rmSync(download, { recursive: true });
+    }
+}
+
+/**
+ * Writes the feeds of the release in `dir` and signs its files, and returns what to attach. Throws naming every file that
+ * is missing or that the release container didn't build before it writes or signs anything.
  */
 export function prepareRelease(
     dir: string,
@@ -173,19 +222,11 @@ export function prepareRelease(
 ): { assets: string[]; signatures: string[]; feeds: string[] } {
     const files = releaseFiles(details.version);
     const blockmap = `${files.windowsSetup}.blockmap`;
-    const assets = [
-        files.macDmg,
-        files.macZip.arm64,
-        files.macZip.x86_64,
-        files.windowsSetup,
-        ...(fs.existsSync(path.join(dir, blockmap)) ? [blockmap] : []),
-        files.windowsZip,
-        files.deb,
-        files.tarGz,
-        files.web,
-    ];
-    const missing = assets.filter((file) => !fs.existsSync(path.join(dir, file)));
+    const containerFiles = [files.windowsSetup, blockmap, files.windowsZip, files.deb, files.tarGz, files.web];
+    const assets = [files.macDmg, files.macZip.arm64, files.macZip.x86_64, ...containerFiles];
+    const missing = [...assets, CONTAINER_SUMS].filter((file) => !fs.existsSync(path.join(dir, file)));
     if (missing.length > 0) throw new Error(`Missing from ${dir}: ${missing.join(", ")}`);
+    checkContainerFiles(dir, containerFiles);
 
     const feeds = writeFeeds(dir, details);
     const signatures = signFiles(dir, assets, secretKey, publicKeyFile);
@@ -230,10 +271,16 @@ function main(): void {
     }
 
     const secretKey = values["minisign-key"] ?? path.join(os.homedir(), ".minisign", "telement.key");
+    const tag = `telement-v${version}`;
+    const commit = execFileSync("git", ["rev-parse", "--verify", `refs/tags/${tag}^{commit}`], {
+        cwd: desktopDir,
+        encoding: "utf8",
+    });
+    checkGitHubBuild(dir, commit.trim());
     const { assets, signatures, feeds } = prepareRelease(dir, details, secretKey, MINISIGN_PUBLIC_KEY_FILE);
 
     console.log(`Signed ${assets.length} files and wrote the feeds of ${version}: ${feeds.join(", ")}`);
-    console.log(`\nAttach to the release telement-v${version}, the feeds last, so that no feed names a missing file:`);
+    console.log(`\nAttach to the release ${tag}, the feeds last, so that no feed names a missing file:`);
     for (const file of [...assets, ...signatures, ...feeds]) console.log(`  ${file}`);
     console.log("\nOnce the release is published, .forgejo/workflows/apt.yml puts the deb in apt; by hand it is:");
     console.log(`  ${aptUploadCommand(path.join(dir, releaseFiles(version).deb))}`);

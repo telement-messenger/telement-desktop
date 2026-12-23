@@ -405,7 +405,7 @@ String `telement|credits|diff_dom`. Output `apps/desktop/telement/release/THIRD-
 
 - Each CI job costs money, so lint and tests run locally before pushing.
 - Forgejo Actions uses the first of `.forgejo/workflows/`, `.gitea/workflows/` and `.github/workflows/` that exists, even an empty one. `.forgejo/workflows/.gitkeep` keeps that folder present; every port's repository needs the same.
-- Desktop's only workflow is `apt.yml`, which puts each published release's deb in the apt repository after checking its signed checksum (TL-NTF-004).
+- Desktop's workflows are `release.yml`, which builds a release's tag at two providers, `apt.yml`, which puts each published release's deb in the apt repository after checking its signed checksum (TL-NTF-004), and on the GitHub mirror `reproduce.yml`, which builds each release's tag too and attests the published files (TL-NTF-007).
 - Telement's update signing key is never in CI. The app stores' signing keys are kept offline like it ([open question 7](porting-guide.md#open-questions)).
 
 **Settings:** None.
