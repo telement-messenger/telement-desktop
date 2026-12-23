@@ -452,7 +452,8 @@ Element's name, logo and device are registered trademarks of Element Creations L
 ## CI
 
 - CI runs on Forgejo Actions, on single-use cloud machines that the [Forgejo Actions orchestrator](https://git.hloth.dev/hloth/forgejo-actions-orchestrator) rents per job. Its config must list the repository and each machine its workflows ask for. Every run costs money, so run lint and tests locally before pushing.
-- Forgejo Actions runs the first of `.forgejo/workflows/`, `.gitea/workflows/` and `.github/workflows/` that exists, even an empty one. `.forgejo/workflows/.gitkeep` keeps that directory present, so upstream's ~45 GitHub workflows never run. Add Telement workflows (`*.yml`) next to it.
+- Forgejo Actions runs the first of `.forgejo/workflows/`, `.gitea/workflows/` and `.github/workflows/` that exists, even an empty one. `.forgejo/workflows/.gitkeep` keeps that directory present. Add Telement workflows (`*.yml`) next to it.
+- Element's `.github` (its workflows, reviewers, labels and dependency bot) is deleted, as the GitHub mirror would run it. When a merge brings a change to one of its files, keep it deleted.
 - Telement's workflows: `apt.yml` puts each published release's deb in apt (see [Updates](#updates)).
 
 ## Matrogram review
