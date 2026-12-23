@@ -104,6 +104,8 @@ interface StoreData {
     openAtLoginMinimised: boolean;
     /** the user's saved camera/microphone answers for widgets, by origin, see media-permissions.ts */
     widgetMediaPermissions?: Record<string, WidgetMediaDecisions>;
+    /** Telement: whether the user doesn't want to be asked to move the app to the Applications folder */
+    skipMoveToApplications?: boolean;
 }
 
 /**

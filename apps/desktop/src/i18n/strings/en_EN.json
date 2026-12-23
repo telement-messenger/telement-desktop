@@ -95,6 +95,16 @@
         "menu": {
             "search_all_chats": "Search All Chats"
         },
+        "move_to_applications": {
+            "detail": "%(brand)s can't update itself from where it is now.",
+            "detail_replace": "The copy that is already there goes to the Trash.",
+            "dont_ask": "Don't ask again",
+            "failed": "%(brand)s couldn't be moved",
+            "failed_detail": "Quit %(brand)s and drag it to the Applications folder in Finder.",
+            "message": "Move %(brand)s to the Applications folder?",
+            "move": "Move to Applications",
+            "not_now": "Not now"
+        },
         "store": {
             "keychain_unreadable": "%(brand)s can't read its encryption key from your keychain.",
             "keychain_unreadable_detail": "Access to the “%(brand)s Safe Storage” keychain item was denied, or another copy of %(brand)s created it. To keep your data, quit, open %(brand)s again and allow access when asked. Or start over: %(brand)s deletes the keychain item and its data, and makes a new key. You will have to sign in again, and to read past encrypted messages you need your recovery key or another signed-in device.",

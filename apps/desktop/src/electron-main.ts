@@ -51,6 +51,7 @@ import { getArgs } from "./args.js";
 import { configureSpellChecker } from "./spellcheck.js";
 import { type ConfigOptions, loadConfig } from "./config.js";
 import { getStartupMessage, mainProcessLog } from "./main-process-log.js";
+import { offerMoveToApplications } from "./telement/moveToApplications.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -248,6 +249,9 @@ app.on("ready", async () => {
         components: [(): void => tray.initApplicationMenu(), (): void => Menu.setApplicationMenu(buildMenuTemplate())],
         store,
     });
+
+    // Telement: before anything is stored or asks for the keychain, as the app starts again if it is moved
+    if (!args.hidden && (await offerMoveToApplications(store, config.brand))) return;
 
     // Load the previous window state with fallback to defaults
     const mainWindowState = windowStateKeeper({
