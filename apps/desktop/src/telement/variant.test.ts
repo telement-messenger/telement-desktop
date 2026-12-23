@@ -40,6 +40,7 @@ interface PackagingConfig {
     extraMetadata: { name: string; productName: string; description: string; desktopName: string };
     extraResources: { from?: string; to?: string; filter?: string[] }[];
     protocols: { name: string; schemes: string[] };
+    electronDownload: { checksums: Record<string, string> };
     mac: { extendInfo: Record<string, unknown> };
     dmg: { format: string };
     toolsets: { nsis: string };
@@ -117,7 +118,7 @@ function makeNativeBinDir(): string {
 async function runAfterPack<T>(
     platform: NodeJS.Platform,
     arch: Arch,
-    inspect: (appOutDir: string) => T,
+    inspect: (appOutDir: string, config: ReturnType<typeof minimalPackagingConfig>) => T | Promise<T>,
     prepare?: (appOutDir: string) => void,
 ): Promise<T> {
     const appOutDir = fs.mkdtempSync(path.join(os.tmpdir(), "packed-"));
@@ -128,7 +129,7 @@ async function runAfterPack<T>(
         const afterPack = config.afterPack as (context: AfterPackContext) => Promise<void>;
         const packager = { platform: {}, packagerOptions: {}, getResourcesDir: (dir: string) => dir };
         await afterPack({ electronPlatformName: platform, arch, appOutDir, packager } as unknown as AfterPackContext);
-        return inspect(appOutDir);
+        return await inspect(appOutDir, config);
     } finally {
         fs.rmSync(appOutDir, { recursive: true });
     }
@@ -488,6 +489,15 @@ describe("Telement desktop variant", () => {
             expect(packaging.toolsets.nsis).toBe("1.2.1");
         });
 
+        // Otherwise it checks the download only against a list from the same server
+        it("checks Electron against the checksums of the electron package, which the lock file pins", () => {
+            const { checksums } = packaging.electronDownload;
+            const { version } = JSON.parse(readText("node_modules/electron/package.json")) as { version: string };
+            for (const platform of ["linux-x64", "win32-x64", "darwin-x64", "darwin-arm64"]) {
+                expect(checksums[`electron-v${version}-${platform}.zip`]).toMatch(/^[0-9a-f]{64}$/);
+            }
+        });
+
         // Telement's updater reads Forgejo's API, so the Windows app needs no app-update.yml
         it("writes no electron-updater configuration into the Windows app", () => {
             expect(packaging.win?.publish).toBeUndefined();
@@ -513,6 +523,57 @@ describe("Telement desktop variant", () => {
                 ["seshat-linux-x64"],
                 ["seshat-win32-arm64"],
             ]);
+        });
+
+        // electron-builder ignores SOURCE_DATE_EPOCH, and still changes the app's program after afterPack
+        describe("times of the packed files", () => {
+            const epoch = 1_800_000_000;
+            let binDir: string;
+
+            beforeEach(() => {
+                binDir = makeNativeBinDir();
+                vi.stubEnv(NATIVE_BIN_DIR_VARIABLE, binDir);
+            });
+
+            afterEach(() => {
+                vi.unstubAllEnvs();
+                fs.rmSync(binDir, { recursive: true });
+            });
+
+            /** Packs an app, builds an artifact of it if the configuration has a hook for that, and returns its files' times. */
+            function timesInArtifact(): Promise<Set<number>> {
+                return runAfterPack(
+                    "linux",
+                    Arch.x64,
+                    async (appOutDir, config) => {
+                        const names = [".", ...fs.readdirSync(appOutDir, { recursive: true, encoding: "utf8" })];
+                        const build = config.artifactBuildStarted as (() => Promise<void>) | undefined;
+                        fs.writeFileSync(path.join(appOutDir, "changed-after-afterPack"), "");
+                        await build?.();
+                        return new Set(names.map((name) => fs.lstatSync(path.join(appOutDir, name)).mtimeMs / 1000));
+                    },
+                    (appOutDir) => {
+                        fs.mkdirSync(path.join(appOutDir, "app.asar.unpacked", "node_modules"), { recursive: true });
+                        fs.symlinkSync("missing", path.join(appOutDir, "link"));
+                    },
+                );
+            }
+
+            it("are all SOURCE_DATE_EPOCH when an artifact is built, those of folders and links too", async () => {
+                vi.stubEnv("SOURCE_DATE_EPOCH", String(epoch));
+                expect([...(await timesInArtifact())]).toEqual([epoch]);
+            });
+
+            it("come with a copyright of the same year, not of the year of the build", async () => {
+                vi.stubEnv("SOURCE_DATE_EPOCH", String(epoch));
+                const copyright = await runAfterPack("linux", Arch.x64, (_appOutDir, config) => config.copyright);
+                expect(copyright).toBe("Copyright © 2027 Viktor Shchelochkov");
+            });
+
+            it("stay as they are without SOURCE_DATE_EPOCH", async () => {
+                vi.stubEnv("SOURCE_DATE_EPOCH", "");
+                expect(await timesInArtifact()).not.toContain(epoch);
+            });
         });
 
         // pkcs11js loads a binary that is compiled on install for the system that installs it. The app runs without it.

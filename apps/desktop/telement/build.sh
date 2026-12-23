@@ -18,7 +18,7 @@ node "$desktop_dir/telement/webapp.ts" copy "$web_dir" "$desktop_dir/webapp"
 cp "$desktop_dir/telement/release/config.json" "$desktop_dir/webapp/config.json"
 
 cd "$desktop_dir"
-# The native media helper for every target that Telement releases, which packaging puts in the app
+# The native media helper for every target that this system can build, which packaging puts in the app
 node telement/native.ts
 # Microsoft's C runtime, which the search module needs on Windows
 case " $* " in

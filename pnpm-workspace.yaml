@@ -128,6 +128,8 @@ patchedDependencies:
     "@storybook/react@10.6.9": patches/@storybook__react@10.6.9.patch
     # Use the built-ins for isArray & isDate rather than needing a polyfill for node's `util` in browser builds
     counterpart@0: patches/counterpart@0.18.6.patch
+    # Telement: makes the Windows installer on Linux without Wine, as on a Mac, and leaves the build's time out of tar.gz files
+    app-builder-lib@26.18.0: patches/app-builder-lib@26.18.0.patch
 
 peerDependencyRules:
     allowedVersions:

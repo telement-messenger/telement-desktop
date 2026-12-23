@@ -287,6 +287,7 @@ patchedDependencies:
   '@tanstack/virtual-core@3': 764c42cedcc501c8f5ee54723bbc3ca26a8a59d35f5b35a9ec6afdc3436149e7
   '@types/auto-launch': b60dc9846a11a1684ce52c55493f29ea398d3dc44b88f66ab44e9843d6c01538
   '@vector-im/matrix-wysiwyg': 7bdf6150f2905bc2f055a6bcaa7b9d78fa7ffde82e800bcc454ac7b0096bd65e
+  app-builder-lib@26.18.0: a047f927e07994814257a512230a00837315a343e62c50fe47439d64d536a2c4
   counterpart@0: 77910c2cd261da602c5535e57d3fc08fb57a632dd192cf5cf1c533d3c5db07ec
   knip: b6261929beedee701787dd4061927d6a96fd102b4e2042f45a462413bf241515
   linkify-html: 1761c1eabe25d9fae83f74f27a20b3d24515840a4a8747bb04828df46bcfdea2
@@ -447,7 +448,7 @@ importers:
         version: typescript@7.0.2
       app-builder-lib:
         specifier: 26.18.0
-        version: 26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
+        version: 26.18.0(patch_hash=a047f927e07994814257a512230a00837315a343e62c50fe47439d64d536a2c4)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
       chokidar:
         specifier: ^6.0.0
         version: 6.0.0
@@ -18259,7 +18260,7 @@ snapshots:
 
   ansi-styles@6.2.3: {}
 
-  app-builder-lib@26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1):
+  app-builder-lib@26.18.0(patch_hash=a047f927e07994814257a512230a00837315a343e62c50fe47439d64d536a2c4)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1):
     dependencies:
       '@electron/asar': 3.4.1
       '@electron/fuses': 1.8.0
@@ -19671,7 +19672,7 @@ snapshots:
 
   dmg-builder@26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1):
     dependencies:
-      app-builder-lib: 26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
+      app-builder-lib: 26.18.0(patch_hash=a047f927e07994814257a512230a00837315a343e62c50fe47439d64d536a2c4)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
       builder-util: 26.16.0(supports-color@8.1.1)
       fs-extra: 10.1.0
       js-yaml: 4.3.2
@@ -19829,7 +19830,7 @@ snapshots:
 
   electron-builder-squirrel-windows@26.18.0(dmg-builder@26.18.0)(supports-color@8.1.1):
     dependencies:
-      app-builder-lib: 26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
+      app-builder-lib: 26.18.0(patch_hash=a047f927e07994814257a512230a00837315a343e62c50fe47439d64d536a2c4)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
       builder-util: 26.16.0(supports-color@8.1.1)
       electron-winstaller: 5.4.0(supports-color@8.1.1)
     transitivePeerDependencies:
@@ -19838,7 +19839,7 @@ snapshots:
 
   electron-builder@26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1):
     dependencies:
-      app-builder-lib: 26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
+      app-builder-lib: 26.18.0(patch_hash=a047f927e07994814257a512230a00837315a343e62c50fe47439d64d536a2c4)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
       builder-util: 26.16.0(supports-color@8.1.1)
       builder-util-runtime: 9.7.0(supports-color@8.1.1)
       chalk: 4.1.2

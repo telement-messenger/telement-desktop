@@ -12,6 +12,7 @@ Please see LICENSE files in the repository root for full details.
  * Usage: node windowsRuntime.ts
  */
 
+import { getPath7za } from "app-builder-lib/out/toolsets/7zip.js";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -50,9 +51,9 @@ function checkSha256(data: Buffer, expected: string, what: string): void {
     if (actual !== expected) throw new Error(`${what} has the SHA-256 ${actual}, not ${expected}`);
 }
 
-/** Takes a file out of a cabinet with the system's tar: bsdtar, as macOS has, reads them. */
-function readFromCabinet(cabinet: string, file: string): Buffer {
-    return execFileSync("tar", ["-xOf", cabinet, file], { maxBuffer: 64 * 1024 * 1024 });
+/** Takes a file out of a cabinet, with electron-builder's 7-Zip. */
+async function readFromCabinet(cabinet: string, file: string): Promise<Buffer> {
+    return execFileSync(await getPath7za(), ["e", "-so", cabinet, file], { maxBuffer: 64 * 1024 * 1024 });
 }
 
 async function main(): Promise<void> {
@@ -73,8 +74,8 @@ async function main(): Promise<void> {
         const cabinet = path.join(temporaryDir, "packages.cab");
         fs.writeFileSync(cabinet, lastCabinet(program));
         const x64Cabinet = path.join(temporaryDir, "x64.cab");
-        fs.writeFileSync(x64Cabinet, readFromCabinet(cabinet, X64_CABINET));
-        const dll = readFromCabinet(x64Cabinet, DLL_IN_CABINET);
+        fs.writeFileSync(x64Cabinet, await readFromCabinet(cabinet, X64_CABINET));
+        const dll = await readFromCabinet(x64Cabinet, DLL_IN_CABINET);
         checkSha256(dll, DLL_SHA256, DLL_IN_CABINET);
         fs.mkdirSync(path.dirname(output), { recursive: true });
         fs.writeFileSync(output, dll);

@@ -47,3 +47,7 @@ storybook-static
 # vitepress
 /docs/.vitepress/dist
 /docs/.vitepress/cache
+
+# Telement: releases built by reproducible/build.sh
+/releases
+/rebuilt
