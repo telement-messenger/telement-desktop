@@ -18,6 +18,7 @@ import {
     aptUploadCommand,
     checkContainerFiles,
     checkGitHubBuild,
+    checkReleaseFiles,
     checkReleaseVersion,
     prepareRelease,
     releaseFiles,
@@ -157,12 +158,14 @@ describe("release", () => {
             fs.rmSync(dir, { recursive: true });
         });
 
-        /** Puts a gh on the path that knows these runs of the commit and has these checksums for run 42. */
+        /** Puts a gh on the path that knows these runs of the commit and has these checksums and Mac apps for run 42. */
         function stubGh(runs: string, sums: string): void {
+            const download = "run download 42 --repo telement-messenger/telement-desktop --name";
             const script = `#!/bin/sh
 case "$*" in
 "run list --repo telement-messenger/telement-desktop --workflow reproduce.yml --commit ${COMMIT} "*) echo '${runs}' ;;
-"run download 42 --repo telement-messenger/telement-desktop --name SHA256SUMS --dir "*) echo '${sums}' > "$9/SHA256SUMS" ;;
+"${download} SHA256SUMS --dir "*) echo '${sums}' > "$9/SHA256SUMS" ;;
+"${download} macos-unsigned --dir "*) echo apps > "$9/macos-unsigned.tar.gz" ;;
 *) exit 1 ;;
 esac
 `;
@@ -171,14 +174,29 @@ esac
             vi.stubEnv("PATH", `${path.join(dir, "bin")}:${process.env.PATH}`);
         }
 
+        /** Stands in for macos-verify.sh, which needs a Mac and a signed release. */
+        function stubVerify(exitCode: number): string {
+            const script = path.join(dir, "verify");
+            const content = `#!/bin/sh\n[ "$(cat "$1")" = apps ] && [ "$2" = "${dir}" ] && exit ${exitCode}\nexit 99\n`;
+            fs.writeFileSync(script, content, { mode: 0o755 });
+            return script;
+        }
+
         it("accepts files that GitHub built the same from the release's commit", () => {
             stubGh('[{"databaseId":42,"event":"push"}]', "the checksums");
-            expect(() => checkGitHubBuild(dir, COMMIT)).not.toThrow();
+            expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(0))).not.toThrow();
         });
 
         it("refuses files that GitHub built differently", () => {
             stubGh('[{"databaseId":42,"event":"push"}]', "other checksums");
-            expect(() => checkGitHubBuild(dir, COMMIT)).toThrow(`GitHub built other files from ${COMMIT}`);
+            expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(0))).toThrow(
+                `GitHub built other files from ${COMMIT}`,
+            );
+        });
+
+        it("refuses Mac files that aren't GitHub's apps with a signature", () => {
+            stubGh('[{"databaseId":42,"event":"push"}]', "the checksums");
+            expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(1))).toThrow("Command failed");
         });
 
         it("passes over a pull request's run, which can bring its own workflow", () => {
@@ -224,20 +242,17 @@ esac
             );
         });
 
-        it("names every file the release lacks before it writes a feed or signs anything", () => {
-            expect(() =>
-                prepareRelease(dir, { version: "1.12.37-1", date: DATE }, path.join(dir, "absent.key"), "absent.pub"),
-            ).toThrow(
-                `Missing from ${dir}: ${files.macDmg}, ${files.windowsSetup}.blockmap, ${files.windowsZip}, ` +
+        it("names every file the release lacks", () => {
+            expect(() => checkReleaseFiles(dir, "1.12.37-1")).toThrow(
+                `Missing from ${dir}: ${files.windowsSetup}.blockmap, ${files.windowsZip}, ` +
                     `${files.deb}, ${files.tarGz}, ${files.web}, SHA256SUMS`,
             );
-            expect(fs.readdirSync(dir).sort()).toEqual([...updateFiles].sort());
         });
 
         it.skipIf(!hasMinisign)("signs every file, the blockmap too, and writes the feeds", () => {
             spawnSync("minisign", ["-G", "-W", "-f", "-p", "test.pub", "-s", "test.key"], { cwd: dir });
             const blockmap = `${files.windowsSetup}.blockmap`;
-            for (const file of [files.macDmg, blockmap, files.windowsZip, files.deb, files.tarGz, files.web]) {
+            for (const file of [blockmap, files.windowsZip, files.deb, files.tarGz, files.web]) {
                 fs.writeFileSync(path.join(dir, file), file);
             }
             writeSums([files.windowsSetup, blockmap, files.windowsZip, files.deb, files.tarGz, files.web]);
@@ -250,7 +265,6 @@ esac
             );
 
             expect(assets).toEqual([
-                files.macDmg,
                 files.macZip.arm64,
                 files.macZip.x86_64,
                 files.windowsSetup,

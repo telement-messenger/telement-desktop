@@ -18,7 +18,7 @@ Then:
 ```sh
 pnpm install
 apps/desktop/telement/build.sh --dir   # an unpacked app in apps/desktop/dist
-apps/desktop/telement/build.sh         # installers
+apps/desktop/telement/build.sh         # packages to install (a zip on macOS)
 DIST_VERSION=1.12.38-1 pnpm --filter element-web dist   # the web app to host, in apps/web/dist
 ```
 
@@ -26,9 +26,11 @@ Signing, notarization and the API keys are in [TELEMENT.md](./TELEMENT.md#buildi
 
 ## Reproducible releases
 
-From the release after 1.12.38-2, the files for Linux, Windows and the web can be rebuilt from the release's tag, the same byte for byte. Two cloud providers and GitHub Actions build each tag, and must all get the same files before they are signed. GitHub attests the files once they are published, only if they are the ones it built. Each release's notes link to these runs and to the attestation. The macOS app isn't covered yet.
+From the release after 1.12.38-2, every release can be rebuilt from its tag. Two cloud providers build each tag's files for Linux, Windows and the web, and GitHub Actions builds these and the Mac apps. All builds must be the same byte for byte before the files are signed. GitHub attests the files once they are published, only if they are the ones it built. Each release's notes link to these runs and to the attestation.
 
-To rebuild a release yourself, you need git, jq, GnuPG and Docker or Podman, 8 GB of memory and an x86-64 computer; an ARM one emulates it and takes much longer. Tags and release notes are signed with the key `036F7D224297D873A4FCE9DA299E9A450132A28C`, which `git verify-tag` and `gpg --verify` must name.
+The published Mac apps are GitHub's build plus the maintainer's signature and Apple's notarization, which only the maintainer can make. With these put on GitHub's build, the zips are the same byte for byte. Only the icon catalog, `Assets.car`, differs in every build, as Apple's tool writes random names and a time into it: it is compared by the icons it shows.
+
+To rebuild the files for Linux, Windows and the web, you need git, jq, GnuPG and Docker or Podman, 8 GB of memory and an x86-64 computer; an ARM one emulates it and takes much longer. Tags and release notes are signed with the key `036F7D224297D873A4FCE9DA299E9A450132A28C`, which `git verify-tag` and `gpg --verify` must name.
 
 ```sh
 tag=telement-v<version>
@@ -47,21 +49,32 @@ gpg --decrypt notes.asc 2> /dev/null | grep -E '^[0-9a-f]{64}  ' > notes.sums
 
 The last command must say `OK` for all six files.
 
-To check GitHub's attestation of a file for Linux, Windows or the web instead, with GitHub's `gh` signed in:
+To rebuild the Mac apps, you need an Apple silicon Mac with 10 GB of free disk space and Xcode 27.0 (27A266a), which Apple's developer site offers to any Apple Account. If it isn't `/Applications/Xcode.app`, set `DEVELOPER_DIR=/Applications/<name>.app/Contents/Developer`. Run the commands above without `build.sh` and the last one, download the release's two Mac zips and its Linux tar.gz into a new folder `release` there, then:
+
+```sh
+(cd release && shasum -a 256 --check --ignore-missing ../notes.sums)
+apps/desktop/telement/reproducible/macos-build.sh $tag release
+apps/desktop/telement/reproducible/macos-verify.sh release/macos-unsigned.tar.gz release
+```
+
+The first command must say `OK` for all three files, and the last must show a ✓ for both zips. The web app in the Mac apps comes from the Linux tar.gz, which the container rebuilds.
+
+To check GitHub's attestation of a file instead, with GitHub's `gh` signed in:
 
 ```sh
 gh attestation verify <file> --repo telement-messenger/telement-desktop --source-digest "$(git rev-parse "$tag^{commit}")" --deny-self-hosted-runners
 ```
 
-| What                                                   | Pinned by                                                                                    |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Base system, C compiler and Rust                       | the digest of the image in the [Dockerfile](./apps/desktop/telement/reproducible/Dockerfile) |
-| Node, zig and cargo-zigbuild                           | [tools.sha256](./apps/desktop/telement/reproducible/tools.sha256)                            |
-| pnpm and the JavaScript packages                       | `package.json` and `pnpm-lock.yaml`                                                          |
-| Electron                                               | the SHA-256 in its npm package                                                               |
-| electron-builder's tools: fpm, NSIS and 7-Zip          | their SHA-256 in `app-builder-lib`                                                           |
-| Electron's headers, for the smart card module on Linux | Electron's version                                                                           |
-| Rust crates                                            | `apps/desktop/native/telement-media/Cargo.lock`                                              |
-| Microsoft's C runtime for Windows                      | its SHA-256 in `windowsRuntime.ts`                                                           |
-| Times and the copyright year in the packages           | the commit's time                                                                            |
-| Paths in the files                                     | the source is always built in `/telement`                                                    |
+| What                                                            | Pinned by                                                                                    |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Base system, C compiler and Rust                                | the digest of the image in the [Dockerfile](./apps/desktop/telement/reproducible/Dockerfile) |
+| Node, zig and cargo-zigbuild                                    | [tools.sha256](./apps/desktop/telement/reproducible/tools.sha256)                            |
+| pnpm and the JavaScript packages                                | `package.json` and `pnpm-lock.yaml`                                                          |
+| Electron                                                        | the SHA-256 in its npm package                                                               |
+| electron-builder's tools: fpm, NSIS and 7-Zip                   | their SHA-256 in `app-builder-lib`                                                           |
+| Electron's headers, for the smart card module on Linux and Macs | Electron's version                                                                           |
+| Xcode, Node, pnpm and Rust for the Mac apps                     | `macos-build.sh`                                                                             |
+| Rust crates                                                     | `apps/desktop/native/telement-media/Cargo.lock`                                              |
+| Microsoft's C runtime for Windows                               | its SHA-256 in `windowsRuntime.ts`                                                           |
+| Times and the copyright year in the packages                    | the commit's time                                                                            |
+| Paths in the files                                              | the source is always built in `/telement`, on a Mac in `/private/tmp/telement-release`       |

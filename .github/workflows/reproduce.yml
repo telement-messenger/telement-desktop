@@ -1,8 +1,9 @@
 name: Reproduce
 
-# Runs on the GitHub mirror for every release tag: checks its signature and builds the release's files for Linux, Windows
-# and the web from it, whose checksums release.ts compares before the maintainer signs the files. Then it waits until the
-# release is published on Forgejo and attests its files, only when they are the ones built here.
+# Runs on the GitHub mirror for every release tag: checks its signature and builds the release from it, which release.ts
+# compares with the maintainer's files before they are signed. Then it waits until the release is published on Forgejo and
+# attests its files, only when they are the ones built here. The Mac apps are built without a signature, and the published
+# signature is put on them for the comparison.
 on:
     push:
         tags: ["telement-v*"]
@@ -63,24 +64,68 @@ jobs:
                   path: out/SHA256SUMS
                   if-no-files-found: error
 
-    published:
+            - name: Hand the web app to the Mac build
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+              with:
+                  name: linux
+                  path: out/*-linux-x86_64.tar.gz
+                  if-no-files-found: error
+                  retention-days: 30
+
+    rebuild-macos:
         needs: rebuild
+        runs-on: xcode-27
+        timeout-minutes: 90
+        env:
+            DEVELOPER_DIR: /Applications/Xcode_27.app/Contents/Developer
+        steps:
+            - name: Fetch the source
+              run: |
+                  git init --quiet source
+                  git -C source fetch --quiet --depth 1 "$SERVER/$REPOSITORY.git" "$GITHUB_SHA"
+                  git -C source checkout --quiet "$GITHUB_SHA"
+
+            - name: Fetch the web app
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+              with:
+                  name: linux
+                  path: out
+
+            - name: Build the Mac apps without a signature
+              run: |
+                  sw_vers
+                  source/apps/desktop/telement/reproducible/macos-build.sh HEAD out
+
+            - name: Offer them for the signing
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+              with:
+                  name: macos-unsigned
+                  path: out/macos-unsigned.tar.gz
+                  if-no-files-found: error
+                  retention-days: 30
+
+    published:
+        needs: [rebuild, rebuild-macos]
         runs-on: ubuntu-24.04
         timeout-minutes: 360
+        outputs:
+            macos: ${{ steps.notes.outputs.macos }}
         env:
             SUMS: ${{ needs.rebuild.outputs.sums }}
         steps:
             - name: Wait until the release is published
               run: |
                   echo "$SUMS" > sums
+                  printf '%s\n' "$TAG-macos-"{arm64,x86_64}.zip > macos
                   deadline=$((SECONDS + 5 * 3600 + 1800)) # GitHub ends a job after six hours without a word
                   until curl --fail --silent --proto '=https' "$SERVER/api/v1/repos/$REPOSITORY/releases/tags/$TAG" > release.json &&
-                    jq --exit-status --rawfile sums sums '(.draft | not) and (($sums | split("\n") - [""] | map(.[66:])) - [.assets[].name] == [])' release.json > /dev/null; do
+                    jq --exit-status --rawfile sums sums --rawfile macos macos '(.draft | not) and (($sums | split("\n") - [""] | map(.[66:])) + ($macos | split("\n") - [""]) - [.assets[].name] == [])' release.json > /dev/null; do
                     [ "$SECONDS" -lt "$deadline" ] || { echo "::error::$TAG isn't published yet; once it is, choose \"Re-run failed jobs\""; exit 1; }
                     sleep 60
                   done
 
             - name: Check that the signed release notes list the same files
+              id: notes
               run: |
                   fail() { echo "::error::$1" >&2; exit 1; }
                   curl --fail --silent --show-error --proto '=https' "$SERVER/hloth.gpg" | gpg --batch --quiet --import
@@ -91,6 +136,10 @@ jobs:
                   while read -r line; do
                     grep -qxF "$line" notes.txt || fail "the signed release notes don't list ${line:66} as it was built here"
                   done < sums
+                  while read -r file; do
+                    grep -E "^[0-9a-f]{64}  ${file//./\\.}$" notes.txt || fail "the signed release notes don't list $file"
+                  done < macos > macos.sums
+                  { echo "macos<<END"; cat macos.sums; echo END; } >> "$GITHUB_OUTPUT"
 
             - name: Check that the published files are the same
               run: |
@@ -101,8 +150,39 @@ jobs:
                   done < ../sums
                   sha256sum --check --strict ../sums
 
+    compare-macos:
+        needs: [rebuild-macos, published]
+        runs-on: xcode-27
+        timeout-minutes: 30
+        env:
+            DEVELOPER_DIR: /Applications/Xcode_27.app/Contents/Developer
+            SUMS: ${{ needs.published.outputs.macos }}
+        steps:
+            - name: Fetch the source
+              run: |
+                  git init --quiet source
+                  git -C source fetch --quiet --depth 1 "$SERVER/$REPOSITORY.git" "$GITHUB_SHA"
+                  git -C source checkout --quiet "$GITHUB_SHA"
+
+            - name: Fetch the Mac apps built here
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+              with:
+                  name: macos-unsigned
+
+            - name: Check that the published files are these with a signature
+              run: |
+                  echo "$SUMS" > sums
+                  mkdir published
+                  cd published
+                  while read -r _ file; do
+                    curl --fail --silent --show-error --location --proto '=https' --remote-name "$SERVER/$REPOSITORY/releases/download/$TAG/$file"
+                  done < ../sums
+                  shasum -a 256 --check ../sums
+                  sw_vers
+                  ../source/apps/desktop/telement/reproducible/macos-verify.sh ../macos-unsigned.tar.gz .
+
     attest:
-        needs: [rebuild, published]
+        needs: [rebuild, published, compare-macos]
         runs-on: ubuntu-24.04
         timeout-minutes: 10
         permissions:
@@ -112,7 +192,8 @@ jobs:
             - name: List the files
               env:
                   SUMS: ${{ needs.rebuild.outputs.sums }}
-              run: echo "$SUMS" > sums
+                  MACOS: ${{ needs.published.outputs.macos }}
+              run: printf '%s\n' "$SUMS" "$MACOS" > sums
 
             - name: Attest them
               uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

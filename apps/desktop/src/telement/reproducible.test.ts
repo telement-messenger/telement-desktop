@@ -32,6 +32,18 @@ describe("reproducible releases", () => {
         }
     });
 
+    it("build the Mac apps with the versions of the container and of package.json", () => {
+        const script = read("apps/desktop/telement/reproducible/macos-build.sh");
+        const pinned = (tool: string): string | undefined =>
+            new RegExp(`^readonly ${tool}=(.+)$`, "m").exec(script)?.[1];
+        expect(pinned("node")).toBe(read("apps/desktop/.node-version").trim().replace(/^v/, ""));
+        expect(pinned("pnpm")).toBe(JSON.parse(read("package.json")).devEngines.packageManager.version);
+        expect(read("apps/desktop/telement/reproducible/Dockerfile")).toContain(
+            `RUN test "$RUST_VERSION" = ${pinned("rust")}\n`,
+        );
+        expect(read("BUILDING.md")).toContain(`(${pinned("xcode_build")})`);
+    });
+
     // The mirror would run any workflow that an upstream merge adds, some with rights to write
     it("are the only thing that GitHub runs on the mirror", () => {
         const files = execFileSync("git", ["ls-files", ".github"], { cwd: repository, encoding: "utf8" });
@@ -50,6 +62,7 @@ describe("reproducible releases", () => {
     });
 
     describe("release-notes.sh", () => {
+        const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repository, encoding: "utf8" }).trim();
         let dir: string;
 
         beforeEach(() => {
@@ -57,10 +70,33 @@ describe("reproducible releases", () => {
             const files = { "notes.txt": "- Added a thing\n", "telement-v1-web.tar.gz": "web", "telement.yml": "" };
             for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content);
             fs.writeFileSync(path.join(dir, "telement-v1-web.tar.gz.minisig"), "signature");
-            // Stands in for gpg, which needs the maintainer's key: --output is followed by the result, then the input
-            const gpg = `#!/bin/sh\nwhile [ $# -gt 2 ]; do shift; done\n{ echo '-----BEGIN PGP SIGNED MESSAGE-----'; cat "$2"; } > "$1"\n`;
+            const stub = (name: string, script: string): void => {
+                fs.writeFileSync(path.join(dir, "bin", name), `#!/bin/sh\n${script}`, { mode: 0o755 });
+            };
             fs.mkdirSync(path.join(dir, "bin"));
-            fs.writeFileSync(path.join(dir, "bin", "gpg"), gpg, { mode: 0o755 });
+            // Stands in for gpg, which needs the maintainer's key: --output is followed by the result, then the input
+            stub(
+                "gpg",
+                `while [ $# -gt 2 ]; do shift; done\n{ echo '-----BEGIN PGP SIGNED MESSAGE-----'; cat "$2"; } > "$1"\n`,
+            );
+            const task = { workflow_id: "release.yml", name: "compare", status: "success", head_sha: commit };
+            const tasks = [
+                { ...task, status: "failure", url: "https://forgejo/runs/9" },
+                { ...task, name: "build (hetzner)", url: "https://forgejo/runs/8" },
+                { ...task, head_sha: "another", url: "https://forgejo/runs/7" },
+                { ...task, url: "https://forgejo/runs/6" },
+            ];
+            const api = "https://git.hloth.dev/api/v1/repos/telement/telement-desktop/actions/tasks";
+            stub(
+                "curl",
+                `case "$*" in *" ${api}?"*) echo '${JSON.stringify({ workflow_runs: tasks })}' ;; *) exit 1 ;; esac\n`,
+            );
+            const lookup = `run list --repo telement-messenger/telement-desktop --workflow reproduce.yml --commit ${commit} --json event,url --jq `;
+            const runs = ["pull_request", "push"].map((event) => ({ event, url: `https://github/runs/${event}` }));
+            stub(
+                "gh",
+                `case "$*" in "${lookup}"*) echo '${JSON.stringify(runs)}' | jq -r "\${12}" ;; *) exit 1 ;; esac\n`,
+            );
         });
 
         afterEach(() => {
@@ -69,7 +105,6 @@ describe("reproducible releases", () => {
 
         // reproduce.yml and apt.yml look for these lines, and the updater shows what is above the first ---
         it("writes the changes, then the checksums and the commit that the workflows look for", () => {
-            const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repository, encoding: "utf8" }).trim();
             const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}` };
             execFileSync(path.join(desktopDir, "telement", "release-notes.sh"), [dir, "HEAD"], { env });
 
@@ -79,6 +114,11 @@ describe("reproducible releases", () => {
             expect(notes).toMatch(/^[0-9a-f]{64} {2}telement-v1-web\.tar\.gz$/m);
             expect(notes).not.toContain("minisig");
             expect(notes).toMatch(new RegExp(`^built ${commit} with Electron \\d+\\.\\d+\\.\\d+$`, "m"));
+            expect(notes.trim().split("\n").at(-1)).toBe(
+                "> Builds were independently [reproduced](https://git.hloth.dev/telement/telement-desktop/src/tag/HEAD/BUILDING.md#reproducible-releases)" +
+                    " by: [Hetzner](https://forgejo/runs/6/jobs/1), [DigitalOcean](https://forgejo/runs/6/jobs/0), [GitHub Actions](https://github/runs/push)" +
+                    " ([provenance attestation](https://github.com/telement-messenger/telement-desktop/attestations)).",
+            );
         });
     });
 });

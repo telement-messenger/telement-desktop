@@ -15,10 +15,10 @@ Please see LICENSE files in the repository root for full details.
  * The directory holds the release's files under their release names (`telement-v<version>-macos-arm64.zip` and so
  * on). The version is the one in package.json, which the release was built with. Each file gets a `.minisig` made
  * with the key (by default `~/.minisign/telement.key`, asked for its password once), checked against
- * `release/minisign.pub`, which the app's updater installs nothing without. Nothing is signed before GitHub, whose checksums `gh` downloads, has
- * built the same files from the release's tag. `--file-base` is for testing an update
- * before publishing it: the feeds then point at the files under that URL, and only at those that are there, and
- * nothing is signed.
+ * `release/minisign.pub`, which the app's updater installs nothing without. Nothing is signed before the files are found
+ * to be GitHub's build of the release's tag, which `gh` downloads. `--file-base` is for testing an update before
+ * publishing it: the feeds then point at the files under that URL, and only at those that are there, and nothing is
+ * signed.
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -65,7 +65,6 @@ export function checkReleaseVersion(version: string): void {
 /** The names of a release's files. */
 export function releaseFiles(version: string): {
     macZip: Record<"arm64" | "x86_64", string>;
-    macDmg: string;
     windowsSetup: string;
     windowsZip: string;
     deb: string;
@@ -79,7 +78,6 @@ export function releaseFiles(version: string): {
             arm64: updateFileName(version, "darwin", "arm64")!,
             x86_64: updateFileName(version, "darwin", "x64")!,
         },
-        macDmg: `${prefix}-macos-arm64.dmg`,
         windowsSetup: updateFileName(version, "win32", "x64")!,
         windowsZip: `${prefix}-windows-x86_64.zip`,
         deb: `${prefix}-linux-x86_64.deb`,
@@ -165,9 +163,13 @@ export function signFiles(dir: string, files: string[], secretKey: string, publi
 /** What `reproducible/build.sh` writes next to the files it builds: their SHA-256, the same at every provider. */
 const CONTAINER_SUMS = "SHA256SUMS";
 
-/** The GitHub mirror, whose workflow builds every pushed release tag too and keeps its `SHA256SUMS`. */
+/** The GitHub mirror, whose workflow builds every pushed release tag too and keeps its `SHA256SUMS` and Mac apps. */
 const MIRROR = "telement-messenger/telement-desktop";
 const MIRROR_WORKFLOW = "reproduce.yml";
+const MIRROR_MAC_APPS = "macos-unsigned";
+
+/** Requires the Mac files in a directory to be the given unsigned build with the team's signature. */
+const VERIFY_MAC_SCRIPT = path.join(import.meta.dirname, "reproducible", "macos-verify.sh");
 
 function sha256(file: string): string {
     return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -186,9 +188,10 @@ export function checkContainerFiles(dir: string, files: string[]): void {
 
 /**
  * Throws unless GitHub got the same files in `dir` from this commit, so that a wrong build is found before it is signed.
+ * The Mac files have the maintainer's signature already, which `verifyMacScript` puts on GitHub's apps to compare them.
  * The commit also fixes the workflow that ran, except in a run for a pull request, which can bring its own.
  */
-export function checkGitHubBuild(dir: string, commit: string): void {
+export function checkGitHubBuild(dir: string, commit: string, verifyMacScript = VERIFY_MAC_SCRIPT): void {
     const gh = (...args: string[]): string => execFileSync("gh", args, { encoding: "utf8" });
     const repo = ["--repo", MIRROR];
     const filter = ["--workflow", MIRROR_WORKFLOW, "--commit", commit];
@@ -200,34 +203,39 @@ export function checkGitHubBuild(dir: string, commit: string): void {
 
     const download = fs.mkdtempSync(path.join(os.tmpdir(), "telement-github-"));
     try {
-        gh("run", "download", String(run.databaseId), ...repo, "--name", CONTAINER_SUMS, "--dir", download);
+        for (const artifact of [CONTAINER_SUMS, MIRROR_MAC_APPS]) {
+            gh("run", "download", String(run.databaseId), ...repo, "--name", artifact, "--dir", download);
+        }
         const [here, there] = [dir, download].map((folder) =>
             fs.readFileSync(path.join(folder, CONTAINER_SUMS), "utf8"),
         );
         if (here !== there) throw new Error(`GitHub built other files from ${commit}:\n${there}`);
+        execFileSync(verifyMacScript, [path.join(download, `${MIRROR_MAC_APPS}.tar.gz`), dir], { stdio: "inherit" });
     } finally {
         fs.rmSync(download, { recursive: true });
     }
 }
 
-/**
- * Writes the feeds of the release in `dir` and signs its files, and returns what to attach. Throws naming every file that
- * is missing or that the release container didn't build before it writes or signs anything.
- */
+/** Returns the names of the release's files. Throws naming every one that is missing or that the container didn't build. */
+export function checkReleaseFiles(dir: string, version: string): string[] {
+    const files = releaseFiles(version);
+    const blockmap = `${files.windowsSetup}.blockmap`;
+    const containerFiles = [files.windowsSetup, blockmap, files.windowsZip, files.deb, files.tarGz, files.web];
+    const assets = [files.macZip.arm64, files.macZip.x86_64, ...containerFiles];
+    const missing = [...assets, CONTAINER_SUMS].filter((file) => !fs.existsSync(path.join(dir, file)));
+    if (missing.length > 0) throw new Error(`Missing from ${dir}: ${missing.join(", ")}`);
+    checkContainerFiles(dir, containerFiles);
+    return assets;
+}
+
+/** Writes the feeds of the release in `dir`, signs its files after checking them, and returns what to attach. */
 export function prepareRelease(
     dir: string,
     details: FeedDetails,
     secretKey: string,
     publicKeyFile: string,
 ): { assets: string[]; signatures: string[]; feeds: string[] } {
-    const files = releaseFiles(details.version);
-    const blockmap = `${files.windowsSetup}.blockmap`;
-    const containerFiles = [files.windowsSetup, blockmap, files.windowsZip, files.deb, files.tarGz, files.web];
-    const assets = [files.macDmg, files.macZip.arm64, files.macZip.x86_64, ...containerFiles];
-    const missing = [...assets, CONTAINER_SUMS].filter((file) => !fs.existsSync(path.join(dir, file)));
-    if (missing.length > 0) throw new Error(`Missing from ${dir}: ${missing.join(", ")}`);
-    checkContainerFiles(dir, containerFiles);
-
+    const assets = checkReleaseFiles(dir, details.version);
     const feeds = writeFeeds(dir, details);
     const signatures = signFiles(dir, assets, secretKey, publicKeyFile);
     return { assets, signatures, feeds };
@@ -270,6 +278,8 @@ function main(): void {
         return;
     }
 
+    // Before GitHub's build is downloaded, which takes a while
+    checkReleaseFiles(dir, version);
     const secretKey = values["minisign-key"] ?? path.join(os.homedir(), ".minisign", "telement.key");
     const tag = `telement-v${version}`;
     const commit = execFileSync("git", ["rev-parse", "--verify", `refs/tags/${tag}^{commit}`], {

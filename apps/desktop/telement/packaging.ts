@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { type AfterPackContext, Arch, type Configuration, type DmgOptions } from "electron-builder";
+import { type AfterPackContext, Arch, type Configuration } from "electron-builder";
 import electronChecksums from "electron/checksums.json" with { type: "json" };
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -24,8 +24,7 @@ interface PackagingConfiguration {
     beforePack?: Configuration["beforePack"];
     afterPack?: Configuration["afterPack"];
     artifactBuildStarted?: Configuration["artifactBuildStarted"];
-    mac?: { extendInfo?: Record<string, unknown> };
-    dmg?: { format?: DmgOptions["format"] };
+    mac?: { extendInfo?: Record<string, unknown>; target?: unknown };
     toolsets?: Configuration["toolsets"];
     linux: { extraFiles?: Configuration["extraFiles"] };
     deb: { recommends?: string[]; synopsis?: string; fpm: string[] };
@@ -199,15 +198,14 @@ export function configureTelementPackaging(config: PackagingConfiguration): void
     // macOS shows these when it asks to allow the camera and microphone. Electron's own only say that the app needs them.
     config.mac = {
         ...config.mac,
+        // No DMG, which can't be built the same twice
+        target: ["zip"],
         extendInfo: {
             ...config.mac?.extendInfo,
             NSCameraUsageDescription: "Telement uses the camera for video messages and calls.",
             NSMicrophoneUsageDescription: "Telement uses the microphone for voice and video messages and calls.",
         },
     };
-
-    // LZFSE, a little smaller than the default zlib and quicker to open. It needs macOS 10.11; Electron needs macOS 12.
-    config.dmg = { ...config.dmg, format: "ULFO" };
 
     // These are for the tar.gz. The deb packs the same directory, but installs a desktop file and an icon itself.
     config.linux.extraFiles = [

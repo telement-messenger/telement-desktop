@@ -1,25 +1,22 @@
 name: release
 
-# Builds a pushed tag's files for Linux, Windows and the web at two providers and offers them for download only when both
-# builds are the same. The maintainer adds the Mac app, signs everything and publishes the release by hand.
+# Started from a release's tag, builds its files for Linux, Windows and the web at two providers and offers them for
+# download only when both builds are the same. The maintainer adds the Mac app, signs everything and publishes the release
+# by hand.
 on:
     workflow_dispatch:
-        inputs:
-            tag:
-                description: pushed tag to build, such as telement-v1.12.38-3
-                type: string
-                required: true
 
 concurrency:
-    group: telement-release-${{ forgejo.event.inputs.tag }}
+    group: telement-release-${{ forgejo.ref_name }}
     cancel-in-progress: false
 
 env:
-    RELEASE_TAG: ${{ forgejo.event.inputs.tag }}
+    RELEASE_TAG: ${{ forgejo.ref_name }}
     WORKSPACE: /opt/telement-release
 
 jobs:
     build:
+        name: build (${{ matrix.provider }})
         strategy:
             fail-fast: false
             matrix:
@@ -52,7 +49,7 @@ jobs:
             - name: Check out the tag
               run: |
                   : "${WORKSPACE:?}" "${RELEASE_TAG:?}"
-                  [[ "$RELEASE_TAG" =~ ^telement-v[0-9]+\.[0-9]+\.[0-9]+-[1-9][0-9]*$ ]] || { echo "FATAL: $RELEASE_TAG isn't a release tag"; exit 1; }
+                  [[ "$RELEASE_TAG" =~ ^telement-v[0-9]+\.[0-9]+\.[0-9]+-[1-9][0-9]*$ ]] || { echo "FATAL: start this from a release's tag, not from $RELEASE_TAG"; exit 1; }
                   rm -rf "$WORKSPACE"
                   mkdir -p "$WORKSPACE"
                   cd "$WORKSPACE"

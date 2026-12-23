@@ -41,8 +41,7 @@ interface PackagingConfig {
     extraResources: { from?: string; to?: string; filter?: string[] }[];
     protocols: { name: string; schemes: string[] };
     electronDownload: { checksums: Record<string, string> };
-    mac: { extendInfo: Record<string, unknown> };
-    dmg: { format: string };
+    mac: { extendInfo: Record<string, unknown>; target: string[] };
     toolsets: { nsis: string };
     win?: { publish?: unknown };
     linux: { executableName: string; extraFiles: { from: string; to: string }[] };
@@ -480,8 +479,8 @@ describe("Telement desktop variant", () => {
             });
         });
 
-        it("compresses the disk image with LZFSE", () => {
-            expect(packaging.dmg.format).toBe("ULFO");
+        it("makes only zips for Macs", () => {
+            expect(packaging.mac.target).toEqual(["zip"]);
         });
 
         // The default toolset's makensis for macOS is x86_64 only, and needs Rosetta on Apple silicon
