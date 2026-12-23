@@ -15,8 +15,7 @@ fi
 
 rm -rf "$desktop_dir/webapp" "$desktop_dir/webapp.asar"
 node "$desktop_dir/telement/webapp.ts" copy "$web_dir" "$desktop_dir/webapp"
-# Telement's config, with what git mustn't have (the GIPHY key) from release/config.local.json or the environment
-node "$desktop_dir/telement/webapp.ts" config "$desktop_dir/telement/release" "$desktop_dir/webapp/config.json"
+cp "$desktop_dir/telement/release/config.json" "$desktop_dir/webapp/config.json"
 
 cd "$desktop_dir"
 # The native media helper for every target that Telement releases, which packaging puts in the app

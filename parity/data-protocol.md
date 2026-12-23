@@ -653,7 +653,7 @@ Here `alwaysShowTimestamps` came from Element Web: Telement ignores it and keeps
 - Added:
     - `giphy.api_key`: GIF search (TL-STK-017). Trimmed; missing or blank means no GIFs tab. It isn't secret, and all users of a build share its rate limit (100 calls an hour on a new key). GIPHY wants a separate key on each platform.
     - Desktop only, read by the main process: `telegram_api_id` and `telegram_api_hash`, Telement's credentials from my.telegram.org (formats in TL-TGM-010). Without them there is no Telegram account import (TL-TGM-001).
-    - Both stay out of git and are added at build time (TL-FND-011).
+    - Desktop's are in `apps/desktop/telement/release/config.json` (TL-FND-011).
 - Removed, and ignored if a deployment still sets them:
     - `posthog` (`project_api_key`, `api_host`), `analytics_owner`, `sentry` (`dsn`, `environment`), `bug_report_endpoint_url` (and its `local` value), `UIFeature.feedback` and `Performance.addSendMessageTimingMetadata`;
     - `mobile_guide_app_variant` (`element`, `element-classic` or `element-pro`): the mobile guide always offers Element X and signs in through `https://mobile.element.io/element`, with `?account_provider=<server name>` when the server is known (TL-FND-007);

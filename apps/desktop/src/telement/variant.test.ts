@@ -19,6 +19,7 @@ import { TARGETS } from "../../telement/native.ts";
 import { configureTelementPackaging, NATIVE_BIN_DIR_VARIABLE } from "../../telement/packaging.ts";
 import { lastCabinet, WINDOWS_RUNTIME_FILE } from "../../telement/windowsRuntime.ts";
 import { helperBinFolder, helperFileName } from "./mediaHelper.ts";
+import { telegramCredentials } from "./telegramCredentials.ts";
 
 const desktopDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const variantDir = path.join(desktopDir, "telement", "release");
@@ -279,21 +280,9 @@ describe("Telement desktop variant", () => {
         });
     });
 
-    // A key in the repository would be used by every fork and copy, which share its quota of searches
-    describe("GIPHY key", () => {
-        it("isn't in the config that git has", () => {
-            expect(config.giphy).toBeUndefined();
-            expect(readText("telement", "release", "config.json")).not.toMatch(/giphy|api_key/i);
-        });
-
-        it("is added at build time from a file that git ignores", () => {
-            const localConfig = "telement/release/config.local.json";
-            const ignored = execFileSync("git", ["check-ignore", localConfig], { cwd: desktopDir });
-            expect(ignored.toString().trim()).toBe(localConfig);
-            expect(readText("telement", "build.sh")).toContain(
-                'node "$desktop_dir/telement/webapp.ts" config "$desktop_dir/telement/release" "$desktop_dir/webapp/config.json"',
-            );
-        });
+    it("has a GIPHY key for GIF search and credentials for importing from a Telegram account", () => {
+        expect(config.giphy).toEqual({ api_key: expect.stringMatching(/^\w{32}$/) });
+        expect(telegramCredentials(config)).not.toBeNull();
     });
 
     describe("packaging", () => {

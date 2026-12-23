@@ -39,5 +39,10 @@
     "features": {
         "feature_video_rooms": true,
         "feature_element_call_video_rooms": true
-    }
+    },
+    "giphy": {
+        "api_key": "zf7gBZ531pHaTJN3ne0jDdAepsNreB2X"
+    },
+    "telegram_api_id": "1115782",
+    "telegram_api_hash": "260140eeb95379c691295a18a2674d72"
 }

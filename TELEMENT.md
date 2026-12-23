@@ -317,11 +317,7 @@ apps/desktop/telement/build.sh --reuse-web   # skip rebuilding apps/web/webapp
 
 The script builds the web app, the [media helper](#media-helper) and the third-party notices, packs `webapp.asar`, and runs electron-builder with `VARIANT_PATH=telement/release/build.json`. Extra arguments go to electron-builder.
 
-- **GIPHY key:** GIF search uses the maintainer's GIPHY key, which must stay out of git (see [GIFs](#gifs)). To build with it:
-    1. Copy Telement Desktop's key from GIPHY's [developer dashboard](https://developers.giphy.com/dashboard/). GIPHY wants one key per platform, so don't use a web deployment's.
-    2. Put `{ "giphy": { "api_key": "<key>" } }` in `apps/desktop/telement/release/config.local.json` (ignored by git), or set `TELEMENT_GIPHY_API_KEY` for the build (for a CI secret), which wins over the file.
-    3. Build as above. The build merges `config.local.json` over `release/config.json` (objects key by key, anything else replaced) and prints "GIF search is on in this build" with the key's source. Without a key it warns that GIF search is off and builds anyway, so forks and contributors can build. `apps/desktop/webapp/config.json` is what went into `webapp.asar`.
-    4. `git status` must show neither `config.local.json` nor a change to `release/config.json`.
+- **Keys:** the GIPHY key and the Telegram API ID and hash are in `release/config.json`. They aren't secret, as anyone can read them in the packed app, and having them in git lets anyone rebuild a release byte for byte. A fork needs its own: GIPHY's [developer dashboard](https://developers.giphy.com/dashboard/) gives one key per platform, whose quota all users of it share, and Telegram asks each app to use its own from [my.telegram.org](https://my.telegram.org). `apps/web/config.json` stays ignored by git.
 - **Third-party notices:** `apps/desktop/telement/notices/generate.ts` writes `telement/release/THIRD-PARTY-NOTICES.txt` (ignored by git) from what the web and desktop apps bundle, and ends the build if anything would ship without a license text. Packing stops without the file, also in the Linux container, which uses the one generated on the host.
 - **Size:** webpack never clears `apps/web/webapp`, so `build.sh` empties it before building, and `apps/desktop/telement/webapp.ts` refuses one that has an earlier build's bundle, whose other files it can't tell apart. Source maps are deleted after the notices, which are found through them. A Mac app of one architecture keeps only that architecture's seshat build, and the DMG is LZFSE (`ULFO`). The zip stays at `normal` compression: `maximum` saved 0.3% and took eight times as long.
 - **ASCII:** stylesheets and scripts are built in ASCII (the `asciiCss` PostCSS plugin and Terser's `ascii_only`), because nothing states the encoding of a file inside the `.asar`: a zero-width space in a stylesheet showed as "â€‹".
@@ -396,7 +392,7 @@ Desktop updates itself from Forgejo's latest release. From the version after 1.1
 
 The web app's release file is hosted at `https://telement.hloth.dev`, whose other paths serve the apps:
 
-- `/config.json`: Desktop's `config.json` without `update_base_url`, `web_base_url` and the keys of `config.local.json`, as everyone can read it. So GIF search is off.
+- `/config.json`: Desktop's `config.json` without `update_base_url`, `web_base_url`, `giphy`, `telegram_api_id` and `telegram_api_hash`. GIF search is off there, as GIPHY wants a key of its own for each platform.
 - `/logo.png`: the logo of sign-in's consent page and of link previews.
 - `/.well-known/assetlinks.json` and `/apple-app-site-association`: links that open the phone apps, once those claim any.
 - `/_matrix/push/`: the phones' push gateway.
@@ -665,7 +661,7 @@ Code: `apps/web/src/telement/gifs/`, with the tab's view in `packages/shared-com
     - No analytics pingbacks, which GIPHY recommends but doesn't require, and no `customer_id`.
 - **GIPHY's limits:** every key starts as a beta key, with 100 API calls per hour shared by all users of the build and at most 50 results per search. So the tab searches after a pause in typing or on Enter, and first pages stay in memory for a minute; nothing else is kept. A production key lifts the limit after GIPHY reviews the app (screenshots or a video) and quotes a fee. A dev build spends up to three calls on opening the tab, as React's StrictMode makes the view model three times; a production build spends one.
 - **Requests to GIPHY** are plain GETs without cookies or a referrer, searching in the app's language when GIPHY has it. Don't add a custom header: it needs a CORS preflight, which GIPHY fails.
-- **The key** is `giphy.api_key` in the config (`docs/config.md`, "GIF search"). The maintainer's key stays out of git so forks and copies don't use up its quota: Desktop release builds add it from an ignored file or the environment (see [building](#building)); the dev server reads the ignored `apps/web/config.json` (see [local development](#local-development)). It isn't secret: the packed config and every GIPHY request show it. Desktop merges the user's own config (`~/Library/Application Support/Telement/config.json` on macOS) over the packed one, so forks can offer GIF search without the app asking users for a key.
+- **The key** is `giphy.api_key` in the config (`docs/config.md`, "GIF search"). Desktop's is in its config (see [building](#building)); the dev server reads the ignored `apps/web/config.json` (see [local development](#local-development)). It isn't secret: the packed config and every GIPHY request show it. Desktop merges the user's own config (`~/Library/Application Support/Telement/config.json` on macOS) over the packed one, so forks can offer GIF search without the app asking users for a key.
 - **The tab:**
     - The grid: Telegram's three columns, each GIF cropped to fill its cell, square corners.
     - The strip: a clock for the user's GIFs (once they have some), Trending, then eight emoji, each a list searching GIPHY for an English word; a search replaces the list. The tab opens on the user's GIFs, else Trending.
@@ -695,7 +691,7 @@ Code: `apps/web/src/telement/gifs/`, with the tab's view in `packages/shared-com
         - Each keeps `origin`, `telegram:` and the document's ID, so a later import skips it.
     - Privacy: the session lives in memory only, never on disk, and logs out (`auth.logOut`) when the import is done, when the dialog closes, when the helper's stdin closes and on SIGTERM, SIGHUP or Ctrl-C. The helper never logs phone numbers, codes, passwords, tokens or file contents; its output to Desktop carries only the account's phone number, which the dialog masks. Telegram shows the user a new login from "Telement Desktop", which ends with the import.
     - Trust: the web app may send Desktop only the sign-in, library, thumbs, download and cancel commands, checked field by field (`start` and `logout` are Desktop's own), and gets the helper's events without file paths. Each downloaded file is handed over once and deleted.
-    - The app's API ID and hash come from my.telegram.org, as `telegram_api_id` and `telegram_api_hash` in `apps/desktop/telement/release/config.local.json` or `TELEMENT_TELEGRAM_API_ID` and `TELEMENT_TELEGRAM_API_HASH`, like the GIPHY key; a build without them says so.
+    - The app's API ID and hash come from my.telegram.org, as `telegram_api_id` and `telegram_api_hash` in `apps/desktop/telement/release/config.json` (see [building](#building)). Telegram can refuse an API ID that was published (`API_ID_PUBLISHED_FLOOD`), which the import shows as a build that can't sign in; a new ID then ships in the next release.
     - The helper uses grammers 0.12 (MIT or Apache-2.0). `cargo test` runs against a fake Telegram; one ignored test, which needs the two variables, asks Telegram for a QR token.
 
 ### One emoji / stickers / GIF drawer and the composer
@@ -1148,6 +1144,8 @@ Deferred work:
 | 2026-12-22 | A silenced device never rings for calls, on every app; the call still shows.                                                                                      | [parity/notifications-desktop.md](./parity/notifications-desktop.md)                 |
 | 2026-12-22 | Phones show a general notification for a message they can't fetch or decrypt, and hide a room's media until they know its setting.                                | [parity/notifications-desktop.md](./parity/notifications-desktop.md)                 |
 | 2026-12-22 | A missed call leaves a notification on a silenced phone too, without sound or vibration.                                                                          | [parity/notifications-desktop.md](./parity/notifications-desktop.md)                 |
+| 2026-12-23 | The GIPHY key and Telegram's API ID and hash are in git, so that anyone can rebuild a release (replacing 2026-11-30's rule).                                      | [Building](#building)                                                                |
+| 2026-12-23 | The web client is hosted at `https://telement.hloth.dev`, and every release goes there too.                                                                       | [Web client](#web-client)                                                            |
 | 2026-12-22 | Desktop is to show galleries (MSC4274) from other apps later; several picked files are still sent as one message each.                                            | [Next version](#next-version)                                                        |
 
 ## Upstream merge log

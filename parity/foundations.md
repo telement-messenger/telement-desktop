@@ -300,22 +300,21 @@ TL-DAT-014 lists every config key Telement added, changed and removed.
 
 **Parity:** Desktop ✓ · Android ✓ · iOS ☐
 
-### TL-FND-011 Build-time keys kept out of git
+### TL-FND-011 Keys for GIPHY and Telegram
 
-**What:** The GIPHY API key and Telegram API credentials are added at build time and never committed. A build without them works with those features off.
+**What:** A build carries a GIPHY API key and Telegram API credentials, and works with those features off without them. Desktop has them in git, so that anyone can rebuild a release byte for byte.
 
 **Behavior:**
 
-- Desktop's `build.sh` writes the packed `webapp/config.json` from `release/config.json`, with the git-ignored `release/config.local.json` merged over it (objects key by key, any other value replaced), then environment variables over both.
-- The build reports, without printing the keys, "GIF search is on in this build, with the GIPHY key from <source>." or warns "GIF search is off in this build, as it has no GIPHY key." Likewise for importing from a Telegram account.
+- Desktop's `build.sh` packs `apps/desktop/telement/release/config.json`, which has them, as `webapp/config.json`.
 - No GIPHY key: no GIFs tab. No Telegram credentials: the import says "This build of Telement can't sign in to Telegram."
 - GIPHY wants one key per platform, so Desktop, Android, iOS and a web deployment each have their own. Telegram asks third-party apps to use their own credentials, from my.telegram.org.
 
 **Data and interop:**
 
 - Config: `giphy.api_key` (a string; blank counts as none); `telegram_api_id` (a positive safe integer, or a string of one); `telegram_api_hash` (32 hexadecimal characters, either case).
-- Desktop's environment: `TELEMENT_GIPHY_API_KEY`, `TELEMENT_TELEGRAM_API_ID`, `TELEMENT_TELEGRAM_API_HASH` (the Telegram pair applies only when both are set); `TELEMENT_NATIVE_BIN_DIR` points packing at other media helper builds.
-- The GIPHY key isn't secret once built, as every GIPHY request shows it. It stays out of git so forks don't use up its quota. A user's own `config.json` can supply one (TL-FND-009).
+- Desktop's environment: `TELEMENT_NATIVE_BIN_DIR` points packing at other media helper builds.
+- The keys aren't secret once built: the packed config and every GIPHY request show them. A fork uses its own, as all users of a GIPHY key share its quota. Telegram can refuse an API ID that was published (`API_ID_PUBLISHED_FLOOD`, TL-TGM-001). A user's own `config.json` can supply a GIPHY key (TL-FND-009).
 
 **Settings:** None.
 

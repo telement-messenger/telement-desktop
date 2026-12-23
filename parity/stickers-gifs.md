@@ -753,7 +753,7 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 **Behavior:**
 
 - Always on where the build has a GIPHY key; a build without one has no GIFs tab. Not Tenor, whose public API Google shut down, nor Klipy, nor Telegram, whose search needs its own API.
-- The key is the maintainer's; users can't enter their own. It isn't secret but stays out of git, so forks don't use up its quota. GIPHY asks for a separate key on each platform.
+- The key is the maintainer's; users can't enter their own. It isn't secret; a fork uses its own, as all users of a key share its quota. GIPHY asks for a separate key on each platform.
 - Every search sends the user's IP address and query to GIPHY. A beta key allows 100 calls an hour shared by every user of a build, hence the pause before searching (TL-STK-018).
 - Requests: plain GETs to the API, not GIPHY's SDKs, with no custom headers (GIPHY fails a CORS preflight), cookies, referrer or anything naming the user, and cache `no-store`. `rating=r` is always sent (everything up to R). 50 a page; the next page's offset is the response's offset plus its count while below `total_count`, at most 499 for trending and 4999 for search.
 - `lang` (search only) is the app's language when GIPHY has it: en es pt id fr ar tr th vi de it ja ru ko pl nl ro hu sv cs hi bn da fa tl fi he ms no uk, Chinese as `zh-TW` (Hant, TW, HK, MO) or `zh-CN`; aliases nb/nn → no, fil → tl, iw → he, in → id.
@@ -772,7 +772,7 @@ https://matrix.to/#/!shared:example.org?via=example.org&dev.hloth.telement.snaps
 - `GET https://api.giphy.com/v1/gifs/search?api_key=…&q=…&lang=…&limit=50&offset=0&rating=r&fields=…`
 - `GET https://api.giphy.com/v1/gifs/trending?api_key=…&limit=50&offset=0&rating=r&fields=…`
 - `fields` is `id,title,alt_text` and, for each rendition, `images.<name>`: `fixed_height`, `fixed_height_still`, `fixed_width`, `fixed_width_still`, `original`, `original_still`, `downsized_medium`, `downsized` (comma-separated, in that order).
-- Desktop's config: `{"giphy": {"api_key": "<key>"}}` in `config.json`; release builds add it from `config.local.json` or `TELEMENT_GIPHY_API_KEY` (TL-FND-011), and a user's own `config.json` in the profile folder overrides it.
+- Desktop's config: `{"giphy": {"api_key": "<key>"}}` in `config.json` (TL-FND-011); a user's own `config.json` in the profile folder overrides it.
 
 **Settings:** No user setting. Config `giphy.api_key`.
 
