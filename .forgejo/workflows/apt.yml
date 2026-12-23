@@ -82,7 +82,7 @@ jobs:
                   python3 .forgejo/scripts/release-checksums.py \
                     "$FORGEJO_SERVER_URL/api/v1/repos/$FORGEJO_REPOSITORY/releases/tags/$RELEASE_TAG" > checksums.asc
                   gpg --batch --status-fd 1 --output checksums.txt --decrypt checksums.asc > status.txt
-                  grep -q "^\[GNUPG:\] GOODSIG " status.txt && grep -q "^\[GNUPG:\] VALIDSIG $SIGNER_FINGERPRINT " status.txt \
+                  grep -q "^\[GNUPG:\] GOODSIG [0-9A-F]*${SIGNER_FINGERPRINT: -16} " status.txt && grep -q "^\[GNUPG:\] VALIDSIG $SIGNER_FINGERPRINT " status.txt \
                     || { echo "FATAL: the checksums aren't signed by $SIGNER_FINGERPRINT"; exit 1; }
 
                   curl -fsSL --retry 3 -o "$deb" "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY/releases/download/$RELEASE_TAG/$deb"

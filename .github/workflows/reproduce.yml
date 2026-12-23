@@ -40,7 +40,7 @@ jobs:
                   git init --quiet source
                   git -C source fetch --quiet --depth 1 "$SERVER/$REPOSITORY.git" "refs/tags/$TAG:refs/tags/$TAG"
                   signature=$(git -C source verify-tag --raw "refs/tags/$TAG" 2>&1) || true
-                  grep -q "^\[GNUPG:\] GOODSIG " <<< "$signature" && grep -q "^\[GNUPG:\] VALIDSIG $KEY " <<< "$signature" || fail "$TAG is not signed with $KEY"
+                  grep -q "^\[GNUPG:\] GOODSIG [0-9A-F]*${KEY: -16} " <<< "$signature" && grep -q "^\[GNUPG:\] VALIDSIG $KEY " <<< "$signature" || fail "$TAG is not signed with $KEY"
                   git -C source cat-file tag "refs/tags/$TAG" | grep -qx "tag $TAG" || fail "the signed tag behind $TAG has another name"
                   # The attestation names the commit that the run was started from
                   [ "$GITHUB_REF_TYPE" = tag ] || fail "start this from the release's tag"
@@ -86,7 +86,7 @@ jobs:
                   curl --fail --silent --show-error --proto '=https' "$SERVER/hloth.gpg" | gpg --batch --quiet --import
                   jq --raw-output .body release.json | tr -d '\r' | sed -n '/^-----BEGIN PGP SIGNED MESSAGE-----$/,/^-----END PGP SIGNATURE-----$/p' > notes.asc
                   signature=$(gpg --batch --status-fd 1 --output notes.txt --decrypt notes.asc 2> /dev/null) || true
-                  grep -q "^\[GNUPG:\] GOODSIG " <<< "$signature" && grep -q "^\[GNUPG:\] VALIDSIG $KEY " <<< "$signature" || fail "the release notes are not signed with $KEY"
+                  grep -q "^\[GNUPG:\] GOODSIG [0-9A-F]*${KEY: -16} " <<< "$signature" && grep -q "^\[GNUPG:\] VALIDSIG $KEY " <<< "$signature" || fail "the release notes are not signed with $KEY"
                   grep -q "^built $GITHUB_SHA " notes.txt || fail "the signed release notes name another commit than $TAG"
                   while read -r line; do
                     grep -qxF "$line" notes.txt || fail "the signed release notes don't list ${line:66} as it was built here"
