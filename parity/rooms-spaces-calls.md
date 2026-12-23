@@ -483,7 +483,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
     - Inviting people to a room uses the same rows.
 - Add existing rooms (to a space): the same rows under a 19.5px heading line, ending in the shared footer (TL-FND-037) with its prompt at the start and "Add" as a text button, disabled until a room is chosen. A click anywhere on a row, or on one of Leave space's (TL-ROM-017), ticks or unticks its checkbox. Sticker pack rooms are left out.
 
-**Data and interop:** Upstream: forwarding sends the message's content again as a new event in the chosen room, without `m.relates_to` and with `m.mentions` computed again from its text, so without the forwarding user or a quoted sender; the sharer's own location, static or a live one's position, becomes an `m.pin` without its description; New message creates a DM (`m.direct` account data) or reuses one; invites are `m.room.member` with `membership: "invite"`.
+**Data and interop:** Upstream: forwarding sends the message's content again as a new event in the chosen room, without `m.relates_to` and with `m.mentions` computed again from its text, so without the forwarding user or a quoted sender. Telement also leaves out `com.beeper.per_message_profile` and `m.per_message_profile`, which would show the original sender's name and picture, and `fi.mau.double_puppet_source`, by which a mautrix bridge drops a message as its own; the sharer's own location, static or a live one's position, becomes an `m.pin` without its description; New message creates a DM (`m.direct` account data) or reuses one; invites are `m.room.member` with `membership: "invite"`.
 
 **Settings:** None.
 
@@ -695,7 +695,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
 **Behavior:**
 
 - Starting: "Poll" in the paperclip menu (TL-CMP-002) opens the poll creation dialog. It isn't offered in threads; without permission to send poll start events it shows "Permission required" with the reason.
-- Creation dialog: ends in Cancel and "Create poll", 8px apart and 24px under the last line of content. An option's remove button fades when disabled; "Add option" keeps the standard disabled look. Upstream's limits: an open (disclosed) or closed (undisclosed) poll, 2 options to start and at most 20, a question and options of at most 340 characters each, one answer per vote (`max_selections` 1).
+- Creation dialog: ends in Cancel and "Create poll", 8px apart and 24px under the last line of content. An option's remove button fades when disabled; "Add option" keeps the standard disabled look. Upstream's limits: an open (disclosed) or closed (undisclosed) poll, 2 options to start and at most 20, a question and options of at most 340 characters each, sent without spaces at their start and end and without empty options, one answer per vote (`max_selections` 1).
 - In the timeline (TL-TML-011, TL-TML-006):
     - The poll is a bubble with the options inside it. The question starts at the bubble's padding, its icon on its first line.
     - Each option: a 20px radio centered on the label's first line, the label, the vote count ending where the bar ends, and an accent bar on a translucent track. The user's choice keeps the radio's accent fill with a white check.
@@ -703,7 +703,7 @@ Everything around a chat: the room header and the right-hand pane (room info, pe
     - The vote summary is the bubble's last line, with the time and checks at its end.
     - An ended poll's winning check and result bars stay in the accent. "(edited)" is secondary text.
     - In the user's own (accent) bubbles the check, bars and counts are white. In dark high contrast a checked radio is ringed in the accent's border color.
-- "End poll" ends a poll the user may end. The Up arrow that edits the last message skips polls (TL-TML-030).
+- "End poll" ends a poll the user may end. The ending's text, for apps without polls, is "The poll has ended. Top answer: <answer>", with up to three answers that lead, or "The poll has ended. No votes were cast.". An app that can't load all votes sends "The poll has ended." alone. The Up arrow that edits the last message skips polls (TL-TML-030).
 
 **Data and interop:** Upstream MSC3381: write the unstable names, read both. A poll starts with an `org.matrix.msc3381.poll.start` event (an undisclosed poll has the `kind` `org.matrix.msc3381.poll.undisclosed`):
 

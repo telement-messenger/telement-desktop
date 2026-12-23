@@ -403,6 +403,24 @@ describe("ForwardDialog", () => {
             });
         });
 
+        // Other apps would show the original sender's name and picture, and a bridge would drop the message as its own
+        it("strips the original sender's profile and a bridge's mark", async () => {
+            const message = makeMessage("Hi", {});
+            const { "m.mentions": mentions, ...text } = message.getContent();
+            const profile = { id: "bob", displayname: "Bob", avatar_url: "mxc://example.org/bob" };
+            Object.assign(message.getContent(), {
+                "com.beeper.per_message_profile": profile,
+                "m.per_message_profile": profile,
+                "fi.mau.double_puppet_source": "mautrix-telegram",
+            });
+            const { container } = mountForwardDialog(message);
+            sendClick(container);
+            expect(mockClient.sendEvent).toHaveBeenCalledWith(roomId, message.getType(), {
+                ...text,
+                "m.mentions": mentions,
+            });
+        });
+
         it("recalculates mention pills", async () => {
             const message = makeMessage(
                 "Hi Alice",
