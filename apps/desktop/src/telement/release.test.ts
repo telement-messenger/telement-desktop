@@ -168,7 +168,7 @@ describe("release", () => {
             fs.rmSync(dir, { recursive: true });
         });
 
-        /** Builds the release's files at a provider, with this content, and returns their checksums. */
+        /** Builds the release's files at a provider, with this content, and returns the log of its job. */
         function build(provider: string, content: string): string {
             const folder = path.join(dir, provider);
             fs.mkdirSync(folder);
@@ -177,25 +177,30 @@ describe("release", () => {
                 createHash("sha256")
                     .update(fs.readFileSync(path.join(folder, name)))
                     .digest("hex");
-            const sums = NAMES.map((name) => `${sum(name)}  ${name}\n`).join("");
-            fs.writeFileSync(path.join(folder, "SHA256SUMS"), sums);
-            return sums;
+            const lines = [`${"0".repeat(64)}  rustup-init`, ...NAMES.map((name) => `${sum(name)}  ${name}`), "done"];
+            return lines.map((line) => `2026-12-24T10:00:00.1234567Z ${line}\n`).join("");
         }
 
-        /** Answers as Forgejo does for a run with these artifacts, each made of files in a provider's folder. */
-        function stubForgejo(artifacts: Record<string, [string, string[]]>, runs = [{ id: 7, html_url: "RUN" }]): void {
+        const RUN = { id: 7, html_url: "RUN" };
+
+        /** Answers as Forgejo does for a run with these logs, and artifacts that each hold a provider's folder. */
+        function stubForgejo(logs: Record<string, string>, artifacts: Record<string, string>, runs = [RUN]): void {
+            const jobs = Object.keys(logs).map((provider, id) => ({ id, name: `build (${provider})` }));
+            const list = Object.keys(artifacts).map((name) => ({
+                name,
+                expired: artifacts[name] === "expired",
+                archive_download_url: `zip:${name}`,
+            }));
             const answer = (url: string): string | Buffer | undefined => {
-                if (url === `${API}/runs?workflow_id=release.yml&status=success&head_sha=${COMMIT}`) {
-                    return JSON.stringify({ workflow_runs: runs });
-                }
-                if (url === `${API}/runs/7/artifacts`) {
-                    const list = Object.keys(artifacts).map((name) => ({ name, archive_download_url: `zip:${name}` }));
-                    return JSON.stringify(list);
-                }
-                const artifact = artifacts[url.replace("zip:", "")];
-                if (!artifact) return undefined;
-                const [folder, files] = artifact;
-                spawnSync("zip", ["-q", path.join(dir, "artifact.zip"), ...files], { cwd: path.join(dir, folder) });
+                const query = `workflow_id=release.yml&status=success&head_sha=${COMMIT}`;
+                if (url === `${API}/runs?${query}`) return JSON.stringify({ workflow_runs: runs });
+                if (url === `${API}/runs/7/jobs`) return JSON.stringify(jobs);
+                if (url === `${API}/runs/7/artifacts`) return JSON.stringify(list);
+                const job = jobs.find(({ id }) => url === `${API}/jobs/${id}/logs`);
+                if (job) return Object.values(logs)[job.id];
+                const folder = artifacts[url.replace("zip:", "")];
+                if (!folder) return undefined;
+                spawnSync("zip", ["-qr", path.join(dir, "artifact.zip"), "."], { cwd: path.join(dir, folder) });
                 const content = fs.readFileSync(path.join(dir, "artifact.zip"));
                 fs.rmSync(path.join(dir, "artifact.zip"));
                 return content;
@@ -208,51 +213,51 @@ describe("release", () => {
         }
 
         const fetchFiles = (): Promise<void> => fetchProviderFiles(path.join(dir, "release"), VERSION, COMMIT);
-        const all = [...NAMES, "SHA256SUMS", "unexpected.txt"];
+        const downloads = (): string[] => requested.filter((url) => url.startsWith("zip:"));
 
-        it("gets the release's files when both providers have the same checksums", async () => {
-            const sums = build("a", "same");
-            stubForgejo({
-                "SHA256SUMS-hetzner": ["a", ["SHA256SUMS"]],
-                "SHA256SUMS-digitalocean": ["a", ["SHA256SUMS"]],
-                [`telement-v${VERSION}-hetzner`]: ["a", all],
-            });
+        it("gets the release's files when both providers' logs have the same checksums", async () => {
+            const log = build("a", "same");
+            stubForgejo({ digitalocean: log, hetzner: log }, { [`telement-v${VERSION}-hetzner`]: "a" });
             await fetchFiles();
             expect(fs.readdirSync(path.join(dir, "release")).sort()).toEqual([...NAMES, "SHA256SUMS"].sort());
-            expect(fs.readFileSync(path.join(dir, "release", "SHA256SUMS"), "utf8")).toBe(sums);
+            expect(downloads()).toHaveLength(1);
 
-            // The second time only the checksums are downloaded, unless a file changed
-            requested = [];
             await fetchFiles();
-            expect(requested.filter((url) => url.startsWith("zip:"))).toEqual([
-                "zip:SHA256SUMS-hetzner",
-                "zip:SHA256SUMS-digitalocean",
-            ]);
+            expect(downloads()).toHaveLength(1);
             fs.appendFileSync(path.join(dir, "release", deb), "changed");
             await fetchFiles();
             expect(fs.readFileSync(path.join(dir, "release", deb), "utf8")).toBe(`same${deb}`);
         });
 
         it("refuses builds that differ, and files that aren't the ones of the checksums", async () => {
-            build("a", "same");
-            build("b", "other");
-            const agreed: Record<string, [string, string[]]> = {
-                "SHA256SUMS-hetzner": ["a", ["SHA256SUMS"]],
-                "SHA256SUMS-digitalocean": ["a", ["SHA256SUMS"]],
-            };
-            stubForgejo({ ...agreed, "SHA256SUMS-digitalocean": ["b", ["SHA256SUMS"]] });
+            const log = build("a", "same");
+            const other = build("b", "other");
+            stubForgejo({ hetzner: log, digitalocean: other }, { [`telement-v${VERSION}-hetzner`]: "a" });
             await expect(fetchFiles()).rejects.toThrow("The providers built different files: RUN");
             expect(fs.readdirSync(path.join(dir, "release"))).toEqual([]);
 
-            stubForgejo({ ...agreed, [`telement-v${VERSION}-hetzner`]: ["b", all] });
+            stubForgejo({ hetzner: log, digitalocean: log }, { [`telement-v${VERSION}-digitalocean`]: "b" });
             await expect(fetchFiles()).rejects.toThrow("Not the files that SHA256SUMS lists");
         });
 
-        it("says when the providers haven't built the commit or a file is gone", async () => {
-            stubForgejo({}, []);
-            await expect(fetchFiles()).rejects.toThrow(`No finished run of the release workflow for ${COMMIT}`);
-            stubForgejo({});
-            await expect(fetchFiles()).rejects.toThrow("The run has no SHA256SUMS-hetzner: RUN");
+        it("refuses a log without the checksum of each file, or with two of one file", async () => {
+            const log = build("a", "same");
+            const line = log.split("\n").find((candidate) => candidate.endsWith(deb))!;
+            for (const changed of [log.replace(`${line}\n`, ""), `${log}${line}\n`]) {
+                stubForgejo({ hetzner: changed, digitalocean: changed }, { [`telement-v${VERSION}-hetzner`]: "a" });
+                await expect(fetchFiles()).rejects.toThrow("Expected checksums of");
+            }
+        });
+
+        it("says what is missing in Forgejo", async () => {
+            const log = build("a", "same");
+            stubForgejo({}, {}, []);
+            await expect(fetchFiles()).rejects.toThrow(`No successful run of the release workflow for ${COMMIT}`);
+            stubForgejo({ hetzner: log }, {});
+            await expect(fetchFiles()).rejects.toThrow("No job of digitalocean in RUN");
+            const expired = { [`telement-v${VERSION}-hetzner`]: "expired" };
+            stubForgejo({ hetzner: log, digitalocean: log }, expired);
+            await expect(fetchFiles()).rejects.toThrow("Forgejo no longer has the run's files");
         });
     });
 
@@ -267,25 +272,58 @@ describe("release", () => {
             fs.rmSync(dir, { recursive: true });
         });
 
-        it("accepts only the tag that the repository has too", () => {
+        const KEY = "036F7D224297D873A4FCE9DA299E9A450132A28C";
+
+        /** Stands in for gpg, which needs the maintainer's key: signs with nothing, and reports this when verifying. */
+        function stubGpg(...status: string[]): void {
+            const lines = status.map((line) => `echo '[GNUPG:] ${line} rest'`).join("; ");
+            const script = `#!/bin/sh
+case "$*" in
+*--verify*) ${lines || ":"} ;;
+*) echo '[GNUPG:] SIG_CREATED ' >&2; echo '-----BEGIN PGP SIGNATURE-----'; echo '-----END PGP SIGNATURE-----' ;;
+esac
+`;
+            fs.writeFileSync(path.join(dir, "gpg"), script, { mode: 0o755 });
+        }
+
+        it("accepts only a tag with the maintainer's signature that the repository has too", () => {
             const git = (folder: string, ...args: string[]): string => {
-                const identity = ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "tag.gpgSign=false"];
+                const config = ["user.name=t", "user.email=t@example.org", "commit.gpgSign=false", "tag.gpgSign=false"];
                 const options = { cwd: path.join(dir, folder), encoding: "utf8" } as const;
-                return spawnSync("git", [...identity, "-c", "commit.gpgSign=false", ...args], options).stdout.trim();
+                return spawnSync("git", [...config.flatMap((entry) => ["-c", entry]), ...args], options).stdout.trim();
             };
-            git(".", "init", "-q", "forge");
-            git("forge", "commit", "-q", "--allow-empty", "-m", "a", "--date=@1798027200");
-            git("forge", "tag", "-a", "v1", "-m", "first");
-            git(".", "clone", "-q", "forge", "local");
             const [forge, local] = [path.join(dir, "forge"), path.join(dir, "local")];
+            const push = (tag: string): string => git("local", "push", "-q", "origin", tag);
+            git(".", "init", "-q", "forge");
+            git("forge", "commit", "-q", "--allow-empty", "-m", "a");
+            git(".", "clone", "-q", "forge", "local");
+            git("local", "config", "gpg.program", path.join(dir, "gpg"));
+
+            stubGpg(`GOODSIG ${KEY.slice(-16)}`, `VALIDSIG ${KEY}`);
+            git("local", "tag", "-s", "v1", "-m", "first");
+            expect(() => checkTag("v1", local, forge)).toThrow("v1 isn't the tag in");
+            push("v1");
             expect(checkTag("v1", local, forge)).toEqual({
                 commit: git("forge", "rev-parse", "HEAD"),
                 time: Number(git("forge", "log", "-1", "--format=%ct")),
             });
 
-            git("local", "tag", "-a", "v2", "-m", "never pushed");
-            expect(() => checkTag("v2", local, forge)).toThrow("v2 isn't the tag in");
-            git("local", "tag", "-f", "-a", "v1", "-m", "another tag on the same commit");
+            for (const status of [
+                [],
+                [`REVKEYSIG ${KEY.slice(-16)}`, `VALIDSIG ${KEY}`],
+                [`GOODSIG ${"1".repeat(16)}`, `VALIDSIG ${"1".repeat(40)}`],
+                [`GOODSIG 1 [GNUPG:] GOODSIG ${KEY.slice(-16)} [GNUPG:] VALIDSIG ${KEY}`],
+            ]) {
+                stubGpg(...status);
+                expect(() => checkTag("v1", local, forge)).toThrow("v1 isn't signed with");
+            }
+            git("local", "tag", "-a", "unsigned", "-m", "no signature");
+            git("local", "tag", "light");
+            for (const tag of ["unsigned", "light"]) {
+                push(tag);
+                expect(() => checkTag(tag, local, forge)).toThrow(`${tag} isn't signed with`);
+            }
+            git("local", "tag", "-f", "-s", "v1", "-m", "another tag on the same commit");
             expect(() => checkTag("v1", local, forge)).toThrow("v1 isn't the tag in");
         });
     });

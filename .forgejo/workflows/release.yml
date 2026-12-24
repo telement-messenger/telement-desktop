@@ -1,7 +1,8 @@
 name: release
 
 # Started from a release's tag, builds its files for Linux, Windows and the web at two providers and compares them. The
-# maintainer's release.ts gets them from here and compares both providers' checksums itself before it signs them.
+# maintainer's release.ts gets them from here and compares the checksums in both providers' logs itself before it signs
+# them.
 on:
     workflow_dispatch:
 
@@ -71,7 +72,7 @@ jobs:
                   retention-days: 7
                   if-no-files-found: error
 
-            - name: Offer their checksums, which it compares with the other provider's
+            - name: Hand their checksums to the comparison
               uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
               with:
                   name: SHA256SUMS-${{ matrix.provider }}

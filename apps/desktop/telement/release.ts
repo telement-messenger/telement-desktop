@@ -16,7 +16,8 @@ Please see LICENSE files in the repository root for full details.
  * on). The version is the one in package.json, which the release was built with. Each file gets a `.minisig` made
  * with the key (by default `~/.minisign/telement.key`, asked for its password once), checked against
  * `release/minisign.pub`, which the app's updater installs nothing without. Nothing is signed before the files
- * are found to be the ones that both providers built from the release's tag. `--fetch` only downloads these, as
+ * for Linux, Windows and the web are found to be the ones that both providers built from the release's tag, and the Mac
+ * zips to have the time of its commit and the same web app. `--fetch` only downloads the providers' files, as
  * `macos-build.sh` needs the web app from them. `--file-base` is for testing an update before publishing it: the feeds then
  * point at the files under that URL, and only at those that are there, and nothing is signed.
  */
@@ -170,6 +171,9 @@ const CONTAINER_SUMS = "SHA256SUMS";
 const ACTIONS_API = "https://git.hloth.dev/api/v1/repos/telement/telement-desktop/actions";
 const PROVIDERS = ["hetzner", "digitalocean"];
 
+/** The key that the maintainer signs the tags and the release notes with. */
+const PGP_KEY = "036F7D224297D873A4FCE9DA299E9A450132A28C";
+
 function sha256(file: string): string {
     return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
@@ -198,10 +202,20 @@ export function checkContainerFiles(dir: string, files: string[]): void {
     if (others.length > 0) throw new Error(`Not the files that ${CONTAINER_SUMS} lists: ${others.join(", ")}`);
 }
 
+/** Returns the checksum lines that the container printed for these files. */
+function checksumsInLog(log: string, files: string[]): string {
+    const lines = Array.from(log.matchAll(/ ([0-9a-f]{64} {2}(telement-v\S+))\r?$/gm));
+    const names = lines.map(([, , name]) => name);
+    if (names.toSorted().join() !== files.toSorted().join()) {
+        throw new Error(`Expected checksums of ${files.join(", ")} in the log, found: ${names.join(", ")}`);
+    }
+    return lines.map(([, line]) => `${line}\n`).join("");
+}
+
 /**
- * Gets the files for Linux, Windows and the web that both providers built from this commit into `dir`, with their
- * checksums. Throws when the providers' checksums differ, so neither of them has to be trusted alone. Files that are there
- * already and have these checksums stay.
+ * Gets the files for Linux, Windows and the web that both providers built from this commit into `dir`, unless they are
+ * there already, and writes their checksums there. Throws when the providers' checksums differ. These come from the log of
+ * each provider's own job, as Forgejo lets every job of a run replace the files of the others.
  */
 export async function fetchProviderFiles(dir: string, version: string, commit: string): Promise<void> {
     const get = async (url: string): Promise<Response> => {
@@ -211,44 +225,53 @@ export async function fetchProviderFiles(dir: string, version: string, commit: s
     };
     const query = new URLSearchParams({ workflow_id: "release.yml", status: "success", head_sha: commit });
     const [run] = (await (await get(`${ACTIONS_API}/runs?${query}`)).json()).workflow_runs;
-    if (!run) throw new Error(`No finished run of the release workflow for ${commit}`);
-    const artifacts: { name: string; archive_download_url: string }[] = await (
+    if (!run) throw new Error(`No successful run of the release workflow for ${commit}`);
+
+    const files = containerFiles(version);
+    const jobs: { id: number; name: string }[] = await (await get(`${ACTIONS_API}/runs/${run.id}/jobs`)).json();
+    const checksums = async (provider: string): Promise<string> => {
+        const job = jobs.find(({ name }) => name === `build (${provider})`);
+        if (!job) throw new Error(`No job of ${provider} in ${run.html_url}`);
+        return checksumsInLog(await (await get(`${ACTIONS_API}/jobs/${job.id}/logs`)).text(), files);
+    };
+    const [sums, otherSums] = await Promise.all(PROVIDERS.map(checksums));
+    if (sums !== otherSums) throw new Error(`The providers built different files: ${run.html_url}`);
+    fs.writeFileSync(path.join(dir, CONTAINER_SUMS), sums);
+    if (otherThanContainerFiles(dir, files).length === 0) return;
+
+    const artifacts: { name: string; expired: boolean; archive_download_url: string }[] = await (
         await get(`${ACTIONS_API}/runs/${run.id}/artifacts`)
     ).json();
-
+    const names = PROVIDERS.map((provider) => `telement-v${version}-${provider}`);
+    const artifact = artifacts.find(({ name, expired }) => !expired && names.includes(name));
+    if (!artifact) throw new Error(`Forgejo no longer has the run's files, start the workflow again: ${run.html_url}`);
+    console.log(`Downloading the files that both providers built: ${run.html_url}`);
     const download = fs.mkdtempSync(path.join(os.tmpdir(), "telement-providers-"));
     try {
-        const extract = async (artifact: string, files: string[], target: string): Promise<void> => {
-            const url = artifacts.find(({ name }) => name === artifact)?.archive_download_url;
-            if (!url) throw new Error(`The run has no ${artifact}: ${run.html_url}`);
-            const archive = path.join(download, "archive.zip");
-            await fsp.writeFile(archive, (await get(url)).body!);
-            execFileSync("unzip", ["-qo", archive, ...files, "-d", target]);
-        };
-        const sums: string[] = [];
-        for (const provider of PROVIDERS) {
-            await extract(`${CONTAINER_SUMS}-${provider}`, [CONTAINER_SUMS], download);
-            sums.push(fs.readFileSync(path.join(download, CONTAINER_SUMS), "utf8"));
-        }
-        if (sums[0] !== sums[1]) throw new Error(`The providers built different files: ${run.html_url}`);
-        fs.writeFileSync(path.join(dir, CONTAINER_SUMS), sums[0]);
-
-        const files = containerFiles(version);
-        if (otherThanContainerFiles(dir, files).length === 0) return;
-        console.log(`Downloading the files that both providers built: ${run.html_url}`);
-        await extract(`telement-v${version}-${PROVIDERS[0]}`, files, dir);
-        checkContainerFiles(dir, files);
+        const archive = path.join(download, "archive.zip");
+        await fsp.writeFile(archive, (await get(artifact.archive_download_url)).body!);
+        execFileSync("unzip", ["-qo", archive, ...files, "-d", dir]);
     } finally {
         fs.rmSync(download, { recursive: true });
     }
+    checkContainerFiles(dir, files);
 }
 
-/** Throws unless the repository on Forgejo has the same tag, down to its signature, and returns the tag's commit and time. */
+/**
+ * Throws unless the tag has the maintainer's PGP signature, which GitHub and whoever verifies the release require, and
+ * Forgejo has the same tag. Returns the tag's commit and its time.
+ */
 export function checkTag(tag: string, cwd: string, repository = REPOSITORY): { commit: string; time: number } {
     const git = (...args: string[]): string => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
     const ref = `refs/tags/${tag}`;
     if (git("ls-remote", repository, ref).split("\t")[0] !== git("rev-parse", "--verify", ref)) {
         throw new Error(`${tag} isn't the tag in ${repository}: push it first`);
+    }
+    const signature = spawnSync("git", ["verify-tag", "--raw", ref], { cwd, encoding: "utf8" }).stderr;
+    const signed = [`GOODSIG ${PGP_KEY.slice(-16)}`, `VALIDSIG ${PGP_KEY}`];
+    const lines = signature.split("\n");
+    if (!signed.every((status) => lines.some((line) => line.startsWith(`[GNUPG:] ${status} `)))) {
+        throw new Error(`${tag} isn't signed with ${PGP_KEY}`);
     }
     const [commit, time] = git("log", "-1", "--no-show-signature", "--format=%H %ct", ref).split(" ");
     return { commit, time: Number(time) };

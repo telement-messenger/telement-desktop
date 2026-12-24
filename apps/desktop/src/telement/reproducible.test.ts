@@ -67,9 +67,11 @@ describe("reproducible releases", () => {
 
         beforeEach(() => {
             dir = fs.mkdtempSync(path.join(os.tmpdir(), "release-notes-"));
-            const files = { "notes.txt": "- Added a thing\n", "telement-v1-web.tar.gz": "web", "telement.yml": "" };
-            for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content);
-            fs.writeFileSync(path.join(dir, "telement-v1-web.tar.gz.minisig"), "signature");
+            const feeds = ["telement-macos-arm64.json", "telement-macos-x86_64.json", "telement-windows-x86_64.yml"];
+            for (const name of ["HEAD-web.tar.gz", "HEAD-web.tar.gz.minisig", "telement-v1-web.tar.gz", ...feeds]) {
+                fs.writeFileSync(path.join(dir, name), name);
+            }
+            fs.writeFileSync(path.join(dir, "notes.txt"), "- Added a thing\n");
             const stub = (name: string, script: string): void => {
                 fs.writeFileSync(path.join(dir, "bin", name), `#!/bin/sh\n${script}`, { mode: 0o755 });
             };
@@ -79,6 +81,8 @@ describe("reproducible releases", () => {
                 "gpg",
                 `while [ $# -gt 2 ]; do shift; done\n{ echo '-----BEGIN PGP SIGNED MESSAGE-----'; cat "$2"; } > "$1"\n`,
             );
+            // Stands in for minisign, which needs a signature by the release's key: any .minisig next to the file is good
+            stub("minisign", `[ "$1 $3 $5" = "-V -p -m" ] && [ -f "$4" ] && [ -f "$6.minisig" ]\n`);
             const api = "https://git.hloth.dev/api/v1/repos/telement/telement-desktop/actions";
             const runs = JSON.stringify({ workflow_runs: [{ id: 7 }, { id: 6 }] });
             const jobs = ["digitalocean", "hetzner"].map((provider, index) => ({
@@ -100,16 +104,34 @@ esac
             fs.rmSync(dir, { recursive: true });
         });
 
+        function writeNotes(): void {
+            const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}` };
+            const script = path.join(desktopDir, "telement", "release-notes.sh");
+            execFileSync(script, [dir, "HEAD"], { env, stdio: "pipe" });
+        }
+
+        it("signs nothing when a file of the tag has no minisign signature, or there are none", () => {
+            writeNotes();
+            fs.rmSync(path.join(dir, "HEAD-web.tar.gz.minisig"));
+            expect(writeNotes).toThrow("HEAD-web.tar.gz isn't as release.ts signed it");
+            fs.rmSync(path.join(dir, "HEAD-web.tar.gz"));
+            expect(writeNotes).toThrow();
+            expect(fs.existsSync(path.join(dir, "RELEASE_NOTES.md"))).toBe(false);
+        });
+
         // reproduce.yml and apt.yml look for these lines, and the updater shows what is above the first ---
         it("writes the changes, then the checksums and the commit that the workflows look for", () => {
-            const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}` };
-            execFileSync(path.join(desktopDir, "telement", "release-notes.sh"), [dir, "HEAD"], { env });
-
+            writeNotes();
             const notes = fs.readFileSync(path.join(dir, "RELEASE_NOTES.md"), "utf8");
             expect(notes.split(/\n---\n/)[0].trim()).toBe("- Added a thing");
             expect(notes).toMatch(/^-----BEGIN PGP SIGNED MESSAGE-----$/m);
-            expect(notes).toMatch(/^[0-9a-f]{64} {2}telement-v1-web\.tar\.gz$/m);
-            expect(notes).not.toContain("minisig");
+            const listed = Array.from(notes.matchAll(/^[0-9a-f]{64} {2}(\S+)$/gm), ([, name]) => name);
+            expect(listed).toEqual([
+                "HEAD-web.tar.gz",
+                "telement-macos-arm64.json",
+                "telement-macos-x86_64.json",
+                "telement-windows-x86_64.yml",
+            ]);
             expect(notes).toMatch(new RegExp(`^built ${commit} with Electron \\d+\\.\\d+\\.\\d+$`, "m"));
             expect(notes.trim().split("\n").at(-1)).toBe(
                 "> Builds were independently [reproduced](https://git.hloth.dev/telement/telement-desktop/src/tag/HEAD/BUILDING.md#reproducible-releases)" +

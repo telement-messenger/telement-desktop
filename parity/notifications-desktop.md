@@ -244,11 +244,11 @@ How Telement tells the user about new messages outside the open chat (notificati
 
 - The key: a password-protected minisign key for Telement only, kept offline on the Mac that makes releases (default `~/.minisign/telement.key`), backed up beside the PGP key's backup, never in CI. Installed apps trust only their built-in public key, so a new key must ship in a release signed with the old one.
 - Release files: `telement-v<version>-macos-arm64.zip`, `-macos-x86_64.zip`, `-windows-x86_64-setup.exe` and its `.blockmap`, `-windows-x86_64.zip`, `-linux-x86_64.deb`, `-linux-x86_64.tar.gz` and `-web.tar.gz`.
-- The files for Linux, Windows and the web are built from the signed tag in one pinned container (`reproducible/build.sh`), the same byte for byte on any machine. `.forgejo/workflows/release.yml`, started from the tag, builds them at two providers, and `release.ts` takes them from its run only when both providers' checksums are the same. The Mac apps are built from the tag, signed and notarized on the maintainer's Mac (`reproducible/macos-build.sh --sign`).
+- The files for Linux, Windows and the web are built from the signed tag in one pinned container (`reproducible/build.sh`), the same byte for byte on any machine. `.forgejo/workflows/release.yml`, started from the tag, builds them at two providers, and `release.ts` takes them from its run only when the checksums in both providers' logs are the same. The Mac apps are built from the tag, signed and notarized on the maintainer's Mac (`reproducible/macos-build.sh --sign`).
 - `node apps/desktop/telement/release.ts <directory> [--notes <file>] [--minisign-key <file>]` (with `--fetch` it only gets the providers' files):
     - refuses when the web and desktop `package.json` versions differ, or the version lacks the release number;
-    - names every missing file, and every file for Linux, Windows or the web that isn't the container's (`SHA256SUMS`), before it writes or signs anything;
-    - refuses a tag that Forgejo doesn't have, and Mac zips whose files don't have the time of the tag's commit or that hold another web app than the Linux tar.gz;
+    - gets each file for Linux, Windows and the web that is missing or isn't the one both providers built (`SHA256SUMS`), and refuses a missing Mac zip, before it signs anything;
+    - refuses a tag that isn't signed with the maintainer's PGP key or that Forgejo doesn't have, and Mac zips whose files don't have the time of the tag's commit or that hold another web app than the Linux tar.gz;
     - writes the legacy feeds (TL-NTF-005);
     - signs all files (password asked once) and checks each against `telement/release/minisign.pub`;
     - prints what to attach (files, then signatures, then feeds last) and the `curl` that uploads the deb by hand.
