@@ -21,7 +21,7 @@ import { formatList } from "../../../../../utils/FormattingUtils";
 import { getMediaVisibility } from "../../../../../utils/media/mediaVisibility";
 import dis from "../../../../../dispatcher/dispatcher";
 import { ReactionsRowButtonTooltipViewModel } from "./ReactionsRowButtonTooltipViewModel";
-import { REACTION_SHORTCODE_KEY } from "./reactionShortcode";
+import { findReactionShortcode } from "./reactionShortcode";
 
 /** Telement: how many people who reacted a chip shows as avatars, in place of the count, as Telegram does. */
 const MAX_REACTORS_SHOWN = 3;
@@ -109,16 +109,16 @@ export class ReactionsRowButtonViewModel
 
         const room = client.getRoom(mxEvent.getRoomId());
         let ariaLabel: string | undefined;
-        let customReactionName: string | undefined;
+        let customReactionName = customReactionImagesEnabled ? findReactionShortcode(reactionEvents) : undefined;
+        if (customReactionImagesEnabled && content.startsWith("mxc://")) {
+            customReactionName ||= _t("timeline|reactions|custom_reaction_fallback_label");
+        }
 
         if (room) {
             const senders: string[] = [];
             for (const reactionEvent of reactionEvents) {
                 const member = room.getMember(reactionEvent.getSender()!);
                 senders.push(member?.name || reactionEvent.getSender()!);
-                customReactionName =
-                    (customReactionImagesEnabled && REACTION_SHORTCODE_KEY.findIn(reactionEvent.getContent())) ||
-                    undefined;
             }
 
             const reactors = formatList(senders, 6);
@@ -133,12 +133,11 @@ export class ReactionsRowButtonViewModel
         }
 
         const imageSrc = ReactionsRowButtonViewModel.getImageSrc(props, hoveredOrFocused);
-        const imageAlt = imageSrc
-            ? customReactionName || _t("timeline|reactions|custom_reaction_fallback_label")
-            : undefined;
+        const imageAlt = imageSrc ? customReactionName : undefined;
 
         const snapshot = {
-            content,
+            // Telement: a picture that doesn't show has its name instead of its mxc:// address
+            content: (content.startsWith("mxc://") && customReactionName) || content,
             count,
             className,
             ariaLabel,
@@ -201,6 +200,13 @@ export class ReactionsRowButtonViewModel
         super(props, ReactionsRowButtonViewModel.computeSnapshot(props, tooltipVm, false));
         this.tooltipVm = tooltipVm;
         this.disposables.track(tooltipVm);
+        if (props.content.startsWith("mxc://")) {
+            // Telement: the picture hides and shows with the room's other media
+            const watcher = SettingsStore.watchSetting("mediaPreviewConfig", props.mxEvent.getRoomId() ?? null, () =>
+                this.updateSnapshot(),
+            );
+            this.disposables.track(() => SettingsStore.unwatchSetting(watcher));
+        }
     }
 
     private setSnapshot(nextSnapshot: ReactionsRowButtonViewSnapshot): void {
@@ -231,6 +237,10 @@ export class ReactionsRowButtonViewModel
         this.props = { ...this.props, content, reactionEvents, customReactionImagesEnabled };
 
         this.tooltipVm.setProps({ content, reactionEvents, customReactionImagesEnabled });
+        this.updateSnapshot();
+    }
+
+    private updateSnapshot(): void {
         this.setSnapshot(
             ReactionsRowButtonViewModel.computeSnapshot(this.props, this.tooltipVm, this.hoveredOrFocused),
         );

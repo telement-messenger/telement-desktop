@@ -256,16 +256,21 @@ describe("ReactionsRowButtonViewModel", () => {
         },
     );
 
-    it("loads a reaction's picture in a room that hides media only when the user reacted with it too", () => {
+    it("shows a reaction's picture only while the room shows media or the user reacted with it too, else its name", () => {
+        let mediaPreviews = MediaPreviewValue.Off;
         const original = SettingsStore.getValue;
         const getValue = vi
             .spyOn(SettingsStore, "getValue")
             .mockImplementation((name, ...args) =>
                 name === "mediaPreviewConfig"
-                    ? { media_previews: MediaPreviewValue.Off, invite_avatars: MediaPreviewValue.On }
+                    ? { media_previews: mediaPreviews, invite_avatars: MediaPreviewValue.On }
                     : original.call(SettingsStore, name, ...args),
             );
-        onTestFinished(() => getValue.mockRestore());
+        const watchSetting = vi.spyOn(SettingsStore, "watchSetting");
+        onTestFinished(() => {
+            getValue.mockRestore();
+            watchSetting.mockRestore();
+        });
         const content = "mxc://example.org/reaction";
         const others = [createReactionEvent("@alice:example.org", content)];
         const vm = tearDownAfterTest(
@@ -273,10 +278,32 @@ describe("ReactionsRowButtonViewModel", () => {
                 createProps({ content, reactionEvents: others, customReactionImagesEnabled: true }),
             ),
         );
+        const change = (value: MediaPreviewValue): void => {
+            mediaPreviews = value;
+            const [, , callback] = watchSetting.mock.calls.find(([name]) => name === "mediaPreviewConfig")!;
+            (callback as () => void)();
+        };
+        expect(vm.getSnapshot()).toMatchObject({ imageSrc: undefined, content: "Custom reaction" });
+        expect(getAriaLabel(vm)).toContain("reacted with Custom reaction");
+
+        change(MediaPreviewValue.On);
+        expect(vm.getSnapshot().imageSrc).toContain("example.org/reaction");
+        change(MediaPreviewValue.Off);
         expect(vm.getSnapshot().imageSrc).toBeUndefined();
 
+        // Anyone can send anything as the shortcode
+        for (const shortcode of [{ a: 1 }, ["a"], true, " "]) {
+            others[0].getContent()["shortcode"] = shortcode;
+            vm.setReactionData(content, others, true);
+            expect(vm.getSnapshot().content).toBe("Custom reaction");
+            expect(vm.getSnapshot().tooltipVm.getSnapshot().caption).toBeUndefined();
+        }
+
+        others[0].getContent()["shortcode"] = "party";
         vm.setReactionData(content, [...others, createReactionEvent(client.getSafeUserId(), content)], true);
+        expect(vm.getSnapshot()).toMatchObject({ content: "party", imageAlt: "party" });
         expect(vm.getSnapshot().imageSrc).toContain("example.org/reaction");
+        expect(getAriaLabel(vm)).toContain("reacted with party");
     });
 
     it("updates selected state with myReactionEvent without touching tooltip props", () => {

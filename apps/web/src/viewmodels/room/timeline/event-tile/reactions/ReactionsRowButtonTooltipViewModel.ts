@@ -14,7 +14,7 @@ import {
 
 import { _t } from "../../../../../languageHandler";
 import { formatList } from "../../../../../utils/FormattingUtils";
-import { REACTION_SHORTCODE_KEY } from "./reactionShortcode";
+import { findReactionShortcode } from "./reactionShortcode";
 
 export interface ReactionsRowButtonTooltipViewModelProps {
     /**
@@ -60,15 +60,12 @@ export class ReactionsRowButtonTooltipViewModel
 
         if (room) {
             const senders: string[] = [];
-            let customReactionName: string | undefined;
+            const customReactionName = customReactionImagesEnabled ? findReactionShortcode(reactionEvents) : undefined;
 
             for (const reactionEvent of reactionEvents) {
                 const member = room.getMember(reactionEvent.getSender()!);
                 const name = member?.name ?? reactionEvent.getSender()!;
                 senders.push(name);
-                customReactionName =
-                    (customReactionImagesEnabled && REACTION_SHORTCODE_KEY.findIn(reactionEvent.getContent())) ||
-                    undefined;
             }
 
             // Telement: the reaction itself, "reacted with 👍" rather than ":+1:", as Telegram writes it; a custom
