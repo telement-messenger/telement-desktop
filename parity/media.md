@@ -274,8 +274,8 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - Account choice: Settings › Security & privacy, a group titled `Show media in timeline` with the help `Hidden media can always be shown by selecting it` and three radios, under `Moderation and safety`, which keeps `Hide avatars of room and inviter`.
 - Room choice: room settings › Notifications, after Sounds, as the same group with `Same as account (<the account's choice>)`, such as `Same as account (In private rooms)`, `Always hide` and `Always show`; gone from the room's General tab. The first is selected while the room has no valid choice of its own, and choosing it removes the room's. The Notifications tab's own radio group has no section heading any more.
 - Message menu: `Hide` (eye with a slash) on a picture or video message whose media shows, stored for that message on this device.
-- Placeholder: fills the media's box in gray (`bg-subtle-secondary`), with a 13px medium label in the accent's step for gray (TL-FND-023) and its icon 8px before it. Hover and keyboard focus switch the fill to the page color and the label to the page's accent. The focus ring is drawn inside.
-- Telement's features obey it: the picture viewer's previous and next skip hidden pictures; the player skips hidden round video messages (TL-MED-023); a hidden one neither loops nor plays, and one hidden while it plays stops; its reply quote is a plain circle (TL-MED-019); the user's own note shows while it uploads; a sticker opens its pack only once its media may show.
+- Placeholder: fills the media's box in gray (`bg-subtle-secondary`), without the blurhash, which gives away the picture's colors, also in quotes, with a 13px medium label in the accent's step for gray (TL-FND-023) and its icon 8px before it. Hover and keyboard focus switch the fill to the page color and the label to the page's accent. The focus ring is drawn inside.
+- Telement's features obey it: the picture viewer's previous and next skip hidden pictures; the player skips hidden round video messages (TL-MED-023); a hidden one neither loops nor plays, and one hidden while it plays stops; its reply quote is a plain circle (TL-MED-019); the user's own note shows while it uploads; a sticker opens its pack only once its media may show; a picture reaction (an `mxc://` key, a Labs feature on Desktop) loads its picture only where media show, or once the user has reacted with it too.
 
 **Data and interop:**
 
@@ -298,7 +298,13 @@ Related entries: animated flags (TL-DAT-008), the round video message format, MS
 - TELEMENT.md: [Behavior changes](../TELEMENT.md#behavior-changes) › Settings tabs, Player.
 - Tests: `MediaPreviewAccountSettings.test.tsx`, `NotificationSettingsTab.test.tsx`, `HiddenMediaPlaceholder.test.tsx`.
 
-**On phones:** While a room's choice isn't known yet, as before its account data has loaded on a new or offline device, its media are hidden unless the message is the user's own; the last known choice is kept on the device.
+**On phones:**
+
+- While a room's choice isn't known yet, as before its account data has loaded on a new or offline device, its media are hidden unless the message is the user's own; the last known choice is kept on the device.
+- The first tap, also a screen reader's, shows hidden media, and the next opens them. A screen reader doesn't describe them before.
+- Media and files show a hidden picture or video as a cell with an eye and load nothing for it.
+- In a room that hides media, the viewer pages past pictures and videos sent as files, unless one was opened on purpose.
+- A hidden picture reaction is an icon with the count.
 
 **Priority:** P0 (the user's choice to hide media must hold on every device)
 

@@ -18,6 +18,7 @@ import { mediaFromMxc } from "../../../../../customisations/Media";
 import { _t } from "../../../../../languageHandler";
 import SettingsStore from "../../../../../settings/SettingsStore";
 import { formatList } from "../../../../../utils/FormattingUtils";
+import { getMediaVisibility } from "../../../../../utils/media/mediaVisibility";
 import dis from "../../../../../dispatcher/dispatcher";
 import { ReactionsRowButtonTooltipViewModel } from "./ReactionsRowButtonTooltipViewModel";
 import { REACTION_SHORTCODE_KEY } from "./reactionShortcode";
@@ -83,6 +84,8 @@ export class ReactionsRowButtonViewModel
         hoveredOrFocused: boolean,
     ): string | undefined => {
         if (!props.customReactionImagesEnabled || !props.content.startsWith("mxc://")) return undefined;
+        // Telement: hidden media include the pictures of reactions, except the user's own
+        if (!props.reactionEvents.some((event) => getMediaVisibility(event, props.client))) return undefined;
         const animated = hoveredOrFocused || SettingsStore.getValue("autoplayGifs");
         return mediaFromMxc(props.content).getThumbnailOfSourceHttp(16, 16, "scale", animated) ?? undefined;
     };

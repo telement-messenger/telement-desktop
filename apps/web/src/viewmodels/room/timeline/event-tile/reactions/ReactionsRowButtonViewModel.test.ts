@@ -23,6 +23,7 @@ import { type ReactionsRowButtonTooltipViewModel } from "./ReactionsRowButtonToo
 import dis from "../../../../../dispatcher/dispatcher";
 import DMRoomMap from "../../../../../utils/DMRoomMap";
 import SettingsStore from "../../../../../settings/SettingsStore";
+import { MediaPreviewValue } from "../../../../../@types/media_preview";
 
 vi.mock("../../../../../dispatcher/dispatcher");
 vi.mock("../../../../../customisations/Media", () => ({
@@ -218,9 +219,12 @@ describe("ReactionsRowButtonViewModel", () => {
     it.each([true, false])(
         "renders custom reaction images with shortcode labels when enabled, autoplayGifs: %s",
         (autoplayGifs) => {
+            const original = SettingsStore.getValue;
             const getValue = vi
                 .spyOn(SettingsStore, "getValue")
-                .mockImplementation((name) => name === "autoplayGifs" && autoplayGifs);
+                .mockImplementation((name, ...args) =>
+                    name === "autoplayGifs" ? autoplayGifs : original.call(SettingsStore, name, ...args),
+                );
             onTestFinished(() => getValue.mockRestore());
 
             const reactionEvent = createReactionEvent("@alice:example.org", "mxc://example.org/reaction");
@@ -251,6 +255,29 @@ describe("ReactionsRowButtonViewModel", () => {
             );
         },
     );
+
+    it("loads a reaction's picture in a room that hides media only when the user reacted with it too", () => {
+        const original = SettingsStore.getValue;
+        const getValue = vi
+            .spyOn(SettingsStore, "getValue")
+            .mockImplementation((name, ...args) =>
+                name === "mediaPreviewConfig"
+                    ? { media_previews: MediaPreviewValue.Off, invite_avatars: MediaPreviewValue.On }
+                    : original.call(SettingsStore, name, ...args),
+            );
+        onTestFinished(() => getValue.mockRestore());
+        const content = "mxc://example.org/reaction";
+        const others = [createReactionEvent("@alice:example.org", content)];
+        const vm = tearDownAfterTest(
+            new ReactionsRowButtonViewModel(
+                createProps({ content, reactionEvents: others, customReactionImagesEnabled: true }),
+            ),
+        );
+        expect(vm.getSnapshot().imageSrc).toBeUndefined();
+
+        vm.setReactionData(content, [...others, createReactionEvent(client.getSafeUserId(), content)], true);
+        expect(vm.getSnapshot().imageSrc).toContain("example.org/reaction");
+    });
 
     it("updates selected state with myReactionEvent without touching tooltip props", () => {
         const vm = tearDownAfterTest(new ReactionsRowButtonViewModel(createProps()));
