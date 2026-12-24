@@ -65,6 +65,10 @@ describe("reproducible releases", () => {
         const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repository, encoding: "utf8" }).trim();
         let dir: string;
 
+        function stub(name: string, script: string): void {
+            fs.writeFileSync(path.join(dir, "bin", name), `#!/bin/sh\n${script}`, { mode: 0o755 });
+        }
+
         beforeEach(() => {
             dir = fs.mkdtempSync(path.join(os.tmpdir(), "release-notes-"));
             const feeds = ["telement-macos-arm64.json", "telement-macos-x86_64.json", "telement-windows-x86_64.yml"];
@@ -72,9 +76,6 @@ describe("reproducible releases", () => {
                 fs.writeFileSync(path.join(dir, name), name);
             }
             fs.writeFileSync(path.join(dir, "notes.txt"), "- Added a thing\n");
-            const stub = (name: string, script: string): void => {
-                fs.writeFileSync(path.join(dir, "bin", name), `#!/bin/sh\n${script}`, { mode: 0o755 });
-            };
             fs.mkdirSync(path.join(dir, "bin"));
             // Stands in for gpg, which needs the maintainer's key: --output is followed by the result, then the input
             stub(
@@ -104,11 +105,13 @@ esac
             fs.rmSync(dir, { recursive: true });
         });
 
-        function writeNotes(): void {
+        function runScript(...args: string[]): string {
             const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}` };
             const script = path.join(desktopDir, "telement", "release-notes.sh");
-            execFileSync(script, [dir, "HEAD"], { env, stdio: "pipe" });
+            return execFileSync(script, args, { env, stdio: "pipe", encoding: "utf8" });
         }
+
+        const writeNotes = (): string => runScript(dir, "HEAD");
 
         it("signs nothing when a file of the tag has no minisign signature, or there are none", () => {
             writeNotes();
@@ -135,9 +138,19 @@ esac
             expect(notes).toMatch(new RegExp(`^built ${commit} with Electron \\d+\\.\\d+\\.\\d+$`, "m"));
             expect(notes.trim().split("\n").at(-1)).toBe(
                 "> Builds for Linux, Windows and the web were independently [reproduced](https://git.hloth.dev/telement/telement-desktop/src/tag/HEAD/BUILDING.md#reproducible-releases)" +
-                    " by: [Hetzner](https://forgejo/jobs/1), [DigitalOcean](https://forgejo/jobs/0)." +
-                    " [GitHub Actions](https://github.com/telement-messenger/telement-desktop/actions/workflows/reproduce.yml?query=branch%3AHEAD) rebuilds these and the Mac apps on its own" +
-                    " and [attests](https://github.com/telement-messenger/telement-desktop/attestations) the files if they match.",
+                    " by: [Hetzner](https://forgejo/jobs/1), [DigitalOcean](https://forgejo/jobs/0).",
+            );
+        });
+
+        it("names GitHub only once its run of the tag has succeeded", () => {
+            stub("gh", `shift 9; [ "$1" = success ] && cat "${dir}/runs"\n`);
+            const run = { headBranch: "HEAD", url: "https://github/run" };
+            fs.writeFileSync(path.join(dir, "runs"), JSON.stringify([{ ...run, headBranch: "main" }]));
+            expect(() => runScript("--attested", "HEAD")).toThrow("GitHub hasn't attested all files of HEAD yet");
+            fs.writeFileSync(path.join(dir, "runs"), JSON.stringify([run]));
+            expect(runScript("--attested", "HEAD")).toBe(
+                "[GitHub Actions](https://github/run) reproduced these and the Mac apps" +
+                    " ([provenance attestation](https://github.com/telement-messenger/telement-desktop/attestations)).\n",
             );
         });
     });
