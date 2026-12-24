@@ -31,8 +31,10 @@ import { parseArgs } from "node:util";
 
 import { type FeedDetails, macFeed, updateFileName } from "../src/telement/updateFeed.ts";
 
+const REPOSITORY = "https://git.hloth.dev/telement/telement-desktop";
+
 /** Where the files of each release are, under its tag. */
-const RELEASE_DOWNLOADS = "https://git.hloth.dev/telement/telement-desktop/releases/download/";
+const RELEASE_DOWNLOADS = `${REPOSITORY}/releases/download/`;
 
 /** The feeds that installs up to 1.12.37-1 read to find the latest version. */
 const MAC_FEED_ASSETS = { arm64: "telement-macos-arm64.json", x86_64: "telement-macos-x86_64.json" };
@@ -241,18 +243,34 @@ export async function fetchProviderFiles(dir: string, version: string, commit: s
     }
 }
 
+/** Throws unless the repository on Forgejo has the same tag, down to its signature, and returns the tag's commit and time. */
+export function checkTag(tag: string, cwd: string, repository = REPOSITORY): { commit: string; time: number } {
+    const git = (...args: string[]): string => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+    const ref = `refs/tags/${tag}`;
+    if (git("ls-remote", repository, ref).split("\t")[0] !== git("rev-parse", "--verify", ref)) {
+        throw new Error(`${tag} isn't the tag in ${repository}: push it first`);
+    }
+    const [commit, time] = git("log", "-1", "--no-show-signature", "--format=%H %ct", ref).split(" ");
+    return { commit, time: Number(time) };
+}
+
 /**
- * Throws unless the Mac zips are this commit's: `macos-build.sh` gives every entry the commit's time, in UTC and, as zips
- * have it, rounded up to two seconds.
+ * Throws unless the Mac zips are this commit's and hold the web app that both providers built, which is in the Linux
+ * tar.gz. `macos-build.sh` gives every entry the commit's time, in UTC and, as zips have it, rounded up to two seconds.
  */
 export function checkMacZips(dir: string, version: string, commitTime: number): void {
     const time = new Date((commitTime + (commitTime % 2)) * 1000).toISOString();
     const expected = time.slice(0, 19).replaceAll(/[-:]/g, "").replace("T", ".");
-    for (const zip of Object.values(releaseFiles(version).macZip)) {
+    const { macZip, tarGz } = releaseFiles(version);
+    const read = (command: string, ...args: string[]): Buffer => execFileSync(command, args, { maxBuffer: 2 ** 30 });
+    const webApp = read("tar", "-xzOf", path.join(dir, tarGz), `telement-desktop-${version}/resources/webapp.asar`);
+    for (const zip of Object.values(macZip)) {
         if (!fs.existsSync(path.join(dir, zip))) throw new Error(`Missing from ${dir}: ${zip}`);
         const entries = execFileSync("zipinfo", ["-T", path.join(dir, zip)], { encoding: "utf8" });
         const times = new Set(entries.match(/\b\d{8}\.\d{6}\b/g));
         if (times.size !== 1 || !times.has(expected)) throw new Error(`${zip} wasn't built from the release's commit`);
+        const macWebApp = read("unzip", "-p", path.join(dir, zip), "Telement.app/Contents/Resources/webapp.asar");
+        if (!macWebApp.equals(webApp)) throw new Error(`${zip} was built with another web app than ${tarGz}`);
     }
 }
 
@@ -322,22 +340,15 @@ async function main(): Promise<void> {
     }
 
     const tag = `telement-v${version}`;
-    const [commit, time] = execFileSync(
-        "git",
-        ["log", "-1", "--no-show-signature", "--format=%H %ct", `refs/tags/${tag}`],
-        {
-            cwd: desktopDir,
-            encoding: "utf8",
-        },
-    ).split(" ");
+    const { commit, time } = checkTag(tag, desktopDir);
     if (values.fetch) {
         fs.mkdirSync(dir, { recursive: true });
         await fetchProviderFiles(dir, version, commit);
         console.log(`${dir} has the files that both providers built from ${tag}`);
         return;
     }
-    checkMacZips(dir, version, Number(time));
     await fetchProviderFiles(dir, version, commit);
+    checkMacZips(dir, version, time);
     const secretKey = values["minisign-key"] ?? path.join(os.homedir(), ".minisign", "telement.key");
     const { assets, signatures, feeds } = prepareRelease(dir, details, secretKey, MINISIGN_PUBLIC_KEY_FILE);
 

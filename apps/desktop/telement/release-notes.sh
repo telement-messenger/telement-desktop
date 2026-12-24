@@ -29,7 +29,7 @@ gpg --batch --local-user 036F7D224297D873A4FCE9DA299E9A450132A28C --digest-algo 
     printf '\n---\n\n<details>\n<summary>PGP signature</summary>\n\nSigned with [hloth.dev/pgp](https://hloth.dev/pgp)\n\n```\n'
     cat "$work/sums.asc"
     printf '```\n\n</details>\n\n'
-    printf '> Builds were independently [reproduced](%s) by: [Hetzner](%s), [DigitalOcean](%s). [GitHub Actions](%s) checks the release on its own ([provenance attestation](%s)).\n' \
+    printf '> Builds were independently [reproduced](%s) by: [Hetzner](%s), [DigitalOcean](%s). [GitHub Actions](%s) rebuilds the release on its own and [attests](%s) the files if they match.\n' \
         "https://git.hloth.dev/$repository/src/tag/$2/BUILDING.md#reproducible-releases" "$hetzner" "$digitalocean" "$mirror/actions/workflows/reproduce.yml?query=branch%3A$2" "$mirror/attestations"
 } > RELEASE_NOTES.md
 echo "Wrote $directory/RELEASE_NOTES.md"

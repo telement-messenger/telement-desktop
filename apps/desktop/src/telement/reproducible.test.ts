@@ -114,8 +114,8 @@ esac
             expect(notes.trim().split("\n").at(-1)).toBe(
                 "> Builds were independently [reproduced](https://git.hloth.dev/telement/telement-desktop/src/tag/HEAD/BUILDING.md#reproducible-releases)" +
                     " by: [Hetzner](https://forgejo/jobs/1), [DigitalOcean](https://forgejo/jobs/0)." +
-                    " [GitHub Actions](https://github.com/telement-messenger/telement-desktop/actions/workflows/reproduce.yml?query=branch%3AHEAD) checks the release on its own" +
-                    " ([provenance attestation](https://github.com/telement-messenger/telement-desktop/attestations)).",
+                    " [GitHub Actions](https://github.com/telement-messenger/telement-desktop/actions/workflows/reproduce.yml?query=branch%3AHEAD) rebuilds the release on its own" +
+                    " and [attests](https://github.com/telement-messenger/telement-desktop/attestations) the files if they match.",
             );
         });
     });

@@ -248,7 +248,7 @@ How Telement tells the user about new messages outside the open chat (notificati
 - `node apps/desktop/telement/release.ts <directory> [--notes <file>] [--minisign-key <file>]` (with `--fetch` it only gets the providers' files):
     - refuses when the web and desktop `package.json` versions differ, or the version lacks the release number;
     - names every missing file, and every file for Linux, Windows or the web that isn't the container's (`SHA256SUMS`), before it writes or signs anything;
-    - refuses Mac zips whose files don't have the time of the tag's commit;
+    - refuses a tag that Forgejo doesn't have, and Mac zips whose files don't have the time of the tag's commit or that hold another web app than the Linux tar.gz;
     - writes the legacy feeds (TL-NTF-005);
     - signs all files (password asked once) and checks each against `telement/release/minisign.pub`;
     - prints what to attach (files, then signatures, then feeds last) and the `curl` that uploads the deb by hand.

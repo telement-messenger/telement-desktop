@@ -20,6 +20,7 @@ import {
     checkMacZips,
     checkReleaseFiles,
     checkReleaseVersion,
+    checkTag,
     fetchProviderFiles,
     prepareRelease,
     releaseFiles,
@@ -255,9 +256,7 @@ describe("release", () => {
         });
     });
 
-    describe("checkMacZips", () => {
-        const { arm64, x86_64 } = releaseFiles("1.12.37-1").macZip;
-        const COMMIT_TIME = 1_798_027_201;
+    describe("checkTag", () => {
         let dir: string;
 
         beforeEach(() => {
@@ -268,25 +267,78 @@ describe("release", () => {
             fs.rmSync(dir, { recursive: true });
         });
 
-        /** Zips two files with these times as macos-build.sh does. */
-        function pack(zip: string, ...times: number[]): void {
-            const names = times.map((time, index) => {
-                fs.writeFileSync(path.join(dir, `file${index}`), "");
-                fs.utimesSync(path.join(dir, `file${index}`), time, time);
-                return `file${index}`;
+        it("accepts only the tag that the repository has too", () => {
+            const git = (folder: string, ...args: string[]): string => {
+                const identity = ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "tag.gpgSign=false"];
+                const options = { cwd: path.join(dir, folder), encoding: "utf8" } as const;
+                return spawnSync("git", [...identity, "-c", "commit.gpgSign=false", ...args], options).stdout.trim();
+            };
+            git(".", "init", "-q", "forge");
+            git("forge", "commit", "-q", "--allow-empty", "-m", "a", "--date=@1798027200");
+            git("forge", "tag", "-a", "v1", "-m", "first");
+            git(".", "clone", "-q", "forge", "local");
+            const [forge, local] = [path.join(dir, "forge"), path.join(dir, "local")];
+            expect(checkTag("v1", local, forge)).toEqual({
+                commit: git("forge", "rev-parse", "HEAD"),
+                time: Number(git("forge", "log", "-1", "--format=%ct")),
             });
-            spawnSync("zip", ["-q", "-X", zip, ...names], { cwd: dir, env: { ...process.env, TZ: "UTC" } });
+
+            git("local", "tag", "-a", "v2", "-m", "never pushed");
+            expect(() => checkTag("v2", local, forge)).toThrow("v2 isn't the tag in");
+            git("local", "tag", "-f", "-a", "v1", "-m", "another tag on the same commit");
+            expect(() => checkTag("v1", local, forge)).toThrow("v1 isn't the tag in");
+        });
+    });
+
+    describe("checkMacZips", () => {
+        const VERSION = "1.12.37-1";
+        const { macZip, tarGz } = releaseFiles(VERSION);
+        const { arm64, x86_64 } = macZip;
+        const COMMIT_TIME = 1_798_027_201;
+        let dir: string;
+
+        beforeEach(() => {
+            dir = fs.mkdtempSync(path.join(os.tmpdir(), "telement-release-"));
+            const resources = `telement-desktop-${VERSION}/resources`;
+            fs.mkdirSync(path.join(dir, resources), { recursive: true });
+            fs.writeFileSync(path.join(dir, resources, "webapp.asar"), "the web app");
+            spawnSync("tar", ["-czf", tarGz, resources], { cwd: dir });
+        });
+
+        afterEach(() => {
+            fs.rmSync(dir, { recursive: true });
+        });
+
+        /** Zips a web app and another file, with these times, as macos-build.sh does. */
+        function pack(zip: string, webApp: string, webAppTime: number, otherTime: number): void {
+            const resources = "Telement.app/Contents/Resources";
+            fs.mkdirSync(path.join(dir, resources), { recursive: true });
+            for (const [name, content, time] of [
+                ["webapp.asar", webApp, webAppTime],
+                ["other", "", otherTime],
+            ] as const) {
+                fs.writeFileSync(path.join(dir, resources, name), content);
+                fs.utimesSync(path.join(dir, resources, name), time, time);
+            }
+            fs.rmSync(path.join(dir, zip), { force: true });
+            const files = ["webapp.asar", "other"].map((name) => `${resources}/${name}`);
+            spawnSync("zip", ["-q", "-X", zip, ...files], { cwd: dir, env: { ...process.env, TZ: "UTC" } });
         }
 
-        it("accepts only zips whose every entry has the commit's time", () => {
-            pack(arm64, COMMIT_TIME, COMMIT_TIME);
-            expect(() => checkMacZips(dir, "1.12.37-1", COMMIT_TIME)).toThrow(`Missing from ${dir}: ${x86_64}`);
-            pack(x86_64, COMMIT_TIME, COMMIT_TIME);
-            expect(() => checkMacZips(dir, "1.12.37-1", COMMIT_TIME)).not.toThrow();
-            expect(() => checkMacZips(dir, "1.12.37-1", COMMIT_TIME + 60)).toThrow(`${arm64} wasn't built from`);
-            fs.rmSync(path.join(dir, x86_64));
-            pack(x86_64, COMMIT_TIME, COMMIT_TIME + 60);
-            expect(() => checkMacZips(dir, "1.12.37-1", COMMIT_TIME)).toThrow(`${x86_64} wasn't built from`);
+        it("accepts only zips with the release's web app whose every entry has the commit's time", () => {
+            const check =
+                (time = COMMIT_TIME) =>
+                () =>
+                    checkMacZips(dir, VERSION, time);
+            pack(arm64, "the web app", COMMIT_TIME, COMMIT_TIME);
+            expect(check()).toThrow(`Missing from ${dir}: ${x86_64}`);
+            pack(x86_64, "the web app", COMMIT_TIME, COMMIT_TIME);
+            expect(check()).not.toThrow();
+            expect(check(COMMIT_TIME + 60)).toThrow(`${arm64} wasn't built from`);
+            pack(x86_64, "the web app", COMMIT_TIME, COMMIT_TIME + 60);
+            expect(check()).toThrow(`${x86_64} wasn't built from`);
+            pack(x86_64, "an old web app", COMMIT_TIME, COMMIT_TIME);
+            expect(check()).toThrow(`${x86_64} was built with another web app than ${tarGz}`);
         });
     });
 
