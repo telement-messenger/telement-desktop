@@ -134,9 +134,9 @@ esac
             ]);
             expect(notes).toMatch(new RegExp(`^built ${commit} with Electron \\d+\\.\\d+\\.\\d+$`, "m"));
             expect(notes.trim().split("\n").at(-1)).toBe(
-                "> Builds were independently [reproduced](https://git.hloth.dev/telement/telement-desktop/src/tag/HEAD/BUILDING.md#reproducible-releases)" +
+                "> Builds for Linux, Windows and the web were independently [reproduced](https://git.hloth.dev/telement/telement-desktop/src/tag/HEAD/BUILDING.md#reproducible-releases)" +
                     " by: [Hetzner](https://forgejo/jobs/1), [DigitalOcean](https://forgejo/jobs/0)." +
-                    " [GitHub Actions](https://github.com/telement-messenger/telement-desktop/actions/workflows/reproduce.yml?query=branch%3AHEAD) rebuilds the release on its own" +
+                    " [GitHub Actions](https://github.com/telement-messenger/telement-desktop/actions/workflows/reproduce.yml?query=branch%3AHEAD) rebuilds these and the Mac apps on its own" +
                     " and [attests](https://github.com/telement-messenger/telement-desktop/attestations) the files if they match.",
             );
         });

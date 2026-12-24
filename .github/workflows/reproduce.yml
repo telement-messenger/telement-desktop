@@ -3,7 +3,7 @@ name: Reproduce
 # Runs on the GitHub mirror for every release tag and checks the release on its own; no release waits for it. It checks the
 # tag's signature and builds the release from it. Then it waits until the release is published on Forgejo and attests its
 # files, only when they are the ones built here. The Mac apps are built without a signature, and the published signature is
-# put on them for the comparison.
+# put on them for the comparison. They have an attestation of their own, so the other files don't wait for a free Mac.
 on:
     push:
         tags: ["telement-v*"]
@@ -100,7 +100,7 @@ jobs:
                   retention-days: 30
 
     published:
-        needs: [rebuild, rebuild-macos]
+        needs: rebuild
         runs-on: ubuntu-24.04
         timeout-minutes: 360
         outputs:
@@ -177,18 +177,35 @@ jobs:
                   ../source/apps/desktop/telement/reproducible/macos-verify.sh ../macos-unsigned.tar.gz .
 
     attest:
-        needs: [rebuild, published, compare-macos]
+        needs: [rebuild, published]
         runs-on: ubuntu-24.04
         timeout-minutes: 10
         permissions:
             id-token: write
             attestations: write
+        env:
+            SUMS: ${{ needs.rebuild.outputs.sums }}
         steps:
-            - name: List the files
-              env:
-                  SUMS: ${{ needs.rebuild.outputs.sums }}
-                  MACOS: ${{ needs.published.outputs.macos }}
-              run: printf '%s\n' "$SUMS" "$MACOS" > sums
+            - name: List the files for Linux, Windows and the web
+              run: echo "$SUMS" > sums
+
+            - name: Attest them
+              uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+              with:
+                  subject-checksums: sums
+
+    attest-macos:
+        needs: [published, compare-macos]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            id-token: write
+            attestations: write
+        env:
+            SUMS: ${{ needs.published.outputs.macos }}
+        steps:
+            - name: List the Mac apps
+              run: echo "$SUMS" > sums
 
             - name: Attest them
               uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

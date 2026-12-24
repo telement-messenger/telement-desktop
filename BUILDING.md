@@ -26,7 +26,7 @@ Signing, notarization and the API keys are in [TELEMENT.md](./TELEMENT.md#buildi
 
 ## Reproducible releases
 
-From the release after 1.12.38-2, every release can be rebuilt from its tag. Two cloud providers build each tag's files for Linux, Windows and the web, which must be the same byte for byte before they are signed. The maintainer builds the Mac apps. GitHub Actions checks each release on its own: it builds all files too, and attests the published ones only if they are the same. Each release's notes link to these runs and to the attestation.
+From the release after 1.12.38-2, every release can be rebuilt from its tag. Two cloud providers build each tag's files for Linux, Windows and the web, which must be the same byte for byte before they are signed. The maintainer builds the Mac apps. GitHub Actions checks each release on its own once it is published: it builds all files too, the Mac apps included, and attests the published ones only if they are the same. It attests the Mac apps separately, as soon as it has a free Mac. Each release's notes link to these runs and to the attestation.
 
 The published Mac apps have the maintainer's signature and Apple's notarization, which only the maintainer can make. With these put on any other build of the tag, the zips are the same byte for byte. Only the icon catalog, `Assets.car`, differs in every build, as Apple's tool writes random names and a time into it: it is compared by the icons it shows.
 
