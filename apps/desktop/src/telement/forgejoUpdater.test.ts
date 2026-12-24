@@ -249,6 +249,8 @@ describe("release versions", () => {
             version: "1.12.38-1",
             notes: "Based on Element 1.12.38\n\n- Something new",
         });
+        const body = "- Something new\r\n- And more\r\n\r\n---\r\n\r\n<details>signature</details>";
+        expect(parseRelease(release("1.12.38-1", [ZIP], { body }))?.notes).toBe("- Something new\n- And more");
         expect(parseRelease({ tag_name: "v1.12.38-1" })).toBeNull();
         expect(parseRelease(null)).toBeNull();
     });

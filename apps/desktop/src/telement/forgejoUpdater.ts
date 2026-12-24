@@ -76,7 +76,8 @@ export function parseRelease(value: unknown): LatestRelease | null {
     const body = typeof release?.body === "string" ? release.body : "";
     return {
         version,
-        notes: body.split(/\n---\n/)[0].trim(),
+        // Forgejo's form sends its text with \r\n
+        notes: body.replaceAll("\r\n", "\n").split("\n---\n")[0].trim(),
         date: new Date(typeof release?.published_at === "string" ? release.published_at : 0),
         assets,
     };
