@@ -17,9 +17,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     aptUploadCommand,
     checkContainerFiles,
-    checkGitHubBuild,
+    checkMacZips,
     checkReleaseFiles,
     checkReleaseVersion,
+    fetchProviderFiles,
     prepareRelease,
     releaseFiles,
     releaseFileUrl,
@@ -144,77 +145,148 @@ describe("release", () => {
         });
     });
 
-    describe("checkGitHubBuild", () => {
+    describe("fetchProviderFiles", () => {
         const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+        const VERSION = "1.12.37-1";
+        const { windowsSetup, windowsZip, deb, tarGz, web } = releaseFiles(VERSION);
+        const NAMES = [windowsSetup, `${windowsSetup}.blockmap`, windowsZip, deb, tarGz, web];
+        const API = "https://git.hloth.dev/api/v1/repos/telement/telement-desktop/actions";
+        let dir: string;
+        let requested: string[];
+
+        beforeEach(() => {
+            dir = fs.mkdtempSync(path.join(os.tmpdir(), "telement-release-"));
+            fs.mkdirSync(path.join(dir, "release"));
+            requested = [];
+            vi.spyOn(console, "log").mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            vi.restoreAllMocks();
+            fs.rmSync(dir, { recursive: true });
+        });
+
+        /** Builds the release's files at a provider, with this content, and returns their checksums. */
+        function build(provider: string, content: string): string {
+            const folder = path.join(dir, provider);
+            fs.mkdirSync(folder);
+            for (const name of [...NAMES, "unexpected.txt"]) fs.writeFileSync(path.join(folder, name), content + name);
+            const sum = (name: string): string =>
+                createHash("sha256")
+                    .update(fs.readFileSync(path.join(folder, name)))
+                    .digest("hex");
+            const sums = NAMES.map((name) => `${sum(name)}  ${name}\n`).join("");
+            fs.writeFileSync(path.join(folder, "SHA256SUMS"), sums);
+            return sums;
+        }
+
+        /** Answers as Forgejo does for a run with these artifacts, each made of files in a provider's folder. */
+        function stubForgejo(artifacts: Record<string, [string, string[]]>, runs = [{ id: 7, html_url: "RUN" }]): void {
+            const answer = (url: string): string | Buffer | undefined => {
+                if (url === `${API}/runs?workflow_id=release.yml&status=success&head_sha=${COMMIT}`) {
+                    return JSON.stringify({ workflow_runs: runs });
+                }
+                if (url === `${API}/runs/7/artifacts`) {
+                    const list = Object.keys(artifacts).map((name) => ({ name, archive_download_url: `zip:${name}` }));
+                    return JSON.stringify(list);
+                }
+                const artifact = artifacts[url.replace("zip:", "")];
+                if (!artifact) return undefined;
+                const [folder, files] = artifact;
+                spawnSync("zip", ["-q", path.join(dir, "artifact.zip"), ...files], { cwd: path.join(dir, folder) });
+                const content = fs.readFileSync(path.join(dir, "artifact.zip"));
+                fs.rmSync(path.join(dir, "artifact.zip"));
+                return content;
+            };
+            vi.stubGlobal("fetch", async (url: string) => {
+                requested.push(url);
+                const body = answer(url);
+                return new Response(body as BodyInit, { status: body === undefined ? 404 : 200 });
+            });
+        }
+
+        const fetchFiles = (): Promise<void> => fetchProviderFiles(path.join(dir, "release"), VERSION, COMMIT);
+        const all = [...NAMES, "SHA256SUMS", "unexpected.txt"];
+
+        it("gets the release's files when both providers have the same checksums", async () => {
+            const sums = build("a", "same");
+            stubForgejo({
+                "SHA256SUMS-hetzner": ["a", ["SHA256SUMS"]],
+                "SHA256SUMS-digitalocean": ["a", ["SHA256SUMS"]],
+                [`telement-v${VERSION}-hetzner`]: ["a", all],
+            });
+            await fetchFiles();
+            expect(fs.readdirSync(path.join(dir, "release")).sort()).toEqual([...NAMES, "SHA256SUMS"].sort());
+            expect(fs.readFileSync(path.join(dir, "release", "SHA256SUMS"), "utf8")).toBe(sums);
+
+            // The second time only the checksums are downloaded, unless a file changed
+            requested = [];
+            await fetchFiles();
+            expect(requested.filter((url) => url.startsWith("zip:"))).toEqual([
+                "zip:SHA256SUMS-hetzner",
+                "zip:SHA256SUMS-digitalocean",
+            ]);
+            fs.appendFileSync(path.join(dir, "release", deb), "changed");
+            await fetchFiles();
+            expect(fs.readFileSync(path.join(dir, "release", deb), "utf8")).toBe(`same${deb}`);
+        });
+
+        it("refuses builds that differ, and files that aren't the ones of the checksums", async () => {
+            build("a", "same");
+            build("b", "other");
+            const agreed: Record<string, [string, string[]]> = {
+                "SHA256SUMS-hetzner": ["a", ["SHA256SUMS"]],
+                "SHA256SUMS-digitalocean": ["a", ["SHA256SUMS"]],
+            };
+            stubForgejo({ ...agreed, "SHA256SUMS-digitalocean": ["b", ["SHA256SUMS"]] });
+            await expect(fetchFiles()).rejects.toThrow("The providers built different files: RUN");
+            expect(fs.readdirSync(path.join(dir, "release"))).toEqual([]);
+
+            stubForgejo({ ...agreed, [`telement-v${VERSION}-hetzner`]: ["b", all] });
+            await expect(fetchFiles()).rejects.toThrow("Not the files that SHA256SUMS lists");
+        });
+
+        it("says when the providers haven't built the commit or a file is gone", async () => {
+            stubForgejo({}, []);
+            await expect(fetchFiles()).rejects.toThrow(`No finished run of the release workflow for ${COMMIT}`);
+            stubForgejo({});
+            await expect(fetchFiles()).rejects.toThrow("The run has no SHA256SUMS-hetzner: RUN");
+        });
+    });
+
+    describe("checkMacZips", () => {
+        const { arm64, x86_64 } = releaseFiles("1.12.37-1").macZip;
+        const COMMIT_TIME = 1_798_027_201;
         let dir: string;
 
         beforeEach(() => {
             dir = fs.mkdtempSync(path.join(os.tmpdir(), "telement-release-"));
-            fs.writeFileSync(path.join(dir, "SHA256SUMS"), "the checksums\n");
         });
 
         afterEach(() => {
-            vi.unstubAllEnvs();
             fs.rmSync(dir, { recursive: true });
         });
 
-        /** Puts a gh on the path that knows these runs of the commit and has these checksums and Mac apps for run 42. */
-        function stubGh(runs: string, sums: string): void {
-            const download = "run download 42 --repo telement-messenger/telement-desktop --name";
-            const script = `#!/bin/sh
-case "$*" in
-"run list --repo telement-messenger/telement-desktop --workflow reproduce.yml --commit ${COMMIT} "*) echo '${runs}' ;;
-"${download} SHA256SUMS --dir "*) echo '${sums}' > "$9/SHA256SUMS" ;;
-"${download} macos-unsigned --dir "*) echo apps > "$9/macos-unsigned.tar.gz" ;;
-*) exit 1 ;;
-esac
-`;
-            fs.mkdirSync(path.join(dir, "bin"));
-            fs.writeFileSync(path.join(dir, "bin", "gh"), script, { mode: 0o755 });
-            vi.stubEnv("PATH", `${path.join(dir, "bin")}:${process.env.PATH}`);
+        /** Zips two files with these times as macos-build.sh does. */
+        function pack(zip: string, ...times: number[]): void {
+            const names = times.map((time, index) => {
+                fs.writeFileSync(path.join(dir, `file${index}`), "");
+                fs.utimesSync(path.join(dir, `file${index}`), time, time);
+                return `file${index}`;
+            });
+            spawnSync("zip", ["-q", "-X", zip, ...names], { cwd: dir, env: { ...process.env, TZ: "UTC" } });
         }
 
-        /** Stands in for macos-verify.sh, which needs a Mac and a signed release. */
-        function stubVerify(exitCode: number): string {
-            const script = path.join(dir, "verify");
-            const content = `#!/bin/sh\n[ "$(cat "$1")" = apps ] && [ "$2" = "${dir}" ] && exit ${exitCode}\nexit 99\n`;
-            fs.writeFileSync(script, content, { mode: 0o755 });
-            return script;
-        }
-
-        it("accepts files that GitHub built the same from the release's commit", () => {
-            stubGh('[{"databaseId":42,"event":"push"}]', "the checksums");
-            expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(0))).not.toThrow();
-        });
-
-        it("passes over a run that was canceled for a second one", () => {
-            stubGh(
-                '[{"databaseId":7,"event":"push","conclusion":"cancelled"},{"databaseId":42,"event":"push","conclusion":""}]',
-                "the checksums",
-            );
-            expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(0))).not.toThrow();
-        });
-
-        it("refuses files that GitHub built differently", () => {
-            stubGh('[{"databaseId":42,"event":"push"}]', "other checksums");
-            expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(0))).toThrow(
-                `GitHub built other files from ${COMMIT}`,
-            );
-        });
-
-        it("refuses Mac files that aren't GitHub's apps with a signature", () => {
-            stubGh('[{"databaseId":42,"event":"push"}]', "the checksums");
-            expect(() => checkGitHubBuild(dir, COMMIT, stubVerify(1))).toThrow("Command failed");
-        });
-
-        it("passes over a pull request's run, which can bring its own workflow", () => {
-            stubGh('[{"databaseId":7,"event":"pull_request"}]', "the checksums");
-            expect(() => checkGitHubBuild(dir, COMMIT)).toThrow(`GitHub hasn't built ${COMMIT}`);
-        });
-
-        it("refuses a commit that GitHub hasn't built", () => {
-            stubGh("[]", "");
-            expect(() => checkGitHubBuild(dir, COMMIT)).toThrow(`GitHub hasn't built ${COMMIT}`);
+        it("accepts only zips whose every entry has the commit's time", () => {
+            pack(arm64, COMMIT_TIME, COMMIT_TIME);
+            expect(() => checkMacZips(dir, "1.12.37-1", COMMIT_TIME)).toThrow(`Missing from ${dir}: ${x86_64}`);
+            pack(x86_64, COMMIT_TIME, COMMIT_TIME);
+            expect(() => checkMacZips(dir, "1.12.37-1", COMMIT_TIME)).not.toThrow();
+            expect(() => checkMacZips(dir, "1.12.37-1", COMMIT_TIME + 60)).toThrow(`${arm64} wasn't built from`);
+            fs.rmSync(path.join(dir, x86_64));
+            pack(x86_64, COMMIT_TIME, COMMIT_TIME + 60);
+            expect(() => checkMacZips(dir, "1.12.37-1", COMMIT_TIME)).toThrow(`${x86_64} wasn't built from`);
         });
     });
 

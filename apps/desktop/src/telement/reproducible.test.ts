@@ -79,27 +79,20 @@ describe("reproducible releases", () => {
                 "gpg",
                 `while [ $# -gt 2 ]; do shift; done\n{ echo '-----BEGIN PGP SIGNED MESSAGE-----'; cat "$2"; } > "$1"\n`,
             );
-            const task = { workflow_id: "release.yml", name: "compare", status: "success", head_sha: commit };
-            const tasks = [
-                { ...task, status: "failure", url: "https://forgejo/runs/9" },
-                { ...task, name: "build (hetzner)", url: "https://forgejo/runs/8" },
-                { ...task, head_sha: "another", url: "https://forgejo/runs/7" },
-                { ...task, url: "https://forgejo/runs/6" },
-            ];
-            const api = "https://git.hloth.dev/api/v1/repos/telement/telement-desktop/actions/tasks";
+            const api = "https://git.hloth.dev/api/v1/repos/telement/telement-desktop/actions";
+            const runs = JSON.stringify({ workflow_runs: [{ id: 7 }, { id: 6 }] });
+            const jobs = ["digitalocean", "hetzner"].map((provider, index) => ({
+                name: `build (${provider})`,
+                html_url: `https://forgejo/jobs/${index}`,
+            }));
             stub(
                 "curl",
-                `case "$*" in *" ${api}?"*) echo '${JSON.stringify({ workflow_runs: tasks })}' ;; *) exit 1 ;; esac\n`,
-            );
-            const lookup = `run list --repo telement-messenger/telement-desktop --workflow reproduce.yml --commit ${commit} --json conclusion,event,url --jq `;
-            const runs = [
-                { event: "pull_request", conclusion: "success", url: "https://github/runs/4" },
-                { event: "push", conclusion: "cancelled", url: "https://github/runs/3" },
-                { event: "push", conclusion: "", url: "https://github/runs/2" },
-            ];
-            stub(
-                "gh",
-                `case "$*" in "${lookup}"*) echo '${JSON.stringify(runs)}' | jq -r "\${12}" ;; *) exit 1 ;; esac\n`,
+                `case "$2" in
+"${api}/runs?workflow_id=release.yml&status=success&head_sha=${commit}") echo '${runs}' ;;
+"${api}/runs/7/jobs") echo '${JSON.stringify(jobs)}' ;;
+*) exit 1 ;;
+esac
+`,
             );
         });
 
@@ -120,7 +113,8 @@ describe("reproducible releases", () => {
             expect(notes).toMatch(new RegExp(`^built ${commit} with Electron \\d+\\.\\d+\\.\\d+$`, "m"));
             expect(notes.trim().split("\n").at(-1)).toBe(
                 "> Builds were independently [reproduced](https://git.hloth.dev/telement/telement-desktop/src/tag/HEAD/BUILDING.md#reproducible-releases)" +
-                    " by: [Hetzner](https://forgejo/runs/6/jobs/1), [DigitalOcean](https://forgejo/runs/6/jobs/0), [GitHub Actions](https://github/runs/2)" +
+                    " by: [Hetzner](https://forgejo/jobs/1), [DigitalOcean](https://forgejo/jobs/0)." +
+                    " [GitHub Actions](https://github.com/telement-messenger/telement-desktop/actions/workflows/reproduce.yml?query=branch%3AHEAD) checks the release on its own" +
                     " ([provenance attestation](https://github.com/telement-messenger/telement-desktop/attestations)).",
             );
         });

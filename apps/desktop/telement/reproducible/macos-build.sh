@@ -2,8 +2,8 @@
 # Usage: macos-build.sh [--sign] <tag or commit> <directory with the release's Linux tar.gz>
 # Builds a release's Mac apps from git into that directory, on an Apple silicon Mac with the Xcode below. The web app and
 # the notices come from the Linux tar.gz, as the web app holds the address that the container built it at.
-# Without --sign it makes macos-unsigned.tar.gz, which GitHub offers for macos-verify.sh. With --sign it signs the apps
-# with the team's certificate, notarizes them with APPLE_KEYCHAIN_PROFILE, and makes the files to publish.
+# Without --sign it makes macos-unsigned.tar.gz for macos-verify.sh. With --sign it signs the apps with the team's
+# certificate, notarizes them with APPLE_KEYCHAIN_PROFILE, and makes the files to publish.
 set -euo pipefail
 umask 022
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin GIT_ATTR_NOSYSTEM=1
@@ -40,6 +40,9 @@ package() {
     (cd "$desktop" && run VARIANT_PATH=telement/release/build.json "${signing[@]}" pnpm run build --mac "$@" --publish never)
 }
 
+# spctl asks Apple, whatever the ticket in the app holds, which a Mac without a network needs
+is_notarized() { xcrun stapler validate "$1" > /dev/null 2>&1 && [[ $(spctl --assess -vv "$1" 2>&1) == *"source=Notarized Developer ID"* ]]; }
+
 # Zips an app, on every Mac to the same bytes: in one order and with one time
 pack() {
     find "$1" -exec touch -h -d "$(date -u -r "$epoch" +%Y-%m-%dT%H:%M:%SZ)" {} +
@@ -48,7 +51,7 @@ pack() {
 }
 
 build() {
-    local sign=$1 repository commit version files found
+    local sign=$1 repository commit version files found app
     repository=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)
     commit=$(git -C "$repository" rev-parse --verify "$2^{commit}")
     git -C "$repository" show "$commit:apps/desktop/telement/reproducible/macos-build.sh" | cmp -s - "${BASH_SOURCE[0]}" ||
@@ -91,13 +94,16 @@ build() {
         return
     fi
     home=$HOME # Its keychain holds the certificate and the notarization credentials
-    signing=(CSC_IDENTITY_AUTO_DISCOVERY=true ${APPLE_KEYCHAIN_PROFILE:+APPLE_KEYCHAIN_PROFILE="$APPLE_KEYCHAIN_PROFILE"})
+    signing=(CSC_IDENTITY_AUTO_DISCOVERY=true APPLE_KEYCHAIN_PROFILE="$APPLE_KEYCHAIN_PROFILE")
     package dir --arm64 -c.forceCodeSigning=true
     package dir --x64 -c.forceCodeSigning=true
     if grep -rlF "$HOME" "$desktop"/dist/mac*/Telement.app; then
         echo "These files hold the path of your home folder" >&2
         exit 1
     fi
+    for app in "$desktop"/dist/mac{-arm64,}/Telement.app; do
+        codesign --verify --deep --strict "$app" && is_notarized "$app" || { echo "$app isn't signed and notarized" >&2; exit 1; }
+    done
     pack "$desktop/dist/mac-arm64/Telement.app" "$files-macos-arm64.zip"
     pack "$desktop/dist/mac/Telement.app" "$files-macos-x86_64.zip"
 }
@@ -107,7 +113,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     if [ "${1:-}" = --sign ]; then
         sign=1
         shift
-        [ -n "${APPLE_KEYCHAIN_PROFILE:-}" ] || echo "APPLE_KEYCHAIN_PROFILE isn't set: the apps won't be notarized, so macos-verify.sh will refuse them" >&2
+        : "${APPLE_KEYCHAIN_PROFILE:?}"
     fi
     build "$sign" "${1:?}" "${2:?}"
 fi

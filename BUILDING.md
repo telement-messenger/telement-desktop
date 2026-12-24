@@ -26,9 +26,9 @@ Signing, notarization and the API keys are in [TELEMENT.md](./TELEMENT.md#buildi
 
 ## Reproducible releases
 
-From the release after 1.12.38-2, every release can be rebuilt from its tag. Two cloud providers build each tag's files for Linux, Windows and the web, and GitHub Actions builds these and the Mac apps. All builds must be the same byte for byte before the files are signed. GitHub attests the files once they are published, only if they are the ones it built. Each release's notes link to these runs and to the attestation.
+From the release after 1.12.38-2, every release can be rebuilt from its tag. Two cloud providers build each tag's files for Linux, Windows and the web, which must be the same byte for byte before they are signed. The maintainer builds the Mac apps. GitHub Actions checks each release on its own: it builds all files too, and attests the published ones only if they are the same. Each release's notes link to these runs and to the attestation.
 
-The published Mac apps are GitHub's build plus the maintainer's signature and Apple's notarization, which only the maintainer can make. With these put on GitHub's build, the zips are the same byte for byte. Only the icon catalog, `Assets.car`, differs in every build, as Apple's tool writes random names and a time into it: it is compared by the icons it shows.
+The published Mac apps have the maintainer's signature and Apple's notarization, which only the maintainer can make. With these put on any other build of the tag, the zips are the same byte for byte. Only the icon catalog, `Assets.car`, differs in every build, as Apple's tool writes random names and a time into it: it is compared by the icons it shows.
 
 To rebuild the files for Linux, Windows and the web, you need git, jq, GnuPG and Docker or Podman, 8 GB of memory and an x86-64 computer; an ARM one emulates it and takes much longer. Tags and release notes are signed with the key `036F7D224297D873A4FCE9DA299E9A450132A28C`, which `git verify-tag` and `gpg --verify` must name.
 

@@ -1,8 +1,7 @@
 name: release
 
-# Started from a release's tag, builds its files for Linux, Windows and the web at two providers and offers them for
-# download only when both builds are the same. The maintainer adds the Mac app, signs everything and publishes the release
-# by hand.
+# Started from a release's tag, builds its files for Linux, Windows and the web at two providers and compares them. The
+# maintainer's release.ts gets them from here and compares both providers' checksums itself before it signs them.
 on:
     workflow_dispatch:
 
@@ -64,11 +63,19 @@ jobs:
             - name: Build
               run: cd "$WORKSPACE" && CONTAINER=podman apps/desktop/telement/reproducible/build.sh HEAD "$WORKSPACE/out"
 
-            - name: Keep the build for the comparison
+            - name: Offer the files to release.ts
               uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
               with:
                   name: ${{ env.RELEASE_TAG }}-${{ matrix.provider }}
                   path: ${{ env.WORKSPACE }}/out/
+                  retention-days: 7
+                  if-no-files-found: error
+
+            - name: Offer their checksums, which it compares with the other provider's
+              uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
+              with:
+                  name: SHA256SUMS-${{ matrix.provider }}
+                  path: ${{ env.WORKSPACE }}/out/SHA256SUMS
                   retention-days: 7
                   if-no-files-found: error
 
@@ -84,22 +91,18 @@ jobs:
                   apt-get -qq update
                   apt-get -qq install -y nodejs
 
-            - name: Download the builds
+            - name: Download Hetzner's checksums
               uses: https://code.forgejo.org/forgejo/download-artifact@d8d0a99033603453ad2255e58720b460a0555e1e # v4
               with:
-                  path: builds
+                  name: SHA256SUMS-hetzner
+                  path: hetzner
 
-            - name: Compare the providers' builds
-              run: |
-                  cd "builds/$RELEASE_TAG-hetzner"
-                  sha256sum --check --strict SHA256SUMS
-                  diff -r . "../$RELEASE_TAG-digitalocean" \
-                    || { echo "FATAL: the two providers built different files"; exit 1; }
-
-            - name: Offer the files for download
-              uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
+            - name: Download DigitalOcean's checksums
+              uses: https://code.forgejo.org/forgejo/download-artifact@d8d0a99033603453ad2255e58720b460a0555e1e # v4
               with:
-                  name: ${{ env.RELEASE_TAG }}
-                  path: builds/${{ env.RELEASE_TAG }}-hetzner/
-                  retention-days: 7
-                  if-no-files-found: error
+                  name: SHA256SUMS-digitalocean
+                  path: digitalocean
+
+            - name: Compare them
+              run: |
+                  diff hetzner/SHA256SUMS digitalocean/SHA256SUMS || { echo "FATAL: the two providers built different files"; exit 1; }

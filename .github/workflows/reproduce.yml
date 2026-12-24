@@ -1,9 +1,9 @@
 name: Reproduce
 
-# Runs on the GitHub mirror for every release tag: checks its signature and builds the release from it, which release.ts
-# compares with the maintainer's files before they are signed. Then it waits until the release is published on Forgejo and
-# attests its files, only when they are the ones built here. The Mac apps are built without a signature, and the published
-# signature is put on them for the comparison.
+# Runs on the GitHub mirror for every release tag and checks the release on its own; no release waits for it. It checks the
+# tag's signature and builds the release from it. Then it waits until the release is published on Forgejo and attests its
+# files, only when they are the ones built here. The Mac apps are built without a signature, and the published signature is
+# put on them for the comparison.
 on:
     push:
         tags: ["telement-v*"]
@@ -59,13 +59,6 @@ jobs:
                   { echo "sums<<END"; cat out/SHA256SUMS; echo END; } >> "$GITHUB_OUTPUT"
                   { echo '```'; cat out/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-            - name: Offer the checksums for the signing
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-              with:
-                  name: SHA256SUMS
-                  path: out/SHA256SUMS
-                  if-no-files-found: error
-
             - name: Hand the web app to the Mac build
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
               with:
@@ -98,7 +91,7 @@ jobs:
                   sw_vers
                   source/apps/desktop/telement/reproducible/macos-build.sh HEAD out
 
-            - name: Offer them for the signing
+            - name: Hand them to the comparison
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
               with:
                   name: macos-unsigned

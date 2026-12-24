@@ -21,8 +21,6 @@ is_signed_like() {
         [[ $(codesign -d --verbose=2 "$1" 2>&1) == *" flags=0x10000(runtime) "* ]] &&
         [ "$(entitlements "$1")" = "$(entitlements "$2")" ]
 }
-# spctl asks Apple, whatever the ticket in the app holds, which a Mac without a network needs
-is_notarized() { xcrun stapler validate "$1" > /dev/null 2>&1 && [[ $(spctl --assess -vv "$1" 2>&1) == *"source=Notarized Developer ID"* ]]; }
 
 # Puts the published program's signature on the rebuilt one, as codesign does
 graft() {
